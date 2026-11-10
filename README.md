@@ -956,6 +956,7 @@ Topics include:
 - Angular calculations
 - Additive color mixing
 - Accessibility concepts
+- Difference between the RGB system vs the RYB system.
 
 ---
 
