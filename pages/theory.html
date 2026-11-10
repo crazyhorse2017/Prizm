@@ -1,0 +1,948 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Learn color theory, color relationships, psychology, and design principles with Prizm.">
+    <link rel="shortcut icon" type="image/x-icon" href="../data/favicon.ico">
+
+    <title>Color Theory</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/sidebar.css">
+    <link rel="stylesheet" href="../css/theory.css">
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar-brand">
+                <img class="brand-icon" src="../data/web-icon-removebg-preview.ico" alt="Icon" width="34" height="34" style="vertical-align: middle; margin-right: 8px;">
+                <span class="brand-name">Prizm</span>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-section-title">Workspace</span>
+
+                <nav class="sidebar-nav">
+                    <a href="../index.html" class="nav-link" data-tooltip="Home">
+                        <span class="nav-icon"><i class="fa-solid fa-house"></i></span>
+                        <span class="nav-label">Home</span>
+                    </a>
+
+                    <a href="prizm-color-explorer-ultra.html" class="nav-link" data-tooltip="Color Explorer">
+                        <span class="nav-icon"><i class="fa-solid fa-eye-dropper"></i></span>
+                        <span class="nav-label">Color Explorer</span>
+                    </a>
+
+                    <a href="harmony.html" class="nav-link" data-tooltip="Color Harmony">
+                        <span class="nav-icon"><i class="fa-solid fa-circle-nodes"></i></span>
+                        <span class="nav-label">Color Harmony</span>
+                    </a>
+
+                    <a href="pairing.html" class="nav-link" data-tooltip="Color Pairing">
+                        <span class="nav-icon"><i class="fa-solid fa-palette"></i></span>
+                        <span class="nav-label">Color Pairing</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-section-title">Learn</span>
+
+                <nav class="sidebar-nav">
+                    <a href="theory.html" class="nav-link active" aria-current="page" data-tooltip="Color Theory">
+                        <span class="nav-icon"><i class="fa-solid fa-book-open"></i></span>
+                        <span class="nav-label">Color Theory</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-section-title">Tools</span>
+
+                <nav class="sidebar-nav">
+                <a href="quick-create.html" class="nav-link">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Quick Create</span>
+                </a>
+                    <a href="contrast.html" class="nav-link" data-tooltip="Contrast Checker">
+                        <span class="nav-icon"><i class="fa-solid fa-circle-half-stroke"></i></span>
+                        <span class="nav-label">Contrast Checker</span>
+                    </a>
+
+                    <a href="preview.html" class="nav-link" data-tooltip="Design Preview">
+                        <span class="nav-icon"><i class="fa-solid fa-window-maximize"></i></span>
+                        <span class="nav-label">Design Preview</span>
+                    </a>
+
+                    <a href="generator.html" class="nav-link" data-tooltip="CSS Generator">
+                        <span class="nav-icon"><i class="fa-solid fa-code"></i></span>
+                        <span class="nav-label">CSS Generator</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+                <a href="palettes.html" class="nav-link" data-tooltip="Saved Collections">
+                    <span class="nav-icon"><i class="fa-solid fa-bookmark"></i></span>
+                    <span class="nav-label">Saved Collections</span>
+                </a>
+
+                <a href="settings.html" class="nav-link" data-tooltip="Settings">
+                    <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
+                    <span class="nav-label">Settings</span>
+                </a>
+            </div>
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header class="top-header">
+                <span class="header-title">
+                    Color Theory
+                </span>
+
+            </header>
+
+            <div class="page-content theory-page">
+
+                <!-- Hero -->
+                <section class="theory-hero">
+
+                    <div class="theory-hero-content">
+                        <span class="page-eyebrow">THE ART BEHIND THE COLORS</span>
+
+                        <h1>Understand color.<br><span>Create with intention.</span></h1>
+
+                        <p>
+                            Explore the science, relationships, and psychology
+                            behind color. Learn how colors work together and
+                            how to use them to communicate ideas.
+                        </p>
+
+                        <a href="#color-wheel" class="btn btn-primary">
+                            Start Learning
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </a>
+                    </div>
+
+                    <div class="theory-hero-art">
+                        <div class="hero-color-orbit orbit-one"></div>
+                        <div class="hero-color-orbit orbit-two"></div>
+                        <div class="hero-color-orbit orbit-three"></div>
+
+                        <div class="hero-color-center">
+                            <i class="fa-solid fa-palette"></i>
+                        </div>
+                    </div>
+
+                </section>
+
+                <!-- Learning Navigation -->
+                <nav class="theory-navigation">
+                    <a href="#color-wheel">
+                        <i class="fa-solid fa-circle-half-stroke"></i>
+                        Color Basics
+                    </a>
+
+                    <a href="#relationships">
+                        <i class="fa-solid fa-circle-nodes"></i>
+                        Color Relationships
+                    </a>
+
+                    <a href="#psychology">
+                        <i class="fa-solid fa-brain"></i>
+                        Psychology
+                    </a>
+
+                    <a href="#design">
+                        <i class="fa-solid fa-pen-ruler"></i>
+                        Design Principles
+                    </a>
+
+                    <a href="#practice">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                        Practice
+                    </a>
+                </nav>
+
+                <!-- Section 1: Color Basics -->
+                <section class="theory-section" id="color-wheel">
+
+                    <div class="section-heading">
+                        <div>
+                            <span class="page-eyebrow">01 / THE FOUNDATIONS</span>
+                            <h2>Understanding Color</h2>
+                            <p>Start with the building blocks of every color you see.</p>
+                        </div>
+                    </div>
+
+                    <div class="basics-grid">
+
+                        <article class="theory-card basics-card">
+                            <div class="basics-visual primary-visual">
+                                <span class="basic-dot red"></span>
+                                <span class="basic-dot yellow"></span>
+                                <span class="basic-dot blue"></span>
+                            </div>
+
+                            <h3>Primary Colors</h3>
+                            <p>
+                                In traditional RYB color theory, red, yellow,
+                                and blue are treated as the primary colors.
+                                They form the foundation of the traditional
+                                artist's color wheel.
+                            </p>
+                        </article>
+
+                        <article class="theory-card basics-card">
+                            <div class="basics-visual secondary-visual">
+                                <span class="basic-dot orange"></span>
+                                <span class="basic-dot green"></span>
+                                <span class="basic-dot violet"></span>
+                            </div>
+
+                            <h3>Secondary Colors</h3>
+                            <p>
+                                In the traditional RYB model, mixing two
+                                primary colors produces orange, green,
+                                or violet.
+                            </p>
+                        </article>
+
+                        <article class="theory-card basics-card">
+                            <div class="basics-visual tertiary-visual">
+                                <span class="tertiary-dot red-orange" title="Red-orange"></span>
+                                <span class="tertiary-dot yellow-orange" title="Yellow-orange"></span>
+                                <span class="tertiary-dot yellow-green" title="Yellow-green"></span>
+                                <span class="tertiary-dot blue-green" title="Blue-green"></span>
+                                <span class="tertiary-dot blue-violet" title="Blue-violet"></span>
+                                <span class="tertiary-dot red-violet" title="Red-violet"></span>
+                            </div>
+
+                            <h3>Tertiary Colors</h3>
+                            <p>
+                                Tertiary colors are created by combining
+                                a primary color with a neighboring secondary
+                                color, producing hues such as red-orange
+                                and blue-green.
+                            </p>
+                        </article>
+
+                    </div>
+
+                    <div class="color-model-note">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <p>
+                            <strong>Important:</strong> Traditional paint
+                            mixing (RYB), screen colors (RGB), and printing
+                            inks (CMY/CMYK) use different color models.
+                            Their primary colors are not interchangeable.
+                        </p>
+                    </div>
+
+                    <!-- Interactive Color Wheel -->
+                    <div class="interactive-panel wheel-panel">
+
+                        <div class="panel-heading">
+                            <div>
+                                <span class="page-eyebrow">INTERACTIVE EXPLORATION</span>
+                                <h3>Explore the Color Wheel</h3>
+                                <p>
+                                    Drag the indicator or click anywhere inside
+                                    the wheel to explore hue and saturation.
+                                    Use the sliders to fine-tune your selection.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="wheel-explorer">
+
+                            <div class="wheel-visual-area">
+                                <div class="interactive-wheel" id="interactiveWheel"
+                                    role="application" aria-label="Interactive hue and saturation wheel">
+
+                                    <div class="wheel-indicator" id="wheelIndicator"
+                                        aria-label="Selected hue and saturation"></div>
+                                </div>
+                            </div>
+
+                            <div class="wheel-controls">
+
+                                <div class="wheel-current-color">
+                                    <div id="wheelColorSwatch"></div>
+                                    <div>
+                                        <span>Selected Color</span>
+                                        <strong id="wheelColorName">Violet</strong>
+                                    </div>
+                                </div>
+
+                                <div class="slider-group">
+
+    <div class="color-slider">
+        <div class="slider-heading">
+            <label for="hueSlider">Hue</label>
+            <span id="hueValue">270°</span>
+        </div>
+        <input type="range" id="hueSlider"
+            min="0" max="359" value="270">
+    </div>
+
+    <div class="color-slider">
+        <div class="slider-heading">
+            <label for="saturationSlider">Saturation</label>
+            <span id="saturationValue">50%</span>
+        </div>
+        <input type="range" id="saturationSlider"
+            min="0" max="100" value="50">
+    </div>
+
+    <div class="color-slider">
+        <div class="slider-heading">
+            <label for="lightnessSlider">Lightness</label>
+            <span id="lightnessValue">60%</span>
+        </div>
+        <input type="range" id="lightnessSlider"
+            min="0" max="100" value="60">
+    </div>
+
+</div>
+
+                                <div class="wheel-hex-row">
+                                    <span id="wheelHexDisplay">#8B75C9</span>
+                                    <button class="icon-button" id="copyWheelHex"
+                                        title="Copy HEX" aria-label="Copy HEX">
+                                        <i class="fa-solid fa-copy"></i>
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Color Properties -->
+                    <div class="property-grid">
+
+                        <article class="property-card">
+                            <div class="property-icon hue-icon">
+                                <i class="fa-solid fa-palette"></i>
+                            </div>
+                            <h3>Hue</h3>
+                            <p>
+                                Hue describes the color family itself:
+                                red, orange, yellow, green, blue, violet,
+                                and everything in between.
+                            </p>
+                        </article>
+
+                        <article class="property-card">
+                            <div class="property-icon saturation-icon">
+                                <i class="fa-solid fa-droplet"></i>
+                            </div>
+                            <h3>Saturation</h3>
+                            <p>
+                                Saturation describes how intense or muted
+                                a color appears. High saturation looks vivid;
+                                low saturation looks grayish.
+                            </p>
+                        </article>
+
+                        <article class="property-card">
+                            <div class="property-icon lightness-icon">
+                                <i class="fa-solid fa-sun"></i>
+                            </div>
+                            <h3>Lightness</h3>
+                            <p>
+                                Lightness describes how close a color is
+                                to black or white. It is not the same
+                                measurement as brightness in every color model.
+                            </p>
+                        </article>
+
+                    </div>
+
+                </section>
+
+                <!-- Section 2: Relationships -->
+                <section class="theory-section" id="relationships">
+
+                    <div class="section-heading">
+                        <div>
+                            <span class="page-eyebrow">02 / COLOR CONNECTIONS</span>
+                            <h2>Color Relationships</h2>
+                            <p>
+                                Discover why certain colors work together
+                                and how different arrangements create
+                                different visual effects.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="interactive-panel harmony-panel">
+
+                        <div class="panel-heading">
+                            <div>
+                                <span class="page-eyebrow">TRY IT YOURSELF</span>
+                                <h3>Explore Color Harmonies</h3>
+                                <p>
+                                    Choose a relationship and change the
+                                    starting hue to see how the palette
+                                    responds.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="harmony-selector" id="harmonySelector">
+
+                            <button class="harmony-option active"
+                                data-harmony="complementary">
+                                Complementary
+                            </button>
+
+                            <button class="harmony-option"
+                                data-harmony="analogous">
+                                Analogous
+                            </button>
+
+                            <button class="harmony-option"
+                                data-harmony="triadic">
+                                Triadic
+                            </button>
+
+                            <button class="harmony-option"
+                                data-harmony="split">
+                                Split-Complementary
+                            </button>
+
+                            <button class="harmony-option"
+                                data-harmony="tetradic">
+                                Tetradic
+                            </button>
+
+                        </div>
+
+                        <div class="harmony-result">
+
+                            <div class="harmony-swatches" id="harmonySwatches"></div>
+
+                            <div class="harmony-result-info">
+                                <div>
+                                    <h4 id="harmonyTitle">Complementary</h4>
+                                    <p id="harmonyDescription">
+                                        Two colors positioned opposite
+                                        each other on the color wheel.
+                                    </p>
+                                </div>
+
+                                <button class="btn btn-secondary" id="copyHarmony">
+                                    <i class="fa-solid fa-copy"></i>
+                                    Copy Colors
+                                </button>
+                            </div>
+
+                        </div>
+
+                        <div class="harmony-base-control">
+                            <label for="harmonyHue">Starting Hue</label>
+                            <input type="range" id="harmonyHue"
+                                min="0" max="359" value="25">
+                            <span id="harmonyHueValue">25°</span>
+                        </div>
+
+                    </div>
+
+                    <div class="relationship-explanations">
+
+                        <article class="relationship-card">
+                            <div class="relationship-symbol complementary-symbol">
+                                <span></span><span></span>
+                            </div>
+                            <div class="relationship-content">
+                                <h3>Complementary</h3>
+                                <p>
+                                    Complementary colors sit directly opposite
+                                    one another on the color wheel. Because
+                                    their hues are far apart, they create a
+                                    strong visual contrast that can make
+                                    individual elements stand out.
+                                </p>
+                                <p>
+                                    <strong>How to use it:</strong> Choose one
+                                    hue as the dominant color and reserve its
+                                    complement for accents, buttons, highlights,
+                                    or important details. Using both at full
+                                    intensity across large areas can feel
+                                    visually overwhelming.
+                                </p>
+                                <span class="relationship-tag">High contrast</span>
+                            </div>
+                        </article>
+
+                        <article class="relationship-card">
+                            <div class="relationship-symbol analogous-symbol">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div class="relationship-content">
+                                <h3>Analogous</h3>
+                                <p>
+                                    Analogous colors are neighbors on the
+                                    color wheel. Since their hues are similar,
+                                    they tend to blend naturally and create
+                                    a consistent visual atmosphere.
+                                </p>
+                                <p>
+                                    <strong>How to use it:</strong> Build a
+                                    palette around three nearby hues. Let one
+                                    color lead, use another to support it,
+                                    and use the third sparingly for variation.
+                                    This relationship works especially well
+                                    for calm, unified compositions.
+                                </p>
+                                <span class="relationship-tag">Cohesive</span>
+                            </div>
+                        </article>
+
+                        <article class="relationship-card">
+                            <div class="relationship-symbol triadic-symbol">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div class="relationship-content">
+                                <h3>Triadic</h3>
+                                <p>
+                                    A triadic palette uses three hues spaced
+                                    evenly around the color wheel, creating
+                                    three distinct color positions. The
+                                    arrangement provides variety without
+                                    abandoning a clear underlying structure.
+                                </p>
+                                <p>
+                                    <strong>How to use it:</strong> Avoid giving
+                                    all three colors equal visual weight.
+                                    Pick a dominant hue, then use the other
+                                    two as supporting colors or accents.
+                                    Adjusting saturation and lightness can
+                                    make the palette feel more coordinated.
+                                </p>
+                                <span class="relationship-tag">Balanced variety</span>
+                            </div>
+                        </article>
+
+                        <article class="relationship-card">
+                            <div class="relationship-symbol split-symbol">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div class="relationship-content">
+                                <h3>Split-Complementary</h3>
+                                <p>
+                                    Split-complementary palettes start with
+                                    one base hue and combine it with the two
+                                    hues immediately beside its direct
+                                    complement. This produces contrast while
+                                    avoiding the exact opposite pairing.
+                                </p>
+                                <p>
+                                    <strong>How to use it:</strong> Keep the
+                                    base color prominent and use the two
+                                    neighboring contrast colors in smaller
+                                    amounts. It is a useful option when a
+                                    complementary palette feels too stark
+                                    but a softer palette lacks distinction.
+                                </p>
+                                <span class="relationship-tag">Flexible contrast</span>
+                            </div>
+                        </article>
+
+                        <article class="relationship-card">
+                            <div class="relationship-symbol tetradic-symbol">
+                                <span></span><span></span><span></span><span></span>
+                            </div>
+                            <div class="relationship-content">
+                                <h3>Tetradic</h3>
+                                <p>
+                                    Tetradic palettes use four hues arranged
+                                    as two complementary pairs. The
+                                    rectangular arrangement offers a broad
+                                    range of color relationships and can
+                                    produce complex, expressive designs.
+                                </p>
+                                <p>
+                                    <strong>How to use it:</strong> Establish
+                                    a clear dominant color before adding the
+                                    remaining three. Pay attention to
+                                    proportion, saturation, and contrast so
+                                    that the colors do not compete for
+                                    attention. Neutral space can help the
+                                    overall design feel more organized.
+                                </p>
+                                <span class="relationship-tag">Rich and complex</span>
+                            </div>
+                        </article>
+
+                    </div>
+
+                    <div class="color-model-note">
+                        <i class="fa-solid fa-lightbulb"></i>
+                        <p>
+                            <strong>Why do these combinations work?</strong>
+                            Harmony systems organize relationships between
+                            hues. They provide useful starting points,
+                            but successful palettes also depend on value,
+                            saturation, proportion, and context.
+                        </p>
+                    </div>
+
+                </section>
+
+                <!-- Section 3: Psychology -->
+                <section class="theory-section" id="psychology">
+
+                    <div class="section-heading">
+                        <div>
+                            <span class="page-eyebrow">03 / EMOTION AND MEANING</span>
+                            <h2>Color Psychology</h2>
+                            <p>
+                                Colors can influence perception, communicate
+                                meaning, and help establish a mood.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="psychology-grid">
+
+                        <article class="psychology-card">
+                            <div class="psychology-swatch" style="background:#E64B4B;"></div>
+                            <div class="psychology-content">
+                                <h3>Red</h3>
+                                <p>Energy, urgency, passion, excitement.</p>
+                                <span>Often used for alerts, calls to action, and strong emphasis.</span>
+                            </div>
+                        </article>
+
+                        <article class="psychology-card">
+                            <div class="psychology-swatch" style="background:#EDAA38;"></div>
+                            <div class="psychology-content">
+                                <h3>Orange</h3>
+                                <p>Warmth, enthusiasm, friendliness.</p>
+                                <span>Can make a design feel inviting and energetic.</span>
+                            </div>
+                        </article>
+
+                        <article class="psychology-card">
+                            <div class="psychology-swatch" style="background:#E6C943;"></div>
+                            <div class="psychology-content">
+                                <h3>Yellow</h3>
+                                <p>Optimism, attention, cheerfulness.</p>
+                                <span>Useful for highlights, but large bright areas can be overwhelming.</span>
+                            </div>
+                        </article>
+
+                        <article class="psychology-card">
+                            <div class="psychology-swatch" style="background:#49A875;"></div>
+                            <div class="psychology-content">
+                                <h3>Green</h3>
+                                <p>Nature, growth, renewal, stability.</p>
+                                <span>Common in environmental, wellness, and financial contexts.</span>
+                            </div>
+                        </article>
+
+                        <article class="psychology-card">
+                            <div class="psychology-swatch" style="background:#438FD5;"></div>
+                            <div class="psychology-content">
+                                <h3>Blue</h3>
+                                <p>Calm, trust, reliability, focus.</p>
+                                <span>Frequently used in professional and technology-oriented designs.</span>
+                            </div>
+                        </article>
+
+                        <article class="psychology-card">
+                            <div class="psychology-swatch" style="background:#9068C9;"></div>
+                            <div class="psychology-content">
+                                <h3>Purple</h3>
+                                <p>Creativity, imagination, mystery.</p>
+                                <span>Can communicate individuality and artistic expression.</span>
+                            </div>
+                        </article>
+
+                        <article class="psychology-card">
+                            <div class="psychology-swatch" style="background:#F08CB2;"></div>
+                            <div class="psychology-content">
+                                <h3>Pink</h3>
+                                <p>Playfulness, softness, affection.</p>
+                                <span>Its meaning shifts significantly with shade and context.</span>
+                            </div>
+                        </article>
+
+                        <article class="psychology-card">
+                            <div class="psychology-swatch" style="background:#777777;"></div>
+                            <div class="psychology-content">
+                                <h3>Gray</h3>
+                                <p>Neutrality, restraint, balance.</p>
+                                <span>Often used to support hierarchy without competing for attention.</span>
+                            </div>
+                        </article>
+
+                        <article class="psychology-card">
+                            <div class="psychology-swatch" style="background:#292929;"></div>
+                            <div class="psychology-content">
+                                <h3>Black</h3>
+                                <p>Power, sophistication, drama.</p>
+                                <span>Can create depth, emphasis, and strong visual contrast.</span>
+                            </div>
+                        </article>
+
+                        <article class="psychology-card">
+                            <div class="psychology-swatch" style="background:#F2EDE0;"></div>
+                            <div class="psychology-content">
+                                <h3>White</h3>
+                                <p>Clarity, simplicity, openness.</p>
+                                <span>Often used to create breathing room and visual cleanliness.</span>
+                            </div>
+                        </article>
+
+                    </div>
+
+                    <div class="color-model-note">
+                        <i class="fa-solid fa-earth-americas"></i>
+                        <p>
+                            Color associations are not universal rules.
+                            Culture, personal experience, surrounding colors,
+                            and context can change how a color is interpreted.
+                        </p>
+                    </div>
+
+                </section>
+
+                <!-- Section 4: Design -->
+                <section class="theory-section" id="design">
+
+                    <div class="section-heading">
+                        <div>
+                            <span class="page-eyebrow">04 / PUTTING IT TO WORK</span>
+                            <h2>Using Color in Design</h2>
+                            <p>
+                                A beautiful palette is only the beginning.
+                                Learn how to make colors work in a real layout.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="design-principles-grid">
+
+                        <article class="design-principle">
+                            <div class="design-principle-icon">
+                                <i class="fa-solid fa-scale-balanced"></i>
+                            </div>
+                            <h3>Color Balance</h3>
+                            <p>
+                                Not every color needs equal space. A dominant
+                                color can establish the overall atmosphere,
+                                while smaller accent colors draw attention.
+                            </p>
+                            <div class="balance-demo">
+                                <span></span><span></span><span></span>
+                            </div>
+                        </article>
+
+                        <article class="design-principle">
+                            <div class="design-principle-icon">
+                                <i class="fa-solid fa-eye"></i>
+                            </div>
+                            <h3>Visual Hierarchy</h3>
+                            <p>
+                                Use color to guide attention. Stronger accents
+                                can highlight important actions, while quieter
+                                colors support secondary information.
+                            </p>
+                            <div class="hierarchy-demo">
+                                <span></span><span></span><span></span>
+                            </div>
+                        </article>
+
+                        <article class="design-principle">
+                            <div class="design-principle-icon">
+                                <i class="fa-solid fa-adjust"></i>
+                            </div>
+                            <h3>Contrast</h3>
+                            <p>
+                                Contrast helps separate elements and makes
+                                text easier to read. Always consider the
+                                relationship between foreground and background.
+                            </p>
+                            <div class="contrast-demo">
+                                <span>Readable text</span>
+                                <span>Low contrast</span>
+                            </div>
+                        </article>
+
+                        <article class="design-principle">
+                            <div class="design-principle-icon">
+                                <i class="fa-solid fa-universal-access"></i>
+                            </div>
+                            <h3>Accessibility</h3>
+                            <p>
+                                Never rely on color alone to communicate
+                                important information. Combine color with
+                                labels, icons, shapes, or patterns.
+                            </p>
+                            <div class="accessibility-demo">
+                                <span><i class="fa-solid fa-check"></i> Success</span>
+                                <span><i class="fa-solid fa-xmark"></i> Error</span>
+                            </div>
+                        </article>
+
+                    </div>
+
+                    <div class="design-example">
+
+                        <div class="design-example-copy">
+                            <span class="page-eyebrow">A PRACTICAL EXAMPLE</span>
+                            <h3>One palette.<br>Different applications.</h3>
+                            <p>
+                                A color combination can feel completely
+                                different depending on how you distribute
+                                the colors and what role each one plays.
+                            </p>
+                        </div>
+
+                        <div class="example-ui">
+                            <div class="example-ui-header">
+                                <span class="example-ui-logo">STUDIO</span>
+                                <div>
+                                    <span></span><span></span><span></span>
+                                </div>
+                            </div>
+
+                            <div class="example-ui-body">
+                                <div class="example-ui-art"></div>
+                                <div class="example-ui-copy">
+                                    <span></span><span></span><span></span>
+                                    <button>Explore</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="color-model-note">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <p>
+                            For standard web text, WCAG AA generally requires
+                            a contrast ratio of at least 4.5:1 for normal text
+                            and 3:1 for large text. Use the Prizm
+                            <a href="contrast.html">Contrast Checker</a>
+                            to test your combinations.
+                        </p>
+                    </div>
+
+                </section>
+
+                <!-- Section 5: Practice -->
+                <section class="theory-section practice-section" id="practice">
+
+                    <div class="section-heading">
+                        <div>
+                            <span class="page-eyebrow">05 / TEST YOUR KNOWLEDGE</span>
+                            <h2>Color Theory Challenge</h2>
+                            <p>
+                                See what you've learned. Answer the questions
+                                and check your understanding.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="quiz-panel" id="quizPanel">
+
+                        <div class="quiz-top">
+                            <span id="quizProgress">QUESTION 1 OF 5</span>
+                            <span id="quizScore">0 CORRECT</span>
+                        </div>
+
+                        <div class="quiz-progress-track">
+                            <div class="quiz-progress-fill" id="quizProgressFill"></div>
+                        </div>
+
+                        <div id="quizContent">
+
+                            <h3 id="quizQuestion">
+                                Which color relationship uses two hues
+                                positioned opposite each other on the color wheel?
+                            </h3>
+
+                            <div class="quiz-options" id="quizOptions"></div>
+
+                            <p class="quiz-feedback" id="quizFeedback"></p>
+
+                            <button class="btn btn-primary" id="quizNext" disabled>
+                                Check Answer
+                            </button>
+
+                        </div>
+
+                        <div class="quiz-complete" id="quizComplete" hidden>
+                            <div class="quiz-complete-icon">
+                                <i class="fa-solid fa-trophy"></i>
+                            </div>
+
+                            <h3>Challenge Complete!</h3>
+                            <p id="quizFinalScore"></p>
+
+                            <button class="btn btn-primary" id="restartQuiz">
+                                <i class="fa-solid fa-rotate-right"></i>
+                                Try Again
+                            </button>
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- Explore More -->
+                <section class="theory-footer">
+                    <div>
+                        <span class="page-eyebrow">READY TO EXPERIMENT?</span>
+                        <h2>Put your knowledge into practice.</h2>
+                        <p>
+                            Take what you've learned and start creating
+                            your own color combinations.
+                        </p>
+                    </div>
+
+                    <div class="theory-footer-actions">
+                        <a href="explorer.html" class="btn btn-primary">
+                            Color Explorer
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+
+                        <a href="harmony.html" class="btn btn-secondary">
+                            Color Harmony
+                        </a>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/color-engine.js"></script>
+<script src="../js/color-picker.js"></script>
+<script src="../js/main.js"></script>
+<script src="../js/explorer.js"></script>
+<script src="../js/theme.js"></script>
+<script src="../js/settings.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,284 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Customize your Prizm experience.">
+    <link rel="shortcut icon" type="image/x-icon" href="../data/favicon.ico">
+    <title>Settings</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/sidebar.css">
+    <link rel="stylesheet" href="../css/settings.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+
+<body>
+<div class="app-container">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <img class="brand-icon" src="../data/web-icon-removebg-preview.ico" alt="Icon" width="34" height="34" style="vertical-align: middle; margin-right: 8px;">
+            <span class="brand-name">Prizm</span>
+        </div>
+
+        <div class="sidebar-section">
+            <span class="sidebar-section-title">Workspace</span>
+            <nav class="sidebar-nav">
+                <a href="../index.html" class="nav-link" data-tooltip="Home">
+                    <span class="nav-icon"><i class="fa-solid fa-house"></i></span>
+                    <span class="nav-label">Home</span>
+                </a>
+                <a href="prizm-color-explorer-ultra.html" class="nav-link" data-tooltip="Color Explorer">
+                    <span class="nav-icon"><i class="fa-solid fa-eye-dropper"></i></span>
+                    <span class="nav-label">Color Explorer</span>
+                </a>
+                <a href="harmony.html" class="nav-link" data-tooltip="Color Harmony">
+                    <span class="nav-icon"><i class="fa-solid fa-circle-nodes"></i></span>
+                    <span class="nav-label">Color Harmony</span>
+                </a>
+                <a href="pairing.html" class="nav-link" data-tooltip="Color Pairing">
+                    <span class="nav-icon"><i class="fa-solid fa-palette"></i></span>
+                    <span class="nav-label">Color Pairing</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="sidebar-section">
+                <span class="sidebar-section-title">Learn</span>
+
+                <nav class="sidebar-nav">
+                    <a href="theory.html" class="nav-link" data-tooltip="Color Theory">
+                        <span class="nav-icon"><i class="fa-solid fa-book-open"></i></span>
+                        <span class="nav-label">Color Theory</span>
+                    </a>
+                </nav>
+            </div>
+
+        <div class="sidebar-section">
+            <span class="sidebar-section-title">Tools</span>
+            <nav class="sidebar-nav">
+                <a href="quick-create.html" class="nav-link">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Quick Create</span>
+                </a>
+                <a href="contrast.html" class="nav-link" data-tooltip="Contrast Checker">
+                    <span class="nav-icon"><i class="fa-solid fa-circle-half-stroke"></i></span>
+                    <span class="nav-label">Contrast Checker</span>
+                </a>
+                <a href="preview.html" class="nav-link" data-tooltip="Design Preview">
+                    <span class="nav-icon"><i class="fa-solid fa-window-maximize"></i></span>
+                    <span class="nav-label">Design Preview</span>
+                </a>
+                <a href="generator.html" class="nav-link" data-tooltip="CSS Generator">
+                    <span class="nav-icon"><i class="fa-solid fa-code"></i></span>
+                    <span class="nav-label">CSS Generator</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="sidebar-footer">
+            <a href="palettes.html" class="nav-link" data-tooltip="Saved Palettes">
+                <span class="nav-icon"><i class="fa-solid fa-bookmark"></i></span>
+                <span class="nav-label">Saved Palettes</span>
+            </a>
+            <a href="settings.html" class="nav-link active" data-tooltip="Settings">
+                <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
+                <span class="nav-label">Settings</span>
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-header">
+            <span class="header-title">Settings</span>
+        </header>
+
+        <div class="page-content settings-page">
+
+            <section class="settings-heading">
+                <div>
+                    <span class="page-eyebrow">PERSONALIZE YOUR WORKSPACE</span>
+                    <h1>Settings</h1>
+                    <p>Make Prizm feel like your own creative space.</p>
+                </div>
+            </section>
+
+            <section class="settings-section">
+                <div class="settings-section-heading">
+                    <div class="settings-section-icon purple">
+                        <i class="fa-solid fa-palette"></i>
+                    </div>
+                    <div>
+                        <h2>Appearance</h2>
+                        <p>Customize the look of your workspace.</p>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <div class="setting-row">
+                        <div>
+                            <h3>Accent Color</h3>
+                            <p>Choose the color used for highlights and controls.</p>
+                        </div>
+                        <div class="accent-options">
+                            <button class="accent-option active" data-accent="#8B75C9" style="--accent-choice:#8B75C9" aria-label="Purple"></button>
+                            <button class="accent-option" data-accent="#E58B72" style="--accent-choice:#E58B72" aria-label="Coral"></button>
+                            <button class="accent-option" data-accent="#65BFA5" style="--accent-choice:#65BFA5" aria-label="Green"></button>
+                            <button class="accent-option" data-accent="#75A9D6" style="--accent-choice:#75A9D6" aria-label="Blue"></button>
+                            <button class="accent-option" data-accent="#D6A85F" style="--accent-choice:#D6A85F" aria-label="Gold"></button>
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <h3>Interface Theme</h3>
+                            <p>Choose your preferred workspace appearance.</p>
+                        </div>
+                        <div class="theme-options">
+                            <button class="theme-option active" data-theme="dark">
+                                <i class="fa-solid fa-moon"></i> Dark
+                            </button>
+                            <button class="theme-option" data-theme="light">
+                                <i class="fa-solid fa-sun"></i> Light
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-section">
+                <div class="settings-section-heading">
+                    <div class="settings-section-icon coral">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                    <div>
+                        <h2>Preferences</h2>
+                        <p>Adjust your default color workspace behavior.</p>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <div class="setting-row">
+                        <div>
+                            <h3>Default Color Format</h3>
+                            <p>Choose how colors are displayed by default.</p>
+                        </div>
+                        <select id="colorFormat">
+                            <option value="HEX">HEX</option>
+                            <option value="RGB">RGB</option>
+                            <option value="HSL">HSL</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <h3>Show Color Information</h3>
+                            <p>Display additional color values and details.</p>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="showColorInfo" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-section">
+                <div class="settings-section-heading">
+                    <div class="settings-section-icon green">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div>
+                        <h2>Storage</h2>
+                        <p>Manage your locally saved color collections.</p>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <div class="setting-row">
+                        <div>
+                            <h3>Saved Palettes</h3>
+                            <p>Remove all palettes saved in this browser.</p>
+                        </div>
+                        <button class="btn btn-danger" id="clearPalettes">
+                            <i class="fa-solid fa-trash"></i> Clear Palettes
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-section">
+                <div class="settings-section-heading">
+                    <div class="settings-section-icon blue">
+                        <i class="fa-solid fa-circle-info"></i>
+                    </div>
+                    <div>
+                        <h2>About Prizm</h2>
+                        <p>The tools behind your creative process.</p>
+                    </div>
+                </div>
+
+                <div class="settings-card about-card">
+                    <div class="about-brand">
+                        <div class="brand-icon">A</div>
+                        <div>
+                            <h3>Prizm</h3>
+                            <span>The Art of Precision.</span>
+                        </div>
+                    </div>
+                    <p>A color exploration and design workspace built to make understanding, creating, and working with color easier.</p>
+                    <span class="version-label">Prizm · Version 1.0</span>
+                </div>
+            </section>
+
+            <div class="settings-footer">
+                <button class="btn btn-secondary" id="resetSettings">
+                    <i class="fa-solid fa-rotate-left"></i> Reset Settings
+                </button>
+                <span id="settingsStatus" aria-live="polite"></span>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="confirmation-modal" id="confirmationModal" aria-hidden="true">
+    <div class="confirmation-backdrop" id="confirmationBackdrop"></div>
+
+    <div class="confirmation-panel" role="dialog" aria-modal="true"
+        aria-labelledby="confirmationTitle">
+
+        <div class="confirmation-icon">
+            <i class="fa-solid fa-circle-exclamation"></i>
+        </div>
+
+        <h2 id="confirmationTitle">Reset Settings?</h2>
+
+        <p id="confirmationMessage">
+            Are you sure you want to restore all settings to their defaults?
+        </p>
+
+        <div class="confirmation-actions">
+            <button class="btn btn-secondary" id="confirmationCancel">
+                Cancel
+            </button>
+
+            <button class="btn btn-danger" id="confirmationConfirm">
+                Confirm
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/color-engine.js"></script>
+<script src="../js/color-picker.js"></script>
+<script src="../js/main.js"></script>
+<script src="../js/explorer.js"></script>
+<script src="../js/theme.js"></script>
+<script src="../js/settings.js"></script>
+</body>
+</html>

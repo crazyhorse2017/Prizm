@@ -1,0 +1,8431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<title>Prizm Color Explorer</title>
+
+<style>
+
+/* =========================================
+   ROOT / PRIZM THEME
+========================================= */
+
+:root {
+
+    /* =====================================
+       PRIZM MAIN COLORS
+    ===================================== */
+
+    --background: #0B0F19;
+    --surface: #121826;
+    --panel: #181F2E;
+    --border: #283244;
+
+    --text: #E5E7EB;
+    --text-secondary: #94A3B8;
+
+    --success: #22C55E;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+
+
+    /* =====================================
+       ACTIVE ACCENT
+       Default: Purple
+    ===================================== */
+
+    --accent: #8B75C9;
+
+
+    /* =====================================
+       ACCENT COLOR OPTIONS
+    ===================================== */
+
+    --accent-purple: #8B75C9;
+    --accent-coral: #E58B72;
+    --accent-green: #65BFA5;
+    --accent-blue: #75A9D6;
+    --accent-gold: #D6A85F;
+
+
+    /* =====================================
+       COMPATIBILITY ALIASES
+    ===================================== */
+
+    --bg: var(--background);
+    --bg2: var(--surface);
+    --bg3: var(--panel);
+
+    --hover: #1F2937;
+
+    --muted: var(--text-secondary);
+    --dim: #64748B;
+
+    --radius: 16px;
+
+
+    /* =====================================
+       COMPONENT ALIASES
+    ===================================== */
+
+    --bg-primary: var(--background);
+    --bg-secondary: var(--surface);
+    --bg-tertiary: var(--panel);
+
+    --bg-hover: var(--hover);
+
+    --text-primary: var(--text);
+    --text-muted: var(--dim);
+
+    --border-color: var(--border);
+
+    --accent-primary: var(--accent);
+
+    --accent-primary-soft:
+        rgba(139, 117, 201, 0.14);
+
+}
+
+
+/* =========================================
+   GLOBAL
+========================================= */
+
+* {
+
+    box-sizing: border-box;
+
+}
+
+
+html {
+
+    color-scheme: dark;
+
+}
+
+
+body {
+
+    margin: 0;
+
+    background: var(--bg);
+
+    color: var(--text);
+
+    font-family:
+        Inter,
+        ui-sans-serif,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+
+}
+
+
+button,
+input {
+
+    font: inherit;
+
+}
+
+
+button {
+
+    color: inherit;
+
+}
+
+
+/* =========================================
+   OPEN COLOR MIXER BUTTON
+========================================= */
+
+.mixer-open-button {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 10px;
+
+  flex-shrink: 0;
+
+  min-width: 115px;
+
+  padding: 12px 18px;
+
+  background: var(--accent);
+
+  border: 1px solid var(--accent);
+
+  border-radius: 9px;
+
+  color: #fff;
+
+  font: inherit;
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 5px 18px
+    rgba(0, 0, 0, 0.18);
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+
+}
+
+
+.mixer-open-button:hover {
+
+  background: var(--accent);
+
+  border-color: var(--accent);
+
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 9px 25px
+    rgba(0, 0, 0, 0.25);
+
+}
+
+
+.mixer-open-button:active {
+
+  transform: translateY(0) scale(0.97);
+
+}
+
+
+.mixer-arrow {
+
+  font-size: 18px;
+
+  line-height: 1;
+
+  transition:
+    transform 0.2s ease;
+
+}
+
+
+.mixer-open-button:hover .mixer-arrow {
+
+  transform: translateX(5px);
+
+}
+
+
+/* =========================================
+   PRIZM SIDEBAR
+========================================= */
+
+.sidebar {
+
+    position: fixed;
+
+    top: 0;
+    left: 0;
+
+    width: 250px;
+    height: 100vh;
+
+    display: flex;
+    flex-direction: column;
+
+    background: var(--surface);
+
+    border-right:
+        1px solid var(--border);
+
+    z-index: 1000;
+
+    overflow-y: auto;
+
+}
+
+
+.sidebar-brand {
+
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    height: 72px;
+
+    padding: 0 22px;
+
+    border-bottom:
+        1px solid var(--border);
+
+    flex-shrink: 0;
+
+}
+
+
+.brand-icon {
+
+    width: 34px;
+    height: 34px;
+
+    flex-shrink: 0;
+
+    object-fit: contain;
+
+}
+
+
+.brand-name {
+
+    color: var(--text);
+
+    font-size: 1.1rem;
+    font-weight: 800;
+
+    letter-spacing: -0.02em;
+
+    white-space: nowrap;
+
+}
+
+
+/* =========================================
+   SIDEBAR SECTIONS
+========================================= */
+
+.sidebar-section {
+
+    padding: 18px 12px 0;
+
+}
+
+
+.sidebar-section-title {
+
+    display: block;
+
+    padding: 0 10px;
+
+    margin-bottom: 8px;
+
+    color: var(--dim);
+
+    font-size: 0.68rem;
+    font-weight: 700;
+
+    text-transform: uppercase;
+
+    letter-spacing: 0.08em;
+
+}
+
+
+/* =========================================
+   SIDEBAR NAVIGATION
+========================================= */
+
+.sidebar-nav {
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 4px;
+
+}
+
+
+.nav-link {
+
+    width: 100%;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    padding: 0 12px;
+
+    border-radius: 10px;
+
+    color: var(--muted);
+
+    text-decoration: none;
+
+    font-size: 0.86rem;
+    font-weight: 600;
+
+    transition:
+        background 0.18s ease,
+        color 0.18s ease;
+
+}
+
+
+.nav-link:hover {
+
+    background: var(--hover);
+
+    color: var(--text);
+
+}
+
+
+.nav-link.active {
+
+    background:
+        rgba(139, 117, 201, 0.14);
+
+    color: var(--accent);
+
+}
+
+
+.nav-icon {
+
+    width: 20px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    font-size: 0.95rem;
+
+    color: var(--dim);
+
+}
+
+
+.nav-link:hover .nav-icon {
+
+    color: var(--text);
+
+}
+
+
+.nav-link.active .nav-icon {
+
+    color: var(--accent);
+
+}
+
+
+.nav-label {
+
+    white-space: nowrap;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+
+}
+
+
+/* =========================================
+   SIDEBAR FOOTER
+========================================= */
+
+.sidebar-footer {
+
+    margin-top: auto;
+
+    padding: 12px;
+
+    border-top:
+        1px solid var(--border);
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 4px;
+
+}
+
+
+/* =========================================
+   SIDEBAR SCROLLBAR
+========================================= */
+
+.sidebar::-webkit-scrollbar {
+
+    width: 6px;
+
+}
+
+
+.sidebar::-webkit-scrollbar-track {
+
+    background: transparent;
+
+}
+
+
+.sidebar::-webkit-scrollbar-thumb {
+
+    background: var(--border);
+
+    border-radius: 10px;
+
+}
+
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+
+    background: var(--dim);
+
+}
+
+/* =========================================
+   COLOR PICKER INPUTS
+========================================= */
+
+.field-row {
+
+    width: 100%;
+
+}
+
+
+/* Shared container */
+
+.color-input-group {
+
+    width: 100%;
+
+    display: flex;
+
+    align-items: center;
+
+    background: var(--bg3);
+
+    border: 1px solid var(--border);
+
+    border-radius: 9px;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+
+}
+
+
+.color-input-group:focus-within {
+
+    border-color: var(--accent);
+
+    box-shadow:
+        0 0 0 3px
+        color-mix(
+            in srgb,
+            var(--accent) 20%,
+            transparent
+        );
+
+}
+
+
+/* Invalid state */
+
+.color-input-group.invalid {
+
+    border-color: var(--danger);
+
+    box-shadow:
+        0 0 0 3px
+        rgba(239, 68, 68, 0.15);
+
+}
+
+
+/* =========================================
+   HEX
+========================================= */
+
+.input-prefix {
+
+    padding-left: 12px;
+
+    color: var(--muted);
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+    font-size: 14px;
+
+}
+
+
+.hex-input-group .field {
+
+    min-width: 0;
+
+    flex: 1;
+
+    border: 0;
+
+    outline: none;
+
+    background: transparent;
+
+    padding: 11px 12px 11px 4px;
+
+    color: var(--text);
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+}
+
+
+/* =========================================
+   RGB
+========================================= */
+
+.rgb-input-group {
+
+    padding: 0 10px;
+
+    gap: 6px;
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+}
+
+
+.rgb-prefix,
+.rgb-suffix,
+.rgb-comma {
+
+    color: var(--muted);
+
+    flex-shrink: 0;
+
+}
+
+/* =========================================
+   HEX + RGB SIDE-BY-SIDE LAYOUT
+========================================= */
+
+.color-format-row {
+
+    display: grid;
+
+    grid-template-columns: minmax(140px, 1fr) minmax(280px, 1.7fr);
+
+    gap: 10px;
+
+    width: 100%;
+
+}
+
+
+/* =========================================
+   SHARED INPUT GROUP
+========================================= */
+
+.color-input-group {
+
+    display: flex;
+
+    align-items: center;
+
+    min-width: 0;
+
+    background: var(--bg3);
+
+    border: 1px solid var(--border);
+
+    border-radius: 9px;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+
+}
+
+
+.color-input-group:focus-within {
+
+    border-color: var(--accent);
+
+    box-shadow:
+        0 0 0 3px
+        rgba(139, 117, 201, 0.15);
+
+}
+
+
+/* =========================================
+   HEX
+========================================= */
+
+.hex-input-group {
+
+    padding: 0 12px;
+
+    gap: 5px;
+
+}
+
+
+.input-prefix {
+
+    color: var(--muted);
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+}
+
+
+.hex-input-group .field {
+
+    width: 100%;
+
+    min-width: 0;
+
+}
+
+
+/* =========================================
+   RGB
+========================================= */
+
+.rgb-input-group {
+
+    padding: 0 10px;
+
+    gap: 6px;
+
+    white-space: nowrap;
+
+}
+
+
+.rgb-prefix,
+.rgb-suffix,
+.rgb-comma {
+
+    flex-shrink: 0;
+
+    color: var(--muted);
+
+}
+
+
+/* THE ACTUAL RGB NUMBER BOXES */
+
+.rgb-field {
+
+    width: 52px;
+
+    min-width: 52px;
+
+    flex: 0 0 52px;
+
+    text-align: center;
+
+    padding: 11px 4px;
+
+    border: 0;
+
+    outline: none;
+
+    background: transparent;
+
+    color: var(--text);
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+}
+
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 650px) {
+
+    .color-format-row {
+
+        grid-template-columns: 1fr;
+
+    }
+
+}
+
+.rgb-field {
+
+    width: 100%;
+
+    min-width: 0;
+
+    text-align: center;
+
+    border: 0;
+
+    outline: none;
+
+    background: transparent;
+
+    padding: 11px 2px;
+
+    color: var(--text);
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+}
+
+
+/* =========================================
+   APP LAYOUT
+
+   Offset content for fixed sidebar.
+========================================= */
+
+.app {
+
+    min-height: 100vh;
+
+    max-width: none;
+
+    margin-left: 250px;
+
+    padding: 32px;
+
+}
+
+
+/* =========================================
+   TOPBAR
+========================================= */
+
+.topbar {
+
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    margin-bottom: 28px;
+
+}
+
+
+.brand {
+
+    font-weight: 800;
+
+    font-size: 22px;
+
+    letter-spacing: -0.5px;
+
+}
+
+
+/* =========================================
+   EXPLORER LAYOUT
+========================================= */
+
+.explorer-layout {
+
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        300px;
+
+    gap: 24px;
+
+}
+
+
+.explorer-main {
+
+    display: grid;
+
+    gap: 24px;
+
+}
+
+
+/* =========================================
+   GENERIC CARD
+========================================= */
+
+.card {
+
+    background: var(--bg2);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: var(--radius);
+
+    box-shadow:
+        0 10px 30px
+        rgba(0, 0, 0, 0.09);
+
+    position: relative;
+
+}
+
+#chooseColor {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    color: var(--text-primary);
+
+    font-family: inherit;
+    font-size: 14px;
+
+    position: absolute;
+    bottom: 13px;
+    left: 13px;
+
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease;
+
+    border:
+        1px solid
+        rgba(255, 255, 255, 0.25);
+
+    background:
+        rgba(20, 22, 28, 0.78);
+
+    backdrop-filter:
+        blur(10px);
+
+    padding: 13px 18px;
+
+    border-radius: 12px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 8px 30px
+        rgba(0, 0, 0, 0.27);
+}
+
+#chooseColor:hover {
+    background: var(--bg-hover);
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+}
+
+#chooseColor i {
+    font-size: 15px;
+    color: var(--accent-primary);
+}
+
+#chooseColor:active {
+    background: #004085;
+}
+
+#chooseColor:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 3px;
+}
+
+
+/* =========================================
+   COLOR DISPLAY
+========================================= */
+
+.color-display-card {
+
+    overflow: hidden;
+
+}
+
+
+.color-display {
+
+    height: 320px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    position: relative;
+
+    background: #8B75C9;
+
+    transition:
+        background 0.2s ease;
+
+}
+
+
+.color-display::after {
+
+    content: "";
+
+    position: absolute;
+
+    inset: 0;
+
+    background:
+        linear-gradient(
+            transparent,
+            rgba(0, 0, 0, 0.18)
+        );
+
+    pointer-events: none;
+
+}
+
+
+.preview-hint {
+
+    position: relative;
+
+    z-index: 1;
+
+}
+
+
+/* =========================================
+   COLOR VALUES
+========================================= */
+
+.color-values {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+}
+
+
+.color-value-box {
+
+    padding: 18px 20px;
+
+    border-right:
+        1px solid var(--border);
+
+}
+
+
+.color-value-box:last-child {
+
+    border: 0;
+
+}
+
+
+.value-label,
+.section-eyebrow {
+
+    display: block;
+
+    font-size: 11px;
+
+    letter-spacing: 1.2px;
+
+    color: var(--dim);
+
+    font-weight: 800;
+
+}
+
+
+.value-row {
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 8px;
+
+    margin-top: 7px;
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+    font-size: 15px;
+
+}
+
+
+.copy-button {
+
+    border: 0;
+
+    background: transparent;
+
+    color: var(--muted);
+
+    cursor: pointer;
+
+    font-size: 17px;
+
+}
+
+
+/* =========================================
+   CARD PADDING
+========================================= */
+
+.explorer-controls,
+.technical-card,
+.relationship-card,
+.accessibility-card,
+.color-info-card,
+.presets-card {
+
+    padding: 24px;
+
+}
+
+
+.card-heading {
+
+    margin-bottom: 20px;
+
+}
+
+
+.card-title {
+
+    margin: 0;
+
+    font-size: 18px;
+
+}
+
+
+.card-description {
+
+    margin: 7px 0 0;
+
+    color: var(--muted);
+
+    font-size: 14px;
+
+}
+
+
+/* =========================================
+   COLOR ADJUSTMENT TABS
+========================================= */
+
+.control-tabs {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 8px;
+
+    margin-bottom: 20px;
+
+    padding: 5px;
+
+    background: var(--bg);
+
+    border-radius: 10px;
+
+}
+
+
+.control-tab {
+
+    border: 0;
+
+    background: transparent;
+
+    padding: 11px 14px;
+
+    border-radius: 8px;
+
+    cursor: pointer;
+
+    color: var(--muted);
+
+    font-weight: 700;
+
+    transition:
+        background 0.18s ease,
+        color 0.18s ease;
+
+}
+
+
+.control-tab:hover {
+
+    color: var(--text);
+
+    background: var(--hover);
+
+}
+
+
+.control-tab.active {
+
+    background: var(--accent);
+
+    color: #FFFFFF;
+
+}
+
+
+/* =========================================
+   SLIDER GROUPS
+========================================= */
+
+.slider-group {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 23px;
+
+}
+
+
+.slider-group.hidden {
+
+    display: none !important;
+
+}
+
+
+.color-slider {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 10px;
+
+}
+
+
+.slider-heading {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    color: var(--muted);
+
+    font-size: 14px;
+
+}
+
+
+.slider-heading span {
+
+    color: var(--text);
+
+    font-variant-numeric:
+        tabular-nums;
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+}
+
+
+/* =========================================
+   CUSTOM RANGE SLIDERS
+========================================= */
+
+.color-slider input[type="range"] {
+
+    width: 100%;
+
+    height: 8px;
+
+    margin: 0;
+
+    appearance: none;
+
+    -webkit-appearance: none;
+
+    border-radius: 999px;
+
+    cursor: pointer;
+
+    background:
+        var(
+            --slider-gradient,
+            var(--bg3)
+        );
+
+}
+
+
+.mixer-amount
+input[type="range"]::-webkit-slider-runnable-track {
+
+    height: 6px;
+
+    border-radius: 999px;
+
+    background: transparent;
+
+}
+
+
+.color-slider
+input[type="range"]::-webkit-slider-thumb {
+
+    width: 17px;
+
+    height: 17px;
+
+    margin-top: -4.5px;
+
+    appearance: none;
+
+    -webkit-appearance: none;
+
+    border-radius: 50%;
+
+    background: var(--text);
+
+    border:
+        3px solid var(--accent);
+
+    box-shadow:
+        0 2px 7px
+        rgba(0, 0, 0, 0.45);
+
+}
+
+
+.mixer-amount
+input[type="range"]::-moz-range-track {
+
+    height: 6px;
+
+    border-radius: 999px;
+
+    background: transparent;
+
+}
+
+
+.color-slider
+input[type="range"]::-moz-range-thumb {
+
+    width: 17px;
+
+    height: 17px;
+
+    border-radius: 50%;
+
+    background: var(--text);
+
+    border:
+        3px solid var(--accent);
+
+    box-shadow:
+        0 2px 7px
+        rgba(0, 0, 0, 0.45);
+
+}
+
+
+/* =========================================
+   TECHNICAL CONVERSIONS
+========================================= */
+
+.technical-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 12px;
+
+    margin-top: 18px;
+
+}
+
+
+.conversion-item {
+
+    background: var(--bg3);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 10px;
+
+    padding: 14px;
+
+}
+
+
+.conversion-label {
+
+    display: block;
+
+    font-size: 11px;
+
+    font-weight: 800;
+
+    color: var(--dim);
+
+    letter-spacing: 1px;
+
+    margin-bottom: 7px;
+
+}
+
+
+.conversion-item strong {
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+    font-size: 13px;
+
+}
+
+
+/* =========================================
+   HARMONIES / SIMILAR COLORS
+========================================= */
+
+.section-title {
+
+    margin: 0 0 18px;
+
+    font-size: 18px;
+
+}
+
+
+.harmony-grid,
+.similar-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(5, 1fr);
+
+    gap: 10px;
+
+}
+
+
+.swatch {
+
+    height: 78px;
+
+    border-radius: 12px;
+
+    border:
+        1px solid
+        rgba(255, 255, 255, 0.1);
+
+    position: relative;
+
+    cursor: pointer;
+
+}
+
+
+.swatch small {
+
+    position: absolute;
+
+    bottom: 7px;
+
+    left: 7px;
+    right: 7px;
+
+    background:
+        rgba(0, 0, 0, 0.53);
+
+    border-radius: 5px;
+
+    padding: 3px 4px;
+
+    text-align: center;
+
+    font-size: 10px;
+
+    color: white;
+
+}
+
+
+/* =========================================
+   TINTS
+========================================= */
+
+.tints-row {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(7, 1fr);
+
+    overflow: hidden;
+
+    border-radius: 12px;
+
+    border:
+        1px solid var(--border);
+
+}
+
+
+.tint {
+
+    height: 72px;
+
+    cursor: pointer;
+
+}
+
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+.accessibility-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 12px;
+
+}
+
+
+.access-item {
+
+    background: var(--bg3);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 10px;
+
+    padding: 15px;
+
+}
+
+
+.access-item span {
+
+    display: block;
+
+    color: var(--muted);
+
+    font-size: 13px;
+
+}
+
+
+.access-item strong {
+
+    display: block;
+
+    margin-top: 8px;
+
+    font-size: 18px;
+
+}
+
+
+/* =========================================
+   COLOR INFORMATION
+========================================= */
+
+/* =========================================
+   COLOR INFORMATION GRID
+========================================= */
+
+.info-list {
+
+    display: grid;
+
+    grid-template-columns: repeat(3, 1fr);
+
+    margin-top: 18px;
+
+}
+
+
+/* =========================================
+   INFORMATION CELL
+========================================= */
+
+.info-row {
+
+    display: flex;
+
+    flex-direction: column;
+
+    justify-content: center;
+
+    gap: 7px;
+
+    min-height: 78px;
+
+    padding: 14px 16px;
+
+    border-bottom: 1px solid var(--border);
+
+}
+
+
+/* Vertical separators */
+
+.info-row:not(:nth-child(3n)) {
+
+    border-right: 1px solid var(--border);
+
+}
+
+
+/* Remove bottom border from last row */
+
+.info-row:nth-last-child(-n + 3) {
+
+    border-bottom: none;
+
+}
+
+
+/* =========================================
+   LABEL
+========================================= */
+
+.info-row span {
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+    font-weight: 600;
+
+    letter-spacing: 0.2px;
+
+}
+
+
+/* =========================================
+   VALUE
+========================================= */
+
+.info-row strong {
+
+    color: #1185b3;
+
+    font-size: 20px;
+
+    font-weight: 750;
+
+    line-height: 1;
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+
+.info-row strong {
+
+    color: #1185b3;
+
+}
+
+
+/* =========================================
+   EXPLORER SIDEBAR
+========================================= */
+
+.explorer-sidebar {
+
+    display: grid;
+
+    gap: 24px;
+
+    align-content: start;
+
+}
+
+
+.summary-swatch {
+
+    height: 180px;
+
+    border-radius: 12px;
+
+    background: #8B75C9;
+
+    border:
+        1px solid
+        rgba(255, 255, 255, 0.1);
+
+    margin: 14px 0;
+
+}
+
+
+.explorer-summary-card {
+
+    padding: 22px;
+
+}
+
+
+#summaryHex {
+
+    font-size: 22px;
+
+    display: block;
+
+    margin-bottom: 7px;
+
+    font-family:
+        ui-monospace,
+        monospace;
+
+}
+
+
+.explorer-summary-card
+> span:last-child {
+
+    color: var(--muted);
+
+    font-size: 13px;
+
+    line-height: 1.5;
+
+}
+
+
+/* =========================================
+   PRESETS
+========================================= */
+
+.preset-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, 1fr);
+
+    gap: 10px;
+
+}
+
+
+.preset-swatch {
+
+    aspect-ratio: 1;
+
+    border-radius: 10px;
+
+    border:
+        1px solid
+        rgba(255, 255, 255, 0.12);
+
+    cursor: pointer;
+
+}
+
+.preset-swatch:hover {
+
+    border-color: #000000;
+    border-width: 3px;
+
+}
+
+/* =========================================
+   SWATCH HOVER OVERLAY
+========================================= */
+
+.swatch {
+
+    position: relative;
+
+    overflow: hidden;
+
+}
+
+
+/* Dark overlay */
+
+.swatch::before {
+
+    content: "";
+
+    position: absolute;
+
+    inset: 0;
+
+    background: rgba(0, 0, 0, 0);
+
+    transition:
+        background 0.2s ease;
+
+}
+
+
+/* HEX CODE */
+
+.swatch::after {
+
+    content: attr(data-color);
+
+    position: absolute;
+
+    inset: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    color: white;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+    opacity: 0;
+
+    transform: translateY(5px);
+
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s ease;
+
+    pointer-events: none;
+
+}
+
+
+/* HOVER */
+
+.swatch:hover::before, .preset-swatch:hover::before, .similar:hover::before, .tint:hover::before {
+
+    background: rgba(0, 0, 0, 0.55);
+
+}
+
+
+.swatch:hover::after, .preset-swatch:hover::after, .similar:hover::after, .tint:hover::after {
+
+    opacity: 1;
+
+    transform: translateY(0);
+
+}
+
+
+/* =========================================
+   MODAL
+========================================= */
+
+.modal {
+
+    position: fixed;
+
+    inset: 0;
+
+    background:
+        rgba(0, 0, 0, 0.67);
+
+    backdrop-filter:
+        blur(8px);
+
+    display: none;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    z-index: 2000;
+
+}
+
+
+.modal.open {
+
+    display: flex;
+
+}
+
+
+.picker {
+
+    width:
+        min(100%, 500px);
+
+    background: var(--bg2);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 20px;
+
+    padding: 22px;
+
+}
+
+
+.modal-head {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    margin-bottom: 18px;
+
+}
+
+
+.close {
+
+    background: var(--bg3);
+
+    border: 0;
+
+    border-radius: 9px;
+
+    width: 34px;
+    height: 34px;
+
+    cursor: pointer;
+
+}
+
+
+/* =========================================
+   COLOR PICKER
+========================================= */
+
+.sv {
+
+    height: 260px;
+
+    border-radius: 12px;
+
+    position: relative;
+
+    overflow: hidden;
+
+    cursor: crosshair;
+
+}
+
+
+.sv::before,
+.sv::after {
+
+    content: "";
+
+    position: absolute;
+
+    inset: 0;
+
+}
+
+
+.sv::before {
+
+    background:
+        linear-gradient(
+            to right,
+            #FFFFFF,
+            transparent
+        );
+
+}
+
+
+.sv::after {
+
+    background:
+        linear-gradient(
+            to bottom,
+            transparent,
+            #000000
+        );
+
+}
+
+
+.picker-dot {
+
+    position: absolute;
+
+    width: 18px;
+    height: 18px;
+
+    border:
+        3px solid white;
+
+    border-radius: 50%;
+
+    box-shadow:
+        0 0 0 1px #000000;
+
+    transform:
+        translate(-50%, -50%);
+
+    pointer-events: none;
+
+    z-index: 2;
+
+}
+
+
+.picker-controls {
+
+    margin-top: 18px;
+
+}
+
+
+/* =========================================
+   COLOR PICKER HUE SLIDER
+========================================= */
+
+#pickerHue {
+
+    width: 100%;
+    height: 12px;
+
+    margin: 0;
+
+    appearance: none;
+    -webkit-appearance: none;
+
+    border: none;
+    border-radius: 999px;
+
+    cursor: pointer;
+
+    background:
+        linear-gradient(
+            to right,
+            #FF0000,
+            #FFFF00,
+            #00FF00,
+            #00FFFF,
+            #0000FF,
+            #FF00FF,
+            #FF0000
+        );
+
+}
+
+/* =========================================
+   MIXER COLOR SOURCES
+========================================= */
+
+.mixer-color-source {
+
+    padding: 14px;
+
+    background: var(--panel);
+
+    border-radius: 12px;
+
+}
+
+
+.mixer-source-heading {
+
+    display: flex;
+
+    align-items: baseline;
+
+    justify-content: space-between;
+
+    gap: 12px;
+
+    margin-bottom: 12px;
+
+}
+
+
+.mixer-source-heading span {
+
+    font-size: 13px;
+
+    font-weight: 750;
+
+}
+
+
+.mixer-source-heading small {
+
+    color: var(--muted);
+
+    font-size: 11px;
+
+}
+
+
+/* =========================================
+   PRESET COLORS
+========================================= */
+
+.mixer-preset-colors {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(10, 1fr);
+
+    gap: 8px;
+
+}
+
+
+.mixer-preset {
+
+    aspect-ratio: 1;
+
+    border: 0;
+
+    border-radius: 9px;
+
+    cursor: pointer;
+
+    transition:
+        transform 0.18s ease,
+        box-shadow 0.18s ease;
+
+}
+
+
+.mixer-preset:hover {
+
+    transform:
+        translateY(-3px)
+        scale(1.05);
+
+    box-shadow:
+        0 5px 15px
+        rgba(0, 0, 0, 0.3);
+
+}
+
+
+.mixer-preset:active {
+
+    transform:
+        scale(0.94);
+
+}
+
+
+/* =========================================
+   CUSTOM COLOR
+========================================= */
+
+.mixer-custom-color {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 16px;
+
+    margin-top: 12px;
+
+    padding: 14px;
+
+    background: var(--panel);
+
+    border-radius: 12px;
+
+}
+
+
+.mixer-custom-color strong {
+
+    display: block;
+
+    font-size: 13px;
+
+}
+
+
+.mixer-custom-color span {
+
+    display: block;
+
+    margin-top: 4px;
+
+    color: var(--muted);
+
+    font-size: 11px;
+
+}
+
+
+.mixer-custom-button {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    gap: 9px;
+
+    padding: 9px 12px;
+
+    border: 1px solid var(--border);
+
+    border-radius: 9px;
+
+    background: var(--bg3);
+
+    color: var(--text);
+
+    font: inherit;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        border-color 0.18s ease,
+        transform 0.18s ease;
+
+}
+
+
+.mixer-custom-button:hover {
+
+    border-color: var(--accent);
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+.mixer-custom-preview {
+
+    width: 18px;
+    height: 18px;
+
+    margin: 0 !important;
+
+    border-radius: 5px;
+
+    background: var(--accent);
+
+}
+
+
+/* =========================================
+   MIXER DIVIDER
+========================================= */
+
+.mixer-list-divider {
+
+    height: 1px;
+
+    margin: 18px 0;
+
+    background: var(--border);
+
+}
+
+
+/* =========================================
+   YOUR MIX HEADING
+========================================= */
+
+.mixer-list-heading {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 16px;
+
+    margin-bottom: 14px;
+
+}
+
+
+.mixer-list-heading h3 {
+
+    margin: 4px 0 0;
+
+    font-size: 16px;
+
+}
+
+
+/* Chrome / Edge / Safari track */
+
+#pickerHue::-webkit-slider-runnable-track {
+
+    height: 12px;
+
+    border-radius: 999px;
+
+    background:
+        linear-gradient(
+            to right,
+            #FF0000,
+            #FFFF00,
+            #00FF00,
+            #00FFFF,
+            #0000FF,
+            #FF00FF,
+            #FF0000
+        );
+
+}
+
+
+/* Chrome / Edge / Safari thumb */
+
+#pickerHue::-webkit-slider-thumb {
+
+    width: 20px;
+    height: 20px;
+
+    margin-top: -4px;
+
+    appearance: none;
+    -webkit-appearance: none;
+
+    border-radius: 50%;
+
+    background: var(--text);
+
+    border: 3px solid var(--accent);
+
+    box-shadow:
+        0 2px 8px rgba(0, 0, 0, 0.45);
+
+}
+
+
+/* Firefox track */
+
+#pickerHue::-moz-range-track {
+
+    height: 12px;
+
+    border-radius: 999px;
+
+    background:
+        linear-gradient(
+            to right,
+            #FF0000,
+            #FFFF00,
+            #00FF00,
+            #00FFFF,
+            #0000FF,
+            #FF00FF,
+            #FF0000
+        );
+
+}
+
+
+/* Firefox thumb */
+
+#pickerHue::-moz-range-thumb {
+
+    width: 14px;
+    height: 14px;
+
+    border: 3px solid var(--accent);
+
+    border-radius: 50%;
+
+    background: var(--text);
+
+    box-shadow:
+        0 2px 8px rgba(0, 0, 0, 0.45);
+
+}
+
+
+.picker-preview {
+
+    height: 52px;
+
+    border-radius: 10px;
+
+    margin: 14px 0;
+
+}
+
+
+.field-row {
+
+    display: grid;
+
+    grid-template-columns:
+        1fr 1fr;
+
+    gap: 10px;
+
+}
+
+
+.field {
+
+    background: var(--bg3);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 9px;
+
+    padding: 10px;
+
+    color: white;
+
+    width: 100%;
+
+}
+
+/* =========================================
+   CLEAN RGB INPUTS
+========================================= */
+
+.rgb-input-group .rgb-field {
+
+    border: none !important;
+
+    outline: none;
+
+    box-shadow: none !important;
+
+    background: transparent !important;
+
+    border-radius: 0;
+
+}
+
+.picker-actions {
+
+    display: flex;
+
+    justify-content: flex-end;
+
+    gap: 10px;
+
+    margin-top: 16px;
+
+}
+
+
+.btn {
+
+    border: 0;
+
+    border-radius: 9px;
+
+    padding: 10px 15px;
+
+    cursor: pointer;
+
+    font-weight: 700;
+
+    background: var(--bg3);
+
+}
+
+
+.btn.primary {
+
+    background: var(--accent);
+
+    color: white;
+
+}
+
+
+/* =========================================
+   TOAST
+========================================= */
+
+.toast {
+
+    position: fixed;
+
+    left: 50%;
+    bottom: 25px;
+
+    transform:
+        translate(-50%, 20px);
+
+    opacity: 0;
+
+    background: #11151D;
+
+    border:
+        1px solid var(--border);
+
+    border-color: var(--success);
+    color: var(--success);
+
+    padding: 10px 15px;
+
+    border-radius: 10px;
+
+    transition: 0.2s;
+
+    z-index: 3000;
+
+}
+
+
+.toast.show {
+
+    opacity: 1;
+
+    transform:
+        translate(-50%, 0);
+
+}
+
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 1050px) {
+
+    .explorer-layout {
+
+        grid-template-columns: 1fr;
+
+    }
+
+
+    .explorer-sidebar {
+
+        grid-template-columns:
+            1fr 1fr;
+
+    }
+
+
+    .technical-grid {
+
+        grid-template-columns:
+            repeat(2, 1fr);
+
+    }
+
+}
+
+/* =========================================
+   COLOR MIXER WORKSPACE
+========================================= */
+
+.mixer-workspace {
+
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1.2fr)
+        minmax(350px, 0.8fr);
+
+    gap: 24px;
+
+    align-items: start;
+
+}
+
+
+/* =========================================
+   MIXER CARDS
+========================================= */
+
+.mixer-card {
+
+    background: var(--surface);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 16px;
+
+    padding: 16px;
+
+}
+
+
+.mixer-card-heading {
+
+    display: flex;
+
+    align-items: flex-start;
+
+    justify-content: space-between;
+
+    gap: 15px;
+
+    margin-bottom: 18px;
+
+}
+
+
+.mixer-card-heading h2 {
+
+    margin: 4px 0 0;
+
+    font-size: 20px;
+
+}
+
+
+/* =========================================
+   ADD COLOR BUTTON
+========================================= */
+
+.mixer-add-color {
+
+    flex-shrink: 0;
+
+    border: 0;
+
+    border-radius: 9px;
+
+    padding: 10px 14px;
+
+    background: var(--accent);
+
+    color: #fff;
+
+    font: inherit;
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        transform 0.18s ease,
+        background 0.18s ease;
+
+}
+
+
+.mixer-add-color:hover {
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+.mixer-add-color:active {
+
+    transform:
+        scale(0.97);
+
+}
+
+
+/* =========================================
+   COLOR LIST
+========================================= */
+
+.mixer-color-list {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 12px;
+
+}
+
+
+/* =========================================
+   INDIVIDUAL COLOR
+========================================= */
+
+.mixer-color-item {
+
+    display: grid;
+
+    grid-template-columns:
+        54px
+        minmax(100px, 1fr)
+        1fr
+        38px;
+
+    align-items: center;
+
+    gap: 12px;
+
+    padding: 12px;
+
+    background: var(--panel);
+
+    border-radius: 12px;
+
+}
+
+
+/* COLOR SWATCH */
+
+.mixer-input-swatch {
+
+    width: 52px;
+    height: 52px;
+
+    padding: 0;
+
+    appearance: none;
+
+    -webkit-appearance: none;
+
+    background: transparent;
+
+    border: 0;
+
+    border-radius: 10px;
+
+    overflow: hidden;
+
+    cursor: pointer;
+
+}
+
+
+.mixer-input-swatch::-webkit-color-swatch-wrapper {
+
+    padding: 0;
+
+}
+
+
+.mixer-input-swatch::-webkit-color-swatch {
+
+    border: 0;
+
+    border-radius: 10px;
+
+}
+
+
+.mixer-input-swatch::-moz-color-swatch {
+
+    border: 0;
+
+    border-radius: 10px;
+
+}
+
+
+/* HEX INPUT */
+
+.mixer-hex-input {
+
+    width: 100%;
+
+    padding: 10px;
+
+    background: var(--background);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 8px;
+
+    outline: none;
+
+    color: var(--text);
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+}
+
+
+.mixer-hex-input:focus {
+
+    border-color:
+        var(--accent);
+
+}
+
+
+/* =========================================
+   MIXER AMOUNT SLIDER
+========================================= */
+
+.mixer-amount {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+}
+
+
+.mixer-amount input[type="range"] {
+
+    width: 100%;
+
+    height: 6px;
+
+    margin: 0;
+
+    appearance: none;
+
+    -webkit-appearance: none;
+
+    background: transparent;
+
+    cursor: pointer;
+
+}
+
+
+/* TRACK */
+
+.mixer-amount
+input[type="range"]::-webkit-slider-runnable-track {
+
+    height: 6px;
+
+    border-radius: 999px;
+
+    background:
+        var(--border);
+
+}
+
+
+/* THUMB */
+
+.mixer-amount
+input[type="range"]::-webkit-slider-thumb {
+
+    width: 16px;
+    height: 16px;
+
+    margin-top: -5px;
+
+    appearance: none;
+
+    -webkit-appearance: none;
+
+    border: 0;
+
+    border-radius: 50%;
+
+    background: var(--accent);
+
+    cursor: grab;
+
+    box-shadow:
+        0 2px 5px
+        rgba(0, 0, 0, 0.35);
+
+}
+
+
+.mixer-amount
+input[type="range"]:active::-webkit-slider-thumb {
+
+    cursor: grabbing;
+
+    transform: scale(1.08);
+
+}
+
+
+/* FIREFOX */
+
+.mixer-amount
+input[type="range"]::-moz-range-track {
+
+    height: 6px;
+
+    border-radius: 999px;
+
+    background: var(--border);
+
+}
+
+
+.mixer-amount
+input[type="range"]::-moz-range-thumb {
+
+    width: 16px;
+    height: 16px;
+
+    border: 0;
+
+    border-radius: 50%;
+
+    background: var(--accent);
+
+    cursor: grab;
+
+}
+
+
+/* =========================================
+   REMOVE BUTTON
+========================================= */
+
+.mixer-remove-color {
+
+    width: 38px;
+    height: 38px;
+
+    border: 0;
+
+    border-radius: 8px;
+
+    background: transparent;
+
+    color: var(--muted);
+
+    font-size: 20px;
+
+    cursor: pointer;
+
+    transition:
+        background 0.18s ease,
+        color 0.18s ease;
+
+}
+
+
+.mixer-remove-color:hover {
+
+    background:
+        rgba(239, 68, 68, 0.12);
+
+    color:
+        var(--danger);
+
+}
+
+
+/* =========================================
+   RESULT PREVIEW
+========================================= */
+
+.mixer-result-preview {
+
+    height: 240px;
+
+    margin-bottom: 16px;
+
+    border-radius: 12px;
+
+    background: #000;
+
+    transition:
+        background 0.15s ease;
+
+}
+
+
+/* =========================================
+   RESULT VALUES
+========================================= */
+
+.mixer-result-values {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    margin-bottom: 20px;
+
+}
+
+
+.mixer-result-value {
+
+    padding: 10px 12px;
+
+    border-right:
+        1px solid var(--border);
+
+}
+
+
+.mixer-result-value:last-child {
+
+    border-right: 0;
+
+}
+
+
+.mixer-result-value span {
+
+    display: block;
+
+    margin-bottom: 6px;
+
+    color: var(--dim);
+
+    font-size: 10px;
+
+    font-weight: 800;
+
+    letter-spacing: 1px;
+
+}
+
+
+.mixer-result-value strong {
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+    font-size: 12px;
+
+}
+
+
+/* =========================================
+   MIX GRADIENT
+========================================= */
+
+.mixer-gradient-wrap {
+
+    padding-top: 4px;
+
+}
+
+
+.mixer-gradient {
+
+    height: 50px;
+
+    margin-top: 9px;
+
+    border-radius: 10px;
+
+    background: #000;
+
+}
+
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 950px) {
+
+    .mixer-workspace {
+
+        grid-template-columns:
+            1fr;
+
+    }
+
+}
+
+
+@media (max-width: 600px) {
+
+    .mixer-color-item {
+
+        grid-template-columns:
+            50px 1fr 38px;
+
+    }
+
+
+    .mixer-amount {
+
+        grid-column:
+            1 / -1;
+
+    }
+
+
+    .mixer-result-values {
+
+        grid-template-columns:
+            1fr;
+
+    }
+
+
+    .mixer-result-value {
+
+        border-right: 0;
+
+        border-bottom:
+            1px solid var(--border);
+
+    }
+
+}
+
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 800px) {
+
+    .sidebar {
+
+        transform:
+            translateX(-100%);
+
+        transition:
+            transform 0.25s ease;
+
+    }
+
+
+    .sidebar.mobile-open {
+
+        transform:
+            translateX(0);
+
+    }
+
+
+    .app {
+
+        margin-left: 0;
+
+    }
+
+}
+
+
+@media (max-width: 650px) {
+
+    .app {
+
+        padding: 16px;
+
+    }
+
+
+    .color-display {
+
+        height: 230px;
+
+    }
+
+
+    .color-values {
+
+        grid-template-columns: 1fr;
+
+    }
+
+
+    .color-value-box {
+
+        border-right: 0;
+
+        border-bottom:
+            1px solid var(--border);
+
+    }
+
+
+    .technical-grid,
+    .accessibility-grid {
+
+        grid-template-columns:
+            1fr 1fr;
+
+    }
+
+
+    .explorer-sidebar {
+
+        grid-template-columns: 1fr;
+
+    }
+
+
+    .harmony-grid,
+    .similar-grid {
+
+        grid-template-columns:
+            repeat(3, 1fr);
+
+    }
+
+}
+
+
+/* =========================================
+   NEW COLOR RELATIONSHIP SYSTEMS
+========================================= */
+
+/* -----------------------------------------
+   MODE BUTTONS
+----------------------------------------- */
+
+.mode-buttons {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    padding: 10px;
+
+    margin: 0 0 10px;
+
+}
+
+
+.mode-button {
+
+    border: 0;
+
+    background: var(--bg3);
+
+    color: var(--muted);
+
+    border-radius: 9px;
+
+    padding: 10px 14px;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s ease;
+
+}
+
+/* =========================================
+   MIXER AMOUNT SLIDER
+========================================= */
+
+.mixer-amount {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+
+    min-width: 0;
+
+}
+
+
+.mixer-amount-heading {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+}
+
+
+.mixer-amount-heading span {
+
+    color: var(--dim);
+
+    font-size: 10px;
+
+    font-weight: 800;
+
+    letter-spacing: 0.9px;
+
+}
+
+
+.mixer-amount-value {
+
+    color: var(--text);
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+    font-size: 12px;
+
+}
+
+
+/* THE SLIDER */
+
+.mixer-amount-slider {
+
+    width: 100%;
+
+    height: 18px;
+
+    margin: 0;
+
+    appearance: none;
+
+    -webkit-appearance: none;
+
+    cursor: pointer;
+
+    border: 0;
+
+    border-radius: 999px;
+
+    outline: none;
+
+}
+
+
+/* CHROME / EDGE */
+
+.mixer-amount-slider::-webkit-slider-runnable-track {
+
+    height: 6px;
+
+    border-radius: 999px;
+
+    background: transparent;
+
+}
+
+
+.mixer-amount-slider::-webkit-slider-thumb {
+
+    width: 16px;
+    height: 16px;
+
+    margin-top: -5px;
+
+    appearance: none;
+
+    -webkit-appearance: none;
+
+    border: 0;
+
+    border-radius: 50%;
+
+    background: var(--accent);
+
+    cursor: grab;
+
+    box-shadow:
+        0 2px 6px
+        rgba(0, 0, 0, 0.4);
+
+}
+
+
+.mixer-amount-slider:active::-webkit-slider-thumb {
+
+    cursor: grabbing;
+
+}
+
+
+/* FIREFOX */
+
+.mixer-amount-slider::-moz-range-track {
+
+    height: 6px;
+
+    border-radius: 999px;
+
+    background: transparent;
+
+}
+
+
+.mixer-amount-slider::-moz-range-progress {
+
+    height: 6px;
+
+    border-radius: 999px;
+
+    background: var(--accent);
+
+}
+
+
+.mixer-amount-slider::-moz-range-thumb {
+
+    width: 16px;
+    height: 16px;
+
+    border: 0;
+
+    border-radius: 50%;
+
+    background: var(--accent);
+
+}
+
+
+.mode-button:hover {
+
+    background: var(--hover);
+
+    color: var(--text);
+
+    transform: translateY(-1px);
+
+}
+
+
+.mode-button.active {
+
+    background: var(--accent);
+
+    color: #fff;
+
+}
+
+
+/* =========================================
+   COLORBLINDNESS / HARMONY PALETTES
+========================================= */
+
+
+
+/* COLORBLINDNESS */
+
+.colorblind-palette {
+
+    grid-template-columns:
+        repeat(5, minmax(0, 1fr));
+
+}
+
+
+/* HARMONY */
+
+.harmony-palette {
+
+    grid-template-columns:
+        repeat(auto-fit, minmax(120px, 1fr));
+
+}
+
+.relationship-card {
+
+    background: var(--bg2);
+
+    border: 1px solid var(--border);
+
+    border-radius: 16px;
+
+    padding: 14px;
+
+    overflow: hidden;
+
+}
+
+.relationship-card .section-eyebrow {
+
+    margin: 0 0 4px;
+
+}
+
+
+.relationship-card .section-title {
+
+    margin: 0 0 12px;
+
+    padding: 0;
+
+}
+
+.relationship-card .mode-buttons {
+
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    margin: 0 0 12px;
+
+    padding: 0;
+
+}
+
+/* =========================================
+   PALETTE CONTAINERS
+========================================= */
+
+.colorblind-palette,
+.harmony-palette {
+
+    display: grid;
+
+    width: 100%;
+
+    gap: 10px;
+
+    padding: 0;
+
+}
+
+
+/* =========================================
+   COPYABLE SWATCHES
+========================================= */
+
+.copy-swatch,
+.colorblind-swatch,
+.tint {
+
+    position: relative;
+
+    overflow: hidden;
+
+    cursor: pointer;
+
+    border-radius: 12px;
+
+    isolation: isolate;
+
+}
+
+
+/* Harmony + colorblind swatches */
+
+.copy-swatch,
+.colorblind-swatch {
+
+    min-height: 170px;
+
+}
+
+
+/* =========================================
+   SWATCH HOVER OVERLAY
+========================================= */
+
+.copy-swatch::before,
+.colorblind-swatch::before,
+.tint::before {
+
+    content: "";
+
+    position: absolute;
+
+    inset: 0;
+
+    background:
+        rgba(0, 0, 0, 0);
+
+    transition:
+        background 0.2s ease;
+
+    z-index: 1;
+
+}
+
+
+.copy-swatch::after,
+.colorblind-swatch::after,
+.tint::after {
+
+    content: attr(data-color);
+
+    position: absolute;
+
+    inset: 0;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    color: #fff;
+
+    font-family:
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+    opacity: 0;
+
+    transform:
+        translateY(5px);
+
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s ease;
+
+    pointer-events: none;
+
+    z-index: 2;
+
+    text-shadow:
+        0 1px 3px
+        rgba(0, 0, 0, 0.8);
+
+}
+
+
+/* Hover */
+
+.copy-swatch:hover::before,
+.colorblind-swatch:hover::before,
+.tint:hover::before {
+
+    background:
+        rgba(0, 0, 0, 0.55);
+
+}
+
+
+.copy-swatch:hover::after,
+.colorblind-swatch:hover::after,
+.tint:hover::after {
+
+    opacity: 1;
+
+    transform:
+        translateY(0);
+
+}
+
+
+/* =========================================
+   TINTS & SHADES
+========================================= */
+
+.tints-row {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(7, 1fr);
+
+    gap: 10px;
+
+    padding: 10px;
+
+    overflow: visible;
+
+    border: 0;
+
+    border-radius: 0;
+
+}
+
+
+.tint {
+
+    height: 100px;
+
+    min-height: 100px;
+
+}
+
+
+/* =========================================
+   SIMILAR COLORS
+========================================= */
+
+.similar-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(5, 1fr);
+
+    gap: 10px;
+
+    padding: 10px;
+
+}
+
+
+/* Make sure similar swatches have spacing */
+
+.similar-grid .swatch {
+
+    border-radius: 12px;
+
+}
+
+
+/* =========================================
+   COLOR MIXER DIVIDER
+========================================= */
+
+.color-mixer-divider {
+
+    height: 1px;
+
+    background: var(--border);
+
+    margin: 42px 0 28px;
+
+}
+
+
+/* =========================================
+   COLOR MIXER LAUNCHER
+========================================= */
+
+.mixer-section {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 20px;
+
+    min-height: 130px;
+
+    padding: 14px;
+
+    background: var(--bg2);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 12px;
+
+}
+
+
+/* LEFT SIDE */
+
+.mixer-info {
+
+    min-width: 0;
+
+    padding: 10px;
+
+}
+
+
+.mixer-heading {
+
+    margin: 5px 0 7px;
+
+    font-size: 20px;
+
+    font-weight: 750;
+
+}
+
+
+.mixer-description {
+
+    margin: 0;
+
+    color: var(--muted);
+
+    font-size: 14px;
+
+    line-height: 1.5;
+
+}
+
+
+/* =========================================
+   COLOR MIXER OPEN BUTTON
+========================================= */
+
+.mixer-open-button {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 9px;
+
+    flex-shrink: 0;
+
+    min-width: 105px;
+
+    padding: 11px 16px;
+
+    margin: 10px;
+
+    background: var(--accent);
+
+    border: 0;
+
+    border-radius: 9px;
+
+    color: #fff;
+
+    font: inherit;
+
+    font-size: 14px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 5px 18px
+        rgba(0, 0, 0, 0.2);
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+
+}
+
+
+.mixer-open-button:hover {
+
+    background:
+        color-mix(
+            in srgb,
+            var(--accent) 85%,
+            white
+        );
+
+    transform:
+        translateY(-2px);
+
+    box-shadow:
+        0 9px 24px
+        rgba(0, 0, 0, 0.28);
+
+}
+
+
+.mixer-open-button:active {
+
+    transform:
+        translateY(0)
+        scale(0.97);
+
+}
+
+
+/* ARROW */
+
+.mixer-arrow {
+
+    font-size: 18px;
+
+    line-height: 1;
+
+    transition:
+        transform 0.2s ease;
+
+}
+
+
+.mixer-open-button:hover .mixer-arrow {
+
+    transform:
+        translateX(4px);
+
+}
+
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 650px) {
+
+    .mixer-section {
+
+        flex-direction: column;
+
+        align-items: stretch;
+
+    }
+
+
+    .mixer-open-button {
+
+        width: 100%;
+
+        margin: 0;
+
+    }
+
+
+    .colorblind-palette {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+    }
+
+
+    .harmony-palette {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+    }
+
+
+    .copy-swatch,
+    .colorblind-swatch {
+
+        min-height: 110px;
+
+    }
+
+
+    .tints-row {
+
+        grid-template-columns:
+            repeat(3, 1fr);
+
+    }
+
+}
+
+/* =========================================
+   FULL SCREEN COLOR MIXER
+========================================= */
+
+.color-mixer-page {
+
+    position: fixed;
+
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    background: var(--background);
+
+    z-index: 5000;
+
+    overflow-y: auto;
+
+
+    /*
+        Starts completely below
+        the visible window
+    */
+
+    transform:
+        translateY(100%);
+
+
+    /*
+        NO FADE.
+
+        Only physical movement.
+    */
+
+    transition:
+        transform 0.42s
+        cubic-bezier(
+            0.22,
+            0.8,
+            0.2,
+            1
+        );
+
+
+    will-change:
+        transform;
+
+}
+
+
+/* =========================================
+   OPEN STATE
+========================================= */
+
+.color-mixer-page.open {
+
+    transform:
+        translateY(0);
+
+}
+
+
+/* =========================================
+   MIXER HEADER
+========================================= */
+
+.color-mixer-header {
+
+    position: sticky;
+
+    top: 0;
+
+    z-index: 10;
+
+    min-height: 78px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 20px;
+
+    padding:
+        14px 32px;
+
+    background: var(--surface);
+
+    border-bottom:
+        1px solid var(--border);
+
+}
+
+
+.color-mixer-header-left {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 16px;
+
+}
+
+
+.color-mixer-page-title {
+
+    margin: 2px 0 0;
+
+    font-size: 22px;
+
+    font-weight: 800;
+
+}
+
+
+/* =========================================
+   BACK BUTTON
+========================================= */
+
+.mixer-back-button {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 7px;
+
+    min-height: 42px;
+
+    padding:
+        10px 14px;
+
+    background: var(--panel);
+
+    border: 0;
+
+    border-radius: 10px;
+
+    color: var(--text);
+
+    font: inherit;
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        background 0.18s ease,
+        color 0.18s ease,
+        transform 0.18s ease;
+
+}
+
+
+.mixer-back-button:hover {
+
+    background: var(--hover);
+
+    color: var(--accent);
+
+    transform:
+        translateX(-2px);
+
+}
+
+
+.mixer-back-button:active {
+
+    transform:
+        translateX(0)
+        scale(0.97);
+
+}
+
+
+/* =========================================
+   MIXER CONTENT
+========================================= */
+
+.color-mixer-content {
+
+    width: 100%;
+
+    max-width: 1500px;
+
+    margin: 0 auto;
+
+    padding:
+        32px;
+
+}
+
+
+.mixer-welcome {
+
+    margin-bottom: 28px;
+
+}
+
+
+.mixer-welcome h2 {
+
+    margin:
+        5px 0 8px;
+
+    font-size: 28px;
+
+}
+
+
+.mixer-welcome p {
+
+    margin: 0;
+
+    color: var(--muted);
+
+}
+
+
+/* =========================================
+   TEMPORARY WORKSPACE
+========================================= */
+
+.mixer-placeholder {
+
+    min-height: 450px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    padding: 20px;
+
+    background: var(--surface);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 16px;
+
+    color: var(--muted);
+
+}
+
+/* =========================================
+   COLOR MIXER CLOSE BUTTON
+========================================= */
+
+.mixer-close-button {
+
+    width: 40px;
+    height: 36px;
+
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    padding: 0;
+
+    background: var(--panel);
+
+    border: 0;
+
+    border-radius: 10px;
+
+    color: var(--text);
+
+    font: inherit;
+
+    font-size: 28px;
+
+    font-weight: 400;
+
+    line-height: 1;
+
+    cursor: pointer;
+
+    transition:
+        background 0.18s ease,
+        color 0.18s ease,
+        transform 0.18s ease;
+
+}
+
+
+.mixer-close-button:hover {
+
+    background: var(--hover);
+
+    color: var(--danger);
+
+    font-weight: 400;
+
+    transform: rotate(90deg);
+
+}
+
+
+.mixer-close-button:active {
+
+    transform:
+        rotate(90deg);
+
+}
+
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 650px) {
+
+    .color-mixer-header {
+
+        padding:
+            12px 16px;
+
+    }
+
+
+    .color-mixer-content {
+
+        padding:
+            20px 16px;
+
+    }
+
+
+    .color-mixer-page-title {
+
+        font-size: 18px;
+
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<header class="topbar">
+  <div class="brand">Prizm Color Explorer</div>
+</header>
+
+<!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-brand">
+            <img class="brand-icon" src="../data/web-icon-removebg-preview.ico" alt="Icon" width="34" height="34" style="vertical-align: middle; margin-right: 8px;">
+            <span class="brand-name">Prizm</span>
+        </div>
+
+        <!-- WORKSPACE -->
+        <div class="sidebar-section">
+            <span class="sidebar-section-title">Workspace</span>
+
+            <nav class="sidebar-nav">
+
+                <a href="../index.html" class="nav-link" data-tooltip="Home">
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-house"></i>
+                    </span>
+                    <span class="nav-label">Home</span>
+                </a>
+
+                <a href="prizm-color-explorer-ultra.html"
+                   class="nav-link active"
+                   aria-current="page"
+                   data-tooltip="Color Explorer">
+
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-eye-dropper"></i>
+                    </span>
+
+                    <span class="nav-label">Color Explorer</span>
+                </a>
+
+                <a href="harmony.html" class="nav-link" data-tooltip="Color Harmony">
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-circle-nodes"></i>
+                    </span>
+                    <span class="nav-label">Color Harmony</span>
+                </a>
+                <a href="pairing.html" class="nav-link" data-tooltip="Color Pairing">
+                    <span class="nav-icon"><i class="fa-solid fa-palette"></i></span>
+                    <span class="nav-label">Color Pairing</span>
+                </a>
+
+            </nav>
+        </div>
+
+
+        <!-- LEARN -->
+        <div class="sidebar-section">
+
+            <span class="sidebar-section-title">Learn</span>
+
+            <nav class="sidebar-nav">
+
+                <a href="theory.html" class="nav-link" data-tooltip="Color Theory">
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-book-open"></i>
+                    </span>
+                    <span class="nav-label">Color Theory</span>
+                </a>
+
+            </nav>
+
+        </div>
+
+
+        <!-- TOOLS -->
+        <div class="sidebar-section">
+
+            <span class="sidebar-section-title">Tools</span>
+
+            <nav class="sidebar-nav">
+
+                <a href="quick-create.html" class="nav-link" data-tooltip="Quick Create">
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </span>
+                    <span class="nav-label">Quick Create</span>
+                </a>
+
+                <a href="contrast.html"
+                   class="nav-link"
+                   data-tooltip="Contrast Checker">
+
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-circle-half-stroke"></i>
+                    </span>
+
+                    <span class="nav-label">Contrast Checker</span>
+                </a>
+
+                <a href="preview.html"
+                   class="nav-link"
+                   data-tooltip="Design Preview">
+
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-window-maximize"></i>
+                    </span>
+
+                    <span class="nav-label">Design Preview</span>
+                </a>
+
+                <a href="generator.html"
+                   class="nav-link"
+                   data-tooltip="CSS Generator">
+
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-code"></i>
+                    </span>
+
+                    <span class="nav-label">CSS Generator</span>
+                </a>
+
+            </nav>
+
+        </div>
+
+
+        <!-- FOOTER -->
+        <div class="sidebar-footer">
+
+            <a href="palettes.html"
+               class="nav-link"
+               data-tooltip="Saved Palettes">
+
+                <span class="nav-icon">
+                    <i class="fa-solid fa-bookmark"></i>
+                </span>
+
+                <span class="nav-label">Saved Palettes</span>
+            </a>
+
+            <a href="settings.html"
+               class="nav-link"
+               data-tooltip="Settings">
+
+                <span class="nav-icon">
+                    <i class="fa-solid fa-gear"></i>
+                </span>
+
+                <span class="nav-label">Settings</span>
+            </a>
+
+        </div>
+
+    </aside>
+
+<section class="explorer-layout">
+
+<main class="explorer-main">
+
+<section class="card color-display-card">
+  <div class="color-display" id="colorPreview">
+      <button id="chooseColor">🔘 Choose a color</button>
+  </div>
+
+  <div class="color-values">
+    <div class="color-value-box">
+      <span class="value-label">HEX</span>
+      <div class="value-row">
+        <span id="hexValue"></span>
+        <button class="copy-button" data-copy="hexValue">⧉</button>
+      </div>
+    </div>
+
+    <div class="color-value-box">
+      <span class="value-label">RGB</span>
+      <div class="value-row">
+        <span id="rgbValue"></span>
+        <button class="copy-button" data-copy="rgbValue">⧉</button>
+      </div>
+    </div>
+
+    <div class="color-value-box">
+      <span class="value-label">HSL</span>
+      <div class="value-row">
+        <span id="hslValue"></span>
+        <button class="copy-button" data-copy="hslValue">⧉</button>
+      </div>
+    </div>
+
+    <div class="color-value-box">
+      <span class="value-label">CMYK</span>
+      <div class="value-row">
+        <span id="cmykValue"></span>
+        <button class="copy-button" data-copy="cmykValue">⧉</button>
+      </div>
+    </div>
+
+    <div class="color-value-box">
+      <span class="value-label">OKLCH</span>
+      <div class="value-row">
+        <span id="oklchValue"></span>
+        <button class="copy-button" data-copy="oklchValue">⧉</button>
+      </div>
+    </div>
+
+    <div class="color-value-box">
+      <span class="value-label">HWB</span>
+      <div class="value-row">
+        <span id="hwbValue"></span>
+        <button class="copy-button" data-copy="hwbValue">⧉</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card explorer-controls">
+
+  <div class="card-heading">
+    <h3 class="card-title">Color Adjustments</h3>
+    <p class="card-description">Fine-tune your selected color.</p>
+  </div>
+
+  <div class="control-tabs">
+    <button class="control-tab active" data-tab="hsl">HSL</button>
+    <button class="control-tab" data-tab="rgb">RGB</button>
+    <button class="control-tab" data-tab="hwb">HWB</button>
+  </div>
+
+  <div id="hslControls" class="slider-group">
+    <div class="color-slider">
+      <div class="slider-heading"><label>Hue</label><span id="hueValue"></span></div>
+      <input type="range" id="hueSlider" min="0" max="360">
+    </div>
+
+    <div class="color-slider">
+      <div class="slider-heading"><label>Saturation</label><span id="satValue"></span></div>
+      <input type="range" id="satSlider" min="0" max="100">
+    </div>
+
+    <div class="color-slider">
+      <div class="slider-heading"><label>Lightness</label><span id="lightValue"></span></div>
+      <input type="range" id="lightSlider" min="0" max="100">
+    </div>
+  </div>
+
+  <div id="rgbControls" class="slider-group hidden">
+    <div class="color-slider">
+      <div class="slider-heading"><label>Red</label><span id="rValue"></span></div>
+      <input type="range" id="rSlider" min="0" max="255">
+    </div>
+
+    <div class="color-slider">
+      <div class="slider-heading"><label>Green</label><span id="gValue"></span></div>
+      <input type="range" id="gSlider" min="0" max="255">
+    </div>
+
+    <div class="color-slider">
+      <div class="slider-heading"><label>Blue</label><span id="bValue"></span></div>
+      <input type="range" id="bSlider" min="0" max="255">
+    </div>
+  </div>
+
+  <div id="hwbControls" class="slider-group hidden">
+    <div class="color-slider">
+      <div class="slider-heading"><label>Hue</label><span id="hwbHueValue"></span></div>
+      <input type="range" id="hwbHueSlider" min="0" max="360">
+    </div>
+
+    <div class="color-slider">
+      <div class="slider-heading"><label>Whiteness</label><span id="whitenessValue"></span></div>
+      <input type="range" id="whitenessSlider" min="0" max="100">
+    </div>
+
+    <div class="color-slider">
+      <div class="slider-heading"><label>Blackness</label><span id="blacknessValue"></span></div>
+      <input type="range" id="blacknessSlider" min="0" max="100">
+    </div>
+  </div>
+
+</section>
+
+<section class="card technical-card">
+  <span class="section-eyebrow">TECHNICAL</span>
+  <h3 class="section-title">Full conversions</h3>
+  <div class="technical-grid" id="conversionGrid"></div>
+</section>
+
+<!-- COLORBLINDNESS -->
+<section class="card relationship-card">
+  <span class="section-eyebrow">VISUAL ACCESSIBILITY</span>
+  <h3 class="section-title">Colorblindness</h3>
+  <div class="mode-buttons" id="colorblindModes">
+    <button class="mode-button active" data-colorblind="normal">Normal</button>
+    <button class="mode-button" data-colorblind="deuteranopia">Deuteranopia</button>
+    <button class="mode-button" data-colorblind="protanopia">Protanopia</button>
+    <button class="mode-button" data-colorblind="tritanopia">Tritanopia</button>
+    <button class="mode-button" data-colorblind="achromatopsia">Achromatopsia</button>
+  </div>
+  <div class="colorblind-palette" id="colorblindPalette"></div>
+</section>
+
+<!-- HARMONY -->
+<section class="card relationship-card">
+  <span class="section-eyebrow">COLOR RELATIONSHIPS</span>
+  <h3 class="section-title">Harmony</h3>
+  <div class="mode-buttons" id="harmonyModes">
+    <button class="mode-button active" data-harmony="complementary">Complementary</button>
+    <button class="mode-button" data-harmony="analogous">Analogous</button>
+    <button class="mode-button" data-harmony="triadic">Triadic</button>
+    <button class="mode-button" data-harmony="split">Split-Complementary</button>
+    <button class="mode-button" data-harmony="tetradic">Tetradic / Square</button>
+    <button class="mode-button" data-harmony="monochromatic">Monochromatic</button>
+  </div>
+  <div class="harmony-palette" id="harmonyPalette"></div>
+</section>
+
+<!-- TINTS / SHADES -->
+<section class="card relationship-card">
+  <span class="section-eyebrow">COLOR VARIATIONS</span>
+  <h3 class="section-title">Tints &amp; Shades</h3>
+  <div class="tints-row" id="tints"></div>
+</section>
+
+<!-- SIMILAR COLORS -->
+<section class="card relationship-card">
+  <span class="section-eyebrow">DISCOVER</span>
+  <h3 class="section-title">Similar Colors</h3>
+  <div class="similar-grid" id="similar"></div>
+</section>
+
+<section class="card accessibility-card">
+  <span class="section-eyebrow">USABILITY</span>
+  <h3 class="section-title">Accessibility</h3>
+
+  <div class="accessibility-grid">
+    <div class="access-item"><span>Contrast on white</span><strong id="contrastWhite"></strong></div>
+    <div class="access-item"><span>Contrast on black</span><strong id="contrastBlack"></strong></div>
+    <div class="access-item"><span>Best text color</span><strong id="bestText"></strong></div>
+  </div>
+</section>
+
+<!-- =========================================
+     COLOR MIXER
+========================================= -->
+
+<div class="color-mixer-divider"></div>
+
+<section class="mixer-section">
+
+  <div class="mixer-info">
+
+    <span class="section-eyebrow">
+      COLOR MIXER
+    </span>
+
+    <h2 class="mixer-heading">
+      Mix colors together and explore the result.
+    </h2>
+
+  </div>
+
+
+  <button
+    class="mixer-open-button"
+    id="openColorMixer"
+  >
+
+    <span>
+      Open
+    </span>
+
+    <span class="mixer-arrow">
+      ➢
+    </span>
+
+  </button>
+
+</section>
+
+</main>
+
+<aside class="explorer-sidebar">
+
+<section class="card color-info-card">
+  <h3 class="section-title">Color Information</h3>
+  <div class="info-list" id="infoList"></div>
+</section>
+
+<section class="card presets-card">
+  <h3 class="section-title">Quick Colors</h3>
+  <div class="preset-grid" id="presets"></div>
+</section>
+
+<section class="card explorer-summary-card">
+  <span class="section-eyebrow">CURRENT COLOR</span>
+  <div class="summary-swatch" id="summarySwatch"></div>
+  <strong id="summaryHex"></strong>
+  <span>Adjust the sliders, pick a custom color, or choose a preset to explore another color.</span>
+</section>
+
+</aside>
+</section>
+</div>
+
+<div class="modal" id="modal">
+  <div class="picker">
+    <div class="modal-head">
+      <h2>Choose a color</h2>
+      <button class="close" id="closePicker">✕</button>
+    </div>
+
+    <div class="sv" id="sv">
+      <div class="picker-dot" id="pickerDot"></div>
+    </div>
+
+    <div class="picker-controls">
+      <input type="range" id="pickerHue" min="0" max="360">
+
+      <div class="picker-preview" id="pickerPreview"></div>
+
+      <div class="color-format-row">
+
+    <!-- HEX INPUT -->
+    <div class="color-input-group hex-input-group">
+
+        <span class="input-prefix">#</span>
+
+        <input
+            class="field"
+            id="pickerHex"
+            type="text"
+            maxlength="6"
+            placeholder="8B75C9"
+            autocomplete="off"
+            spellcheck="false"
+        >
+
+    </div>
+
+
+    <!-- RGB INPUT -->
+    <div class="color-input-group rgb-input-group">
+
+        <span class="rgb-prefix">rgb(</span>
+
+        <input
+            class="field rgb-field"
+            id="pickerRed"
+            type="text"
+            inputmode="numeric"
+            maxlength="3"
+            autocomplete="off"
+        >
+
+        <span class="rgb-comma">,</span>
+
+        <input
+            class="field rgb-field"
+            id="pickerGreen"
+            type="text"
+            inputmode="numeric"
+            maxlength="3"
+            autocomplete="off"
+        >
+
+        <span class="rgb-comma">,</span>
+
+        <input
+            class="field rgb-field"
+            id="pickerBlue"
+            type="text"
+            inputmode="numeric"
+            maxlength="3"
+            autocomplete="off"
+        >
+
+        <span class="rgb-suffix">)</span>
+
+    </div>
+
+</div>
+
+      <div class="picker-actions">
+        <button class="btn" id="cancelPicker">Cancel</button>
+        <button class="btn primary" id="applyPicker">Apply color</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================
+     COLOR MIXER FULL SCREEN PANEL
+========================================= -->
+
+<div
+    class="color-mixer-page"
+    id="colorMixerPage"
+>
+
+    <!-- MIXER HEADER -->
+
+    <header class="color-mixer-header">
+
+    <div>
+
+        <span class="section-eyebrow">
+            COLOR TOOL
+        </span>
+
+        <h1 class="color-mixer-page-title">
+            Color Mixer
+        </h1>
+
+    </div>
+
+
+    <button
+        class="mixer-close-button"
+        id="closeColorMixer"
+        type="button"
+        aria-label="Close Color Mixer"
+    >
+        ×
+    </button>
+
+</header>
+
+
+    <!-- MIXER CONTENT -->
+
+    <main class="color-mixer-content">
+
+        <div class="mixer-welcome">
+
+            <span class="section-eyebrow">
+                CREATE
+            </span>
+
+            <h2>
+                Mix colors together.
+            </h2>
+
+            <p>
+                Combine colors and explore the result.
+            </p>
+
+        </div>
+
+
+        <!--
+            THE ACTUAL COLOR MIXER
+            GOES HERE NEXT
+        -->
+
+        <!-- =========================================
+     COLOR MIXER WORKSPACE
+========================================= -->
+
+<div class="mixer-workspace">
+
+
+    <!-- LEFT: COLORS -->
+
+    <section class="mixer-card mixer-input-card">
+
+
+    <div class="mixer-card-heading">
+
+        <div>
+
+            <span class="section-eyebrow">
+                INPUT COLORS
+            </span>
+
+            <h2>
+                Your Colors
+            </h2>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================
+         COLOR SOURCES
+    ====================================== -->
+
+    <div class="mixer-color-source">
+
+
+        <div class="mixer-source-heading">
+
+            <span>
+                Quick Colors
+            </span>
+
+            <small>
+                Add a starting color
+            </small>
+
+        </div>
+
+
+        <div
+            class="mixer-preset-colors"
+            id="mixerPresetColors"
+        >
+
+            <button
+                class="mixer-preset"
+                data-color="#EF4444"
+                style="background:#EF4444"
+                type="button"
+                aria-label="Red"
+            ></button>
+
+            <button
+                class="mixer-preset"
+                data-color="#F97316"
+                style="background:#F97316"
+                type="button"
+                aria-label="Orange"
+            ></button>
+
+            <button
+                class="mixer-preset"
+                data-color="#FACC15"
+                style="background:#FACC15"
+                type="button"
+                aria-label="Yellow"
+            ></button>
+
+            <button
+                class="mixer-preset"
+                data-color="#22C55E"
+                style="background:#22C55E"
+                type="button"
+                aria-label="Green"
+            ></button>
+
+            <button
+                class="mixer-preset"
+                data-color="#06B6D4"
+                style="background:#06B6D4"
+                type="button"
+                aria-label="Cyan"
+            ></button>
+
+            <button
+                class="mixer-preset"
+                data-color="#3B82F6"
+                style="background:#3B82F6"
+                type="button"
+                aria-label="Blue"
+            ></button>
+
+            <button
+                class="mixer-preset"
+                data-color="#8B75C9"
+                style="background:#8B75C9"
+                type="button"
+                aria-label="Purple"
+            ></button>
+
+            <button
+                class="mixer-preset"
+                data-color="#EC4899"
+                style="background:#EC4899"
+                type="button"
+                aria-label="Pink"
+            ></button>
+
+            <button
+                class="mixer-preset"
+                data-color="#FFFFFF"
+                style="background:#FFFFFF"
+                type="button"
+                aria-label="White"
+            ></button>
+
+            <button
+                class="mixer-preset"
+                data-color="#000000"
+                style="background:#000000"
+                type="button"
+                aria-label="Black"
+            ></button>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================
+         CUSTOM COLOR
+    ====================================== -->
+
+    <div class="mixer-custom-color">
+
+        <div>
+
+            <strong>
+                Custom Color
+            </strong>
+
+            <span>
+                Choose any color you want
+            </span>
+
+        </div>
+
+
+        <button
+            class="mixer-custom-button"
+            id="openMixerColorPicker"
+            type="button"
+        >
+
+            <span
+                class="mixer-custom-preview"
+                id="mixerCustomPreview"
+            ></span>
+
+            Choose
+
+        </button>
+
+    </div>
+
+
+    <!-- =====================================
+         DIVIDER
+    ====================================== -->
+
+    <div class="mixer-list-divider"></div>
+
+
+    <!-- =====================================
+         YOUR MIX
+    ====================================== -->
+
+    <div class="mixer-list-heading">
+
+        <div>
+
+            <span class="section-eyebrow">
+                ACTIVE COLORS
+            </span>
+
+            <h3>
+                Your Mix
+            </h3>
+
+        </div>
+
+
+        <button
+            class="mixer-add-color"
+            id="addMixerColor"
+            type="button"
+        >
+            + Add Color
+        </button>
+
+    </div>
+
+
+    <div
+        class="mixer-color-list"
+        id="mixerColorList"
+    ></div>
+
+
+</section>
+
+
+    <!-- RIGHT: RESULT -->
+
+    <section class="mixer-card mixer-result-card">
+
+        <div class="mixer-card-heading">
+
+            <div>
+
+                <span class="section-eyebrow">
+                    RESULT
+                </span>
+
+                <h2>
+                    Mixed Color
+                </h2>
+
+            </div>
+
+        </div>
+
+
+        <!-- RESULT SWATCH -->
+
+        <div
+            class="mixer-result-preview"
+            id="mixerResultPreview"
+        ></div>
+
+
+        <!-- VALUES -->
+
+        <div class="mixer-result-values">
+
+            <div class="mixer-result-value">
+
+                <span>HEX</span>
+
+                <strong id="mixerHexValue">
+                    #000000
+                </strong>
+
+            </div>
+
+
+            <div class="mixer-result-value">
+
+                <span>RGB</span>
+
+                <strong id="mixerRgbValue">
+                    rgb(0, 0, 0)
+                </strong>
+
+            </div>
+
+
+            <div class="mixer-result-value">
+
+                <span>HSL</span>
+
+                <strong id="mixerHslValue">
+                    hsl(0, 0%, 0%)
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <!-- MIX GRADIENT -->
+
+        <div class="mixer-gradient-wrap">
+
+            <span class="section-eyebrow">
+                BLEND
+            </span>
+
+            <div
+                class="mixer-gradient"
+                id="mixerGradient"
+            ></div>
+
+        </div>
+
+    </section>
+
+</div>
+
+    </main>
+
+</div>
+
+<div class="toast" id="toast">Copied</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+
+    /* =========================================
+       HELPERS
+    ========================================= */
+
+    const $ = (selector) =>
+        document.querySelector(selector);
+
+    const $$ = (selector) =>
+        [...document.querySelectorAll(selector)];
+
+    const clamp = (value, min, max) =>
+        Math.min(Math.max(value, min), max);
+
+    const round = (value, decimals = 0) => {
+        const factor = 10 ** decimals;
+        return Math.round(value * factor) / factor;
+    };
+
+
+    /* =========================================
+       ELEMENTS
+    ========================================= */
+
+    const colorPreview = $("#colorPreview");
+    const chooseColor = $("#chooseColor");
+
+    const hexValue = $("#hexValue");
+    const rgbValue = $("#rgbValue");
+    const hslValue = $("#hslValue");
+    const cmykValue = $("#cmykValue");
+    const oklchValue = $("#oklchValue");
+    const hwbValue = $("#hwbValue");
+
+    const hueSlider = $("#hueSlider");
+    const satSlider = $("#satSlider");
+    const lightSlider = $("#lightSlider");
+
+    const hueValue = $("#hueValue");
+    const satValue = $("#satValue");
+    const lightValue = $("#lightValue");
+
+    const rSlider = $("#rSlider");
+    const gSlider = $("#gSlider");
+    const bSlider = $("#bSlider");
+
+    const rValue = $("#rValue");
+    const gValue = $("#gValue");
+    const bValue = $("#bValue");
+
+    const hwbHueSlider = $("#hwbHueSlider");
+    const whitenessSlider = $("#whitenessSlider");
+    const blacknessSlider = $("#blacknessSlider");
+
+    const hwbHueValue = $("#hwbHueValue");
+    const whitenessValue = $("#whitenessValue");
+    const blacknessValue = $("#blacknessValue");
+
+    const conversionGrid = $("#conversionGrid");
+
+    const colorblindPalette = $("#colorblindPalette");
+    const harmonyPalette = $("#harmonyPalette");
+    const tints = $("#tints");
+    const similar = $("#similar");
+
+    const contrastWhite = $("#contrastWhite");
+    const contrastBlack = $("#contrastBlack");
+    const bestText = $("#bestText");
+
+    const infoList = $("#infoList");
+    const presets = $("#presets");
+
+    const summarySwatch = $("#summarySwatch");
+    const summaryHex = $("#summaryHex");
+
+    const toast = $("#toast");
+
+
+    /* =========================================
+       COLOR PICKER MODAL
+    ========================================= */
+
+    const modal = $("#modal");
+
+    const closePickerButton = $("#closePicker");
+    const cancelPickerButton = $("#cancelPicker");
+    const applyPickerButton = $("#applyPicker");
+
+    const sv = $("#sv");
+    const pickerDot = $("#pickerDot");
+
+    const pickerHue = $("#pickerHue");
+    const pickerPreview = $("#pickerPreview");
+
+    const pickerHex = $("#pickerHex");
+
+    const pickerRed = $("#pickerRed");
+    const pickerGreen = $("#pickerGreen");
+    const pickerBlue = $("#pickerBlue");
+
+
+    /* =========================================
+       MIXER ELEMENTS
+    ========================================= */
+
+    const openColorMixer = $("#openColorMixer");
+    const closeColorMixer = $("#closeColorMixer");
+
+    const colorMixerPage = $("#colorMixerPage");
+
+    const mixerPresetColors = $("#mixerPresetColors");
+    const openMixerColorPicker = $("#openMixerColorPicker");
+    const mixerCustomPreview = $("#mixerCustomPreview");
+
+    const addMixerColor = $("#addMixerColor");
+    const mixerColorList = $("#mixerColorList");
+
+    const mixerResultPreview = $("#mixerResultPreview");
+
+    const mixerHexValue = $("#mixerHexValue");
+    const mixerRgbValue = $("#mixerRgbValue");
+    const mixerHslValue = $("#mixerHslValue");
+
+    const mixerGradient = $("#mixerGradient");
+
+
+    /* =========================================
+       COLOR STATE
+    ========================================= */
+
+    let color = {
+        r: 139,
+        g: 117,
+        b: 201
+    };
+
+    let picker = {
+        h: 260,
+        s: 42,
+        v: 79
+    };
+
+    let pickerMode = "main";
+
+
+    /* =========================================
+       MIXER STATE
+    ========================================= */
+
+    let mixerColors = [
+        {
+            hex: "#8B75C9",
+            amount: 50
+        },
+        {
+            hex: "#38BDF8",
+            amount: 50
+        }
+    ];
+
+
+    /* =========================================
+       COLOR CONVERSION FUNCTIONS
+    ========================================= */
+
+    function componentToHex(component) {
+
+        return clamp(
+            Math.round(component),
+            0,
+            255
+        )
+            .toString(16)
+            .padStart(2, "0")
+            .toUpperCase();
+
+    }
+
+
+    function toHex(rgb) {
+
+        return (
+            "#" +
+            componentToHex(rgb.r) +
+            componentToHex(rgb.g) +
+            componentToHex(rgb.b)
+        );
+
+    }
+
+
+    function hexToRgb(hex) {
+
+        let clean =
+            hex.replace("#", "")
+                .trim();
+
+        if (clean.length === 3) {
+
+            clean =
+                clean
+                    .split("")
+                    .map(char => char + char)
+                    .join("");
+
+        }
+
+        if (!/^[0-9A-Fa-f]{6}$/.test(clean)) {
+
+            return null;
+
+        }
+
+        return {
+            r: parseInt(clean.slice(0, 2), 16),
+            g: parseInt(clean.slice(2, 4), 16),
+            b: parseInt(clean.slice(4, 6), 16)
+        };
+
+    }
+
+
+    function rgbToHsl(rgb) {
+
+        let r = rgb.r / 255;
+        let g = rgb.g / 255;
+        let b = rgb.b / 255;
+
+        const max =
+            Math.max(r, g, b);
+
+        const min =
+            Math.min(r, g, b);
+
+        let h = 0;
+        let s = 0;
+
+        const l =
+            (max + min) / 2;
+
+        const delta =
+            max - min;
+
+
+        if (delta !== 0) {
+
+            s =
+                delta /
+                (1 - Math.abs(2 * l - 1));
+
+
+            switch (max) {
+
+                case r:
+
+                    h =
+                        60 *
+                        (((g - b) / delta) % 6);
+
+                    break;
+
+                case g:
+
+                    h =
+                        60 *
+                        (((b - r) / delta) + 2);
+
+                    break;
+
+                case b:
+
+                    h =
+                        60 *
+                        (((r - g) / delta) + 4);
+
+                    break;
+
+            }
+
+        }
+
+
+        if (h < 0) {
+
+            h += 360;
+
+        }
+
+
+        return {
+            h: round(h),
+            s: round(s * 100),
+            l: round(l * 100)
+        };
+
+    }
+
+
+    function hslToRgb(h, s, l) {
+
+        h =
+            ((h % 360) + 360) % 360;
+
+        s /= 100;
+        l /= 100;
+
+        const c =
+            (1 - Math.abs(2 * l - 1)) * s;
+
+        const x =
+            c *
+            (1 -
+                Math.abs(
+                    ((h / 60) % 2) - 1
+                )
+            );
+
+        const m =
+            l - c / 2;
+
+        let r = 0;
+        let g = 0;
+        let b = 0;
+
+
+        if (h < 60) {
+
+            r = c;
+            g = x;
+
+        } else if (h < 120) {
+
+            r = x;
+            g = c;
+
+        } else if (h < 180) {
+
+            g = c;
+            b = x;
+
+        } else if (h < 240) {
+
+            g = x;
+            b = c;
+
+        } else if (h < 300) {
+
+            r = x;
+            b = c;
+
+        } else {
+
+            r = c;
+            b = x;
+
+        }
+
+
+        return {
+            r: Math.round((r + m) * 255),
+            g: Math.round((g + m) * 255),
+            b: Math.round((b + m) * 255)
+        };
+
+    }
+
+
+    function rgbToHsv(rgb) {
+
+        const r =
+            rgb.r / 255;
+
+        const g =
+            rgb.g / 255;
+
+        const b =
+            rgb.b / 255;
+
+        const max =
+            Math.max(r, g, b);
+
+        const min =
+            Math.min(r, g, b);
+
+        const delta =
+            max - min;
+
+        let h = 0;
+
+
+        if (delta !== 0) {
+
+            if (max === r) {
+
+                h =
+                    60 *
+                    (((g - b) / delta) % 6);
+
+            } else if (max === g) {
+
+                h =
+                    60 *
+                    (((b - r) / delta) + 2);
+
+            } else {
+
+                h =
+                    60 *
+                    (((r - g) / delta) + 4);
+
+            }
+
+        }
+
+
+        if (h < 0) {
+
+            h += 360;
+
+        }
+
+
+        const s =
+            max === 0
+                ? 0
+                : delta / max;
+
+
+        return {
+            h: round(h),
+            s: round(s * 100),
+            v: round(max * 100)
+        };
+
+    }
+
+
+    function hsvToRgb(h, s, v) {
+
+        h =
+            ((h % 360) + 360) % 360;
+
+        s /= 100;
+        v /= 100;
+
+        const c =
+            v * s;
+
+        const x =
+            c *
+            (1 -
+                Math.abs(
+                    ((h / 60) % 2) - 1
+                )
+            );
+
+        const m =
+            v - c;
+
+        let r = 0;
+        let g = 0;
+        let b = 0;
+
+
+        if (h < 60) {
+
+            r = c;
+            g = x;
+
+        } else if (h < 120) {
+
+            r = x;
+            g = c;
+
+        } else if (h < 180) {
+
+            g = c;
+            b = x;
+
+        } else if (h < 240) {
+
+            g = x;
+            b = c;
+
+        } else if (h < 300) {
+
+            r = x;
+            b = c;
+
+        } else {
+
+            r = c;
+            b = x;
+
+        }
+
+
+        return {
+            r: Math.round((r + m) * 255),
+            g: Math.round((g + m) * 255),
+            b: Math.round((b + m) * 255)
+        };
+
+    }
+
+
+    function rgbToCmyk(rgb) {
+
+        const r =
+            rgb.r / 255;
+
+        const g =
+            rgb.g / 255;
+
+        const b =
+            rgb.b / 255;
+
+        const k =
+            1 - Math.max(r, g, b);
+
+
+        if (k === 1) {
+
+            return {
+                c: 0,
+                m: 0,
+                y: 0,
+                k: 100
+            };
+
+        }
+
+
+        const c =
+            (1 - r - k) / (1 - k);
+
+        const m =
+            (1 - g - k) / (1 - k);
+
+        const y =
+            (1 - b - k) / (1 - k);
+
+
+        return {
+            c: round(c * 100),
+            m: round(m * 100),
+            y: round(y * 100),
+            k: round(k * 100)
+        };
+
+    }
+
+
+    function rgbToHwb(rgb) {
+
+        const hsv =
+            rgbToHsv(rgb);
+
+        const whiteness =
+            Math.min(
+                rgb.r,
+                rgb.g,
+                rgb.b
+            ) / 255 * 100;
+
+        const blackness =
+            100 -
+            (
+                Math.max(
+                    rgb.r,
+                    rgb.g,
+                    rgb.b
+                ) / 255 * 100
+            );
+
+
+        return {
+            h: round(hsv.h),
+            w: round(whiteness),
+            b: round(blackness)
+        };
+
+    }
+
+
+    function hwbToRgb(h, whiteness, blackness) {
+
+        whiteness /= 100;
+        blackness /= 100;
+
+        if (whiteness + blackness >= 1) {
+
+            const gray =
+                whiteness /
+                (whiteness + blackness);
+
+            const value =
+                Math.round(gray * 255);
+
+            return {
+                r: value,
+                g: value,
+                b: value
+            };
+
+        }
+
+
+        const base =
+            hsvToRgb(h, 100, 100);
+
+        const factor =
+            1 - whiteness - blackness;
+
+
+        return {
+            r: Math.round(
+                (base.r / 255 * factor + whiteness) *
+                255
+            ),
+
+            g: Math.round(
+                (base.g / 255 * factor + whiteness) *
+                255
+            ),
+
+            b: Math.round(
+                (base.b / 255 * factor + whiteness) *
+                255
+            )
+        };
+
+    }
+
+
+    /* =========================================
+       OKLCH
+    ========================================= */
+
+    function srgbToLinear(value) {
+
+        value /= 255;
+
+        return value <= 0.04045
+            ? value / 12.92
+            : Math.pow(
+                (value + 0.055) / 1.055,
+                2.4
+            );
+
+    }
+
+
+    function rgbToOklch(rgb) {
+
+        const r =
+            srgbToLinear(rgb.r);
+
+        const g =
+            srgbToLinear(rgb.g);
+
+        const b =
+            srgbToLinear(rgb.b);
+
+
+        const l =
+            0.4122214708 * r +
+            0.5363325363 * g +
+            0.0514459929 * b;
+
+        const m =
+            0.2119034982 * r +
+            0.6806995451 * g +
+            0.1073969566 * b;
+
+        const s =
+            0.0883024619 * r +
+            0.2817188376 * g +
+            0.6299787005 * b;
+
+
+        const lRoot =
+            Math.cbrt(l);
+
+        const mRoot =
+            Math.cbrt(m);
+
+        const sRoot =
+            Math.cbrt(s);
+
+
+        const L =
+            0.2104542553 * lRoot +
+            0.793617785 * mRoot -
+            0.0040720468 * sRoot;
+
+        const a =
+            1.9779984951 * lRoot -
+            2.428592205 * mRoot +
+            0.4505937099 * sRoot;
+
+        const bValue =
+            0.0259040371 * lRoot +
+            0.7827717662 * mRoot -
+            0.808675766 * sRoot;
+
+
+        const C =
+            Math.sqrt(
+                a * a +
+                bValue * bValue
+            );
+
+        let h =
+            Math.atan2(
+                bValue,
+                a
+            ) *
+            180 /
+            Math.PI;
+
+
+        if (h < 0) {
+
+            h += 360;
+
+        }
+
+
+        return {
+            l: round(L * 100, 2),
+            c: round(C, 3),
+            h: round(h, 1)
+        };
+
+    }
+
+
+    /* =========================================
+       ACCESSIBILITY
+    ========================================= */
+
+    function luminance(rgb) {
+
+        const convert = value => {
+
+            value /= 255;
+
+            return value <= 0.03928
+                ? value / 12.92
+                : Math.pow(
+                    (value + 0.055) / 1.055,
+                    2.4
+                );
+
+        };
+
+
+        const r =
+            convert(rgb.r);
+
+        const g =
+            convert(rgb.g);
+
+        const b =
+            convert(rgb.b);
+
+
+        return (
+            0.2126 * r +
+            0.7152 * g +
+            0.0722 * b
+        );
+
+    }
+
+
+    function contrastRatio(colorA, colorB) {
+
+        const lumA =
+            luminance(colorA);
+
+        const lumB =
+            luminance(colorB);
+
+
+        return (
+            Math.max(lumA, lumB) + 0.05
+        ) /
+        (
+            Math.min(lumA, lumB) + 0.05
+        );
+
+    }
+
+
+    /* =========================================
+       MAIN UPDATE
+    ========================================= */
+
+    function updateColor() {
+
+        color.r =
+            clamp(
+                Math.round(color.r),
+                0,
+                255
+            );
+
+        color.g =
+            clamp(
+                Math.round(color.g),
+                0,
+                255
+            );
+
+        color.b =
+            clamp(
+                Math.round(color.b),
+                0,
+                255
+            );
+
+
+        const hex =
+            toHex(color);
+
+        const hsl =
+            rgbToHsl(color);
+
+        const cmyk =
+            rgbToCmyk(color);
+
+        const hwb =
+            rgbToHwb(color);
+
+        const oklch =
+            rgbToOklch(color);
+
+
+        /* Preview */
+
+        if (colorPreview) {
+
+            colorPreview.style.background =
+                hex;
+
+        }
+
+
+        /* Main values */
+
+        if (hexValue) {
+
+            hexValue.textContent =
+                hex;
+
+        }
+
+        if (rgbValue) {
+
+            rgbValue.textContent =
+                `rgb(${color.r}, ${color.g}, ${color.b})`;
+
+        }
+
+        if (hslValue) {
+
+            hslValue.textContent =
+                `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+
+        }
+
+        if (cmykValue) {
+
+            cmykValue.textContent =
+                `cmyk(${cmyk.c}%, ${cmyk.m}%, ${cmyk.y}%, ${cmyk.k}%)`;
+
+        }
+
+        if (oklchValue) {
+
+            oklchValue.textContent =
+                `oklch(${oklch.l}% ${oklch.c} ${oklch.h})`;
+
+        }
+
+        if (hwbValue) {
+
+            hwbValue.textContent =
+                `hwb(${hwb.h} ${hwb.w}% ${hwb.b}%)`;
+
+        }
+
+
+        /* HSL sliders */
+
+        if (hueSlider) {
+
+            hueSlider.value =
+                hsl.h;
+
+        }
+
+        if (satSlider) {
+
+            satSlider.value =
+                hsl.s;
+
+        }
+
+        if (lightSlider) {
+
+            lightSlider.value =
+                hsl.l;
+
+        }
+
+        if (hueValue) {
+
+            hueValue.textContent =
+                `${hsl.h}°`;
+
+        }
+
+        if (satValue) {
+
+            satValue.textContent =
+                `${hsl.s}%`;
+
+        }
+
+        if (lightValue) {
+
+            lightValue.textContent =
+                `${hsl.l}%`;
+
+        }
+
+
+        /* RGB sliders */
+
+        if (rSlider) {
+
+            rSlider.value =
+                color.r;
+
+        }
+
+        if (gSlider) {
+
+            gSlider.value =
+                color.g;
+
+        }
+
+        if (bSlider) {
+
+            bSlider.value =
+                color.b;
+
+        }
+
+        if (rValue) {
+
+            rValue.textContent =
+                color.r;
+
+        }
+
+        if (gValue) {
+
+            gValue.textContent =
+                color.g;
+
+        }
+
+        if (bValue) {
+
+            bValue.textContent =
+                color.b;
+
+        }
+
+
+        /* HWB sliders */
+
+        if (hwbHueSlider) {
+
+            hwbHueSlider.value =
+                hwb.h;
+
+        }
+
+        if (whitenessSlider) {
+
+            whitenessSlider.value =
+                hwb.w;
+
+        }
+
+        if (blacknessSlider) {
+
+            blacknessSlider.value =
+                hwb.b;
+
+        }
+
+        if (hwbHueValue) {
+
+            hwbHueValue.textContent =
+                `${hwb.h}°`;
+
+        }
+
+        if (whitenessValue) {
+
+            whitenessValue.textContent =
+                `${hwb.w}%`;
+
+        }
+
+        if (blacknessValue) {
+
+            blacknessValue.textContent =
+                `${hwb.b}%`;
+
+        }
+
+
+        updateTechnical(
+            hex,
+            hsl,
+            cmyk,
+            hwb,
+            oklch
+        );
+
+        updateColorInfo(
+            hex,
+            hsl
+        );
+
+        updateSummary(
+            hex
+        );
+
+        updateAccessibility();
+
+        updateHarmony();
+
+        updateColorblindness();
+
+        updateTints();
+
+        updateSimilar();
+
+        updateMixerCustomPreview();
+
+    }
+
+
+    /* =========================================
+       TECHNICAL CONVERSIONS
+    ========================================= */
+
+    function updateTechnical(
+        hex,
+        hsl,
+        cmyk,
+        hwb,
+        oklch
+    ) {
+
+        if (!conversionGrid) {
+
+            return;
+
+        }
+
+
+        const conversions = [
+
+            {
+                label: "HEX",
+                value: hex
+            },
+
+            {
+                label: "RGB",
+                value:
+                    `${color.r}, ${color.g}, ${color.b}`
+            },
+
+            {
+                label: "HSL",
+                value:
+                    `${hsl.h}°, ${hsl.s}%, ${hsl.l}%`
+            },
+
+            {
+                label: "CMYK",
+                value:
+                    `${cmyk.c}%, ${cmyk.m}%, ${cmyk.y}%, ${cmyk.k}%`
+            },
+
+            {
+                label: "HWB",
+                value:
+                    `${hwb.h}°, ${hwb.w}%, ${hwb.b}%`
+            },
+
+            {
+                label: "OKLCH",
+                value:
+                    `${oklch.l}% ${oklch.c} ${oklch.h}°`
+            }
+
+        ];
+
+
+        conversionGrid.innerHTML =
+            conversions.map(item => `
+                <div class="technical-item">
+                    <span>${item.label}</span>
+                    <strong>${item.value}</strong>
+                </div>
+            `).join("");
+
+    }
+
+
+    /* =========================================
+       COLOR INFORMATION
+    ========================================= */
+
+    function updateColorInfo(
+        hex,
+        hsl
+    ) {
+
+        if (!infoList) {
+
+            return;
+
+        }
+
+
+        const brightness =
+            Math.round(
+                (
+                    color.r * 299 +
+                    color.g * 587 +
+                    color.b * 114
+                ) / 1000
+            );
+
+
+        const temperature =
+            color.r > color.b
+                ? "Warm"
+                : color.b > color.r
+                    ? "Cool"
+                    : "Neutral";
+
+
+        infoList.innerHTML = `
+
+            <div class="info-item">
+                <span>HEX</span>
+                <strong>${hex}</strong>
+            </div>
+
+            <div class="info-item">
+                <span>Hue</span>
+                <strong>${hsl.h}°</strong>
+            </div>
+
+            <div class="info-item">
+                <span>Brightness</span>
+                <strong>${brightness}</strong>
+            </div>
+
+            <div class="info-item">
+                <span>Temperature</span>
+                <strong>${temperature}</strong>
+            </div>
+
+        `;
+
+    }
+
+
+    /* =========================================
+       SUMMARY
+    ========================================= */
+
+    function updateSummary(hex) {
+
+        if (summarySwatch) {
+
+            summarySwatch.style.background =
+                hex;
+
+        }
+
+        if (summaryHex) {
+
+            summaryHex.textContent =
+                hex;
+
+        }
+
+    }
+
+
+    /* =========================================
+       ACCESSIBILITY
+    ========================================= */
+
+    function updateAccessibility() {
+
+        const white =
+            {
+                r: 255,
+                g: 255,
+                b: 255
+            };
+
+        const black =
+            {
+                r: 0,
+                g: 0,
+                b: 0
+            };
+
+
+        const whiteContrast =
+            contrastRatio(
+                color,
+                white
+            );
+
+        const blackContrast =
+            contrastRatio(
+                color,
+                black
+            );
+
+
+        if (contrastWhite) {
+
+            contrastWhite.textContent =
+                `${round(whiteContrast, 2)}:1`;
+
+        }
+
+        if (contrastBlack) {
+
+            contrastBlack.textContent =
+                `${round(blackContrast, 2)}:1`;
+
+        }
+
+        if (bestText) {
+
+            bestText.textContent =
+                whiteContrast > blackContrast
+                    ? "White"
+                    : "Black";
+
+        }
+
+    }
+
+
+    /* =========================================
+       PRESET COLORS
+    ========================================= */
+
+    const presetColors = [
+
+        "#EF4444",
+        "#F97316",
+        "#FACC15",
+        "#22C55E",
+        "#06B6D4",
+        "#3B82F6",
+        "#8B75C9",
+        "#EC4899",
+        "#FFFFFF",
+        "#000000"
+
+    ];
+
+
+    function renderPresets() {
+
+        if (!presets) {
+
+            return;
+
+        }
+
+
+        presets.innerHTML =
+            presetColors.map(hex => `
+
+                <button
+                    class="preset-color"
+                    type="button"
+                    data-color="${hex}"
+                    style="background:${hex}"
+                    aria-label="${hex}"
+                ></button>
+
+            `).join("");
+
+    }
+
+
+    presets?.addEventListener(
+        "click",
+        event => {
+
+            const button =
+                event.target.closest(
+                    ".preset-color"
+                );
+
+
+            if (!button) {
+
+                return;
+
+            }
+
+
+            const rgb =
+                hexToRgb(
+                    button.dataset.color
+                );
+
+
+            if (!rgb) {
+
+                return;
+
+            }
+
+
+            color = rgb;
+
+            updateColor();
+
+        }
+    );
+
+
+    /* =========================================
+       HSL CONTROLS
+    ========================================= */
+
+    function updateFromHsl() {
+
+        const h =
+            Number(hueSlider.value);
+
+        const s =
+            Number(satSlider.value);
+
+        const l =
+            Number(lightSlider.value);
+
+
+        color =
+            hslToRgb(
+                h,
+                s,
+                l
+            );
+
+
+        updateColor();
+
+    }
+
+
+    hueSlider?.addEventListener(
+        "input",
+        updateFromHsl
+    );
+
+    satSlider?.addEventListener(
+        "input",
+        updateFromHsl
+    );
+
+    lightSlider?.addEventListener(
+        "input",
+        updateFromHsl
+    );
+
+
+    /* =========================================
+       RGB CONTROLS
+    ========================================= */
+
+    function updateFromRgb() {
+
+        color = {
+
+            r:
+                Number(rSlider.value),
+
+            g:
+                Number(gSlider.value),
+
+            b:
+                Number(bSlider.value)
+
+        };
+
+
+        updateColor();
+
+    }
+
+
+    rSlider?.addEventListener(
+        "input",
+        updateFromRgb
+    );
+
+    gSlider?.addEventListener(
+        "input",
+        updateFromRgb
+    );
+
+    bSlider?.addEventListener(
+        "input",
+        updateFromRgb
+    );
+
+
+    /* =========================================
+       HWB CONTROLS
+    ========================================= */
+
+    function updateFromHwb() {
+
+        color =
+            hwbToRgb(
+
+                Number(
+                    hwbHueSlider.value
+                ),
+
+                Number(
+                    whitenessSlider.value
+                ),
+
+                Number(
+                    blacknessSlider.value
+                )
+
+            );
+
+
+        updateColor();
+
+    }
+
+
+    hwbHueSlider?.addEventListener(
+        "input",
+        updateFromHwb
+    );
+
+    whitenessSlider?.addEventListener(
+        "input",
+        updateFromHwb
+    );
+
+    blacknessSlider?.addEventListener(
+        "input",
+        updateFromHwb
+    );
+
+
+    /* =========================================
+       CONTROL TABS
+    ========================================= */
+
+    $$(".control-tab").forEach(button => {
+
+        button.addEventListener(
+            "click",
+            () => {
+
+                const tab =
+                    button.dataset.tab;
+
+
+                $$(".control-tab").forEach(
+                    item =>
+                        item.classList.remove(
+                            "active"
+                        )
+                );
+
+
+                button.classList.add(
+                    "active"
+                );
+
+
+                $("#hslControls")
+                    ?.classList.toggle(
+                        "hidden",
+                        tab !== "hsl"
+                    );
+
+                $("#rgbControls")
+                    ?.classList.toggle(
+                        "hidden",
+                        tab !== "rgb"
+                    );
+
+                $("#hwbControls")
+                    ?.classList.toggle(
+                        "hidden",
+                        tab !== "hwb"
+                    );
+
+            }
+        );
+
+    });
+
+
+    /* =========================================
+       COPY BUTTONS
+    ========================================= */
+
+    $$(".copy-button").forEach(button => {
+
+        button.addEventListener(
+            "click",
+            async () => {
+
+                const target =
+                    document.getElementById(
+                        button.dataset.copy
+                    );
+
+
+                if (!target) {
+
+                    return;
+
+                }
+
+
+                try {
+
+                    await navigator.clipboard.writeText(
+                        target.textContent
+                    );
+
+
+                    showToast(
+                        "Copied"
+                    );
+
+                } catch {
+
+                    showToast(
+                        "Unable to copy"
+                    );
+
+                }
+
+            }
+        );
+
+    });
+
+
+    function showToast(message) {
+
+        if (!toast) {
+
+            return;
+
+        }
+
+
+        toast.textContent =
+            message;
+
+        toast.classList.add(
+            "show"
+        );
+
+
+        setTimeout(
+            () => {
+
+                toast.classList.remove(
+                    "show"
+                );
+
+            },
+            1800
+        );
+
+    }
+
+
+    /* =========================================
+       COLOR PICKER
+    ========================================= */
+
+    function openPicker(mode = "main") {
+
+        pickerMode =
+            mode;
+
+
+        picker =
+            rgbToHsv(color);
+
+
+        updatePicker();
+
+
+        modal?.classList.add(
+            "open"
+        );
+
+    }
+
+
+    function closePicker() {
+
+        modal?.classList.remove(
+            "open"
+        );
+
+    }
+
+
+    chooseColor?.addEventListener(
+        "click",
+        () => {
+
+            openPicker(
+                "main"
+            );
+
+        }
+    );
+
+
+    closePickerButton?.addEventListener(
+        "click",
+        closePicker
+    );
+
+    cancelPickerButton?.addEventListener(
+        "click",
+        closePicker
+    );
+
+
+    function updatePicker() {
+
+        const pureHue =
+            hsvToRgb(
+                picker.h,
+                100,
+                100
+            );
+
+
+        const hueHex =
+            toHex(pureHue);
+
+
+        if (sv) {
+
+            sv.style.background =
+                `linear-gradient(to top, #000, transparent),
+                 linear-gradient(to right, #fff, ${hueHex})`;
+
+        }
+
+
+        if (pickerHue) {
+
+            pickerHue.value =
+                picker.h;
+
+        }
+
+
+        const rgb =
+            hsvToRgb(
+                picker.h,
+                picker.s,
+                picker.v
+            );
+
+
+        const hex =
+            toHex(rgb);
+
+
+        if (pickerPreview) {
+
+            pickerPreview.style.background =
+                hex;
+
+        }
+
+        if (pickerHex) {
+
+            pickerHex.value =
+                hex.replace("#", "");
+
+        }
+
+        if (pickerRed) {
+
+            pickerRed.value =
+                rgb.r;
+
+        }
+
+        if (pickerGreen) {
+
+            pickerGreen.value =
+                rgb.g;
+
+        }
+
+        if (pickerBlue) {
+
+            pickerBlue.value =
+                rgb.b;
+
+        }
+
+
+        if (sv && pickerDot) {
+
+            pickerDot.style.left =
+                `${picker.s}%`;
+
+            pickerDot.style.top =
+                `${100 - picker.v}%`;
+
+        }
+
+    }
+
+
+    pickerHue?.addEventListener(
+        "input",
+        () => {
+
+            picker.h =
+                Number(
+                    pickerHue.value
+                );
+
+
+            updatePicker();
+
+        }
+    );
+
+
+    function updatePickerFromPosition(event) {
+
+        if (!sv) {
+
+            return;
+
+        }
+
+
+        const rect =
+            sv.getBoundingClientRect();
+
+
+        const x =
+            clamp(
+                event.clientX - rect.left,
+                0,
+                rect.width
+            );
+
+        const y =
+            clamp(
+                event.clientY - rect.top,
+                0,
+                rect.height
+            );
+
+
+        picker.s =
+            round(
+                x / rect.width * 100
+            );
+
+        picker.v =
+            round(
+                100 -
+                y / rect.height * 100
+            );
+
+
+        updatePicker();
+
+    }
+
+
+    let draggingPicker =
+        false;
+
+
+    sv?.addEventListener(
+        "pointerdown",
+        event => {
+
+            draggingPicker =
+                true;
+
+            sv.setPointerCapture(
+                event.pointerId
+            );
+
+            updatePickerFromPosition(
+                event
+            );
+
+        }
+    );
+
+
+    sv?.addEventListener(
+        "pointermove",
+        event => {
+
+            if (!draggingPicker) {
+
+                return;
+
+            }
+
+
+            updatePickerFromPosition(
+                event
+            );
+
+        }
+    );
+
+
+    sv?.addEventListener(
+        "pointerup",
+        () => {
+
+            draggingPicker =
+                false;
+
+        }
+    );
+
+
+    /* =========================================
+       PICKER HEX INPUT
+    ========================================= */
+
+    pickerHex?.addEventListener(
+        "input",
+        () => {
+
+            const rgb =
+                hexToRgb(
+                    pickerHex.value
+                );
+
+
+            if (!rgb) {
+
+                return;
+
+            }
+
+
+            picker =
+                rgbToHsv(rgb);
+
+
+            updatePicker();
+
+        }
+    );
+
+
+    /* =========================================
+       PICKER RGB INPUTS
+    ========================================= */
+
+    function updatePickerFromRgbInputs() {
+
+        const r =
+            clamp(
+                Number(pickerRed.value),
+                0,
+                255
+            );
+
+        const g =
+            clamp(
+                Number(pickerGreen.value),
+                0,
+                255
+            );
+
+        const b =
+            clamp(
+                Number(pickerBlue.value),
+                0,
+                255
+            );
+
+
+        if (
+            Number.isNaN(r) ||
+            Number.isNaN(g) ||
+            Number.isNaN(b)
+        ) {
+
+            return;
+
+        }
+
+
+        picker =
+            rgbToHsv({
+                r,
+                g,
+                b
+            });
+
+
+        updatePicker();
+
+    }
+
+
+    pickerRed?.addEventListener(
+        "change",
+        updatePickerFromRgbInputs
+    );
+
+    pickerGreen?.addEventListener(
+        "change",
+        updatePickerFromRgbInputs
+    );
+
+    pickerBlue?.addEventListener(
+        "change",
+        updatePickerFromRgbInputs
+    );
+
+
+    /* =========================================
+       APPLY PICKER
+    ========================================= */
+
+    applyPickerButton?.addEventListener(
+        "click",
+        () => {
+
+            const selectedColor =
+                hsvToRgb(
+                    picker.h,
+                    picker.s,
+                    picker.v
+                );
+
+
+            if (
+                pickerMode === "mixer"
+            ) {
+
+                mixerColors.push({
+
+                    hex:
+                        toHex(
+                            selectedColor
+                        ),
+
+                    amount: 25
+
+                });
+
+
+                updateMixer();
+
+                closePicker();
+
+                return;
+
+            }
+
+
+            color =
+                selectedColor;
+
+
+            updateColor();
+
+            closePicker();
+
+        }
+    );
+
+
+    /* =========================================
+       COLORBLINDNESS
+    ========================================= */
+
+    const colorblindMatrices = {
+
+        normal: [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1]
+        ],
+
+        protanopia: [
+            [0.567, 0.433, 0],
+            [0.558, 0.442, 0],
+            [0, 0.242, 0.758]
+        ],
+
+        deuteranopia: [
+            [0.625, 0.375, 0],
+            [0.7, 0.3, 0],
+            [0, 0.3, 0.7]
+        ],
+
+        tritanopia: [
+            [0.95, 0.05, 0],
+            [0, 0.433, 0.567],
+            [0, 0.475, 0.525]
+        ],
+
+        achromatopsia: [
+            [0.299, 0.587, 0.114],
+            [0.299, 0.587, 0.114],
+            [0.299, 0.587, 0.114]
+        ]
+
+    };
+
+
+    let colorblindMode =
+        "normal";
+
+
+    function simulateColorblindness(
+        rgb,
+        mode
+    ) {
+
+        const matrix =
+            colorblindMatrices[mode] ||
+            colorblindMatrices.normal;
+
+
+        return {
+
+            r:
+                clamp(
+                    Math.round(
+                        rgb.r * matrix[0][0] +
+                        rgb.g * matrix[0][1] +
+                        rgb.b * matrix[0][2]
+                    ),
+                    0,
+                    255
+                ),
+
+            g:
+                clamp(
+                    Math.round(
+                        rgb.r * matrix[1][0] +
+                        rgb.g * matrix[1][1] +
+                        rgb.b * matrix[1][2]
+                    ),
+                    0,
+                    255
+                ),
+
+            b:
+                clamp(
+                    Math.round(
+                        rgb.r * matrix[2][0] +
+                        rgb.g * matrix[2][1] +
+                        rgb.b * matrix[2][2]
+                    ),
+                    0,
+                    255
+                )
+
+        };
+
+    }
+
+
+    function updateColorblindness() {
+
+        if (!colorblindPalette) {
+
+            return;
+
+        }
+
+
+        const original =
+            toHex(color);
+
+        const simulated =
+            toHex(
+                simulateColorblindness(
+                    color,
+                    colorblindMode
+                )
+            );
+
+
+        colorblindPalette.innerHTML = `
+
+            <div
+                class="palette-color"
+                style="background:${original}"
+            >
+                <span>Original</span>
+            </div>
+
+            <div
+                class="palette-color"
+                style="background:${simulated}"
+            >
+                <span>${colorblindMode}</span>
+            </div>
+
+        `;
+
+    }
+
+
+    $$("#colorblindModes .mode-button")
+        .forEach(button => {
+
+            button.addEventListener(
+                "click",
+                () => {
+
+                    colorblindMode =
+                        button.dataset.colorblind;
+
+
+                    $$("#colorblindModes .mode-button")
+                        .forEach(item =>
+                            item.classList.remove(
+                                "active"
+                            )
+                        );
+
+
+                    button.classList.add(
+                        "active"
+                    );
+
+
+                    updateColorblindness();
+
+                }
+            );
+
+        });
+
+
+    /* =========================================
+       COLOR HARMONY
+    ========================================= */
+
+    let harmonyMode =
+        "complementary";
+
+
+    function hueColor(hue) {
+
+        const hsl =
+            rgbToHsl(color);
+
+
+        return hslToRgb(
+            hue,
+            hsl.s,
+            hsl.l
+        );
+
+    }
+
+
+    function updateHarmony() {
+
+        if (!harmonyPalette) {
+
+            return;
+
+        }
+
+
+        const hsl =
+            rgbToHsl(color);
+
+        let colors =
+            [];
+
+
+        switch (harmonyMode) {
+
+            case "complementary":
+
+                colors = [
+                    color,
+                    hueColor(
+                        hsl.h + 180
+                    )
+                ];
+
+                break;
+
+
+            case "analogous":
+
+                colors = [
+                    hueColor(
+                        hsl.h - 30
+                    ),
+                    color,
+                    hueColor(
+                        hsl.h + 30
+                    )
+                ];
+
+                break;
+
+
+            case "triadic":
+
+                colors = [
+                    color,
+                    hueColor(
+                        hsl.h + 120
+                    ),
+                    hueColor(
+                        hsl.h + 240
+                    )
+                ];
+
+                break;
+
+
+            case "split":
+
+                colors = [
+                    color,
+                    hueColor(
+                        hsl.h + 150
+                    ),
+                    hueColor(
+                        hsl.h + 210
+                    )
+                ];
+
+                break;
+
+
+            case "tetradic":
+
+                colors = [
+                    color,
+                    hueColor(
+                        hsl.h + 90
+                    ),
+                    hueColor(
+                        hsl.h + 180
+                    ),
+                    hueColor(
+                        hsl.h + 270
+                    )
+                ];
+
+                break;
+
+
+            case "monochromatic":
+
+                colors = [
+
+                    hslToRgb(
+                        hsl.h,
+                        hsl.s,
+                        15
+                    ),
+
+                    hslToRgb(
+                        hsl.h,
+                        hsl.s,
+                        35
+                    ),
+
+                    color,
+
+                    hslToRgb(
+                        hsl.h,
+                        hsl.s,
+                        65
+                    ),
+
+                    hslToRgb(
+                        hsl.h,
+                        hsl.s,
+                        85
+                    )
+
+                ];
+
+                break;
+
+        }
+
+
+        harmonyPalette.innerHTML =
+            colors.map(item => {
+
+                const hex =
+                    toHex(item);
+
+
+                return `
+
+                    <button
+                        class="palette-color"
+                        type="button"
+                        data-color="${hex}"
+                        style="background:${hex}"
+                        aria-label="${hex}"
+                    >
+                        <span>${hex}</span>
+                    </button>
+
+                `;
+
+            }).join("");
+
+    }
+
+
+    $$("#harmonyModes .mode-button")
+        .forEach(button => {
+
+            button.addEventListener(
+                "click",
+                () => {
+
+                    harmonyMode =
+                        button.dataset.harmony;
+
+
+                    $$("#harmonyModes .mode-button")
+                        .forEach(item =>
+                            item.classList.remove(
+                                "active"
+                            )
+                        );
+
+
+                    button.classList.add(
+                        "active"
+                    );
+
+
+                    updateHarmony();
+
+                }
+            );
+
+        });
+
+
+    harmonyPalette?.addEventListener(
+        "click",
+        event => {
+
+            const button =
+                event.target.closest(
+                    "[data-color]"
+                );
+
+
+            if (!button) {
+
+                return;
+
+            }
+
+
+            const rgb =
+                hexToRgb(
+                    button.dataset.color
+                );
+
+
+            if (!rgb) {
+
+                return;
+
+            }
+
+
+            color =
+                rgb;
+
+            updateColor();
+
+        }
+    );
+
+
+    /* =========================================
+       TINTS & SHADES
+    ========================================= */
+
+    function mixRgb(
+        colorA,
+        colorB,
+        amount
+    ) {
+
+        return {
+
+            r:
+                Math.round(
+                    colorA.r +
+                    (colorB.r - colorA.r) *
+                    amount
+                ),
+
+            g:
+                Math.round(
+                    colorA.g +
+                    (colorB.g - colorA.g) *
+                    amount
+                ),
+
+            b:
+                Math.round(
+                    colorA.b +
+                    (colorB.b - colorA.b) *
+                    amount
+                )
+
+        };
+
+    }
+
+
+    function updateTints() {
+
+        if (!tints) {
+
+            return;
+
+        }
+
+
+        const white =
+            {
+                r: 255,
+                g: 255,
+                b: 255
+            };
+
+        const black =
+            {
+                r: 0,
+                g: 0,
+                b: 0
+            };
+
+
+        const colors = [
+
+            mixRgb(
+                color,
+                white,
+                0.75
+            ),
+
+            mixRgb(
+                color,
+                white,
+                0.5
+            ),
+
+            mixRgb(
+                color,
+                white,
+                0.25
+            ),
+
+            color,
+
+            mixRgb(
+                color,
+                black,
+                0.25
+            ),
+
+            mixRgb(
+                color,
+                black,
+                0.5
+            ),
+
+            mixRgb(
+                color,
+                black,
+                0.75
+            )
+
+        ];
+
+
+        tints.innerHTML =
+            colors.map(item => {
+
+                const hex =
+                    toHex(item);
+
+
+                return `
+
+                    <button
+                        class="tint-item"
+                        type="button"
+                        data-color="${hex}"
+                        style="background:${hex}"
+                        aria-label="${hex}"
+                    >
+                        <span>${hex}</span>
+                    </button>
+
+                `;
+
+            }).join("");
+
+    }
+
+
+    tints?.addEventListener(
+        "click",
+        event => {
+
+            const button =
+                event.target.closest(
+                    "[data-color]"
+                );
+
+
+            if (!button) {
+
+                return;
+
+            }
+
+
+            const rgb =
+                hexToRgb(
+                    button.dataset.color
+                );
+
+
+            if (rgb) {
+
+                color = rgb;
+
+                updateColor();
+
+            }
+
+        }
+    );
+
+
+    /* =========================================
+       SIMILAR COLORS
+    ========================================= */
+
+    function updateSimilar() {
+
+        if (!similar) {
+
+            return;
+
+        }
+
+
+        const hsl =
+            rgbToHsl(color);
+
+        const colors = [
+
+            hslToRgb(
+                hsl.h - 20,
+                clamp(hsl.s + 10, 0, 100),
+                hsl.l
+            ),
+
+            hslToRgb(
+                hsl.h - 10,
+                hsl.s,
+                clamp(hsl.l + 10, 0, 100)
+            ),
+
+            color,
+
+            hslToRgb(
+                hsl.h + 10,
+                hsl.s,
+                clamp(hsl.l - 10, 0, 100)
+            ),
+
+            hslToRgb(
+                hsl.h + 20,
+                clamp(hsl.s - 10, 0, 100),
+                hsl.l
+            )
+
+        ];
+
+
+        similar.innerHTML =
+            colors.map(item => {
+
+                const hex =
+                    toHex(item);
+
+
+                return `
+
+                    <button
+                        class="similar-color"
+                        type="button"
+                        data-color="${hex}"
+                    >
+
+                        <span
+                            class="similar-swatch"
+                            style="background:${hex}"
+                        ></span>
+
+                        <strong>
+                            ${hex}
+                        </strong>
+
+                    </button>
+
+                `;
+
+            }).join("");
+
+    }
+
+
+    similar?.addEventListener(
+        "click",
+        event => {
+
+            const button =
+                event.target.closest(
+                    "[data-color]"
+                );
+
+
+            if (!button) {
+
+                return;
+
+            }
+
+
+            const rgb =
+                hexToRgb(
+                    button.dataset.color
+                );
+
+
+            if (rgb) {
+
+                color = rgb;
+
+                updateColor();
+
+            }
+
+        }
+    );
+
+
+    /* =========================================
+       COLOR MIXER OPEN / CLOSE
+    ========================================= */
+
+    openColorMixer?.addEventListener(
+        "click",
+        () => {
+
+            colorMixerPage?.classList.add(
+                "open"
+            );
+
+        }
+    );
+
+
+    closeColorMixer?.addEventListener(
+        "click",
+        () => {
+
+            colorMixerPage?.classList.remove(
+                "open"
+            );
+
+        }
+    );
+
+
+    /* =========================================
+       MIXER CUSTOM COLOR
+    ========================================= */
+
+    function updateMixerCustomPreview() {
+
+        if (mixerCustomPreview) {
+
+            mixerCustomPreview.style.background =
+                toHex(color);
+
+        }
+
+    }
+
+
+    openMixerColorPicker?.addEventListener(
+        "click",
+        () => {
+
+            openPicker(
+                "mixer"
+            );
+
+        }
+    );
+
+
+    /* =========================================
+       MIXER PRESETS
+    ========================================= */
+
+    mixerPresetColors?.addEventListener(
+        "click",
+        event => {
+
+            const button =
+                event.target.closest(
+                    ".mixer-preset"
+                );
+
+
+            if (!button) {
+
+                return;
+
+            }
+
+
+            mixerColors.push({
+
+                hex:
+                    button.dataset.color,
+
+                amount:
+                    25
+
+            });
+
+
+            updateMixer();
+
+        }
+    );
+
+
+    addMixerColor?.addEventListener(
+        "click",
+        () => {
+
+            mixerColors.push({
+
+                hex:
+                    toHex(color),
+
+                amount:
+                    25
+
+            });
+
+
+            updateMixer();
+
+        }
+    );
+
+
+    /* =========================================
+       MIXER
+    ========================================= */
+
+    function updateMixer() {
+
+        renderMixerColors();
+
+        updateMixerResult();
+
+    }
+
+
+    function renderMixerColors() {
+
+        if (!mixerColorList) {
+
+            return;
+
+        }
+
+
+        mixerColorList.innerHTML =
+            mixerColors.map(
+                (item, index) => `
+
+                <div
+                    class="mixer-color-item"
+                    data-index="${index}"
+                >
+
+                    <div
+                        class="mixer-color-swatch"
+                        style="background:${item.hex}"
+                    ></div>
+
+
+                    <div class="mixer-color-details">
+
+                        <strong>
+                            ${item.hex}
+                        </strong>
+
+
+                        <input
+                            class="mixer-amount-slider"
+                            type="range"
+                            min="0"
+                            max="100"
+                            value="${item.amount}"
+                            data-index="${index}"
+                        >
+
+
+                        <span
+                            class="mixer-amount-value"
+                        >
+                            ${item.amount}%
+                        </span>
+
+                    </div>
+
+
+                    <button
+                        class="mixer-remove-color"
+                        type="button"
+                        data-index="${index}"
+                        aria-label="Remove color"
+                    >
+                        ×
+                    </button>
+
+                </div>
+
+            `).join("");
+
+    }
+
+
+    mixerColorList?.addEventListener(
+        "input",
+        event => {
+
+            const target =
+                event.target;
+
+
+            if (
+                !target.classList.contains(
+                    "mixer-amount-slider"
+                )
+            ) {
+
+                return;
+
+            }
+
+
+            const index =
+                Number(
+                    target.dataset.index
+                );
+
+
+            if (
+                !mixerColors[index]
+            ) {
+
+                return;
+
+            }
+
+
+            mixerColors[index].amount =
+                Number(
+                    target.value
+                );
+
+
+            const item =
+                target.closest(
+                    ".mixer-color-item"
+                );
+
+
+            const amountValue =
+                item?.querySelector(
+                    ".mixer-amount-value"
+                );
+
+
+            if (amountValue) {
+
+                amountValue.textContent =
+                    `${target.value}%`;
+
+            }
+
+
+            updateMixerResult();
+
+        }
+    );
+
+
+    mixerColorList?.addEventListener(
+        "click",
+        event => {
+
+            const button =
+                event.target.closest(
+                    ".mixer-remove-color"
+                );
+
+
+            if (!button) {
+
+                return;
+
+            }
+
+
+            const index =
+                Number(
+                    button.dataset.index
+                );
+
+
+            mixerColors.splice(
+                index,
+                1
+            );
+
+
+            updateMixer();
+
+        }
+    );
+
+
+    function calculateMixedColor() {
+
+        if (
+            mixerColors.length === 0
+        ) {
+
+            return {
+                r: 0,
+                g: 0,
+                b: 0
+            };
+
+        }
+
+
+        let total =
+            0;
+
+        let red =
+            0;
+
+        let green =
+            0;
+
+        let blue =
+            0;
+
+
+        mixerColors.forEach(item => {
+
+            const rgb =
+                hexToRgb(
+                    item.hex
+                );
+
+
+            if (!rgb) {
+
+                return;
+
+            }
+
+
+            const amount =
+                Number(item.amount);
+
+
+            total += amount;
+
+            red +=
+                rgb.r * amount;
+
+            green +=
+                rgb.g * amount;
+
+            blue +=
+                rgb.b * amount;
+
+        });
+
+
+        if (total === 0) {
+
+            return {
+                r: 0,
+                g: 0,
+                b: 0
+            };
+
+        }
+
+
+        return {
+
+            r:
+                Math.round(
+                    red / total
+                ),
+
+            g:
+                Math.round(
+                    green / total
+                ),
+
+            b:
+                Math.round(
+                    blue / total
+                )
+
+        };
+
+    }
+
+
+    function updateMixerResult() {
+
+        const result =
+            calculateMixedColor();
+
+        const hex =
+            toHex(result);
+
+        const hsl =
+            rgbToHsl(result);
+
+
+        if (mixerResultPreview) {
+
+            mixerResultPreview.style.background =
+                hex;
+
+        }
+
+        if (mixerHexValue) {
+
+            mixerHexValue.textContent =
+                hex;
+
+        }
+
+        if (mixerRgbValue) {
+
+            mixerRgbValue.textContent =
+                `rgb(${result.r}, ${result.g}, ${result.b})`;
+
+        }
+
+        if (mixerHslValue) {
+
+            mixerHslValue.textContent =
+                `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+
+        }
+
+
+        if (mixerGradient) {
+
+            if (
+                mixerColors.length === 0
+            ) {
+
+                mixerGradient.style.background =
+                    "#000";
+
+            } else {
+
+                const gradientColors =
+                    mixerColors
+                        .map(
+                            item =>
+                                item.hex
+                        )
+                        .join(", ");
+
+
+                mixerGradient.style.background =
+                    `linear-gradient(
+                        90deg,
+                        ${gradientColors}
+                    )`;
+
+            }
+
+        }
+
+    }
+
+
+    /* =========================================
+       INITIALIZE
+    ========================================= */
+
+    renderPresets();
+
+    updateColor();
+
+    updateMixer();
+
+});
+</script>
+
+</body>
+</html>
