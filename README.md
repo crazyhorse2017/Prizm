@@ -15,7 +15,7 @@ The website combines several types of functionality into one consistent system:
 - Color theory education
 - Individual color information
 - Color accessibility analysis
-- Colorblindness simulation
+- Colorblindness simulation `(Protanopia, Deuteranopia, Tritanopia, Achromatopsia)`
 - Palette generation
 - Color mixing
 - Design visualization
@@ -66,8 +66,8 @@ For example, selecting a color in the **Color Explorer** should not just produce
 - OKLCH values
 - Accessibility information
 - Contrast ratios
-- Colorblindness simulations
-- Harmonies
+- Colorblindness simulations `(Protanopia, Deuteranopia, Tritanopia, Achromatopsia)`
+- Harmonies `(Monochromatic, Analogous, Complementary, Split-Complementary, Triadic, Tetradic/Square)`
 - Tints and shades
 - Similar colors
 - Technical conversions
