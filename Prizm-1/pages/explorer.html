@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore, analyze, and experiment with color using Prizm.">
+    <link rel="shortcut icon" type="image/x-icon" href="../data/favicon.ico">
+    <title>Color Explorer</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/explorer.css">
+    <link rel="stylesheet" href="../css/color-picker.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-brand">
+            <img class="brand-icon" src="../data/web-icon-removebg-preview.ico" alt="Icon" width="34" height="34" style="vertical-align: middle; margin-right: 8px;">
+            <span class="brand-name">Prizm</span>
+        </div>
+
+        <!-- WORKSPACE -->
+        <div class="sidebar-section">
+            <span class="sidebar-section-title">Workspace</span>
+
+            <nav class="sidebar-nav">
+
+                <a href="../index.html" class="nav-link" data-tooltip="Home">
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-house"></i>
+                    </span>
+                    <span class="nav-label">Home</span>
+                </a>
+
+                <a href="explorer.html"
+                   class="nav-link active"
+                   aria-current="page"
+                   data-tooltip="Color Explorer">
+
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-eye-dropper"></i>
+                    </span>
+
+                    <span class="nav-label">Color Explorer</span>
+                </a>
+
+                <a href="harmony.html" class="nav-link" data-tooltip="Color Harmony">
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-circle-nodes"></i>
+                    </span>
+                    <span class="nav-label">Color Harmony</span>
+                </a>
+                <a href="pairing.html" class="nav-link" data-tooltip="Color Pairing">
+                    <span class="nav-icon"><i class="fa-solid fa-palette"></i></span>
+                    <span class="nav-label">Color Pairing</span>
+                </a>
+
+            </nav>
+        </div>
+
+
+        <!-- LEARN -->
+        <div class="sidebar-section">
+
+            <span class="sidebar-section-title">Learn</span>
+
+            <nav class="sidebar-nav">
+
+                <a href="theory.html" class="nav-link" data-tooltip="Color Theory">
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-book-open"></i>
+                    </span>
+                    <span class="nav-label">Color Theory</span>
+                </a>
+
+            </nav>
+
+        </div>
+
+
+        <!-- TOOLS -->
+        <div class="sidebar-section">
+
+            <span class="sidebar-section-title">Tools</span>
+
+            <nav class="sidebar-nav">
+
+                <a href="quick-create.html" class="nav-link" data-tooltip="Quick Create">
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </span>
+                    <span class="nav-label">Quick Create</span>
+                </a>
+
+                <a href="contrast.html"
+                   class="nav-link"
+                   data-tooltip="Contrast Checker">
+
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-circle-half-stroke"></i>
+                    </span>
+
+                    <span class="nav-label">Contrast Checker</span>
+                </a>
+
+                <a href="preview.html"
+                   class="nav-link"
+                   data-tooltip="Design Preview">
+
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-window-maximize"></i>
+                    </span>
+
+                    <span class="nav-label">Design Preview</span>
+                </a>
+
+                <a href="generator.html"
+                   class="nav-link"
+                   data-tooltip="CSS Generator">
+
+                    <span class="nav-icon">
+                        <i class="fa-solid fa-code"></i>
+                    </span>
+
+                    <span class="nav-label">CSS Generator</span>
+                </a>
+
+            </nav>
+
+        </div>
+
+
+        <!-- FOOTER -->
+        <div class="sidebar-footer">
+
+            <a href="palettes.html"
+               class="nav-link"
+               data-tooltip="Saved Palettes">
+
+                <span class="nav-icon">
+                    <i class="fa-solid fa-bookmark"></i>
+                </span>
+
+                <span class="nav-label">Saved Palettes</span>
+            </a>
+
+            <a href="settings.html"
+               class="nav-link"
+               data-tooltip="Settings">
+
+                <span class="nav-icon">
+                    <i class="fa-solid fa-gear"></i>
+                </span>
+
+                <span class="nav-label">Settings</span>
+            </a>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content" id="mainContent">
+
+        <!-- HEADER -->
+        <header class="top-header">
+
+            <h2 class="header-title">Color Explorer</h2>
+
+        </header>
+
+
+        <div class="page-content">
+
+            <!-- PAGE HEADING -->
+            <section class="page-heading">
+
+                <span class="page-eyebrow">
+                    <i class="fa-solid fa-eye-dropper"></i>
+                    COLOR EXPLORATION
+                </span>
+
+                <h1>Explore color.</h1>
+
+                <p class="page-description">
+                    Experiment with color values, analyze technical conversions,
+                    discover harmonies, and understand the details behind every shade.
+                </p>
+
+            </section>
+
+
+            <!-- MAIN EXPLORER -->
+            <section class="explorer-layout">
+
+
+                <!-- =========================
+                     LEFT / MAIN AREA
+                ========================== -->
+                <div class="explorer-main">
+
+
+                    <!-- COLOR PREVIEW -->
+                    <div class="card color-display-card">
+                        <div class="color-display" id="colorPreview">
+                            <button type="button" id="chooseColor">
+                                <i class="fa-solid fa-eye-dropper"></i>
+                                    Choose a color
+                            </button>
+                        </div>
+
+
+                        <!-- PRIMARY VALUES -->
+                        <div class="color-values">
+
+                            <!-- HEX -->
+                            <div class="color-value-box">
+
+                                <span class="value-label">HEX</span>
+
+                                <div class="value-row">
+
+                                    <span id="hexValue">#8B75C9</span>
+
+                                    <button
+                                        class="copy-button"
+                                        data-copy="hexValue"
+                                        aria-label="Copy HEX">
+
+                                        <i class="fa-regular fa-copy"></i>
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- RGB -->
+                            <div class="color-value-box">
+
+                                <span class="value-label">RGB</span>
+
+                                <div class="value-row">
+
+                                    <span id="rgbValue">
+                                        rgb(139, 117, 201)
+                                    </span>
+
+                                    <button
+                                        class="copy-button"
+                                        data-copy="rgbValue"
+                                        aria-label="Copy RGB">
+
+                                        <i class="fa-regular fa-copy"></i>
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- HSL -->
+                            <div class="color-value-box">
+
+                                <span class="value-label">HSL</span>
+
+                                <div class="value-row">
+
+                                    <span id="hslValue">
+                                        hsl(256, 43%, 62%)
+                                    </span>
+
+                                    <button
+                                        class="copy-button"
+                                        data-copy="hslValue"
+                                        aria-label="Copy HSL">
+
+                                        <i class="fa-regular fa-copy"></i>
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- COLOR ADJUSTMENTS -->
+                    <div class="card explorer-controls">
+
+    <div class="card-heading">
+
+        <div>
+
+            <h3 class="card-title">
+                Color Adjustments
+            </h3>
+
+        </div>
+
+    </div>
+
+
+    <div class="control-tabs">
+
+        <button
+            class="control-tab active"
+            data-tab="hsl">
+
+            HSL
+
+        </button>
+
+
+        <button
+            class="control-tab"
+            data-tab="rgb">
+
+            RGB
+
+        </button>
+
+
+        <button
+            class="control-tab"
+            data-tab="hwb">
+
+            HWB
+
+        </button>
+
+    </div>
+
+
+    <!-- HSL -->
+    <div
+        id="hslControls"
+        class="slider-group">
+
+        <!-- Your HSL sliders -->
+
+    </div>
+
+
+    <!-- RGB -->
+    <div
+        id="rgbControls"
+        class="slider-group hidden">
+
+        <!-- Your RGB sliders -->
+
+    </div>
+
+
+    <!-- HWB -->
+    <div
+        id="hwbControls"
+        class="slider-group hidden">
+
+        <div class="color-slider">
+
+            <div class="slider-heading">
+
+                <label for="hwbHueSlider">
+                    Hue
+                </label>
+
+                <span id="hwbHueValue">
+                    256°
+                </span>
+
+            </div>
+
+            <input
+                type="range"
+                id="hwbHueSlider"
+                min="0"
+                max="360"
+                value="256">
+
+        </div>
+
+
+        <div class="color-slider">
+
+            <div class="slider-heading">
+
+                <label for="whitenessSlider">
+                    Whiteness
+                </label>
+
+                <span id="whitenessValue">
+                    0%
+                </span>
+
+            </div>
+
+            <input
+                type="range"
+                id="whitenessSlider"
+                min="0"
+                max="100"
+                value="0">
+
+        </div>
+
+
+        <div class="color-slider">
+
+            <div class="slider-heading">
+
+                <label for="blacknessSlider">
+                    Blackness
+                </label>
+
+                <span id="blacknessValue">
+                    0%
+                </span>
+
+            </div>
+
+            <input
+                type="range"
+                id="blacknessSlider"
+                min="0"
+                max="100"
+                value="0">
+
+        </div>
+
+    </div>
+
+</div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =========================
+                         FULL CONVERSIONS
+                    ========================== -->
+                    <div class="card conversions-card">
+
+                        <div class="card-heading">
+
+                            <div>
+
+                                <span class="section-eyebrow">
+                                    TECHNICAL
+                                </span>
+
+                                <h3 class="card-title">
+                                    Full conversions
+                                </h3>
+
+                                <p class="card-description">
+                                    View your color across multiple color systems.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="conversion-grid">
+
+
+                            <!-- HEX -->
+                            <div class="conversion-item">
+
+                                <span class="conversion-label">
+                                    HEX
+                                </span>
+
+                                <strong id="conversionHex">
+                                    #8B75C9
+                                </strong>
+
+                            </div>
+
+
+                            <!-- RGB -->
+                            <div class="conversion-item">
+
+                                <span class="conversion-label">
+                                    RGB
+                                </span>
+
+                                <strong id="conversionRgb">
+                                    139, 117, 201
+                                </strong>
+
+                            </div>
+
+
+                            <!-- HSL -->
+                            <div class="conversion-item">
+
+                                <span class="conversion-label">
+                                    HSL
+                                </span>
+
+                                <strong id="conversionHsl">
+                                    256°, 43%, 62%
+                                </strong>
+
+                            </div>
+
+
+                            <!-- CMYK -->
+                            <div class="conversion-item">
+
+                                <span class="conversion-label">
+                                    CMYK
+                                </span>
+
+                                <strong id="cmykValue">
+                                    —
+                                </strong>
+
+                            </div>
+
+
+                            <!-- LAB -->
+                            <div class="conversion-item">
+
+                                <span class="conversion-label">
+                                    LAB
+                                </span>
+
+                                <strong id="labValue">
+                                    —
+                                </strong>
+
+                            </div>
+
+
+                            <!-- LCH -->
+                            <div class="conversion-item">
+
+                                <span class="conversion-label">
+                                    LCH
+                                </span>
+
+                                <strong id="lchValue">
+                                    —
+                                </strong>
+
+                            </div>
+
+
+                            <!-- XYZ -->
+                            <div class="conversion-item">
+
+                                <span class="conversion-label">
+                                    XYZ
+                                </span>
+
+                                <strong id="xyzValue">
+                                    —
+                                </strong>
+
+                            </div>
+
+
+                            <!-- LUV -->
+                            <div class="conversion-item">
+
+                                <span class="conversion-label">
+                                    LUV
+                                </span>
+
+                                <strong id="luvValue">
+                                    —
+                                </strong>
+
+                            </div>
+
+
+                            <!-- HWB -->
+                            <div class="conversion-item">
+
+                                <span class="conversion-label">
+                                    HWB
+                                </span>
+
+                                <strong id="hwbValue">
+                                    —
+                                </strong>
+
+                            </div>
+
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =========================
+                         HARMONIES
+                    ========================== -->
+                    <div class="card harmonies-card">
+
+                        <div class="card-heading">
+
+                            <div>
+
+                                <span class="section-eyebrow">
+                                    COLOR RELATIONSHIPS
+                                </span>
+
+                                <h3 class="card-title">
+                                    Harmonies
+                                </h3>
+
+                                <p class="card-description">
+                                    Discover colors that work together using color theory.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="harmony-tabs">
+
+                            <button
+                                class="harmony-tab active"
+                                data-harmony="analogous">
+
+                                Analogous
+
+                            </button>
+
+                            <button
+                                class="harmony-tab"
+                                data-harmony="complementary">
+
+                                Complementary
+
+                            </button>
+
+                            <button
+                                class="harmony-tab"
+                                data-harmony="split">
+
+                                Split Complementary
+
+                            </button>
+
+                            <button
+                                class="harmony-tab"
+                                data-harmony="triadic">
+
+                                Triadic
+
+                            </button>
+
+                            <button
+                                class="harmony-tab"
+                                data-harmony="tetradic">
+
+                                Tetradic
+
+                            </button>
+
+                            <button
+                                class="harmony-tab"
+                                data-harmony="square">
+
+                                Square
+
+                            </button>
+
+                        </div>
+
+
+                        <div
+                            class="harmony-colors"
+                            id="harmonyColors">
+
+                            <!-- Generated by explorer.js -->
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =========================
+                         TINTS & SHADES
+                    ========================== -->
+                    <div class="card shades-card">
+
+                        <div class="card-heading">
+
+                            <div>
+
+                                <h3 class="card-title">
+                                    Tints & Shades
+                                </h3>
+
+                                <p class="card-description">
+                                    Explore lighter and darker variations.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <div
+                            class="shade-strip"
+                            id="shadeStrip">
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =========================
+                         SIMILAR COLORS
+                    ========================== -->
+                    <div class="card similar-colors-card">
+
+                        <div class="card-heading">
+
+                            <div>
+
+                                <span class="section-eyebrow">
+                                    DISCOVER
+                                </span>
+
+                                <h3 class="card-title">
+                                    Similar colors
+                                </h3>
+
+                                <p class="card-description">
+                                    Nearby shades and colors with similar visual characteristics.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div
+                            class="similar-colors-grid"
+                            id="similarColors">
+
+                            <!-- Generated by explorer.js -->
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =========================
+                         ACCESSIBILITY
+                    ========================== -->
+                    <div class="card accessibility-card">
+
+                        <div class="card-heading">
+
+                            <div>
+
+                                <span class="section-eyebrow">
+                                    USABILITY
+                                </span>
+
+                                <h3 class="card-title">
+                                    Accessibility
+                                </h3>
+
+                                <p class="card-description">
+                                    Check how your color performs against light and dark backgrounds.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="accessibility-grid">
+
+
+                            <!-- ON WHITE -->
+                            <div class="accessibility-item">
+
+                                <div class="accessibility-preview white-preview">
+
+                                    <span id="whiteContrastPreview">
+                                        Aa
+                                    </span>
+
+                                </div>
+
+                                <div class="accessibility-details">
+
+                                    <span class="accessibility-label">
+                                        On white
+                                    </span>
+
+                                    <strong
+                                        id="contrastWhite">
+
+                                        —
+
+                                    </strong>
+
+                                    <span
+                                        class="contrast-rating"
+                                        id="whiteRating">
+
+                                        Calculating...
+
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- ON BLACK -->
+                            <div class="accessibility-item">
+
+                                <div class="accessibility-preview black-preview">
+
+                                    <span id="blackContrastPreview">
+                                        Aa
+                                    </span>
+
+                                </div>
+
+                                <div class="accessibility-details">
+
+                                    <span class="accessibility-label">
+                                        On black
+                                    </span>
+
+                                    <strong
+                                        id="contrastBlack">
+
+                                        —
+
+                                    </strong>
+
+                                    <span
+                                        class="contrast-rating"
+                                        id="blackRating">
+
+                                        Calculating...
+
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- COLOR BLINDNESS -->
+                            <div class="accessibility-item colorblind-item">
+
+                                <div class="accessibility-icon">
+
+                                    <i class="fa-solid fa-eye"></i>
+
+                                </div>
+
+                                <div class="accessibility-details">
+
+                                    <span class="accessibility-label">
+                                        Color Blind Friendly
+                                    </span>
+
+                                    <strong id="colorblindScore">
+                                        —
+                                    </strong>
+
+                                    <span
+                                        class="contrast-rating"
+                                        id="colorblindRating">
+
+                                        Analyzing...
+
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =========================
+                     RIGHT SIDEBAR
+                ========================== -->
+                <aside class="explorer-sidebar">
+
+
+                    <!-- COLOR INFORMATION -->
+                    <div class="card color-info-card">
+
+                        <h3 class="card-title">
+                            Color Information
+                        </h3>
+
+                        <p class="card-description">
+                            Technical details of your selected color.
+                        </p>
+
+
+                        <div class="info-list">
+
+                            <div class="info-item">
+
+                                <span>Hue</span>
+
+                                <strong id="infoHue">
+                                    256°
+                                </strong>
+
+                            </div>
+
+
+                            <div class="info-item">
+
+                                <span>Saturation</span>
+
+                                <strong id="infoSat">
+                                    43%
+                                </strong>
+
+                            </div>
+
+
+                            <div class="info-item">
+
+                                <span>Lightness</span>
+
+                                <strong id="infoLight">
+                                    62%
+                                </strong>
+
+                            </div>
+
+
+                            <div class="info-item">
+
+                                <span>Red</span>
+
+                                <strong id="infoRed">
+                                    139
+                                </strong>
+
+                            </div>
+
+
+                            <div class="info-item">
+
+                                <span>Green</span>
+
+                                <strong id="infoGreen">
+                                    117
+                                </strong>
+
+                            </div>
+
+
+                            <div class="info-item">
+
+                                <span>Blue</span>
+
+                                <strong id="infoBlue">
+                                    201
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- QUICK COLORS -->
+                    <div class="card presets-card">
+
+                        <h3 class="card-title">
+                            Quick Colors
+                        </h3>
+
+                        <p class="card-description">
+                            Start experimenting.
+                        </p>
+
+
+                        <div class="preset-grid">
+
+                            <button
+                                style="background:#EF4444"
+                                data-color="#EF4444"
+                                aria-label="Red">
+                            </button>
+
+                            <button
+                                style="background:#F97316"
+                                data-color="#F97316"
+                                aria-label="Orange">
+                            </button>
+
+                            <button
+                                style="background:#EAB308"
+                                data-color="#EAB308"
+                                aria-label="Yellow">
+                            </button>
+
+                            <button
+                                style="background:#22C55E"
+                                data-color="#22C55E"
+                                aria-label="Green">
+                            </button>
+
+                            <button
+                                style="background:#06B6D4"
+                                data-color="#06B6D4"
+                                aria-label="Cyan">
+                            </button>
+
+                            <button
+                                style="background:#6366F1"
+                                data-color="#6366F1"
+                                aria-label="Indigo">
+                            </button>
+
+                            <button
+                                style="background:#A855F7"
+                                data-color="#A855F7"
+                                aria-label="Purple">
+                            </button>
+
+                            <button
+                                style="background:#EC4899"
+                                data-color="#EC4899"
+                                aria-label="Pink">
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- EXPLORER SUMMARY -->
+                    <div class="card explorer-summary-card">
+
+                        <span class="summary-eyebrow">
+                            CURRENT COLOR
+                        </span>
+
+                        <div
+                            class="summary-swatch"
+                            id="summarySwatch">
+
+                        </div>
+
+                        <strong id="summaryHex">
+                            #8B75C9
+                        </strong>
+
+                        <span>
+                            Adjust the sliders or choose a preset to explore another color.
+                        </span>
+
+                    </div>
+
+                </aside>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<!-- JAVASCRIPT -->
+<script src="../js/color-engine.js"></script>
+<script src="../js/color-picker.js"></script>
+<script src="../js/main.js"></script>
+<script src="../js/explorer.js"></script>
+<script src="../js/theme.js"></script>
+<script src="../js/settings.js"></script>
+
+</body>
+</html>

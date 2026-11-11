@@ -1,0 +1,261 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Mix colors and experiment with pigment and RGB color blending using Prizm.">
+    <title>Color Mixer | Prizm</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/mixer.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+<div class="app-container">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">A</div>
+            <span class="brand-name">Prizm</span>
+        </div>
+
+        <div class="sidebar-section">
+            <span class="sidebar-section-title">Workspace</span>
+            <nav class="sidebar-nav">
+                <a href="../index.html" class="nav-link" data-tooltip="Home">
+                    <span class="nav-icon"><i class="fa-solid fa-house"></i></span>
+                    <span class="nav-label">Home</span>
+                </a>
+                <a href="explorer.html" class="nav-link" data-tooltip="Color Explorer">
+                    <span class="nav-icon"><i class="fa-solid fa-eye-dropper"></i></span>
+                    <span class="nav-label">Color Explorer</span>
+                </a>
+                <a href="harmony.html" class="nav-link" data-tooltip="Color Harmony">
+                    <span class="nav-icon"><i class="fa-solid fa-circle-nodes"></i></span>
+                    <span class="nav-label">Color Harmony</span>
+                </a>
+                <a href="pairing.html" class="nav-link" data-tooltip="Color Pairing">
+                    <span class="nav-icon"><i class="fa-solid fa-palette"></i></span>
+                    <span class="nav-label">Color Pairing</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="sidebar-section">
+            <span class="sidebar-section-title">Learn</span>
+            <nav class="sidebar-nav">
+                <a href="theory.html" class="nav-link" data-tooltip="Color Theory">
+                    <span class="nav-icon"><i class="fa-solid fa-book-open"></i></span>
+                    <span class="nav-label">Color Theory</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="sidebar-section">
+            <span class="sidebar-section-title">Tools</span>
+            <nav class="sidebar-nav">
+                <a href="mixer.html" class="nav-link active" aria-current="page" data-tooltip="Color Mixer">
+                    <span class="nav-icon"><i class="fa-solid fa-blender"></i></span>
+                    <span class="nav-label">Color Mixer</span>
+                </a>
+                <a href="quick-create.html" class="nav-link">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Quick Create</span>
+                </a>
+                <a href="contrast.html" class="nav-link" data-tooltip="Contrast Checker">
+                    <span class="nav-icon"><i class="fa-solid fa-circle-half-stroke"></i></span>
+                    <span class="nav-label">Contrast Checker</span>
+                </a>
+                <a href="preview.html" class="nav-link" data-tooltip="Design Preview">
+                    <span class="nav-icon"><i class="fa-solid fa-window-maximize"></i></span>
+                    <span class="nav-label">Design Preview</span>
+                </a>
+                <a href="generator.html" class="nav-link" data-tooltip="CSS Generator">
+                    <span class="nav-icon"><i class="fa-solid fa-code"></i></span>
+                    <span class="nav-label">CSS Generator</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="sidebar-footer">
+            <a href="palettes.html" class="nav-link" data-tooltip="Saved Palettes">
+                <span class="nav-icon"><i class="fa-solid fa-bookmark"></i></span>
+                <span class="nav-label">Saved Palettes</span>
+            </a>
+            <a href="settings.html" class="nav-link" data-tooltip="Settings">
+                <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
+                <span class="nav-label">Settings</span>
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="top-header">
+            <button class="menu-toggle" id="menuToggle"
+                aria-label="Toggle navigation"
+                aria-expanded="true"
+                aria-controls="sidebar">☰</button>
+            <h2 class="header-title">Color Mixer</h2>
+        </header>
+
+        <div class="page-content">
+
+            <section class="page-heading">
+                <h1>Mix something new.</h1>
+                <p class="page-description">
+                    Combine colors, experiment with proportions, and discover
+                    entirely new shades.
+                </p>
+            </section>
+
+            <section class="mixer-layout">
+
+                <div class="mixer-main">
+
+                    <div class="card mixer-preview-card">
+                        <div class="card-heading">
+                            <div>
+                                <h3 class="card-title">Your Mixed Color</h3>
+                                <p class="card-description">Your result updates as you mix.</p>
+                            </div>
+                            <span class="mix-status" id="mixStatus">Live preview</span>
+                        </div>
+
+                        <div class="mixed-preview" id="mixedPreview"></div>
+
+                        <div class="mixed-values">
+                            <div class="mixed-value-box">
+                                <span class="value-label">HEX</span>
+                                <div class="value-row">
+                                    <span id="resultHex">#8B75C9</span>
+                                    <button class="copy-button" data-copy="resultHex" aria-label="Copy HEX">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mixed-value-box">
+                                <span class="value-label">RGB</span>
+                                <div class="value-row">
+                                    <span id="resultRgb">rgb(139, 117, 201)</span>
+                                    <button class="copy-button" data-copy="resultRgb" aria-label="Copy RGB">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mixed-value-box">
+                                <span class="value-label">HSL</span>
+                                <div class="value-row">
+                                    <span id="resultHsl">hsl(256, 43%, 62%)</span>
+                                    <button class="copy-button" data-copy="resultHsl" aria-label="Copy HSL">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="preview-actions">
+                            <button class="primary-button" id="saveMixedColor">
+                                <i class="fa-solid fa-bookmark"></i>
+                                Save Color
+                            </button>
+                            <button class="secondary-button" id="copyMixedColor">
+                                <i class="fa-regular fa-copy"></i>
+                                Copy HEX
+                            </button>
+                        </div>
+                        <p class="mixer-message" id="mixerMessage" role="status"></p>
+                    </div>
+
+                    <div class="card ingredients-card">
+                        <div class="card-heading ingredients-heading">
+                            <div>
+                                <h3 class="card-title">Color Ingredients</h3>
+                                <p class="card-description">Choose the colors you want to combine.</p>
+                            </div>
+                            <button class="add-color-button" id="addColor">
+                                <i class="fa-solid fa-plus"></i>
+                                Add Color
+                            </button>
+                        </div>
+
+                        <div class="ingredient-list" id="ingredientList"></div>
+                    </div>
+
+                </div>
+
+                <aside class="mixer-sidebar">
+
+                    <div class="card mixing-mode-card">
+                        <h3 class="card-title">Mixing Mode</h3>
+                        <p class="card-description">Choose how your colors combine.</p>
+
+                        <div class="mode-options">
+                            <button class="mode-option active" data-mode="pigment">
+                                <span class="mode-icon"><i class="fa-solid fa-paintbrush"></i></span>
+                                <span class="mode-copy">
+                                    <strong>Pigment</strong>
+                                    <small>Mix like paint and ink</small>
+                                </span>
+                                <i class="fa-solid fa-check mode-check"></i>
+                            </button>
+
+                            <button class="mode-option" data-mode="rgb">
+                                <span class="mode-icon"><i class="fa-solid fa-lightbulb"></i></span>
+                                <span class="mode-copy">
+                                    <strong>RGB Light</strong>
+                                    <small>Mix colored light</small>
+                                </span>
+                                <i class="fa-solid fa-check mode-check"></i>
+                            </button>
+                        </div>
+
+                        <p class="mode-description" id="modeDescription">
+                            Pigment mixing combines subtractive color values,
+                            producing results similar to mixing paint.
+                        </p>
+                    </div>
+
+                    <div class="card proportions-card">
+                        <h3 class="card-title">Mixing Proportions</h3>
+                        <p class="card-description">Adjust how much each color contributes.</p>
+
+                        <div class="proportion-list" id="proportionList"></div>
+
+                        <div class="proportion-total">
+                            <span>Total proportion</span>
+                            <strong id="totalProportion">100%</strong>
+                        </div>
+                    </div>
+
+                    <div class="card mixer-tips">
+                        <h3 class="card-title">
+                            <i class="fa-regular fa-lightbulb"></i>
+                            Mixing Tip
+                        </h3>
+                        <p id="mixingTip">
+                            Try combining a warm color with a cool color.
+                            Adjust their proportions to control the final shade.
+                        </p>
+                    </div>
+
+                </aside>
+
+            </section>
+        </div>
+    </main>
+</div>
+
+<script src="../js/main.js"></script>
+<script src="../js/theme.js"></script>
+<script src="../js/settings.js"></script>
+<script src="../js/mixer.js"></script>
+</body>
+</html>
