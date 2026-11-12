@@ -2158,6 +2158,21 @@ At the same time, a more experienced user should be able to quickly access techn
 - Clear saved palettes
 - Reset settings
 
+## Profile
+
+ - Create account
+ - Sign In/Up
+ - Email + SMS verification codes
+ - Sign In/Up with Google, Apple, Microsoft, **OR** Email/Phone Number/Username
+ - Add friends using username
+ - Socials Links (Instagram, Dribbble, Twitter/X, Website)
+ - Create posts of custom colors/palettes
+ - Profile picture can be uploaded _or_ generated with AI using a prompt.
+
+## Prizm AI
+
+ - Work in progress
+
 ---
 
 # 71. FINAL PROJECT STANDARD
