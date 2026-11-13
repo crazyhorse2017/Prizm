@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'username', 'displayName', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'displayName', 'bio', 'avatarUrl', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 40 && data.username.matches('^[a-zA-Z0-9_]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 300))
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 2048))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSavedColor(data, userId) {
+      return data.keys().hasAll(['ownerId', 'hex', 'name', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'hex', 'name', 'family', 'createdAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.hex is string && data.hex.size() == 7 && data.hex.matches('^#[0-9A-F]{6}$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && (!('family' in data) || (data.family is string && data.family.size() <= 32))
+        && data.createdAt == request.time;
+    }
+
+    function isValidSavedPalette(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'colors', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'colors', 'harmony', 'createdAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 5
+        && data.colors[0] is string && data.colors[0].size() == 7
+        && (!('harmony' in data) || (data.harmony is string && data.harmony.size() <= 40))
+        && data.createdAt == request.time;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll(['authorId', 'authorUsername', 'authorName', 'title', 'type', 'colors', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'authorUsername', 'authorName', 'title', 'caption', 'type', 'colors', 'createdAt'])
+        && data.authorId == request.auth.uid
+        && data.authorUsername is string && data.authorUsername.size() >= 2 && data.authorUsername.size() <= 40
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && (!('caption' in data) || (data.caption is string && data.caption.size() <= 400))
+        && (data.type == 'color' || data.type == 'palette')
+        && data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 5
+        && data.colors[0] is string && data.colors[0].size() == 7
+        && data.createdAt == request.time;
+    }
+
+    match /users/{userId}/public/profile {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow create, update: if isValidId(userId) && isOwner(userId) && isValidPublicProfile(incoming(), userId);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /users/{userId}/private/info {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create, update: if isValidId(userId) && isOwner(userId) && isValidPrivateInfo(incoming(), userId);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /users/{userId}/savedColors/{colorId} {
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow get: if isValidId(userId) && isValidId(colorId) && isOwner(userId);
+      allow create: if isValidId(userId) && isValidId(colorId) && isOwner(userId) && isValidSavedColor(incoming(), userId);
+      allow update: if isValidId(userId) && isValidId(colorId) && isOwner(userId)
+        && isValidSavedColor(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'family']);
+      allow delete: if isValidId(userId) && isValidId(colorId) && isOwner(userId);
+    }
+
+    match /users/{userId}/savedPalettes/{paletteId} {
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow get: if isValidId(userId) && isValidId(paletteId) && isOwner(userId);
+      allow create: if isValidId(userId) && isValidId(paletteId) && isOwner(userId) && isValidSavedPalette(incoming(), userId);
+      allow update: if isValidId(userId) && isValidId(paletteId) && isOwner(userId)
+        && isValidSavedPalette(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'colors', 'harmony']);
+      allow delete: if isValidId(userId) && isValidId(paletteId) && isOwner(userId);
+    }
+
+    match /posts/{postId} {
+      allow list: if isSignedIn() && resource.data.authorId is string;
+      allow get: if isValidId(postId) && isSignedIn();
+      allow create: if isValidId(postId) && isSignedIn() && isValidCommunityPost(incoming());
+      allow update: if isValidId(postId) && isSignedIn()
+        && existing().authorId == request.auth.uid
+        && isValidCommunityPost(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'colors']);
+      allow delete: if isValidId(postId) && isSignedIn() && existing().authorId == request.auth.uid;
+    }
+  }
+}
