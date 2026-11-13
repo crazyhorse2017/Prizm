@@ -389,11 +389,6 @@ export function ProfilePage() {
                     <CheckCircle2 size={11} /> Email Verified
                   </span>
                 )}
-                {user.verifiedPhone && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-[var(--success)] text-[10px] font-bold">
-                    <CheckCircle2 size={11} /> Phone Verified
-                  </span>
-                )}
               </div>
 
               <div className="flex flex-wrap gap-2 prizm-ui-noselect">
@@ -931,7 +926,7 @@ export function ProfilePage() {
                 <button
                   type="submit"
                   disabled={verifyModal.sending}
-                  className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
                 >
                   {verifyModal.sending ? 'Sending Code...' : 'Send 6-Digit Code'}
@@ -1004,7 +999,7 @@ export function ProfilePage() {
                   <button
                     type="submit"
                     disabled={verifyModal.verifying || verifyInput.trim().length !== 6}
-                    className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60"
+                    className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                     style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
                   >
                     {verifyModal.verifying ? 'Verifying...' : 'Confirm Verification Code'}
@@ -1015,7 +1010,7 @@ export function ProfilePage() {
                       type="button"
                       disabled={verifyModal.sending || cooldownSecs > 0}
                       onClick={() => requestEmailVerificationCode(verifyModal.email)}
-                      className="text-[var(--accent)] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
+                      className="text-[var(--accent)] hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed cursor-pointer"
                     >
                       {verifyModal.sending
                         ? 'Sending...'
