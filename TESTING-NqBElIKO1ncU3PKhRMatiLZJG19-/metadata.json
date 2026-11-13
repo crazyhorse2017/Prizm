@@ -1,8 +1,0 @@
-{
-  "name": "Prizm",
-  "description": "Interactive color exploration, color theory, harmony, accessibility, gradient, and palette design platform.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}
