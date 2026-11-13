@@ -98,6 +98,7 @@ export function CssGeneratorPage() {
       title: 'CSS Custom Properties',
       format: 'css',
       isPro: false,
+      badgeLabel: '',
       unlocked: true,
       filename: 'prizm-tokens.css',
       mime: 'text/css;charset=utf-8',
@@ -109,6 +110,7 @@ export function CssGeneratorPage() {
       title: 'SCSS Variables',
       format: 'scss',
       isPro: true,
+      badgeLabel: 'Plus',
       unlocked: canScss,
       filename: 'prizm-variables.scss',
       mime: 'text/x-scss;charset=utf-8',
@@ -120,6 +122,7 @@ export function CssGeneratorPage() {
       title: 'Tailwind v4 @theme',
       format: 'tailwind',
       isPro: true,
+      badgeLabel: 'Plus',
       unlocked: canTailwind,
       filename: 'prizm-tailwind-theme.css',
       mime: 'text/css;charset=utf-8',
@@ -131,6 +134,7 @@ export function CssGeneratorPage() {
       title: 'W3C Design Tokens JSON',
       format: 'json',
       isPro: true,
+      badgeLabel: 'Pro',
       unlocked: canJson,
       filename: 'prizm-tokens.json',
       mime: 'application/json;charset=utf-8',
@@ -231,7 +235,7 @@ export function CssGeneratorPage() {
                   {block.title}
                 </h2>
                 {block.isPro && (
-                  <CrownBadge label="Pro" size={11} className="shrink-0" />
+                  <CrownBadge label={block.badgeLabel || 'Pro'} size={11} className="shrink-0" />
                 )}
               </div>
 

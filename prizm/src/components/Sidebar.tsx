@@ -24,7 +24,7 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { PrizmLogo } from './ui/PrizmLogo.tsx';
 import { CrownBadge } from './ui/CrownBadge.tsx';
-import { PLAN_CATALOG } from '../utils/plans.ts';
+import { PLAN_CATALOG, isPaidTier } from '../utils/plans.ts';
 
 export const NAV_GROUPS = [
   {
@@ -87,7 +87,7 @@ export function Sidebar() {
   } = usePrizm();
 
   const resolvedPlan = PLAN_CATALOG[planTier] || PLAN_CATALOG.free;
-  const isPaidOrOwner = planTier === 'premium_monthly' || planTier === 'premium_lifetime' || planTier === 'owner';
+  const isPaidOrOwner = isPaidTier(planTier);
 
   const NavBody = (
     <div className="flex flex-col h-full bg-[var(--surface)] border-r border-[var(--border)] prizm-ui-noselect">
@@ -192,8 +192,13 @@ export function Sidebar() {
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold text-[var(--text)] truncate">
-              {user ? user.displayName || user.username : 'Guest Mode'}
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-xs font-semibold text-[var(--text)] truncate">
+                {user ? user.displayName || user.username : 'Guest Mode'}
+              </span>
+              {user && isPaidOrOwner && (
+                <CrownBadge label={resolvedPlan.badge} size={10} className="shrink-0" />
+              )}
             </div>
             <div className="text-[11px] text-[var(--text-secondary)] truncate">
               {user ? `@${user.username}` : 'Sign in to save'}

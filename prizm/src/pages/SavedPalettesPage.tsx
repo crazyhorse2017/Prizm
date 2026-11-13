@@ -98,7 +98,7 @@ export function SavedPalettesPage() {
     !isUnlimited && savedColors.length > (entitlements.maxSavedColors ?? 7);
   const isOverPalettes =
     !isUnlimited && savedPalettes.length > (entitlements.maxSavedPalettes ?? 3);
-  const isOverQuota = planTier === 'free' && (isOverColors || isOverPalettes);
+  const isOverQuota = !isUnlimited && (isOverColors || isOverPalettes);
 
   const canExportTxt = canUseExport('txt');
   const canExportBundle = canUseExport('bundle');
@@ -167,13 +167,13 @@ export function SavedPalettesPage() {
   const handleSaveCurrent = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (
-      planTier === 'free' &&
+      !isUnlimited &&
       savedPalettes.length >= (entitlements.maxSavedPalettes ?? 3)
     ) {
       openCheckoutModal(
-        'Storage quota reached. Upgrade to Prizm Pro for 15 palettes and 50 saved colors.'
+        'Storage quota reached. Upgrade to Prizm Plus (15 palettes / 50 colors) or Pro (50 palettes / 200 colors).'
       );
-      showToast('Storage limit reached. Upgrade to Pro for 15 palettes!', 'warning');
+      showToast('Storage limit reached. Upgrade to unlock more saved palettes!', 'warning');
       return;
     }
     const ok = await savePaletteToAccount(

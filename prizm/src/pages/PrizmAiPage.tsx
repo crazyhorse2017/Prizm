@@ -28,7 +28,7 @@ import type {
   BaseSuggestionResult,
   MoodSynthesisResult,
 } from '../utils/prizmIntelligence.ts';
-import { PLAN_CATALOG } from '../utils/plans.ts';
+import { PLAN_CATALOG, isPaidTier } from '../utils/plans.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
 
@@ -134,14 +134,13 @@ export function PrizmAiPage() {
   const freeMoodRemaining = isUnlimitedMoods
     ? Infinity
     : Math.max(0, Number(effectiveQuota?.freeMoodUsesRemaining ?? 3));
+  const dailyFreeMoodLimit = user ? Number(entitlements?.dailyFreeMoodUses ?? 3) : 3;
 
   const allowProOutputs = Boolean(
     user && (entitlements?.allowProExports || canUseExport('tailwind'))
   );
   const planMeta = PLAN_CATALOG[planTier] || PLAN_CATALOG.free;
-  const isProOrOwner =
-    Boolean(user) &&
-    (planTier === 'premium_monthly' || planTier === 'premium_lifetime' || planTier === 'owner');
+  const isProOrOwner = Boolean(user) && isPaidTier(planTier);
 
   // Hero: Multi-turn Studio Assistant Chat
   const [chatInput, setChatInput] = useState('');
@@ -486,6 +485,7 @@ export function PrizmAiPage() {
           activePalette,
           history: nextHistory,
           allowProOutputs,
+          planTier,
         });
       }
 
@@ -507,6 +507,7 @@ export function PrizmAiPage() {
         activePalette,
         history: nextHistory,
         allowProOutputs,
+        planTier,
       });
       setMessages((prev) => [
         ...prev,
@@ -577,7 +578,7 @@ export function PrizmAiPage() {
             <span>
               {isUnlimitedMoods
                 ? 'Moods: Unlimited'
-                : `Moods: ${freeMoodRemaining} / 3 free`}
+                : `Moods: ${freeMoodRemaining} / ${dailyFreeMoodLimit} free`}
             </span>
           </span>
 
@@ -655,7 +656,7 @@ export function PrizmAiPage() {
                     {chip.badge}
                   </span>
                 )}
-                {chip.proTag && <CrownBadge label="Pro" size={11} />}
+                {chip.proTag && <CrownBadge label="Plus" size={11} />}
               </button>
             ))}
           </div>
@@ -733,7 +734,10 @@ export function PrizmAiPage() {
                     <div className="p-3.5 rounded-xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] space-y-2.5 prizm-ui-noselect">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <CrownBadge label="Pro" size={12} />
+                          <CrownBadge
+                            label={m.proLockedFormat === 'scss' || m.proLockedFormat === 'tailwind' ? 'Plus' : 'Pro'}
+                            size={12}
+                          />
                           <span className="text-xs font-bold text-[var(--text)]">
                             {PRO_FORMAT_LABELS[m.proLockedFormat] || 'Pro Token Format'} Locked
                           </span>
@@ -747,12 +751,15 @@ export function PrizmAiPage() {
                           }
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/60 hover:border-[var(--crown-gold)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
                         >
-                          <CrownBadge label="Pro" size={11} />
-                          <span>Unlock Pro Exports</span>
+                          <CrownBadge
+                            label={m.proLockedFormat === 'scss' || m.proLockedFormat === 'tailwind' ? 'Plus' : 'Pro'}
+                            size={11}
+                          />
+                          <span>Unlock Exports</span>
                         </button>
                       </div>
                       <p className="text-[11px] text-[var(--text-secondary)]">
-                        Upgrade to Prizm Pro to generate SCSS, Tailwind v4 <code className="font-mono">@theme</code>, W3C DTCG JSON, and combined multi-format bundles. Free Light &amp; Dark CSS custom properties remain unlocked below.
+                        Upgrade to Prizm Plus (SCSS &amp; Tailwind v4 <code className="font-mono">@theme</code>) or Prizm Pro (W3C DTCG JSON &amp; full multi-format bundles). Free Light &amp; Dark CSS custom properties remain unlocked below.
                       </p>
                     </div>
                   )}
@@ -1057,7 +1064,7 @@ export function PrizmAiPage() {
                 </span>
               ) : (
                 <span className="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
-                  {freeMoodRemaining} / 3 free runs today
+                  {freeMoodRemaining} / {dailyFreeMoodLimit} free runs today
                 </span>
               )}
             </div>
@@ -1065,7 +1072,7 @@ export function PrizmAiPage() {
             {!isUnlimitedMoods && (
               <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] prizm-ui-noselect">
                 <span className="text-[var(--text-secondary)]">
-                  40 credits/run after 3 free
+                  40 credits/run after {dailyFreeMoodLimit} free
                 </span>
                 <button
                   type="button"

@@ -1,76 +1,331 @@
-import type { PlanTier, TierEntitlements, ExportFormat } from '../types/prizm.ts';
+import type { BillingInterval, ExportFormat, PlanTier, TierGroup } from '../types/prizm.ts';
 
 const FREE_EXPORT_FORMATS = new Set(['png', 'css']);
-const PRO_EXPORT_FORMATS = new Set(['scss', 'tailwind', 'json', 'txt', 'bundle']);
+const PLUS_EXPORT_FORMATS = new Set(['scss', 'tailwind']);
+const PRO_ONLY_EXPORT_FORMATS = new Set(['json', 'txt', 'bundle']);
 
-export const PLAN_CATALOG = Object.freeze({
+const RECURRING_TIERS = new Set<string>([
+  'plus_monthly',
+  'plus_yearly',
+  'pro_monthly',
+  'pro_yearly',
+  'premium_monthly',
+]);
+
+const LIFETIME_TIERS = new Set<string>([
+  'plus_lifetime',
+  'pro_lifetime',
+  'premium_lifetime',
+]);
+
+export interface PlanDefinition {
+  id: PlanTier;
+  tierGroup: TierGroup;
+  label: string;
+  badge: string;
+  stripeProductId: string | null;
+  stripePriceId: string | null;
+  stripeCouponId: string | null;
+  priceCents: number;
+  firstMonthPriceCents: number;
+  effectiveMonthlyCents: number;
+  baselineAnnualCents: number;
+  annualSavingsCents: number;
+  discountPercent: number;
+  breakEvenMonths: number | null;
+  billingInterval: BillingInterval;
+  maxSavedPalettes: number;
+  maxSavedColors: number;
+  dailyAiCredits: number;
+  dailyFreeMoodUses: number;
+  unlimitedMoodUses: boolean;
+  allowProExports: boolean;
+  allowFullBundleExports: boolean;
+  allowVault: boolean;
+  unlimited: boolean;
+  description: string;
+}
+
+export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> = Object.freeze({
   free: Object.freeze({
-    id: 'free',
+    id: 'free' as PlanTier,
+    tierGroup: 'free' as TierGroup,
     label: 'Free',
     badge: 'Free',
+    stripeProductId: null,
+    stripePriceId: null,
+    stripeCouponId: null,
     priceCents: 0,
     firstMonthPriceCents: 0,
-    billingInterval: 'none',
+    effectiveMonthlyCents: 0,
+    baselineAnnualCents: 0,
+    annualSavingsCents: 0,
+    discountPercent: 0,
+    breakEvenMonths: null,
+    billingInterval: 'none' as BillingInterval,
     maxSavedPalettes: 3,
     maxSavedColors: 7,
     dailyAiCredits: 300,
     dailyFreeMoodUses: 3,
     unlimitedMoodUses: false,
     allowProExports: false,
+    allowFullBundleExports: false,
     allowVault: false,
     unlimited: false,
-    description: 'Free tier with 3 saved palettes, 7 saved colors, 300 daily AI credits, 3 daily mood generations, and PNG/CSS exports.',
+    description:
+      'Free tier with 3 saved palettes, 7 saved colors, 300 daily AI credits, 3 daily mood generations, and PNG/CSS exports.',
   }),
-  premium_monthly: Object.freeze({
-    id: 'premium_monthly',
-    label: 'Premium Monthly',
-    badge: 'Pro Monthly',
+  plus_monthly: Object.freeze({
+    id: 'plus_monthly' as PlanTier,
+    tierGroup: 'plus' as TierGroup,
+    label: 'Prizm Plus Monthly',
+    badge: 'Plus',
+    stripeProductId: 'prod_VchN8fyuda4t7M',
+    stripePriceId: 'price_1UbRzAPLEC1hgHe1oNmyMP2b',
+    stripeCouponId: 'PRIZM_PLUS_FIRST_MONTH_20',
     priceCents: 500,
     firstMonthPriceCents: 400,
-    billingInterval: 'month',
+    effectiveMonthlyCents: 500,
+    baselineAnnualCents: 6000,
+    annualSavingsCents: 0,
+    discountPercent: 20,
+    breakEvenMonths: null,
+    billingInterval: 'month' as BillingInterval,
+    maxSavedPalettes: 15,
+    maxSavedColors: 50,
+    dailyAiCredits: 1000,
+    dailyFreeMoodUses: 10,
+    unlimitedMoodUses: false,
+    allowProExports: true,
+    allowFullBundleExports: false,
+    allowVault: true,
+    unlimited: false,
+    description:
+      '$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',
+  }),
+  plus_yearly: Object.freeze({
+    id: 'plus_yearly' as PlanTier,
+    tierGroup: 'plus' as TierGroup,
+    label: 'Prizm Plus Yearly',
+    badge: 'Plus',
+    stripeProductId: 'prod_VchbcIrqfKw9DY',
+    stripePriceId: 'price_1UbSCSPLEC1hgHe1bdRisgqL',
+    stripeCouponId: null,
+    priceCents: 4500,
+    firstMonthPriceCents: 4500,
+    effectiveMonthlyCents: 375,
+    baselineAnnualCents: 6000,
+    annualSavingsCents: 1500,
+    discountPercent: 25,
+    breakEvenMonths: null,
+    billingInterval: 'year' as BillingInterval,
+    maxSavedPalettes: 15,
+    maxSavedColors: 50,
+    dailyAiCredits: 1000,
+    dailyFreeMoodUses: 10,
+    unlimitedMoodUses: false,
+    allowProExports: true,
+    allowFullBundleExports: false,
+    allowVault: true,
+    unlimited: false,
+    description:
+      '$45.00/yr ($3.75/mo effective — 25% off, save $15/yr) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',
+  }),
+  plus_lifetime: Object.freeze({
+    id: 'plus_lifetime' as PlanTier,
+    tierGroup: 'plus' as TierGroup,
+    label: 'Prizm Plus Lifetime',
+    badge: 'Plus Lifetime',
+    stripeProductId: 'prod_VchYzj8El7NVCZ',
+    stripePriceId: 'price_1UbS9GPLEC1hgHe1N0OOU91Z',
+    stripeCouponId: null,
+    priceCents: 7000,
+    firstMonthPriceCents: 7000,
+    effectiveMonthlyCents: 0,
+    baselineAnnualCents: 6000,
+    annualSavingsCents: 6000,
+    discountPercent: 0,
+    breakEvenMonths: 14,
+    billingInterval: 'one_time' as BillingInterval,
+    maxSavedPalettes: 15,
+    maxSavedColors: 50,
+    dailyAiCredits: 1000,
+    dailyFreeMoodUses: 10,
+    unlimitedMoodUses: false,
+    allowProExports: true,
+    allowFullBundleExports: false,
+    allowVault: true,
+    unlimited: false,
+    description:
+      '$70.00 one-time unlock (pays for itself in 14 months) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',
+  }),
+  pro_monthly: Object.freeze({
+    id: 'pro_monthly' as PlanTier,
+    tierGroup: 'pro' as TierGroup,
+    label: 'Prizm Pro Monthly',
+    badge: 'Pro',
+    stripeProductId: 'prod_VchZYEMGm5aFfO',
+    stripePriceId: 'price_1UbS9zPLEC1hgHe15YCNL1Pm',
+    stripeCouponId: 'PRIZM_PRO_FIRST_MONTH_40',
+    priceCents: 1000,
+    firstMonthPriceCents: 600,
+    effectiveMonthlyCents: 1000,
+    baselineAnnualCents: 12000,
+    annualSavingsCents: 0,
+    discountPercent: 40,
+    breakEvenMonths: null,
+    billingInterval: 'month' as BillingInterval,
+    maxSavedPalettes: 50,
+    maxSavedColors: 200,
+    dailyAiCredits: 3000,
+    dailyFreeMoodUses: Infinity,
+    unlimitedMoodUses: true,
+    allowProExports: true,
+    allowFullBundleExports: true,
+    allowVault: true,
+    unlimited: false,
+    description:
+      '$10.00/mo ($6.00 first month — 40% off) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports (SCSS, Tailwind v4, W3C JSON, full bundle), and Gold Crown badge.',
+  }),
+  pro_yearly: Object.freeze({
+    id: 'pro_yearly' as PlanTier,
+    tierGroup: 'pro' as TierGroup,
+    label: 'Prizm Pro Yearly',
+    badge: 'Pro',
+    stripeProductId: 'prod_Vchcv6ORfZu6Ih',
+    stripePriceId: 'price_1UbSD8PLEC1hgHe1OQwHEhj8',
+    stripeCouponId: null,
+    priceCents: 9900,
+    firstMonthPriceCents: 9900,
+    effectiveMonthlyCents: 825,
+    baselineAnnualCents: 12000,
+    annualSavingsCents: 2100,
+    discountPercent: 17.5,
+    breakEvenMonths: null,
+    billingInterval: 'year' as BillingInterval,
+    maxSavedPalettes: 50,
+    maxSavedColors: 200,
+    dailyAiCredits: 3000,
+    dailyFreeMoodUses: Infinity,
+    unlimitedMoodUses: true,
+    allowProExports: true,
+    allowFullBundleExports: true,
+    allowVault: true,
+    unlimited: false,
+    description:
+      '$99.00/yr ($8.25/mo effective — 17.5% off, save $21/yr) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, and Gold Crown badge.',
+  }),
+  pro_lifetime: Object.freeze({
+    id: 'pro_lifetime' as PlanTier,
+    tierGroup: 'pro' as TierGroup,
+    label: 'Prizm Pro Lifetime',
+    badge: 'Lifetime Pro',
+    stripeProductId: 'prod_VchaJxM3A61Alr',
+    stripePriceId: 'price_1UbSBVPLEC1hgHe1tyi7Hb5p',
+    stripeCouponId: null,
+    priceCents: 14000,
+    firstMonthPriceCents: 14000,
+    effectiveMonthlyCents: 0,
+    baselineAnnualCents: 12000,
+    annualSavingsCents: 12000,
+    discountPercent: 0,
+    breakEvenMonths: 14,
+    billingInterval: 'one_time' as BillingInterval,
+    maxSavedPalettes: 50,
+    maxSavedColors: 200,
+    dailyAiCredits: 3000,
+    dailyFreeMoodUses: Infinity,
+    unlimitedMoodUses: true,
+    allowProExports: true,
+    allowFullBundleExports: true,
+    allowVault: true,
+    unlimited: false,
+    description:
+      '$140.00 one-time unlock (pays for itself in 14 months) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, and Gold Crown badge.',
+  }),
+  premium_monthly: Object.freeze({
+    id: 'premium_monthly' as PlanTier,
+    tierGroup: 'pro' as TierGroup,
+    label: 'Premium Monthly',
+    badge: 'Pro Monthly',
+    stripeProductId: 'prod_VchN8fyuda4t7M',
+    stripePriceId: 'price_1UbRzAPLEC1hgHe1oNmyMP2b',
+    stripeCouponId: 'PRIZM_PLUS_FIRST_MONTH_20',
+    priceCents: 500,
+    firstMonthPriceCents: 400,
+    effectiveMonthlyCents: 500,
+    baselineAnnualCents: 6000,
+    annualSavingsCents: 0,
+    discountPercent: 20,
+    breakEvenMonths: null,
+    billingInterval: 'month' as BillingInterval,
     maxSavedPalettes: 15,
     maxSavedColors: 50,
     dailyAiCredits: 1000,
     dailyFreeMoodUses: Infinity,
     unlimitedMoodUses: true,
     allowProExports: true,
+    allowFullBundleExports: true,
     allowVault: true,
     unlimited: false,
-    description: '$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',
+    description:
+      '$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',
   }),
   premium_lifetime: Object.freeze({
-    id: 'premium_lifetime',
+    id: 'premium_lifetime' as PlanTier,
+    tierGroup: 'pro' as TierGroup,
     label: 'Premium Lifetime',
     badge: 'Lifetime',
+    stripeProductId: 'prod_VchYzj8El7NVCZ',
+    stripePriceId: 'price_1UbS9GPLEC1hgHe1N0OOU91Z',
+    stripeCouponId: null,
     priceCents: 4000,
     firstMonthPriceCents: 4000,
-    billingInterval: 'one_time',
+    effectiveMonthlyCents: 0,
+    baselineAnnualCents: 6000,
+    annualSavingsCents: 6000,
+    discountPercent: 0,
+    breakEvenMonths: 14,
+    billingInterval: 'one_time' as BillingInterval,
     maxSavedPalettes: 15,
     maxSavedColors: 50,
     dailyAiCredits: 1000,
     dailyFreeMoodUses: Infinity,
     unlimitedMoodUses: true,
     allowProExports: true,
+    allowFullBundleExports: true,
     allowVault: true,
     unlimited: false,
-    description: '$40.00 one-time unlock with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',
+    description:
+      '$40.00 one-time unlock with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',
   }),
   owner: Object.freeze({
-    id: 'owner',
+    id: 'owner' as PlanTier,
+    tierGroup: 'owner' as TierGroup,
     label: 'Owner',
     badge: 'Owner',
+    stripeProductId: null,
+    stripePriceId: null,
+    stripeCouponId: null,
     priceCents: 0,
     firstMonthPriceCents: 0,
-    billingInterval: 'none',
+    effectiveMonthlyCents: 0,
+    baselineAnnualCents: 0,
+    annualSavingsCents: 0,
+    discountPercent: 0,
+    breakEvenMonths: null,
+    billingInterval: 'none' as BillingInterval,
     maxSavedPalettes: Infinity,
     maxSavedColors: Infinity,
     dailyAiCredits: Infinity,
     dailyFreeMoodUses: Infinity,
     unlimitedMoodUses: true,
     allowProExports: true,
+    allowFullBundleExports: true,
     allowVault: true,
     unlimited: true,
-    description: 'Owner access with unlimited palettes, colors, AI credits, moods, Vault access, and all export formats.',
+    description:
+      'Owner access with unlimited palettes, colors, AI credits, moods, Vault access, and all export formats.',
   }),
 });
 
@@ -88,6 +343,33 @@ function isExpired(expiresAt: string | null | undefined, nowIso: string): boolea
   const parsedNow = Date.parse(nowIso);
   const nowMs = Number.isFinite(parsedNow) ? parsedNow : Date.now();
   return expiresMs <= nowMs;
+}
+
+/**
+ * Return true if the tier is any active paid or owner tier (Plus, Pro, Legacy Premium, or Owner).
+ */
+export function isPaidTier(tier?: unknown): boolean {
+  if (typeof tier !== 'string') return false;
+  if (!Object.prototype.hasOwnProperty.call(PLAN_CATALOG, tier)) return false;
+  return tier !== 'free';
+}
+
+/**
+ * Return true if the tier is a recurring monthly or yearly subscription.
+ */
+export function isRecurringTier(tier?: unknown): boolean {
+  if (typeof tier !== 'string') return false;
+  return RECURRING_TIERS.has(tier);
+}
+
+/**
+ * Return the high-level tier group ('free' | 'plus' | 'pro' | 'owner').
+ */
+export function getTierGroup(tier?: unknown): TierGroup {
+  if (typeof tier === 'string' && Object.prototype.hasOwnProperty.call(PLAN_CATALOG, tier)) {
+    return (PLAN_CATALOG as Record<string, PlanDefinition>)[tier].tierGroup;
+  }
+  return 'free';
 }
 
 /**
@@ -112,9 +394,12 @@ export function resolveEffectiveTier(
   const userUsername = normalizeIdentifier(userRow.username);
   if (ownerUsername && userUsername && ownerUsername === userUsername) return 'owner';
 
-  if (userRow.plan_tier === 'premium_lifetime') return 'premium_lifetime';
-  if (userRow.plan_tier === 'premium_monthly') {
-    return isExpired(userRow.premium_expires_at, nowIso) ? 'free' : 'premium_monthly';
+  const rawTier = typeof userRow.plan_tier === 'string' ? userRow.plan_tier : '';
+  if (LIFETIME_TIERS.has(rawTier)) {
+    return rawTier as PlanTier;
+  }
+  if (RECURRING_TIERS.has(rawTier)) {
+    return isExpired(userRow.premium_expires_at, nowIso) ? 'free' : (rawTier as PlanTier);
   }
 
   return 'free';
@@ -125,30 +410,36 @@ export function resolveEffectiveTier(
  */
 export function getTierEntitlements(tier?: string | PlanTier): {
   tier: PlanTier;
+  tierGroup: TierGroup;
   label: string;
+  badge: string;
   maxSavedPalettes: number;
   maxSavedColors: number;
   dailyAiCredits: number;
   dailyFreeMoodUses: number;
   unlimitedMoodUses: boolean;
   allowProExports: boolean;
+  allowFullBundleExports: boolean;
   allowVault: boolean;
   unlimited: boolean;
 } {
   const plan =
     typeof tier === 'string' && Object.prototype.hasOwnProperty.call(PLAN_CATALOG, tier)
-      ? (PLAN_CATALOG as Record<string, any>)[tier]
+      ? (PLAN_CATALOG as Record<string, PlanDefinition>)[tier]
       : PLAN_CATALOG.free;
 
   return {
-    tier: plan.id as PlanTier,
+    tier: plan.id,
+    tierGroup: plan.tierGroup,
     label: plan.label,
+    badge: plan.badge,
     maxSavedPalettes: plan.maxSavedPalettes,
     maxSavedColors: plan.maxSavedColors,
     dailyAiCredits: plan.dailyAiCredits,
     dailyFreeMoodUses: plan.dailyFreeMoodUses,
     unlimitedMoodUses: plan.unlimitedMoodUses,
     allowProExports: plan.allowProExports,
+    allowFullBundleExports: plan.allowFullBundleExports,
     allowVault: plan.allowVault,
     unlimited: plan.unlimited,
   };
@@ -156,13 +447,21 @@ export function getTierEntitlements(tier?: string | PlanTier): {
 
 /**
  * Determine whether the given tier permits exporting in the requested format.
+ * Free: png, css
+ * Plus: png, css, scss, tailwind
+ * Pro & Owner: png, css, scss, tailwind, json, txt, bundle
  */
 export function canUseExportFormat(tier: string | PlanTier, format: string | ExportFormat): boolean {
   const normalized = typeof format === 'string' ? format.trim().toLowerCase() : '';
   if (!normalized) return false;
   if (FREE_EXPORT_FORMATS.has(normalized)) return true;
-  if (PRO_EXPORT_FORMATS.has(normalized)) {
-    return Boolean(getTierEntitlements(tier).allowProExports);
+
+  const ent = getTierEntitlements(tier);
+  if (PLUS_EXPORT_FORMATS.has(normalized)) {
+    return Boolean(ent.allowProExports);
+  }
+  if (PRO_ONLY_EXPORT_FORMATS.has(normalized)) {
+    return Boolean(ent.allowFullBundleExports);
   }
   return false;
 }

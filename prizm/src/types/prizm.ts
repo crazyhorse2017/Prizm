@@ -16,7 +16,19 @@ export type AccentPreset =
   | 'coral'
   | 'green';
 export type CvdMode = 'normal' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
-export type PlanTier = 'free' | 'premium_monthly' | 'premium_lifetime' | 'owner';
+export type PlanTier =
+  | 'free'
+  | 'plus_monthly'
+  | 'plus_yearly'
+  | 'plus_lifetime'
+  | 'pro_monthly'
+  | 'pro_yearly'
+  | 'pro_lifetime'
+  | 'premium_monthly'
+  | 'premium_lifetime'
+  | 'owner';
+export type BillingInterval = 'none' | 'month' | 'year' | 'one_time';
+export type TierGroup = 'free' | 'plus' | 'pro' | 'owner';
 export type ExportFormat = 'png' | 'css' | 'scss' | 'tailwind' | 'json' | 'txt' | 'bundle';
 export type PaymentMethodType = 'card' | 'paypal' | 'apple_pay' | 'google_pay' | 'link' | 'cashapp' | 'cash_app';
 export type GradientSpace = 'oklch' | 'lab' | 'srgb';
@@ -134,21 +146,24 @@ export interface UserPreferences {
 export type WorkspaceSettings = UserPreferences;
 
 export interface TierEntitlements {
-  id: PlanTier;
+  id?: PlanTier;
+  tier?: PlanTier;
+  tierGroup: TierGroup;
   label: string;
   badge: string;
-  priceCents: number;
-  firstMonthPriceCents: number;
-  billingInterval: 'none' | 'month' | 'one_time';
+  priceCents?: number;
+  firstMonthPriceCents?: number;
+  billingInterval?: BillingInterval;
   maxSavedPalettes: number;
   maxSavedColors: number;
   dailyAiCredits: number;
   dailyFreeMoodUses: number;
   unlimitedMoodUses: boolean;
   allowProExports: boolean;
+  allowFullBundleExports: boolean;
   allowVault: boolean;
   unlimited: boolean;
-  description: string;
+  description?: string;
 }
 
 export interface AiQuotaState {
@@ -248,6 +263,9 @@ export interface FeedPost {
     displayName: string;
     avatarDataUrl?: string;
     bio?: string;
+    planTier?: PlanTier;
+    isPro?: boolean;
+    badge?: string | null;
   };
   authorId?: string;
   authorUsername?: string;
@@ -271,6 +289,9 @@ export interface FriendRecord {
   displayName: string;
   avatarDataUrl?: string;
   bio?: string;
+  planTier?: PlanTier;
+  isPro?: boolean;
+  badge?: string | null;
   createdAt?: string;
 }
 
@@ -279,6 +300,11 @@ export interface Env {
   DB: D1Database & any;
   ASSETS?: Fetcher;
   SESSION_SECRET?: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  BREVO_API_KEY?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
   OWNER_EMAIL?: string;
   OWNER_USERNAME?: string;
   __PRIZM_TEST_NOW_ISO?: string;

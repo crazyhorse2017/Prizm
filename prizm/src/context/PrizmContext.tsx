@@ -397,8 +397,39 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search || '');
+    const checkoutState = params.get('checkout');
+    const sessionId = params.get('session_id');
+
+    if (checkoutState === 'success' && sessionId) {
+      params.delete('checkout');
+      params.delete('session_id');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
+      window.history?.replaceState?.({}, '', nextUrl);
+
+      (async () => {
+        const res = await apiClient.verifyCheckoutSession(sessionId);
+        await refreshSession();
+        if (res.ok) {
+          showToast('Stripe payment verified — your Prizm upgrade and Gold Crown are now active!', 'success');
+        } else {
+          showToast(res.data?.error || 'Could not verify Stripe Checkout session.', 'error');
+        }
+      })();
+      return;
+    }
+
+    if (checkoutState === 'canceled') {
+      params.delete('checkout');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
+      window.history?.replaceState?.({}, '', nextUrl);
+      showToast('Checkout canceled — no charges were made.', 'info');
+    }
+
     refreshSession();
-  }, [refreshSession]);
+  }, [refreshSession, showToast]);
 
   const setActiveColor = useCallback((hex: string) => {
     const norm = normalizeHex(hex);

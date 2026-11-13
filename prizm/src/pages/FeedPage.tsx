@@ -16,6 +16,7 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
+import { CrownBadge } from '../components/ui/CrownBadge.tsx';
 import type { FeedPost } from '../types/prizm.ts';
 
 const FEED_FILTERS = [
@@ -382,8 +383,13 @@ export function FeedPage() {
                         </div>
                       )}
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[var(--text)] truncate">
-                          {post.author?.displayName || post.author?.username}
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-xs font-bold text-[var(--text)] truncate">
+                            {post.author?.displayName || post.author?.username}
+                          </span>
+                          {post.author?.isPro && (
+                            <CrownBadge label={post.author?.badge || 'Pro'} size={10} className="shrink-0" />
+                          )}
                         </div>
                         <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate">
                           @{post.author?.username}

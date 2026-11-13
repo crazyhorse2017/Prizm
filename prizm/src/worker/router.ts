@@ -25,7 +25,10 @@ import {
   subtractDaysIso,
 } from '../utils/dailyColor.ts';
 import {
+  PLAN_CATALOG,
   getTierEntitlements,
+  isPaidTier,
+  isRecurringTier,
   resolveEffectiveTier,
 } from '../utils/plans.ts';
 import {
@@ -59,6 +62,267 @@ function getUsageDate(env?: Env): string {
   return getNowIso(env).slice(0, 10);
 }
 
+const PURCHASABLE_PLANS = new Set<string>([
+  'plus_monthly',
+  'plus_yearly',
+  'plus_lifetime',
+  'pro_monthly',
+  'pro_yearly',
+  'pro_lifetime',
+  'premium_monthly',
+  'premium_lifetime',
+]);
+
+function computePlanExpiry(planId: string, nowIso: string): string | null {
+  const nowMs = Date.parse(nowIso) || Date.now();
+  if (planId === 'plus_monthly' || planId === 'pro_monthly' || planId === 'premium_monthly') {
+    return new Date(nowMs + 31 * 24 * 60 * 60 * 1000).toISOString();
+  }
+  if (planId === 'plus_yearly' || planId === 'pro_yearly') {
+    return new Date(nowMs + 366 * 24 * 60 * 60 * 1000).toISOString();
+  }
+  return null;
+}
+
+function readRawPreferences(userRow: any): Record<string, any> {
+  try {
+    return JSON.parse(userRow?.preferences_json || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function stripInternalPreferences(prefs: Record<string, any>): Record<string, any> {
+  const { _billing: _internalBilling, _verification: _internalVerification, ...publicPrefs } = prefs || {};
+  return publicPrefs;
+}
+
+function isValidEmailAddress(email: string): boolean {
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+function parseSenderIdentity(rawFrom?: string): { name: string; email: string } {
+  const trimmed = String(rawFrom || '').trim();
+  const angleMatch = trimmed.match(/^(.+?)\s*<([^<>@\s]+@[^<>@\s]+)>$/);
+  if (angleMatch) {
+    const cleanName = angleMatch[1].trim().replace(/^["']|["']$/g, '') || 'Prizm Studio';
+    return { name: cleanName, email: angleMatch[2].trim() };
+  }
+  return { name: 'Prizm Studio', email: trimmed };
+}
+
+function escapeHtml(text: string): string {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function generateSixDigitOtp(): string {
+  const limit = Math.floor(0x100000000 / 900000) * 900000;
+  const buf = new Uint32Array(1);
+  let n = 0;
+  do {
+    crypto.getRandomValues(buf);
+    n = buf[0];
+  } while (n >= limit);
+  return String(100000 + (n % 900000));
+}
+
+function buildVerificationEmailContent(username: string, code: string): {
+  subject: string;
+  textContent: string;
+  htmlContent: string;
+} {
+  const safeUser = escapeHtml(username);
+  const subject = `${code} is your Prizm verification code`;
+  const textContent = `Hi @${username},\n\nYour 6-digit Prizm verification code is: ${code}\n\nThis code expires in 10 minutes. If you did not request this email, you can safely ignore it.\n\n— Prizm Labs`;
+  const htmlContent = `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#0f1016;color:#ececf1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    <div style="max-width:460px;margin:0 auto;background:#171923;border:1px solid #2b2f42;border-radius:16px;padding:28px;">
+      <div style="font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#a78bfa;">Prizm Color Studio</div>
+      <h1 style="margin:10px 0 8px;font-size:20px;line-height:1.3;color:#ffffff;">Verify your email address</h1>
+      <p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#b4b8c8;">
+        Hi @${safeUser}, enter this 6-digit verification code in Prizm Profile Studio:
+      </p>
+      <div style="background:#0f1016;border:1px solid #3c366b;border-radius:12px;padding:16px;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:30px;font-weight:800;letter-spacing:0.25em;color:#c4b5fd;">
+        ${code}
+      </div>
+      <p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#8e93a8;">
+        This code expires in 10 minutes. If you didn't request this verification email, you can safely ignore it.
+      </p>
+    </div>
+  </body>
+</html>`;
+  return { subject, textContent, htmlContent };
+}
+
+async function dispatchVerificationEmail(
+  toEmail: string,
+  username: string,
+  code: string,
+  env: Env
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  const sender = parseSenderIdentity(env.EMAIL_FROM);
+  if (!sender.email || !isValidEmailAddress(sender.email)) {
+    return {
+      ok: false,
+      status: 500,
+      error: 'Email sender address (EMAIL_FROM) is not configured on the server.',
+    };
+  }
+
+  const { subject, textContent, htmlContent } = buildVerificationEmailContent(username, code);
+  const hasBrevo = Boolean(env.BREVO_API_KEY && !String(env.BREVO_API_KEY).includes('placeholder'));
+
+  if (hasBrevo) {
+    try {
+      const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'api-key': String(env.BREVO_API_KEY),
+        },
+        body: JSON.stringify({
+          sender: { name: sender.name, email: sender.email },
+          to: [{ email: toEmail, name: username }],
+          subject,
+          textContent,
+          htmlContent,
+        }),
+      });
+      if (!brevoRes.ok) {
+        return { ok: false, status: 502, error: 'Failed to deliver verification email via Brevo.' };
+      }
+      return { ok: true, status: 200 };
+    } catch {
+      return { ok: false, status: 502, error: 'Failed to connect to Brevo email delivery service.' };
+    }
+  }
+
+  try {
+    const resendRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${String(env.RESEND_API_KEY)}`,
+      },
+      body: JSON.stringify({
+        from: `${sender.name} <${sender.email}>`,
+        to: [toEmail],
+        subject,
+        text: textContent,
+        html: htmlContent,
+      }),
+    });
+    if (!resendRes.ok) {
+      return { ok: false, status: 502, error: 'Failed to deliver verification email via Resend.' };
+    }
+    return { ok: true, status: 200 };
+  } catch {
+    return { ok: false, status: 502, error: 'Failed to connect to Resend email delivery service.' };
+  }
+}
+
+async function cancelStripeSubscriptionIfPresent(stripeSecretKey: string | undefined, subscriptionId: string | null | undefined): Promise<void> {
+  if (!stripeSecretKey || !subscriptionId) return;
+  try {
+    await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${stripeSecretKey}`,
+      },
+    });
+  } catch {
+    // Non-fatal if subscription was already canceled in Stripe
+  }
+}
+
+async function activateUserPlan(
+  env: Env,
+  userRow: any,
+  planId: PlanTier,
+  billingMetaPatch: Record<string, any> = {},
+  nowIso: string = getNowIso(env)
+): Promise<void> {
+  const rawPrefs = readRawPreferences(userRow);
+  const existingBilling = (rawPrefs._billing && typeof rawPrefs._billing === 'object') ? rawPrefs._billing : {};
+  const oldSubId = existingBilling.stripeSubscriptionId;
+  const newSubId = billingMetaPatch.stripeSubscriptionId;
+
+  if (oldSubId && oldSubId !== newSubId && (newSubId || !isRecurringTier(planId))) {
+    await cancelStripeSubscriptionIfPresent(env.STRIPE_SECRET_KEY, oldSubId);
+  }
+
+  const expiresAt = computePlanExpiry(planId, nowIso);
+  if (expiresAt) {
+    await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = ? WHERE id = ?`)
+      .bind(planId, expiresAt, userRow.id)
+      .run();
+  } else {
+    await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = NULL WHERE id = ?`)
+      .bind(planId, userRow.id)
+      .run();
+  }
+
+  if (Object.keys(billingMetaPatch).length > 0) {
+    const mergedPrefs = {
+      ...rawPrefs,
+      _billing: {
+        ...existingBilling,
+        ...billingMetaPatch,
+        updatedAt: nowIso,
+      },
+    };
+    await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+      .bind(JSON.stringify(mergedPrefs), userRow.id)
+      .run();
+  }
+}
+
+async function verifyStripeWebhookSignature(
+  rawBody: string,
+  sigHeader: string,
+  webhookSecret: string,
+  nowIso: string = new Date().toISOString()
+): Promise<boolean> {
+  if (!sigHeader || !webhookSecret) return false;
+  const parts = sigHeader.split(',').map((p) => p.trim());
+  const tPart = parts.find((p) => p.startsWith('t='));
+  const v1Parts = parts.filter((p) => p.startsWith('v1='));
+  if (!tPart || v1Parts.length === 0) return false;
+
+  const timestamp = tPart.slice(2);
+  const tsSec = Number(timestamp);
+  if (!Number.isFinite(tsSec) || tsSec <= 0) return false;
+
+  const nowMs = Date.parse(nowIso) || Date.now();
+  const nowSec = Math.floor(nowMs / 1000);
+  if (Math.abs(nowSec - tsSec) > 300) {
+    return false;
+  }
+
+  const signedPayload = `${timestamp}.${rawBody}`;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(webhookSecret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(signedPayload));
+  const expectedHex = Array.from(new Uint8Array(sigBuf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+  return v1Parts.some((v) => v.slice(3).toLowerCase() === expectedHex.toLowerCase());
+}
+
 function sanitizeUserRow(row: any, env: any = {}, nowIso: string = new Date().toISOString()): UserProfile | null {
   if (!row) return null;
   let socials = { instagram: '', dribbble: '', twitter: '', website: '' };
@@ -68,12 +332,8 @@ function sanitizeUserRow(row: any, env: any = {}, nowIso: string = new Date().to
     // ignore malformed json
   }
 
-  let preferences = {};
-  try {
-    preferences = { ...preferences, ...(JSON.parse(row.preferences_json || '{}') || {}) };
-  } catch {
-    preferences = {};
-  }
+  const preferences = readRawPreferences(row);
+  const publicPreferences = stripInternalPreferences(preferences);
 
   const effectiveTier = resolveEffectiveTier(row, env, nowIso);
   const entitlements = getTierEntitlements(effectiveTier);
@@ -90,7 +350,7 @@ function sanitizeUserRow(row: any, env: any = {}, nowIso: string = new Date().to
     bio: row.bio || '',
     avatarDataUrl: row.avatar_data_url || '',
     socials,
-    preferences,
+    preferences: publicPreferences,
     planTier: effectiveTier,
     entitlements,
     premiumExpiresAt: row.premium_expires_at || null,
@@ -98,13 +358,19 @@ function sanitizeUserRow(row: any, env: any = {}, nowIso: string = new Date().to
   };
 }
 
-function sanitizePublicAuthor(row: any): Record<string, any> {
+function sanitizePublicAuthor(row: any, env: any = {}, nowIso: string = new Date().toISOString()): Record<string, any> {
+  const effectiveTier = resolveEffectiveTier(row, env, nowIso);
+  const entitlements = getTierEntitlements(effectiveTier);
+  const proActive = isPaidTier(effectiveTier);
   return {
     id: row.id,
     username: row.username,
     displayName: row.display_name,
     avatarDataUrl: row.avatar_data_url || '',
     bio: row.bio || '',
+    planTier: effectiveTier,
+    isPro: proActive,
+    badge: proActive ? entitlements.badge : null,
   };
 }
 
@@ -184,7 +450,7 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     env.DB.prepare(`SELECT * FROM saved_colors WHERE user_id = ? ORDER BY created_at DESC`).bind(uid).all(),
     env.DB.prepare(`SELECT * FROM saved_palettes WHERE user_id = ? ORDER BY updated_at DESC`).bind(uid).all(),
     env.DB.prepare(
-      `SELECT u.id, u.username, u.display_name, u.avatar_data_url, u.bio FROM friends f JOIN users u ON u.id = f.friend_id WHERE f.user_id = ? ORDER BY f.created_at DESC`
+      `SELECT u.id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email FROM friends f JOIN users u ON u.id = f.friend_id WHERE f.user_id = ? ORDER BY f.created_at DESC`
     )
       .bind(uid)
       .all(),
@@ -215,7 +481,7 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     return { id: p.id, name: p.name, colors, createdAt: p.created_at, updatedAt: p.updated_at };
   });
 
-  const friends = (friendsRes.results || []).map(sanitizePublicAuthor);
+  const friends = (friendsRes.results || []).map((f: any) => sanitizePublicAuthor(f, env, nowIso));
 
   const savedPaymentMethods = (pmRes.results || []).map((m: any) => ({
     id: m.id,
@@ -245,7 +511,7 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
   };
 }
 
-function mapPostRow(r: any): any {
+function mapPostRow(r: any, env: any = {}, nowIso: string = new Date().toISOString()): any {
   let colors: string[] = [];
   let tags: string[] = [];
   try {
@@ -258,6 +524,18 @@ function mapPostRow(r: any): any {
   } catch {
     tags = [];
   }
+  const authorTier = resolveEffectiveTier(
+    {
+      username: r.author_username,
+      email: r.author_email,
+      plan_tier: r.author_plan_tier,
+      premium_expires_at: r.author_premium_expires_at,
+    },
+    env,
+    nowIso
+  );
+  const authorEnt = getTierEntitlements(authorTier);
+  const authorIsPro = isPaidTier(authorTier);
   return {
     id: r.id,
     kind: r.kind,
@@ -271,6 +549,9 @@ function mapPostRow(r: any): any {
       username: r.author_username,
       displayName: r.author_display_name,
       avatarDataUrl: r.author_avatar || '',
+      planTier: authorTier,
+      isPro: authorIsPro,
+      badge: authorIsPro ? authorEnt.badge : null,
     },
     likeCount: Number(r.like_count || 0),
     saveCount: Number(r.save_count || 0),
@@ -484,7 +765,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
                 ok: false,
                 code: 'AI_QUOTA_EXCEEDED',
                 error:
-                  'Daily AI credit quota exceeded for today. You used your 3 free mood generations and have insufficient AI credits (40 credits needed). Credits reset at 00:00 UTC, or upgrade to Pro for unlimited mood generations.',
+                  `Daily AI credit quota exceeded for today. You used your ${entitlements.dailyFreeMoodUses} free mood generations and have insufficient AI credits (40 credits needed). Credits reset at 00:00 UTC, or upgrade to Pro for unlimited mood generations.`,
                 aiQuota: quota,
               },
               402
@@ -579,6 +860,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       activePalette: body?.activePalette,
       history: body?.history || [],
       allowProOutputs,
+      planTier: tier,
     });
 
     return json({ ok: true, ...result, aiQuota });
@@ -596,14 +878,112 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     );
   }
 
+  // 4b. Stripe Webhook Endpoint (Server-to-Server HMAC-SHA256 verified, no browser session cookie)
+  if (path === '/api/billing/webhook' && method === 'POST') {
+    const sigHeader = request.headers.get('Stripe-Signature') || request.headers.get('stripe-signature') || '';
+    const rawBody = await request.text();
+    const nowIso = getNowIso(env);
+    const validSig = await verifyStripeWebhookSignature(rawBody, sigHeader, env.STRIPE_WEBHOOK_SECRET || '', nowIso);
+    if (!validSig) {
+      return json({ ok: false, error: 'Invalid Stripe webhook signature.' }, 400);
+    }
+
+    let event: any = {};
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      return json({ ok: false, error: 'Malformed webhook JSON.' }, 400);
+    }
+
+    if (event?.type === 'checkout.session.completed') {
+      const session = event.data?.object || {};
+      const userId =
+        session?.metadata?.userId ||
+        session?.metadata?.user_id ||
+        session?.subscription_details?.metadata?.userId ||
+        session?.subscription_details?.metadata?.user_id ||
+        session?.client_reference_id;
+      const planId =
+        session?.metadata?.planId ||
+        session?.metadata?.plan_id ||
+        session?.subscription_details?.metadata?.planId ||
+        session?.subscription_details?.metadata?.plan_id;
+      if (userId && PURCHASABLE_PLANS.has(planId)) {
+        const userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
+        if (userRow) {
+          await activateUserPlan(
+            env,
+            userRow,
+            planId as PlanTier,
+            {
+              stripeCustomerId: session.customer || null,
+              stripeSubscriptionId: session.subscription || null,
+              lastSessionId: session.id || null,
+            },
+            nowIso
+          );
+        }
+      }
+    } else if (event?.type === 'invoice.paid') {
+      const invoice = event.data?.object || {};
+      const userId =
+        invoice?.metadata?.userId ||
+        invoice?.metadata?.user_id ||
+        invoice?.subscription_details?.metadata?.userId ||
+        invoice?.subscription_details?.metadata?.user_id;
+      const rawPlanId =
+        invoice?.metadata?.planId ||
+        invoice?.metadata?.plan_id ||
+        invoice?.subscription_details?.metadata?.planId ||
+        invoice?.subscription_details?.metadata?.plan_id;
+      if (userId) {
+        const userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
+        if (userRow) {
+          const planId = PURCHASABLE_PLANS.has(rawPlanId)
+            ? rawPlanId
+            : isRecurringTier(userRow.plan_tier)
+              ? userRow.plan_tier
+              : null;
+          if (planId && isRecurringTier(planId)) {
+            await activateUserPlan(
+              env,
+              userRow,
+              planId as PlanTier,
+              {
+                stripeCustomerId: invoice.customer || null,
+                stripeSubscriptionId: invoice.subscription || null,
+              },
+              nowIso
+            );
+          }
+        }
+      }
+    } else if (event?.type === 'customer.subscription.deleted') {
+      const sub = event.data?.object || {};
+      const userId = sub?.metadata?.userId || sub?.metadata?.user_id;
+      if (userId) {
+        const userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
+        if (userRow && isRecurringTier(userRow.plan_tier)) {
+          await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = NULL WHERE id = ?`)
+            .bind('free', userRow.id)
+            .run();
+        }
+      }
+    }
+
+    return json({ ok: true, received: true });
+  }
+
   // 5. Public Community Feed Read
   if (path === '/api/posts' && method === 'GET') {
     const uid = currentUser ? currentUser.id : '';
     const filter = (url.searchParams.get('filter') || 'all').toLowerCase();
     const query = (url.searchParams.get('q') || '').trim().toLowerCase();
+    const nowIso = getNowIso(env);
 
     const rowsRes = await env.DB.prepare(
       `SELECT p.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar,
+        u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email,
         (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
         (SELECT COUNT(*) FROM post_saves ps WHERE ps.post_id = p.id) AS save_count,
         (SELECT COUNT(*) FROM post_likes pl2 WHERE pl2.post_id = p.id AND pl2.user_id = ?) AS liked_by_me,
@@ -615,7 +995,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .bind(uid, uid)
       .all();
 
-    let posts = (rowsRes.results || []).map(mapPostRow);
+    let posts = (rowsRes.results || []).map((r: any) => mapPostRow(r, env, nowIso));
     if (filter === 'palettes') posts = posts.filter((p) => p.kind === 'palette');
     else if (filter === 'colors') posts = posts.filter((p) => p.kind === 'color');
     else if (filter === 'friends' && currentUser) {
@@ -801,7 +1181,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .bind(JSON.stringify(updatedPrefs), currentUser.id)
       .run();
 
-    return json({ ok: true, preferences: updatedPrefs });
+    const publicPrefs = stripInternalPreferences(updatedPrefs);
+    return json({ ok: true, preferences: publicPrefs });
   }
 
   // 8. Billing Endpoints
@@ -813,12 +1194,13 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       entitlements: bundle.user.entitlements,
       premiumExpiresAt: bundle.user.premiumExpiresAt,
       savedPaymentMethods: bundle.savedPaymentMethods,
+      stripeConfigured: Boolean(env.STRIPE_SECRET_KEY),
     });
   }
 
   if (path === '/api/billing/checkout' && method === 'POST') {
     const body = await parseJson(request);
-    const planId = body?.planId;
+    const planId = String(body?.planId || '');
 
     if (planId === 'owner') {
       return json(
@@ -831,16 +1213,82 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       );
     }
 
-    if (planId !== 'premium_monthly' && planId !== 'premium_lifetime') {
+    if (!PURCHASABLE_PLANS.has(planId)) {
       return json(
         {
           ok: false,
-          error: 'Invalid plan selected. Choose premium_monthly or premium_lifetime.',
+          error: 'Invalid plan selected. Choose a valid Plus or Pro plan.',
         },
         400
       );
     }
 
+    // Live Stripe Hosted Checkout when STRIPE_SECRET_KEY is configured (unless sandbox: true is explicitly requested)
+    if (env.STRIPE_SECRET_KEY && String(env.STRIPE_SECRET_KEY).trim() && body?.sandbox !== true) {
+      const planDef = PLAN_CATALOG[planId as PlanTier];
+      if (!planDef?.stripePriceId) {
+        return json({ ok: false, error: 'Selected plan does not have a Stripe Price ID configured.' }, 400);
+      }
+
+      const params = new URLSearchParams();
+      params.set('mode', isRecurringTier(planId) ? 'subscription' : 'payment');
+      params.set('line_items[0][price]', planDef.stripePriceId);
+      params.set('line_items[0][quantity]', '1');
+      params.set('success_url', `${url.origin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`);
+      params.set('cancel_url', `${url.origin}/?checkout=canceled`);
+      params.set('client_reference_id', currentUser.id);
+      params.set('metadata[userId]', currentUser.id);
+      params.set('metadata[user_id]', currentUser.id);
+      params.set('metadata[planId]', planId);
+      params.set('metadata[plan_id]', planId);
+      if (isRecurringTier(planId)) {
+        params.set('subscription_data[metadata][userId]', currentUser.id);
+        params.set('subscription_data[metadata][user_id]', currentUser.id);
+        params.set('subscription_data[metadata][planId]', planId);
+        params.set('subscription_data[metadata][plan_id]', planId);
+      }
+      if (currentUser.email) {
+        params.set('customer_email', currentUser.email);
+      }
+      if (planDef.stripeCouponId) {
+        params.set('discounts[0][coupon]', planDef.stripeCouponId);
+      }
+
+      let stripeRes: Response;
+      try {
+        stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: params.toString(),
+        });
+      } catch (err: any) {
+        return json({ ok: false, error: err?.message || 'Failed to reach Stripe Checkout API.' }, 502);
+      }
+
+      const stripeData: any = await stripeRes.json().catch(() => ({}));
+      if (!stripeRes.ok || !stripeData?.url) {
+        return json(
+          {
+            ok: false,
+            error: stripeData?.error?.message || 'Stripe Checkout session creation failed.',
+          },
+          502
+        );
+      }
+
+      return json({
+        ok: true,
+        mode: 'stripe_redirect',
+        checkoutUrl: stripeData.url,
+        sessionId: stripeData.id,
+        planId,
+      });
+    }
+
+    // Sandbox / Local Dev instant activation when STRIPE_SECRET_KEY is not set
     const methodType = String(body?.methodType || 'card').toLowerCase();
     const validMethods = ['card', 'apple_pay', 'google_pay', 'paypal', 'link', 'cash_app'];
     if (!validMethods.includes(methodType)) {
@@ -848,17 +1296,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     }
 
     const nowIso = getNowIso(env);
-    if (planId === 'premium_monthly') {
-      const nowMs = Date.parse(nowIso) || Date.now();
-      const expiresAt = new Date(nowMs + 30 * 24 * 60 * 60 * 1000).toISOString();
-      await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = ? WHERE id = ?`)
-        .bind('premium_monthly', expiresAt, currentUser.id)
-        .run();
-    } else {
-      await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = NULL WHERE id = ?`)
-        .bind('premium_lifetime', currentUser.id)
-        .run();
-    }
+    await activateUserPlan(env, currentUser, planId as PlanTier, {}, nowIso);
 
     const saveCard = Boolean(body?.saveCard || body?.saveMethod);
     if (saveCard) {
@@ -899,6 +1337,86 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const bundle = await loadUserBundle(updatedUser, env);
     return json({
       ok: true,
+      mode: 'sandbox',
+      tier: bundle.user.planTier,
+      entitlements: bundle.user.entitlements,
+      user: bundle.user,
+      savedPaymentMethods: bundle.savedPaymentMethods,
+    });
+  }
+
+  if (path === '/api/billing/verify-session' && method === 'POST') {
+    const body = await parseJson(request);
+    const sessionId = String(body?.sessionId || '').trim();
+    if (!sessionId) {
+      return json({ ok: false, error: 'Missing Stripe Checkout sessionId.' }, 400);
+    }
+    if (!env.STRIPE_SECRET_KEY || !String(env.STRIPE_SECRET_KEY).trim()) {
+      return json({ ok: false, error: 'Stripe is not configured on this server.' }, 400);
+    }
+
+    let stripeRes: Response;
+    try {
+      stripeRes = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+        },
+      });
+    } catch (err: any) {
+      return json({ ok: false, error: err?.message || 'Failed to verify session with Stripe.' }, 502);
+    }
+
+    const sessionData: any = await stripeRes.json().catch(() => ({}));
+    if (!stripeRes.ok || !sessionData?.id) {
+      return json({ ok: false, error: sessionData?.error?.message || 'Could not retrieve Stripe session.' }, 400);
+    }
+
+    const sessionUserId =
+      sessionData?.metadata?.userId ||
+      sessionData?.metadata?.user_id ||
+      sessionData?.subscription_details?.metadata?.userId ||
+      sessionData?.subscription_details?.metadata?.user_id ||
+      sessionData?.client_reference_id;
+    if (sessionUserId !== currentUser.id) {
+      return json({ ok: false, error: 'This Checkout Session belongs to a different account.' }, 403);
+    }
+
+    const isPaid =
+      sessionData.payment_status === 'paid' ||
+      (sessionData.status === 'complete' && sessionData.payment_status !== 'unpaid');
+    if (!isPaid) {
+      return json({ ok: false, error: 'Stripe Checkout Session has not been paid yet.' }, 400);
+    }
+
+    const planId = String(
+      sessionData?.metadata?.planId ||
+        sessionData?.metadata?.plan_id ||
+        sessionData?.subscription_details?.metadata?.planId ||
+        sessionData?.subscription_details?.metadata?.plan_id ||
+        ''
+    );
+    if (!PURCHASABLE_PLANS.has(planId)) {
+      return json({ ok: false, error: 'Unrecognized plan tier on Stripe Checkout Session.' }, 400);
+    }
+
+    const nowIso = getNowIso(env);
+    await activateUserPlan(
+      env,
+      currentUser,
+      planId as PlanTier,
+      {
+        stripeCustomerId: sessionData.customer || null,
+        stripeSubscriptionId: sessionData.subscription || null,
+        lastSessionId: sessionData.id,
+      },
+      nowIso
+    );
+
+    const updatedUser = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(currentUser.id).first();
+    const bundle = await loadUserBundle(updatedUser, env);
+    return json({
+      ok: true,
       tier: bundle.user.planTier,
       entitlements: bundle.user.entitlements,
       user: bundle.user,
@@ -907,6 +1425,23 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   }
 
   if (path === '/api/billing/cancel' && method === 'POST') {
+    const rawPrefs = readRawPreferences(currentUser);
+    const existingBilling = (rawPrefs._billing && typeof rawPrefs._billing === 'object') ? rawPrefs._billing : {};
+    if (existingBilling.stripeSubscriptionId && env.STRIPE_SECRET_KEY) {
+      await cancelStripeSubscriptionIfPresent(env.STRIPE_SECRET_KEY, existingBilling.stripeSubscriptionId);
+      const updatedPrefs = {
+        ...rawPrefs,
+        _billing: {
+          ...existingBilling,
+          stripeSubscriptionId: null,
+          updatedAt: getNowIso(env),
+        },
+      };
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(updatedPrefs), currentUser.id)
+        .run();
+    }
+
     await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = NULL WHERE id = ?`)
       .bind('free', currentUser.id)
       .run();
@@ -928,32 +1463,209 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   if (path === '/api/auth/request-code' && method === 'POST') {
     const body = await parseJson(request);
     const channel = body?.channel === 'phone' ? 'phone' : 'email';
-    const bytes = new Uint32Array(1);
-    crypto.getRandomValues(bytes);
-    const simulatedCode = String(100000 + (bytes[0] % 900000));
-    await env.DB.prepare(`UPDATE users SET pending_code = ?, pending_channel = ? WHERE id = ?`)
-      .bind(simulatedCode, channel, currentUser.id)
+    const hasBrevo = Boolean(env.BREVO_API_KEY && !String(env.BREVO_API_KEY).includes('placeholder'));
+    const hasResend = Boolean(env.RESEND_API_KEY && !String(env.RESEND_API_KEY).includes('placeholder'));
+    const liveEmailActive = channel === 'email' && (hasBrevo || hasResend) && body?.sandbox !== true;
+
+    const existingEmail = String(currentUser.email || '').trim().toLowerCase();
+    let submittedEmail = '';
+    if (body?.email !== undefined) {
+      submittedEmail = String(body.email || '').trim().toLowerCase();
+      if (!submittedEmail || !isValidEmailAddress(submittedEmail)) {
+        return json({ ok: false, error: 'Enter a valid email address.' }, 400);
+      }
+      const existingEmailOwner = await env.DB.prepare(
+        `SELECT id FROM users WHERE LOWER(email) = ? AND id != ? LIMIT 1`
+      )
+        .bind(submittedEmail, currentUser.id)
+        .first();
+      if (existingEmailOwner) {
+        return json({ ok: false, error: 'An account with that email already exists.' }, 409);
+      }
+    }
+
+    const targetEmail = submittedEmail || existingEmail;
+    if (liveEmailActive && (!targetEmail || !isValidEmailAddress(targetEmail))) {
+      return json(
+        { ok: false, error: 'Enter a valid email address to receive your verification code.' },
+        400
+      );
+    }
+
+    const nowIso = getNowIso(env);
+    const nowMs = Date.parse(nowIso) || Date.now();
+    const rawPrefs = readRawPreferences(currentUser);
+    const prevVerification =
+      rawPrefs._verification && typeof rawPrefs._verification === 'object' ? rawPrefs._verification : null;
+
+    if (liveEmailActive && prevVerification?.lastSentAt) {
+      const lastSentMs = Date.parse(prevVerification.lastSentAt);
+      const elapsedMs = nowMs - lastSentMs;
+      if (Number.isFinite(lastSentMs) && elapsedMs >= 0 && elapsedMs < 60 * 1000) {
+        const waitSeconds = Math.max(1, Math.ceil((60 * 1000 - elapsedMs) / 1000));
+        return json(
+          {
+            ok: false,
+            code: 'RATE_LIMITED',
+            error: `Please wait ${waitSeconds}s before requesting another verification code.`,
+            retryAfterSeconds: waitSeconds,
+          },
+          429
+        );
+      }
+    }
+
+    const otp = generateSixDigitOtp();
+    if (liveEmailActive) {
+      const deliveryResult = await dispatchVerificationEmail(targetEmail, currentUser.username, otp, env);
+      if (!deliveryResult.ok) {
+        return json({ ok: false, error: deliveryResult.error }, deliveryResult.status);
+      }
+    }
+
+    if (submittedEmail && submittedEmail !== existingEmail) {
+      await env.DB.prepare(`UPDATE users SET email = ?, verified_email = 0 WHERE id = ?`)
+        .bind(submittedEmail, currentUser.id)
+        .run();
+    }
+
+    const codeHash = await sha256Hex(otp + (env.SESSION_SECRET || ''));
+    const updatedPrefs: Record<string, any> = {
+      ...rawPrefs,
+      _verification: {
+        channel,
+        targetEmail: channel === 'email' ? targetEmail || null : null,
+        expiresAt: new Date(nowMs + 10 * 60 * 1000).toISOString(),
+        lastSentAt: new Date(nowMs).toISOString(),
+        attempts: 0,
+        hashed: true,
+      },
+    };
+
+    await env.DB.prepare(
+      `UPDATE users SET pending_code = ?, pending_channel = ?, preferences_json = ? WHERE id = ?`
+    )
+      .bind(codeHash, channel, JSON.stringify(updatedPrefs), currentUser.id)
       .run();
-    return json({ ok: true, channel, simulatedCode });
+
+    if (liveEmailActive) {
+      return json({
+        ok: true,
+        channel,
+        delivery: 'email',
+        email: targetEmail,
+        expiresInSeconds: 600,
+        cooldownSeconds: 60,
+      });
+    }
+
+    return json({
+      ok: true,
+      channel,
+      delivery: 'sandbox',
+      email: targetEmail || null,
+      simulatedCode: otp,
+    });
   }
 
   if (path === '/api/auth/verify-code' && method === 'POST') {
     const body = await parseJson(request);
     const code = String(body?.code || '').trim();
-    if (!currentUser.pending_code || code !== currentUser.pending_code) {
+    const nowMs = Date.parse(getNowIso(env)) || Date.now();
+    const rawPrefs = readRawPreferences(currentUser);
+    const verification =
+      rawPrefs._verification && typeof rawPrefs._verification === 'object' ? rawPrefs._verification : null;
+
+    if (!currentUser.pending_code) {
       return json({ ok: false, error: 'Invalid or expired verification code.' }, 400);
     }
-    const isPhone = currentUser.pending_channel === 'phone';
+
+    if (verification?.expiresAt && nowMs > Date.parse(verification.expiresAt)) {
+      const cleanedPrefs = { ...rawPrefs };
+      delete cleanedPrefs._verification;
+      await env.DB.prepare(
+        `UPDATE users SET pending_code = NULL, pending_channel = NULL, preferences_json = ? WHERE id = ?`
+      )
+        .bind(JSON.stringify(cleanedPrefs), currentUser.id)
+        .run();
+      return json({ ok: false, error: 'Verification code has expired. Please request a new one.' }, 400);
+    }
+
+    const submittedHash = await sha256Hex(code + (env.SESSION_SECRET || ''));
+    const codeMatches =
+      /^\d{6}$/.test(code) &&
+      (currentUser.pending_code === submittedHash || currentUser.pending_code === code);
+
+    if (!codeMatches) {
+      const attempts = Number(verification?.attempts || 0) + 1;
+      if (attempts >= 5) {
+        const lockedPrefs: Record<string, any> = {
+          ...rawPrefs,
+          _verification: {
+            ...(verification || {}),
+            expiresAt: null,
+            attempts,
+          },
+        };
+        await env.DB.prepare(
+          `UPDATE users SET pending_code = NULL, pending_channel = NULL, preferences_json = ? WHERE id = ?`
+        )
+          .bind(JSON.stringify(lockedPrefs), currentUser.id)
+          .run();
+        return json(
+          {
+            ok: false,
+            code: 'TOO_MANY_ATTEMPTS',
+            error: 'Too many incorrect attempts. Please request a new verification code.',
+          },
+          429
+        );
+      }
+
+      const updatedPrefs: Record<string, any> = {
+        ...rawPrefs,
+        _verification: {
+          ...(verification || {}),
+          attempts,
+        },
+      };
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(updatedPrefs), currentUser.id)
+        .run();
+      const remaining = 5 - attempts;
+      return json(
+        {
+          ok: false,
+          error: `Invalid verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+        },
+        400
+      );
+    }
+
+    const isPhone = (verification?.channel || currentUser.pending_channel) === 'phone';
+    const cleanedPrefs = { ...rawPrefs };
+    delete cleanedPrefs._verification;
+    const cleanedPrefsJson = JSON.stringify(cleanedPrefs);
+
     if (isPhone) {
-      await env.DB.prepare(`UPDATE users SET verified_phone = 1, pending_code = NULL, pending_channel = NULL WHERE id = ?`)
-        .bind(currentUser.id)
+      await env.DB.prepare(
+        `UPDATE users SET verified_phone = 1, pending_code = NULL, pending_channel = NULL, preferences_json = ? WHERE id = ?`
+      )
+        .bind(cleanedPrefsJson, currentUser.id)
         .run();
     } else {
-      await env.DB.prepare(`UPDATE users SET verified_email = 1, pending_code = NULL, pending_channel = NULL WHERE id = ?`)
-        .bind(currentUser.id)
+      await env.DB.prepare(
+        `UPDATE users SET verified_email = 1, pending_code = NULL, pending_channel = NULL, preferences_json = ? WHERE id = ?`
+      )
+        .bind(cleanedPrefsJson, currentUser.id)
         .run();
     }
-    return json({ ok: true, verifiedEmail: !isPhone ? true : Boolean(currentUser.verified_email), verifiedPhone: isPhone ? true : Boolean(currentUser.verified_phone) });
+    return json({
+      ok: true,
+      verifiedEmail: !isPhone ? true : Boolean(currentUser.verified_email),
+      verifiedPhone: isPhone ? true : Boolean(currentUser.verified_phone),
+      email: currentUser.email || '',
+    });
   }
 
   if (path === '/api/profile' && method === 'PUT') {
@@ -994,7 +1706,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .bind(currentUser.id, targetUser.id, getNowIso(env))
       .run();
     const bundle = await loadUserBundle(currentUser, env);
-    return json({ ok: true, friends: bundle.friends });
+    return json({ ok: true, friends: bundle.friends }, 201);
   }
 
   if (path.startsWith('/api/friends/') && method === 'DELETE') {
@@ -1030,11 +1742,12 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         .first();
       const current = Number(countRow?.cnt || 0);
       if (current >= entitlements.maxSavedColors) {
+        const nextLimit = entitlements.maxSavedColors < 50 ? '50 (Plus) or 200 (Pro)' : '200 (Pro)';
         return json(
           {
             ok: false,
             code: 'STORAGE_LIMIT_REACHED',
-            error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedColors} colors). Upgrade to Pro for 50 saved colors.`,
+            error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedColors} colors). Upgrade to unlock ${nextLimit} saved colors.`,
             tier,
             current,
             limit: entitlements.maxSavedColors,
@@ -1087,11 +1800,12 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         .first();
       const current = Number(countRow?.cnt || 0);
       if (current >= entitlements.maxSavedPalettes) {
+        const nextLimit = entitlements.maxSavedPalettes < 15 ? '15 (Plus) or 50 (Pro)' : '50 (Pro)';
         return json(
           {
             ok: false,
             code: 'STORAGE_LIMIT_REACHED',
-            error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedPalettes} palettes). Upgrade to Pro for 15 saved palettes.`,
+            error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedPalettes} palettes). Upgrade to unlock ${nextLimit} saved palettes.`,
             tier,
             current,
             limit: entitlements.maxSavedPalettes,
@@ -1171,7 +1885,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       colors,
       tags,
       createdAt: nowIso,
-      author: sanitizePublicAuthor(currentUser),
+      author: sanitizePublicAuthor(currentUser, env, nowIso),
       likeCount: 0,
       saveCount: 0,
       likedByMe: false,
@@ -1234,11 +1948,12 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
             .first();
           const current = Number(countRow?.cnt || 0);
           if (current >= entitlements.maxSavedPalettes) {
+            const nextLimit = entitlements.maxSavedPalettes < 15 ? 15 : 50;
             return json(
               {
                 ok: false,
                 code: 'STORAGE_LIMIT_REACHED',
-                error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedPalettes} palettes). Upgrade to Pro for 15 saved palettes.`,
+                error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedPalettes} palettes). Upgrade to Pro for ${nextLimit} saved palettes.`,
                 tier,
                 current,
                 limit: entitlements.maxSavedPalettes,
@@ -1262,11 +1977,12 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
                 .first();
               const current = Number(countRow?.cnt || 0);
               if (current >= entitlements.maxSavedColors) {
+                const nextLimit = entitlements.maxSavedColors < 50 ? 50 : 200;
                 return json(
                   {
                     ok: false,
                     code: 'STORAGE_LIMIT_REACHED',
-                    error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedColors} colors). Upgrade to Pro for 50 saved colors.`,
+                    error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedColors} colors). Upgrade to Pro for ${nextLimit} saved colors.`,
                     tier,
                     current,
                     limit: entitlements.maxSavedColors,

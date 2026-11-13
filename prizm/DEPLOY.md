@@ -40,6 +40,21 @@ Prizm uses **React + TypeScript + Vite + Tailwind CSS v4** on the frontend and *
      ```sql
      UPDATE users SET plan_tier = 'owner' WHERE username = 'your_username';
      ```
+4. **Enable Live Stripe Checkout (`STRIPE_SECRET_KEY` & `STRIPE_WEBHOOK_SECRET`):**
+   - In Worker **Settings -> Variables and Secrets**, add:
+     - `STRIPE_SECRET_KEY`: Your live Stripe Secret Key (`sk_live_...` from your Stripe Dashboard -> Developers -> API keys) for account `acct_1UbRt2PLEC1hgHe1` (`Prizm Labs`).
+     - `STRIPE_WEBHOOK_SECRET`: *(Optional but recommended)* Your Stripe Webhook signing secret (`whsec_...`) pointing to `https://your-prizm-domain.workers.dev/api/billing/webhook` for events `checkout.session.completed`, `invoice.paid`, and `customer.subscription.deleted`.
+   - All 6 live Product/Price IDs (`plus_monthly`, `plus_yearly`, `plus_lifetime`, `pro_monthly`, `pro_yearly`, `pro_lifetime`) and first-month promotional coupons (`PRIZM_PLUS_FIRST_MONTH_20` for 20% off first month, `PRIZM_PRO_FIRST_MONTH_40` for 40% off first month) are pre-wired in [src/utils/plans.ts](file:///C:/Users/Ghost/.gemini/antigravity/scratch/prizm/src/utils/plans.ts).
+   - When `STRIPE_SECRET_KEY` is set, clicking **Continue with Plus** or **Continue with Pro** redirects to Stripe Hosted Checkout and automatically activates the buyer's tier + public Gold Crown flex badge upon return (`/?checkout=success&session_id={CHECKOUT_SESSION_ID}`).
+5. **Enable Free Real Email Verification via Brevo (`BREVO_API_KEY` & `EMAIL_FROM` — \$0/mo, No Custom Domain Required):**
+   - Sign up for a free **Brevo** account (300 emails/day free with no credit card and no custom domain required).
+   - Verify your single sender email address in Brevo (**Senders & IPs -> Senders -> Add a sender**, e.g. your Gmail/Outlook address).
+   - Generate an SMTP/Transactional API key (`xkeysib-...`) in Brevo (**SMTP & API -> API Keys**).
+   - In your Cloudflare Worker **Settings -> Variables and Secrets**, add:
+     - `BREVO_API_KEY`: Your `xkeysib-...` API key (added as an encrypted **Secret**).
+     - `EMAIL_FROM`: Your verified Brevo sender address (e.g. `Prizm Labs <your-verified-email@gmail.com>`).
+   - *(Optional later: If you buy a custom domain in the future, you can alternatively set `RESEND_API_KEY` and `EMAIL_FROM`.)*
+   - Once `BREVO_API_KEY` and `EMAIL_FROM` are set, Prizm sends real styled 6-digit verification codes via HTTP `fetch()`, hashes codes with SHA-256, and enforces a 10-minute expiration, 5-attempt lockout, and 60s resend cooldown.
 
 ## Step 4: What Works Even Before Connecting D1
 - Every color math tool, Color Explorer, Mixer, Harmony, Pairing, Theory, 700+ Catalog, Color of the Day, Image Eyedropper, Quick Create, Palette Maker, Gradient Generator (including `1600×900` PNG export), Contrast Checker, Design Preview, CSS Generator, Settings, Keyboard Controls, and Prizm AI runs cleanly immediately.

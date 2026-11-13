@@ -28,6 +28,7 @@ import {
   formatW3cTokensJson,
 } from './exportHelpers.ts';
 import { COLOR_CATALOG, findSimilarColors } from '../data/colorCatalog.ts';
+import { canUseExportFormat } from './plans.ts';
 
 export interface BaseSuggestionItem {
   title: string;
@@ -577,6 +578,7 @@ export function answerStudioAssistantMessage({
   activePalette = DEFAULT_STUDIO_PALETTE,
   history = [],
   allowProOutputs = true,
+  planTier,
 }: any = {}) {
   const prompt = String(message || '').trim();
   const lower = prompt.toLowerCase();
@@ -614,8 +616,12 @@ export function answerStudioAssistantMessage({
     const tokenColors = resolveTokenInputPalette(promptHexes, cleanPalette);
     const tokens = buildFullDesignSystemTokens(tokenColors);
     const freeCssFallback = `${tokens.lightCss}\n\n${tokens.darkCss}`;
+    const formatAllowed =
+      typeof planTier === 'string' && planTier
+        ? canUseExportFormat(planTier, requestedProFormat)
+        : proAllowed;
 
-    if (!proAllowed) {
+    if (!formatAllowed) {
       return finalize({
         mode: 'tokens',
         reply: buildProLockReply(requestedProFormat),

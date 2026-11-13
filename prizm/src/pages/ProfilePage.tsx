@@ -6,7 +6,6 @@ import {
   Crown,
   LogOut,
   Mail,
-  Phone,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -19,6 +18,11 @@ import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
 import {
+  getTierGroup,
+  isPaidTier,
+  isRecurringTier,
+} from '../utils/plans.ts';
+import {
   compressImageFileToDataUrl,
   generatePromptAvatarSvg,
 } from '../utils/avatarGenerator.ts';
@@ -26,8 +30,13 @@ import { SocialBrandIcon } from '../components/ui/SocialBrandIcon.tsx';
 import type { FeedPost, FriendRecord } from '../types/prizm.ts';
 
 interface VerifyModalState {
-  channel: 'email' | 'phone';
-  simulatedCode: string;
+  step: 'email' | 'code';
+  email: string;
+  delivery: 'email' | 'sandbox' | null;
+  simulatedCode?: string;
+  sending: boolean;
+  verifying: boolean;
+  error: string;
 }
 
 export function ProfilePage() {
@@ -57,9 +66,10 @@ export function ProfilePage() {
   const [avatarPrompt, setAvatarPrompt] = useState('Midnight Prism Quartz');
   const [savingProfile, setSavingProfile] = useState(false);
 
-  // Simulated Verification Modal
+  // Email Verification Modal
   const [verifyModal, setVerifyModal] = useState<VerifyModalState | null>(null);
   const [verifyInput, setVerifyInput] = useState('');
+  const [cooldownSecs, setCooldownSecs] = useState(0);
 
   // Friends State
   const [friendHandle, setFriendHandle] = useState('');
@@ -93,6 +103,14 @@ export function ProfilePage() {
       }
     });
   }, [user]);
+
+  useEffect(() => {
+    if (cooldownSecs <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSecs((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSecs]);
 
   if (!user) {
     return (
@@ -171,26 +189,98 @@ export function ProfilePage() {
     showToast('Generated vector prism avatar — click Save Profile to persist');
   };
 
-  const startVerification = async (channel: 'email' | 'phone') => {
-    const res = await apiClient.requestVerificationCode(channel);
-    if (!res.ok) {
-      showToast(res.data?.error || 'Could not request code.', 'error');
+  const openEmailVerificationModal = () => {
+    setVerifyInput('');
+    setVerifyModal({
+      step: 'email',
+      email: user.email || '',
+      delivery: null,
+      simulatedCode: undefined,
+      sending: false,
+      verifying: false,
+      error: '',
+    });
+  };
+
+  const requestEmailVerificationCode = async (emailOverride?: string) => {
+    if (!verifyModal) return;
+    const targetEmail = (emailOverride ?? verifyModal.email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(targetEmail)) {
+      setVerifyModal((prev) => (prev ? { ...prev, error: 'Enter a valid email address.' } : null));
       return;
     }
-    setVerifyInput('');
-    setVerifyModal({ channel, simulatedCode: res.data.simulatedCode });
+
+    setVerifyModal((prev) => (prev ? { ...prev, sending: true, error: '' } : null));
+    try {
+      const res = await apiClient.requestVerificationCode('email', { email: targetEmail });
+      if (!res.ok) {
+        if (res.data?.retryAfterSeconds) {
+          setCooldownSecs(Number(res.data.retryAfterSeconds));
+        }
+        setVerifyModal((prev) =>
+          prev ? { ...prev, sending: false, error: res.data?.error || 'Could not send verification code.' } : null
+        );
+        return;
+      }
+
+      setVerifyInput('');
+      if (res.data?.delivery === 'email') {
+        setCooldownSecs(Number(res.data?.cooldownSeconds || 60));
+        showToast(`Verification code sent to ${res.data.email || targetEmail}`, 'success');
+      }
+      setVerifyModal((prev) =>
+        prev
+          ? {
+              ...prev,
+              step: 'code',
+              email: res.data?.email || targetEmail,
+              delivery: res.data?.delivery === 'email' ? 'email' : 'sandbox',
+              simulatedCode: res.data?.simulatedCode,
+              sending: false,
+              error: '',
+            }
+          : null
+      );
+      await refreshSession();
+    } catch {
+      setVerifyModal((prev) =>
+        prev ? { ...prev, sending: false, error: 'Network error sending verification code.' } : null
+      );
+    }
   };
 
   const submitVerification = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const res = await apiClient.verifyCode(verifyInput.trim());
-    if (!res.ok) {
-      showToast(res.data?.error || 'Verification code mismatch.', 'error');
+    if (!verifyModal) return;
+    const trimmed = verifyInput.trim();
+    if (!/^\d{6}$/.test(trimmed)) {
+      setVerifyModal((prev) => (prev ? { ...prev, error: 'Enter the 6-digit verification code.' } : null));
       return;
     }
-    setVerifyModal(null);
-    await refreshSession();
-    showToast('Verification badge activated', 'success');
+    setVerifyModal((prev) => (prev ? { ...prev, verifying: true, error: '' } : null));
+    try {
+      const res = await apiClient.verifyCode(trimmed);
+      if (!res.ok) {
+        setVerifyModal((prev) =>
+          prev
+            ? {
+                ...prev,
+                verifying: false,
+                error: res.data?.error || 'Verification code mismatch.',
+              }
+            : null
+        );
+        return;
+      }
+      setVerifyModal(null);
+      setCooldownSecs(0);
+      await refreshSession();
+      showToast('Email verified successfully', 'success');
+    } catch {
+      setVerifyModal((prev) =>
+        prev ? { ...prev, verifying: false, error: 'Network error verifying code.' } : null
+      );
+    }
   };
 
   const handleAddFriend = async (e: FormEvent<HTMLFormElement>) => {
@@ -228,33 +318,26 @@ export function ProfilePage() {
   };
 
   const renderTierBadge = () => {
-    switch (planTier) {
-      case 'owner':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/40 text-xs font-bold">
-            <CrownBadge label="Owner" size={13} />
-            <span>Unlimited Free</span>
-          </span>
-        );
-      case 'premium_lifetime':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/40 text-xs font-bold">
-            <CrownBadge label="Lifetime Pro" size={13} />
-          </span>
-        );
-      case 'premium_monthly':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/40 text-xs font-bold">
-            <CrownBadge label="Pro Monthly" size={13} />
-          </span>
-        );
-      default:
-        return (
-          <span className="px-3 py-1 rounded-full bg-[var(--panel)] text-[var(--text-secondary)] border border-[var(--border)] text-xs font-bold">
-            Free
-          </span>
-        );
+    if (planTier === 'owner') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/40 text-xs font-bold">
+          <CrownBadge label="Owner" size={13} />
+          <span>Unlimited Free</span>
+        </span>
+      );
     }
+    if (isPaidTier(planTier)) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/40 text-xs font-bold">
+          <CrownBadge label={entitlements.badge || 'Pro'} size={13} />
+        </span>
+      );
+    }
+    return (
+      <span className="px-3 py-1 rounded-full bg-[var(--panel)] text-[var(--text-secondary)] border border-[var(--border)] text-xs font-bold">
+        Free
+      </span>
+    );
   };
 
   return (
@@ -298,6 +381,9 @@ export function ProfilePage() {
             <div className="flex-1 min-w-[200px] space-y-2">
               <div className="flex flex-wrap items-center gap-2 select-text">
                 <span className="text-base font-bold text-[var(--text)]">@{user.username}</span>
+                {isPaidTier(planTier) && (
+                  <CrownBadge label={entitlements.badge || 'Pro'} size={11} />
+                )}
                 {user.verifiedEmail && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-[var(--success)] text-[10px] font-bold">
                     <CheckCircle2 size={11} /> Email Verified
@@ -318,17 +404,10 @@ export function ProfilePage() {
 
                 <button
                   type="button"
-                  onClick={() => startVerification('email')}
+                  onClick={openEmailVerificationModal}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
                 >
-                  <Mail size={12} /> Verify Email
-                </button>
-                <button
-                  type="button"
-                  onClick={() => startVerification('phone')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
-                >
-                  <Phone size={12} /> Verify Phone
+                  <Mail size={12} /> {user.verifiedEmail ? 'Update Email' : 'Verify Email'}
                 </button>
               </div>
             </div>
@@ -467,41 +546,45 @@ export function ProfilePage() {
 
               <div className="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
-                  Pro Token Exports
+                  Token Exports
                 </div>
                 <div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">
-                  {entitlements.allowProExports ? 'Unlocked (Full)' : 'CSS Only (Free)'}
+                  {entitlements.allowFullBundleExports
+                    ? 'Unlocked (Full)'
+                    : entitlements.allowProExports
+                      ? 'SCSS + Tailwind v4'
+                      : 'CSS Only (Free)'}
                 </div>
               </div>
             </div>
 
-            {/* Expiration date for monthly plan */}
-            {planTier === 'premium_monthly' && user.premiumExpiresAt && (
+            {/* Expiration date for recurring plans */}
+            {isRecurringTier(planTier) && user.premiumExpiresAt && (
               <div className="text-xs text-[var(--text-secondary)] select-text">
-                Active monthly subscription &middot; Renews or ends on{' '}
+                Active {entitlements.label} subscription &middot; Renews or ends on{' '}
                 <strong className="text-[var(--text)]">{new Date(user.premiumExpiresAt).toLocaleDateString()}</strong>.
               </div>
             )}
 
             {/* Tier Actions */}
-            <div className="pt-1 prizm-ui-noselect">
-              {planTier === 'free' && (
+            <div className="pt-1 space-y-2 prizm-ui-noselect">
+              {(planTier === 'free' || getTierGroup(planTier) === 'plus') && (
                 <button
                   type="button"
                   onClick={() =>
                     openCheckoutModal(
-                      'Upgrade your account to Prizm Pro for full creator instruments and higher limits.'
+                      'Choose Prizm Plus or Prizm Pro and wear the Gold Crown badge next to your profile across Prizm.'
                     )
                   }
                   className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold cursor-pointer shadow-sm transition-transform active:scale-[0.99]"
                   style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
                 >
                   <CrownBadge label="Pro" size={13} className="border-0 bg-white/20 text-white" />
-                  <span>Upgrade to Prizm Pro</span>
+                  <span>{planTier === 'free' ? 'Upgrade to Plus or Pro' : 'Upgrade from Plus to Pro'}</span>
                 </button>
               )}
 
-              {planTier === 'premium_monthly' && (
+              {isRecurringTier(planTier) && (
                 <div>
                   {!cancellingSub ? (
                     <button
@@ -510,7 +593,7 @@ export function ProfilePage() {
                       className="w-full py-2 px-3.5 rounded-xl border border-prizm-status-danger prizm-status-danger text-xs font-semibold cursor-pointer transition-colors"
                       style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 8%, transparent)' }}
                     >
-                      Cancel Monthly Subscription
+                      Cancel Subscription
                     </button>
                   ) : (
                     <div
@@ -518,7 +601,7 @@ export function ProfilePage() {
                       style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 12%, transparent)' }}
                     >
                       <div className="text-xs text-[var(--text)] leading-relaxed">
-                        Are you sure you want to cancel your monthly subscription? Your Pro benefits will revert to the Free tier immediately.
+                        Are you sure you want to cancel your subscription? Your paid benefits will revert to the Free tier immediately.
                       </div>
                       <div className="flex gap-2">
                         <button
@@ -530,7 +613,7 @@ export function ProfilePage() {
                               const res = await apiClient.cancelBilling();
                               if (res.ok) {
                                 await refreshSession();
-                                showToast('Monthly subscription cancelled', 'success');
+                                showToast('Subscription cancelled', 'success');
                                 setCancellingSub(false);
                               } else {
                                 showToast(res.data?.error || 'Could not cancel subscription.', 'error');
@@ -557,10 +640,10 @@ export function ProfilePage() {
                 </div>
               )}
 
-              {planTier === 'premium_lifetime' && (
+              {(planTier === 'plus_lifetime' || planTier === 'pro_lifetime' || planTier === 'premium_lifetime') && (
                 <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--crown-gold)]/30 text-xs text-[var(--text)] flex items-center gap-2">
                   <CheckCircle2 size={16} className="text-[var(--crown-gold)] shrink-0" />
-                  <span className="font-semibold">Lifetime Pro Active &mdash; Permanent full access unlocked.</span>
+                  <span className="font-semibold">{entitlements.label} Active &mdash; Permanent access unlocked.</span>
                 </div>
               )}
 
@@ -715,8 +798,13 @@ export function ProfilePage() {
                     className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] select-text"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-[var(--text)] truncate">
-                        {f.displayName || f.username}
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-bold text-[var(--text)] truncate">
+                          {f.displayName || f.username}
+                        </span>
+                        {f.isPro && (
+                          <CrownBadge label={f.badge || 'Pro'} size={10} className="shrink-0" />
+                        )}
                       </div>
                       <div className="text-[11px] font-mono text-[var(--text-secondary)]">
                         @{f.username}
@@ -786,7 +874,7 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {/* Simulated 6-Digit Verification Modal */}
+      {/* Email Verification Modal */}
       {verifyModal && (
         <div
           className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm prizm-ui-noselect"
@@ -801,44 +889,144 @@ export function ProfilePage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-sm text-[var(--text)]">
                 <ShieldCheck size={18} className="text-[var(--accent)]" />
-                Verify {verifyModal.channel === 'phone' ? 'Phone' : 'Email'} (Simulated)
+                Verify Email Address
               </div>
               <button
                 type="button"
                 onClick={() => setVerifyModal(null)}
+                aria-label="Close email verification dialog"
                 className="p-1 text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
               >
                 <X size={15} />
               </button>
             </div>
 
-            <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)] text-center">
-              <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                Simulated 6-Digit Code Banner
-              </div>
-              <div className="text-2xl font-mono font-extrabold text-[var(--accent)] tracking-widest mt-1 select-text">
-                {verifyModal.simulatedCode}
-              </div>
-            </div>
-
-            <form onSubmit={submitVerification} className="space-y-3">
-              <input
-                type="text"
-                value={verifyInput}
-                onChange={(e) => setVerifyInput(e.target.value)}
-                maxLength={6}
-                placeholder="Enter 6-digit code..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-center text-base tracking-widest text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"
-                autoFocus
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            {verifyModal.step === 'email' ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  requestEmailVerificationCode();
+                }}
+                className="space-y-3"
               >
-                Confirm Verification Code
-              </button>
-            </form>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  Enter the email address where you want to receive your 6-digit verification code.
+                </p>
+                <input
+                  type="email"
+                  value={verifyModal.email}
+                  onChange={(e) =>
+                    setVerifyModal((prev) =>
+                      prev ? { ...prev, email: e.target.value, error: '' } : null
+                    )
+                  }
+                  placeholder="you@example.com"
+                  required
+                  autoFocus
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none select-text"
+                />
+                {verifyModal.error && (
+                  <div className="text-xs text-[var(--danger)]">{verifyModal.error}</div>
+                )}
+                <button
+                  type="submit"
+                  disabled={verifyModal.sending}
+                  className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                >
+                  {verifyModal.sending ? 'Sending Code...' : 'Send 6-Digit Code'}
+                </button>
+                <div className="text-center pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVerifyModal((prev) =>
+                        prev ? { ...prev, step: 'code', error: '' } : null
+                      )
+                    }
+                    className="text-[11px] text-[var(--accent)] hover:underline cursor-pointer"
+                  >
+                    Already have a code? Enter code
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="text-xs text-[var(--text-secondary)] leading-relaxed flex items-center justify-between gap-2">
+                  <span>
+                    Code sent to{' '}
+                    <strong className="text-[var(--text)] select-text">
+                      {verifyModal.email || 'your email'}
+                    </strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVerifyModal((prev) =>
+                        prev ? { ...prev, step: 'email', error: '' } : null
+                      )
+                    }
+                    className="text-[var(--accent)] hover:underline shrink-0 cursor-pointer"
+                  >
+                    Change
+                  </button>
+                </div>
+
+                {verifyModal.simulatedCode && (
+                  <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)] text-center">
+                    <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                      Local Sandbox Code (Email key unset)
+                    </div>
+                    <div className="text-2xl font-mono font-extrabold text-[var(--accent)] tracking-widest mt-1 select-text">
+                      {verifyModal.simulatedCode}
+                    </div>
+                  </div>
+                )}
+
+                <form onSubmit={submitVerification} className="space-y-3">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={verifyInput}
+                    onChange={(e) => {
+                      setVerifyInput(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      setVerifyModal((prev) => (prev ? { ...prev, error: '' } : null));
+                    }}
+                    maxLength={6}
+                    placeholder="Enter 6-digit code..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-center text-base tracking-widest text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"
+                    autoFocus
+                  />
+                  {verifyModal.error && (
+                    <div className="text-xs text-[var(--danger)]">{verifyModal.error}</div>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={verifyModal.verifying || verifyInput.trim().length !== 6}
+                    className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60"
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                  >
+                    {verifyModal.verifying ? 'Verifying...' : 'Confirm Verification Code'}
+                  </button>
+                  <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] pt-1">
+                    <span>Expires in 10 minutes</span>
+                    <button
+                      type="button"
+                      disabled={verifyModal.sending || cooldownSecs > 0}
+                      onClick={() => requestEmailVerificationCode(verifyModal.email)}
+                      className="text-[var(--accent)] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
+                    >
+                      {verifyModal.sending
+                        ? 'Sending...'
+                        : cooldownSecs > 0
+                        ? `Resend in ${cooldownSecs}s`
+                        : 'Resend Code'}
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
           </div>
         </div>
       )}

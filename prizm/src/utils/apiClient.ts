@@ -71,8 +71,14 @@ export const apiClient = {
   register: (payload: any) => requestJson('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload: any) => requestJson('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   logout: () => requestJson('/api/auth/logout', { method: 'POST' }),
-  requestVerificationCode: (channel: string) =>
-    requestJson('/api/auth/request-code', { method: 'POST', body: JSON.stringify({ channel }) }),
+  requestVerificationCode: (
+    channel: string = 'email',
+    options: { email?: string; sandbox?: boolean } = {}
+  ) =>
+    requestJson('/api/auth/request-code', {
+      method: 'POST',
+      body: JSON.stringify({ channel, ...options }),
+    }),
   verifyCode: (code: string) =>
     requestJson('/api/auth/verify-code', { method: 'POST', body: JSON.stringify({ code }) }),
   updateProfile: (payload: any) => requestJson('/api/profile', { method: 'PUT', body: JSON.stringify(payload) }),
@@ -81,6 +87,11 @@ export const apiClient = {
   getBillingStatus: () => requestJson('/api/billing/status', { method: 'GET' }),
   checkoutBilling: (payload: any) =>
     requestJson('/api/billing/checkout', { method: 'POST', body: JSON.stringify(payload) }),
+  verifyCheckoutSession: (sessionId: string) =>
+    requestJson('/api/billing/verify-session', {
+      method: 'POST',
+      body: JSON.stringify({ sessionId }),
+    }),
   cancelBilling: () => requestJson('/api/billing/cancel', { method: 'POST' }),
   deletePaymentMethod: (id: string) =>
     requestJson(`/api/billing/payment-methods/${encodeURIComponent(id)}`, { method: 'DELETE' }),
