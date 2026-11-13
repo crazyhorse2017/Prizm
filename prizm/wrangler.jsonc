@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "prizm-color-studio",
+  "compatibility_date": "2026-01-01",
+  "main": "./src/worker/index.js",
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "prizm-db",
+      "database_id": "44bd2b00-c5c8-4aa2-84d4-d64eb1ea4d6d",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
