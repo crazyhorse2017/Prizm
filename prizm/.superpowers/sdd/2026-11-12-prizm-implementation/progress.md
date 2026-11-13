@@ -1,6 +1,0 @@
-# SDD ledger — plan: C:\Users\Ghost\.gemini\antigravity\scratch\prizm\docs\superpowers\plans\2026-11-12-prizm-implementation.md
-
-Status: COMPLETE — All 10 tasks implemented and verified within host bounds (`verify_repo.py` + `run_js_tests.py all`).
-
-Ruling 1 (Final Stack Choice): User selected React + JavaScript + Vite + Tailwind CSS frontend compiled via GitHub + Cloudflare Workers Builds, backed by Cloudflare Workers (`src/worker/*`) + Cloudflare D1 (`env.DB`), storing auto-resized `256x256` avatars + prompt-generated SVG avatars directly in D1 to keep Cloudflare 100% credit-card-free (no R2 bucket).
-Ruling 2 (Host Verification Strategy): Because `node`, `npm`, `npx`, and `git` are absent on this host and UAC/Smart App Control forbid MSI/unsigned local binaries, verification combines: (a) real SQLite 3.12 tests against `migrations/0001_init.sql` and all 44 SQL queries in `src/worker/router.js`, (b) headless Edge/Chrome V8 (`<script type="module">`) execution of all pure JS modules, export/PNG helpers, + Cloudflare Worker router/Web Crypto auth logic (21/21 passing), and (c) static ES-module import/export, 17-route wiring, Lucide v1 icon audit, custom UI control compliance, and JSX component verification across all 44 JS/JSX source files. Live Vite bundling & rendered React DOM mount execute remotely on GitHub + Cloudflare Workers Builds per `DEPLOY.md`.

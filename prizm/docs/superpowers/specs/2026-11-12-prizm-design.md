@@ -1,3 +1,6 @@
+> [!NOTE]
+> **V2 Specification Update:** This original V1 design document is extended and superseded in relevant sections by [Prizm V2 Design Document](file:///C:/Users/Ghost/.gemini/antigravity/scratch/prizm/docs/superpowers/specs/2026-11-13-prizm-v2-design.md), which specifies the 19-route architecture, subscription tiers (`free`, `premium_monthly`, `premium_lifetime`, `owner`), in-app sandbox vault, Color of the Day, Image Eyedropper, and cookie consent system.
+
 # Prizm — Complete Application Design Document
 
 **Date:** 2026-11-12

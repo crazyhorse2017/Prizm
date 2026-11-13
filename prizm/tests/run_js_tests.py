@@ -2,9 +2,11 @@ import functools
 import http.server
 import sys
 import threading
+import urllib.parse
 from pathlib import Path
 
 from chrome_cdp import ChromeCdpSession
+from ts_strip import strip_typescript
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -12,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {
         **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".ts": "application/javascript; charset=utf-8",
         ".js": "application/javascript; charset=utf-8",
         ".mjs": "application/javascript; charset=utf-8",
         ".css": "text/css; charset=utf-8",
@@ -22,6 +25,27 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, format, *args):
         pass
+
+    def do_GET(self):
+        clean_path = self.path.split("?", 1)[0].lstrip("/")
+        decoded = urllib.parse.unquote(clean_path)
+        file_path = ROOT / decoded
+        if file_path.suffix == ".ts" and file_path.exists() and file_path.is_file():
+            try:
+                raw = file_path.read_text(encoding="utf-8")
+                stripped = strip_typescript(raw)
+                encoded = stripped.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/javascript; charset=utf-8")
+                self.send_header("Content-Length", str(len(encoded)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(encoded)
+                return
+            except Exception as e:
+                self.send_error(500, f"Error stripping TypeScript: {e}")
+                return
+        return super().do_GET()
 
 
 def main():

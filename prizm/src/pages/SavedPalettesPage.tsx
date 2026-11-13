@@ -1,0 +1,601 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+  AlertCircle,
+  Bookmark,
+  Code2,
+  Copy,
+  Download,
+  Edit3,
+  Layers,
+  Layout,
+  Lock,
+  Plus,
+  Share2,
+  Sliders,
+  Trash2,
+} from 'lucide-react';
+import { usePrizm } from '../context/PrizmContext.tsx';
+import { apiClient } from '../utils/apiClient.ts';
+import { CrownBadge } from '../components/ui/CrownBadge.tsx';
+import {
+  copyTextToClipboard,
+  downloadTextFile,
+  formatCssVariablesExport,
+  formatTxtExport,
+  formatBatchLibraryCss,
+  formatBatchLibraryBundle,
+} from '../utils/exportHelpers.ts';
+import type { SavedColor, SavedPalette } from '../types/prizm.ts';
+
+export function SavedPalettesPage() {
+  const {
+    user,
+    planTier,
+    entitlements,
+    savedColors,
+    setSavedColors,
+    savedPalettes,
+    setSavedPalettes,
+    activePalette,
+    setActiveColor,
+    setActivePalette,
+    savePaletteToAccount,
+    requireAuth,
+    openConfirm,
+    navigate,
+    showToast,
+    canUseExport,
+    openCheckoutModal,
+  } = usePrizm();
+
+  const [newName, setNewName] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+
+  if (!user) {
+    return (
+      <div className="prizm-page-enter max-w-2xl mx-auto py-12 prizm-ui-noselect">
+        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 sm:p-10 text-center space-y-4 shadow-xl">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
+            <Lock size={26} />
+          </div>
+          <h1 className="text-2xl font-bold text-[var(--text)]">Saved Colors &amp; Palettes</h1>
+          <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+            Every creation and analysis instrument works immediately while signed out. Sign in or create a free Prizm account to build and export your personal saved library.
+          </p>
+          <div className="pt-2 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => requireAuth('Sign in to access your saved colors and palettes.')}
+              className="px-6 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            >
+              Sign In / Create Account
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('palette-maker')}
+              className="px-5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] cursor-pointer"
+            >
+              Open Palette Maker
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Quota computations
+  const isUnlimited =
+    planTier === 'owner' ||
+    Boolean(entitlements?.unlimited) ||
+    entitlements?.maxSavedColors == null;
+  const maxColorsDisplay = isUnlimited ? '∞' : entitlements.maxSavedColors;
+  const maxPalettesDisplay = isUnlimited ? '∞' : entitlements.maxSavedPalettes;
+
+  const isOverColors =
+    !isUnlimited && savedColors.length > (entitlements.maxSavedColors ?? 7);
+  const isOverPalettes =
+    !isUnlimited && savedPalettes.length > (entitlements.maxSavedPalettes ?? 3);
+  const isOverQuota = planTier === 'free' && (isOverColors || isOverPalettes);
+
+  const canExportTxt = canUseExport('txt');
+  const canExportBundle = canUseExport('bundle');
+
+  const handleRenameSave = async (pal: SavedPalette) => {
+    const trimmed = editDraft.trim();
+    if (!trimmed) return;
+    const res = await apiClient.updateSavedPalette(pal.id, {
+      name: trimmed,
+      colors: pal.colors,
+    });
+    if (res.ok) {
+      setSavedPalettes(res.data.savedPalettes || []);
+      setEditingId(null);
+      showToast('Palette renamed', 'success');
+    } else {
+      showToast(res.data?.error || 'Could not rename palette.', 'error');
+    }
+  };
+
+  const handleDeletePalette = async (pal: SavedPalette) => {
+    const ok = await openConfirm({
+      title: 'Delete Saved Palette?',
+      message: `Remove "${pal.name}" permanently from your saved library?`,
+      confirmLabel: 'Delete Palette',
+      destructive: true,
+    });
+    if (!ok) return;
+    const res = await apiClient.deleteSavedPalette(pal.id);
+    if (res.ok) {
+      setSavedPalettes(res.data.savedPalettes || []);
+      showToast('Palette removed');
+    }
+  };
+
+  const handleDeleteColor = async (col: SavedColor) => {
+    const ok = await openConfirm({
+      title: 'Remove Saved Color?',
+      message: `Delete ${col.name || col.hex} (${col.hex}) from your saved colors?`,
+      confirmLabel: 'Remove Color',
+      destructive: true,
+    });
+    if (!ok) return;
+    const res = await apiClient.deleteSavedColor(col.id);
+    if (res.ok) {
+      setSavedColors(res.data.savedColors || []);
+      showToast(`Removed ${col.hex}`);
+    }
+  };
+
+  const handleSharePalette = async (pal: SavedPalette) => {
+    const res = await apiClient.createPost({
+      kind: 'palette',
+      title: pal.name,
+      caption: 'Shared from my Prizm library.',
+      colors: pal.colors,
+      tags: ['saved', 'palette'],
+    });
+    if (res.ok) {
+      showToast(`Shared "${pal.name}" to Community Feed`, 'success');
+    } else {
+      showToast(res.data?.error || 'Could not share palette.', 'error');
+    }
+  };
+
+  const handleSaveCurrent = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (
+      planTier === 'free' &&
+      savedPalettes.length >= (entitlements.maxSavedPalettes ?? 3)
+    ) {
+      openCheckoutModal(
+        'Storage quota reached. Upgrade to Prizm Pro for 15 palettes and 50 saved colors.'
+      );
+      showToast('Storage limit reached. Upgrade to Pro for 15 palettes!', 'warning');
+      return;
+    }
+    const ok = await savePaletteToAccount(
+      activePalette,
+      newName.trim() || 'Active Workspace Palette'
+    );
+    if (ok) setNewName('');
+  };
+
+  const handleBatchCssExport = () => {
+    if (!canExportBundle) {
+      openCheckoutModal(
+        'Unlock batch library exports (.txt, SCSS, Tailwind, W3C JSON) with Prizm Pro.'
+      );
+      return;
+    }
+    if (savedPalettes.length === 0) {
+      showToast('No saved palettes to export', 'warning');
+      return;
+    }
+    downloadTextFile(
+      'prizm-library.css',
+      formatBatchLibraryCss(savedPalettes),
+      'text/css;charset=utf-8'
+    );
+    showToast('Downloaded prizm-library.css', 'success');
+  };
+
+  const handleBatchBundleExport = () => {
+    if (!canExportBundle) {
+      openCheckoutModal(
+        'Unlock batch library exports (.txt, SCSS, Tailwind, W3C JSON) with Prizm Pro.'
+      );
+      return;
+    }
+    if (savedPalettes.length === 0) {
+      showToast('No saved palettes to export', 'warning');
+      return;
+    }
+    downloadTextFile(
+      'prizm-library-bundle.txt',
+      formatBatchLibraryBundle(savedPalettes),
+      'text/plain;charset=utf-8'
+    );
+    showToast('Downloaded prizm-library-bundle.txt', 'success');
+  };
+
+  return (
+    <div className="prizm-page-enter space-y-8 pb-12">
+      {/* Top Header & Quota Progress */}
+      <div className="flex flex-wrap items-center justify-between gap-4 prizm-ui-noselect">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Saved Library</h1>
+          <div className="flex flex-wrap items-center gap-2.5 mt-1.5">
+            <span className="text-xs text-[var(--text-secondary)]">
+              Synced cloud workspace for @{user.username} &middot;
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-mono font-medium text-[var(--text)]">
+              <span>Palettes: <strong>{savedPalettes.length}</strong> / {maxPalettesDisplay}</span>
+              <span className="text-[var(--text-secondary)]">|</span>
+              <span>Colors: <strong>{savedColors.length}</strong> / {maxColorsDisplay}</span>
+            </span>
+            {planTier === 'free' && (
+              <button
+                type="button"
+                onClick={() =>
+                  openCheckoutModal(
+                    'Storage quota reached. Upgrade to Prizm Pro for 15 palettes and 50 saved colors.'
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--crown-gold-soft)] border border-[var(--crown-gold)]/40 text-[var(--text)] text-xs font-semibold hover:border-[var(--crown-gold)] cursor-pointer transition-colors"
+                title="Upgrade to Prizm Pro"
+              >
+                <CrownBadge label="Pro" size={11} />
+                <span>Upgrade (15 Palettes / 50 Colors)</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Action Controls: Save Current & Batch Export */}
+        <div className="flex flex-wrap items-center gap-2">
+          {savedPalettes.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleBatchCssExport}
+                className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer border transition-colors ${
+                  canExportBundle
+                    ? 'bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--panel)]'
+                    : 'bg-[var(--crown-gold-soft)] border-[var(--crown-gold)]/35 text-[var(--text)] hover:border-[var(--crown-gold)]'
+                }`}
+                title={
+                  canExportBundle
+                    ? 'Export entire palette library to scoped CSS variables'
+                    : 'Unlock batch library CSS export with Prizm Pro'
+                }
+              >
+                <Layers
+                  size={13}
+                  className={canExportBundle ? 'text-[var(--accent)]' : 'text-[var(--crown-gold)]'}
+                />
+                <span>Export Library CSS</span>
+                {!canExportBundle && <CrownBadge label="Pro" size={11} />}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleBatchBundleExport}
+                className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer border transition-colors ${
+                  canExportBundle
+                    ? 'bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--panel)]'
+                    : 'bg-[var(--crown-gold-soft)] border-[var(--crown-gold)]/35 text-[var(--text)] hover:border-[var(--crown-gold)]'
+                }`}
+                title={
+                  canExportBundle
+                    ? 'Export complete CSS, SCSS, Tailwind, and W3C bundle'
+                    : 'Unlock batch library multi-format bundle export with Prizm Pro'
+                }
+              >
+                <Download
+                  size={13}
+                  className={canExportBundle ? 'text-[var(--accent)]' : 'text-[var(--crown-gold)]'}
+                />
+                <span>Export Bundle</span>
+                {!canExportBundle && <CrownBadge label="Pro" size={11} />}
+              </button>
+            </div>
+          )}
+
+          <form onSubmit={handleSaveCurrent} className="flex gap-2">
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Name active palette..."
+              className="px-3.5 py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            >
+              <Plus size={14} /> Save Current
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Helpful Non-blocking Over-Quota Notice (Semantic CUD styling) */}
+      {isOverQuota && (
+        <div
+          className="p-4 rounded-2xl border border-prizm-status-danger text-[var(--text)] text-xs flex items-start gap-3 leading-relaxed prizm-ui-noselect"
+          style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 12%, transparent)' }}
+        >
+          <AlertCircle size={18} className="prizm-status-danger shrink-0 mt-0.5" />
+          <div className="flex-1 space-y-0.5">
+            <div className="font-bold prizm-status-danger">
+              Over-Quota Storage Notice
+            </div>
+            <p className="text-[var(--text-secondary)]">
+              Existing items remain readable, copyable, .css-exportable, and deletable; free slots or re-upgrade to save new ones.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              openCheckoutModal(
+                'Storage quota reached. Upgrade to Prizm Pro for 15 palettes and 50 saved colors.'
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-prizm-status-danger text-white text-xs font-semibold cursor-pointer shrink-0 hover:opacity-95 shadow-sm"
+          >
+            <CrownBadge label="Pro" size={11} className="border-0 bg-white/20 text-white" />
+            <span>Re-upgrade</span>
+          </button>
+        </div>
+      )}
+
+      {/* Saved Palettes */}
+      <section className="space-y-4">
+        <h2 className="text-lg font-bold text-[var(--text)] flex items-center gap-2 prizm-ui-noselect">
+          <Bookmark size={17} className="text-[var(--accent)]" /> Saved Palettes ({savedPalettes.length})
+        </h2>
+
+        {savedPalettes.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--text-secondary)] prizm-ui-noselect">
+            No saved palettes yet. Click <strong>Save Current</strong> above or save from Palette Maker, Quick Create, or Prizm AI.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {savedPalettes.map((pal) => (
+              <div
+                key={pal.id}
+                className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col justify-between"
+              >
+                <div className="flex h-20 w-full border-b border-[var(--border)] select-text">
+                  {pal.colors.map((hex, i) => (
+                    <div
+                      key={`${hex}_${i}`}
+                      className="flex-1 h-full flex items-end justify-center pb-1 font-mono text-[10px] font-bold select-text"
+                      style={{ backgroundColor: hex, color: '#FFF', textShadow: '0 1px 2px rgba(0,0,0,0.65)' }}
+                    >
+                      {hex}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    {editingId === pal.id ? (
+                      <div className="flex-1 flex gap-2">
+                        <input
+                          type="text"
+                          value={editDraft}
+                          onChange={(e) => setEditDraft(e.target.value)}
+                          className="flex-1 px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--accent)] text-xs text-[var(--text)] focus:outline-none select-text"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRenameSave(pal)}
+                          className="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer prizm-ui-noselect"
+                          style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                        >
+                          Save
+                        </button>
+                      </div>
+                    ) : (
+                      <h3 className="text-sm font-bold text-[var(--text)] truncate select-text">
+                        {pal.name}
+                      </h3>
+                    )}
+
+                    <div className="flex items-center gap-1 prizm-ui-noselect">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(pal.id);
+                          setEditDraft(pal.name);
+                        }}
+                        aria-label="Rename palette"
+                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                      >
+                        <Edit3 size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePalette(pal)}
+                        aria-label="Delete palette"
+                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-prizm-status-danger hover:bg-[var(--panel)] cursor-pointer"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 text-[11px] prizm-ui-noselect">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivePalette(pal.colors);
+                        navigate('palette-maker');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-semibold text-[var(--text)] cursor-pointer"
+                    >
+                      <Sliders size={12} /> Maker
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivePalette(pal.colors);
+                        navigate('design-preview');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-semibold text-[var(--text)] cursor-pointer"
+                    >
+                      <Layout size={12} /> Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivePalette(pal.colors);
+                        navigate('css-generator');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-semibold text-[var(--text)] cursor-pointer"
+                    >
+                      <Code2 size={12} /> CSS
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await copyTextToClipboard(pal.colors.join(', '));
+                        showToast('Copied HEX array');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--text)] cursor-pointer"
+                    >
+                      <Copy size={12} /> Copy
+                    </button>
+
+                    {/* Per-palette Download .css button is FREE */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        downloadTextFile(
+                          `${pal.name.toLowerCase().replace(/\s+/g, '-')}.css`,
+                          formatCssVariablesExport(pal.colors, 'semantic'),
+                          'text/css;charset=utf-8'
+                        );
+                        showToast(`Downloaded ${pal.name}.css`, 'success');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                      title="Download CSS custom properties (Free)"
+                    >
+                      <Download size={12} /> .css
+                    </button>
+
+                    {/* Per-palette .txt export button (Pro gated) */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!canExportTxt) {
+                          openCheckoutModal(
+                            'Unlock individual .txt palette exports and full design tokens with Prizm Pro.'
+                          );
+                          return;
+                        }
+                        downloadTextFile(
+                          `${pal.name.toLowerCase().replace(/\s+/g, '-')}.txt`,
+                          formatTxtExport(pal.colors),
+                          'text/plain;charset=utf-8'
+                        );
+                        showToast(`Downloaded ${pal.name}.txt`, 'success');
+                      }}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border cursor-pointer ${
+                        canExportTxt
+                          ? 'bg-[var(--background)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--panel)]'
+                          : 'bg-[var(--crown-gold-soft)] border-[var(--crown-gold)]/40 text-[var(--text)] hover:border-[var(--crown-gold)]'
+                      }`}
+                      title={canExportTxt ? 'Download plain text hexes' : 'Unlock .txt palette exports with Prizm Pro'}
+                    >
+                      <Download size={12} />
+                      <span>.txt</span>
+                      {!canExportTxt && <CrownBadge label="Pro" size={10} />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSharePalette(pal)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-semibold cursor-pointer"
+                    >
+                      <Share2 size={12} /> Share
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Saved Individual Colors */}
+      <section className="space-y-4">
+        <h2 className="text-lg font-bold text-[var(--text)] prizm-ui-noselect">
+          Saved Colors ({savedColors.length})
+        </h2>
+        {savedColors.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--text-secondary)] prizm-ui-noselect">
+            No saved colors yet. Press <kbd className="px-1.5 py-0.5 rounded bg-[var(--panel)] font-mono">S</kbd> or click Save Color inside Color Explorer or Quick Create.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            {savedColors.map((col) => (
+              <div
+                key={col.id}
+                className="rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--surface)] flex flex-col justify-between"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveColor(col.hex);
+                    navigate('explorer');
+                  }}
+                  className="w-full h-20 cursor-pointer prizm-ui-noselect"
+                  style={{ backgroundColor: col.hex }}
+                  title={`Open ${col.hex} in Explorer`}
+                />
+                <div className="p-2.5 flex items-center justify-between gap-1">
+                  <div className="min-w-0 select-text">
+                    <div className="text-xs font-semibold text-[var(--text)] truncate select-text">
+                      {col.name}
+                    </div>
+                    <div className="text-[11px] font-mono text-[var(--text-secondary)] select-text">
+                      {col.hex}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-0.5 prizm-ui-noselect">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await copyTextToClipboard(col.hex);
+                        showToast(`Copied ${col.hex}`);
+                      }}
+                      aria-label="Copy HEX"
+                      className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+                    >
+                      <Copy size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteColor(col)}
+                      aria-label="Delete color"
+                      className="p-1 text-[var(--text-secondary)] hover:text-prizm-status-danger cursor-pointer"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

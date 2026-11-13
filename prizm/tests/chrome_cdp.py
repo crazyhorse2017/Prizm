@@ -199,7 +199,10 @@ class ChromeCdpSession:
         elif method == "Runtime.exceptionThrown":
             details = params.get("exceptionDetails", {})
             desc = details.get("exception", {}).get("description") or details.get("text", "Uncaught exception")
-            self.console_errors.append(f"PAGE EXCEPTION: {desc}")
+            url = details.get("url", "")
+            line_no = details.get("lineNumber", "")
+            col_no = details.get("columnNumber", "")
+            self.console_errors.append(f"PAGE EXCEPTION: {desc} at {url}:{line_no}:{col_no}")
 
     def call(self, method: str, params: dict | None = None) -> dict:
         return self._call_raw(method, params, session_id=self.session_id)

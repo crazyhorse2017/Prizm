@@ -42,12 +42,15 @@
       };
 
       const suitesMap = {
-        colorMath: './suites/colorMath.test.js',
-        colorCatalog: './suites/colorCatalog.test.js',
-        keyboardShortcuts: './suites/keyboardShortcuts.test.js',
-        rippleMath: './suites/rippleMath.test.js',
-        prizmIntelligence: './suites/prizmIntelligence.test.js',
-        workerApi: './suites/workerApi.test.js',
+        colorMath: './suites/colorMath.test.ts',
+        colorCatalog: './suites/colorCatalog.test.ts',
+        keyboardShortcuts: './suites/keyboardShortcuts.test.ts',
+        rippleMath: './suites/rippleMath.test.ts',
+        prizmIntelligence: './suites/prizmIntelligence.test.ts',
+        workerApi: './suites/workerApi.test.ts',
+        plans: './suites/plans.test.ts',
+        dailyAndQuantizer: './suites/dailyAndQuantizer.test.ts',
+        cookieConsent: './suites/cookieConsent.test.ts',
       };
 
       const selected = suite === 'all' ? Object.keys(suitesMap) : suite.split(',');

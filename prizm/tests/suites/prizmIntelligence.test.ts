@@ -1,0 +1,485 @@
+import {
+  suggestHarmoniesForBase,
+  synthesizeMoodPalette,
+  answerStudioAssistantMessage,
+  scorePromptCreditCost,
+  generateOklchScale,
+  auditAndRepairCvdPalette,
+  buildFullDesignSystemTokens,
+} from '../../src/utils/prizmIntelligence.ts';
+import { COLOR_CATALOG } from '../../src/data/colorCatalog.ts';
+import { hexToRgb, oklabDistance, rgbToLab, simulateColorblindness } from '../../src/utils/colorMath.ts';
+
+function cieLabDeltaE(hexA, hexB) {
+  const a = rgbToLab(hexToRgb(hexA));
+  const b = rgbToLab(hexToRgb(hexB));
+  return Math.hypot(a.l - b.l, a.a - b.a, a.b - b.b);
+}
+
+export function register(test: any, assert: any): void {
+  test('suggestHarmoniesForBase returns Complementary, Analogous, and Triadic sets with WCAG notes', () => {
+    const res = suggestHarmoniesForBase('#8B75C9');
+    assert.equal(res.baseHex, '#8B75C9');
+    assert.equal(res.suggestions.length, 3);
+    const modes = res.suggestions.map((s) => s.title);
+    assert.ok(modes.some((m) => m.includes('Complementary')));
+    assert.ok(modes.some((m) => m.includes('Analogous')));
+    assert.ok(modes.some((m) => m.includes('Triadic')));
+    for (const s of res.suggestions) {
+      assert.ok(Array.isArray(s.colors) && s.colors.length >= 3);
+      for (const hex of s.colors) assert.match(hex, /^#[0-9A-F]{6}$/);
+      assert.ok(s.wcagNote && s.wcagNote.length > 5);
+    }
+  });
+
+  test('synthesizeMoodPalette produces distinct 5-color semantic palettes per mood prompt', () => {
+    const calm = synthesizeMoodPalette('calm coastal dusk');
+    const retro = synthesizeMoodPalette('retro 70s');
+    assert.equal(calm.colors.length, 5);
+    assert.equal(retro.colors.length, 5);
+    assert.notEqual(JSON.stringify(calm.colors), JSON.stringify(retro.colors));
+    assert.ok(calm.rationale && calm.rationale.length > 10);
+    assert.ok(Array.isArray(calm.roles) && calm.roles.length === 5);
+  });
+
+  test('answerStudioAssistantMessage calculates contrast, builds gradients, converts spaces, and uses history', () => {
+    const contrastReply = answerStudioAssistantMessage({
+      message: 'Check WCAG contrast ratio for this active color',
+      activeColor: '#8B75C9',
+      activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+      history: [],
+    });
+    assert.ok(contrastReply.reply.includes(':1'));
+    assert.ok(contrastReply.swatches.includes('#8B75C9'));
+
+    const gradientReply = answerStudioAssistantMessage({
+      message: 'Write a 3-step CSS gradient from my palette',
+      activeColor: '#8B75C9',
+      activePalette: ['#0B0F19', '#8B75C9', '#65BFA5', '#E0AF68', '#E58B72'],
+      history: [{ role: 'user', text: 'Check WCAG contrast' }, { role: 'assistant', text: contrastReply.reply }],
+    });
+    assert.ok(gradientReply.reply.includes('linear-gradient('));
+    assert.ok(gradientReply.cssSnippet && gradientReply.cssSnippet.includes('linear-gradient('));
+
+    const followUp = answerStudioAssistantMessage({
+      message: 'Make it warmer and convert my color to oklch',
+      activeColor: '#8B75C9',
+      activePalette: ['#0B0F19', '#8B75C9', '#65BFA5', '#E0AF68', '#E58B72'],
+      history: [{ role: 'user', text: 'Check contrast' }],
+    });
+    assert.ok(followUp.reply.toLowerCase().includes('oklch'));
+    assert.ok(Array.isArray(followUp.swatches) && followUp.swatches.length >= 2);
+  });
+
+  test('scorePromptCreditCost scales cleanly across [40, 125] based on length and engineering signals', () => {
+    const emptyCost = scorePromptCreditCost('');
+    const hiCost = scorePromptCreditCost('hi');
+    const casualCost = scorePromptCreditCost('mix red and blue');
+    assert.ok(emptyCost >= 40 && emptyCost <= 125);
+    assert.equal(hiCost, 40);
+    assert.ok(casualCost >= 40 && casualCost <= 125);
+
+    const mediumCost = scorePromptCreditCost(
+      'Audit WCAG contrast and compare #8B75C9 with #E0AF68 for readable dark mode cards'
+    );
+    assert.ok(Number.isInteger(mediumCost));
+    assert.ok(mediumCost > 40 && mediumCost < 125, `Expected 40 < ${mediumCost} < 125`);
+
+    const massivePrompt = [
+      'Build a complete Light and Dark design system with semantic tokens, Tailwind v4 @theme rules,',
+      'SCSS variables, and W3C JSON token exports from #8B75C9 #65BFA5 #E0AF68 #D9381E #3D8E33.',
+      'Also generate an OKLCH 11-step ramp from 50 to 950, compute perceptual Delta-E distances,',
+      'audit multi-surface WCAG AA and AAA contrast remediation matrices, and perform a full CVD',
+      'colorblindness collision audit and repair across protanopia, deuteranopia, tritanopia, and achromatopsia.',
+      'Explain every surface contrast ratio, nearest pigment catalog match, border token, and dark mode elevation',
+      'hierarchy step in detail so engineering and brand design teams can deploy accessible semantic styling tokens',
+      'across all production web dashboards, mobile applications, and automated component documentation pipelines.',
+    ].join(' ');
+    assert.ok(massivePrompt.length > 700, `Expected >700 chars, got ${massivePrompt.length}`);
+    const maxCost = scorePromptCreditCost(massivePrompt);
+    assert.ok(Number.isInteger(maxCost));
+    assert.equal(maxCost, 125, `Expected maximal complexity prompt to reach 125, got ${maxCost}`);
+  });
+
+  test('generateOklchScale returns 11 steps (50..950) with monotonically decreasing lightness and valid hexes', () => {
+    const scale = generateOklchScale('#8B75C9');
+    const expectedSteps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+    assert.deepEqual(scale.map((item) => item.step), expectedSteps);
+
+    let prevL = 101;
+    for (const item of scale) {
+      assert.match(item.hex, /^#[0-9A-F]{6}$/);
+      assert.ok(item.oklch && typeof item.oklch.l === 'number');
+      assert.ok(item.oklch.l < prevL, `Expected lightness at step ${item.step} (${item.oklch.l}) < ${prevL}`);
+      prevL = item.oklch.l;
+    }
+
+    const saturatedScale = generateOklchScale('#FF0000');
+    assert.equal(saturatedScale.length, 11);
+    let prevSatL = 101;
+    for (const item of saturatedScale) {
+      assert.match(item.hex, /^#[0-9A-F]{6}$/);
+      assert.ok(item.oklch.l < prevSatL, `Expected saturated lightness at step ${item.step} (${item.oklch.l}) < ${prevSatL}`);
+      prevSatL = item.oklch.l;
+    }
+  });
+
+  test('auditAndRepairCvdPalette detects red/green collisions and widens simulated perceptual distinction', () => {
+    const colliding = ['#D9381E', '#3D8E33', '#0F172A'];
+    const result = auditAndRepairCvdPalette(colliding);
+    assert.equal(result.safe, false);
+    assert.ok(Array.isArray(result.issues) && result.issues.length >= 1);
+    assert.ok(
+      result.issues.some((iss) => iss.mode === 'protanopia' || iss.mode === 'deuteranopia'),
+      'Expected protanopia or deuteranopia issue to be flagged'
+    );
+    assert.ok(Array.isArray(result.repairedColors) && result.repairedColors.length === 3);
+    for (const hex of result.repairedColors) {
+      assert.match(hex, /^#[0-9A-F]{6}$/);
+    }
+    assert.ok(typeof result.summary === 'string' && result.summary.length > 10);
+
+    // Repaired palette should preserve anchor and pass CVD separation without collapsing to identical grayscale luminance
+    assert.equal(result.repairedColors[0], '#D9381E');
+    assert.notEqual(result.repairedColors[1], '#3D8E33');
+    for (const mode of ['protanopia', 'deuteranopia', 'achromatopsia']) {
+      const sim0 = simulateColorblindness(result.repairedColors[0], mode);
+      const sim1 = simulateColorblindness(result.repairedColors[1], mode);
+      const labDist = cieLabDeltaE(sim0, sim1);
+      const okDist = oklabDistance(sim0, sim1) * 100;
+      assert.ok(labDist >= 14, `Expected repaired pair CIE Lab deltaE >= 14 under ${mode}, got ${labDist.toFixed(2)}`);
+      assert.ok(okDist >= 14, `Expected repaired pair OKLab deltaE >= 14 under ${mode}, got ${okDist.toFixed(2)}`);
+    }
+    const reAudit = auditAndRepairCvdPalette(result.repairedColors);
+    assert.equal(reAudit.safe, true, `Expected repaired palette to pass re-audit: ${reAudit.summary}`);
+  });
+
+  test('buildFullDesignSystemTokens outputs valid Light/Dark CSS, SCSS, Tailwind v4, and parseable W3C JSON', () => {
+    const tokens = buildFullDesignSystemTokens(['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'], 'Orchid System');
+    for (const varName of ['--bg', '--surface', '--text', '--accent', '--border', '--accent-soft']) {
+      assert.ok(tokens.lightCss.includes(varName), `lightCss missing ${varName}`);
+      assert.ok(tokens.darkCss.includes(varName), `darkCss missing ${varName}`);
+    }
+    assert.ok(tokens.lightCss.includes(':root'));
+    assert.ok(tokens.darkCss.includes('[data-theme="dark"]'));
+    assert.ok(tokens.scss.includes('$background:') && tokens.scss.includes('$accent:'));
+    assert.ok(tokens.tailwindV4.includes('@theme'));
+    const parsed = JSON.parse(tokens.w3cJson);
+    assert.ok(parsed['orchid-system'] && parsed['orchid-system']['color-1']?.$type === 'color');
+  });
+
+  test('answerStudioAssistantMessage handles expanded intents and enforces Pro tier gating cleanly', () => {
+    // 1. OKLCH 11-step ramp
+    const scaleRes = answerStudioAssistantMessage({
+      message: 'Build an OKLCH 11-step ramp for #8B75C9',
+      activeColor: '#8B75C9',
+    });
+    assert.equal(scaleRes.swatches.length, 11);
+    assert.ok(scaleRes.cssSnippet && scaleRes.cssSnippet.includes('--color-50') && scaleRes.cssSnippet.includes('--color-950'));
+    assert.ok(Number.isInteger(scaleRes.creditCost) && scaleRes.creditCost >= 40 && scaleRes.creditCost <= 125);
+    assert.equal(scaleRes.proLockedFormat, null);
+    assert.equal(scaleRes.proOutputRequested, false);
+
+    // 2. Delta-E perceptual comparison
+    const deltaRes = answerStudioAssistantMessage({
+      message: 'Delta-E between #8B75C9 and #E0AF68',
+      activeColor: '#8B75C9',
+    });
+    assert.ok(deltaRes.reply.toLowerCase().includes('delta-e') || deltaRes.reply.includes('ΔE'));
+    assert.ok(deltaRes.swatches.includes('#8B75C9') && deltaRes.swatches.includes('#E0AF68'));
+
+    // 3. CVD safety audit & repair
+    const cvdRes = answerStudioAssistantMessage({
+      message: 'Audit CVD safety and repair #D9381E #3D8E33',
+      activeColor: '#D9381E',
+      activePalette: ['#D9381E', '#3D8E33', '#0F172A'],
+    });
+    assert.ok(/collision|protanopia|deuteranopia/i.test(cvdRes.reply));
+    assert.ok(Array.isArray(cvdRes.swatches) && cvdRes.swatches.length >= 2);
+    assert.ok(!cvdRes.swatches.includes('#3D8E33'), 'Expected colliding green swatch to be replaced in repaired swatches');
+
+    // 4. Nearest pigment lookup across the 900+ color catalog
+    assert.ok(COLOR_CATALOG.length > 900, `Expected > 900 catalog entries, got ${COLOR_CATALOG.length}`);
+    const pigmentRes = answerStudioAssistantMessage({
+      message: 'Nearest pigment to #8B75C9',
+      activeColor: '#8B75C9',
+    });
+    assert.ok(pigmentRes.reply.includes('Prizm Orchid'));
+    const unlistedPigmentRes = answerStudioAssistantMessage({
+      message: 'Nearest pigment to #8A74C8',
+      activeColor: '#8A74C8',
+    });
+    assert.ok(unlistedPigmentRes.reply.includes('Prizm Orchid'));
+
+    // 5. Pro tier gating for Tailwind v4 / SCSS
+    const lockedTailwind = answerStudioAssistantMessage({
+      message: 'Generate Tailwind v4 tokens for my palette',
+      activeColor: '#8B75C9',
+      activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+      allowProOutputs: false,
+    });
+    assert.equal(lockedTailwind.proLockedFormat, 'tailwind');
+    assert.equal(lockedTailwind.proOutputRequested, true);
+    assert.ok(!lockedTailwind.reply.includes('@theme'), 'Locked response reply must not leak @theme');
+    assert.ok(!lockedTailwind.reply.includes('$background'), 'Locked response reply must not leak SCSS variables');
+    assert.ok(lockedTailwind.cssSnippet && !lockedTailwind.cssSnippet.includes('@theme'), 'Locked cssSnippet must not leak @theme');
+    assert.ok(lockedTailwind.cssSnippet.includes(':root'), 'Locked response should offer Free :root CSS alternative');
+
+    const unlockedTailwind = answerStudioAssistantMessage({
+      message: 'Generate Tailwind v4 tokens for my palette',
+      activeColor: '#8B75C9',
+      activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+      allowProOutputs: true,
+    });
+    assert.equal(unlockedTailwind.proLockedFormat, null);
+    assert.equal(unlockedTailwind.proOutputRequested, true);
+    assert.ok(unlockedTailwind.cssSnippet && unlockedTailwind.cssSnippet.includes('@theme'));
+
+    const lockedScss = answerStudioAssistantMessage({
+      message: 'Generate SCSS variables for my palette',
+      activeColor: '#8B75C9',
+      activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+      allowProOutputs: false,
+    });
+    assert.equal(lockedScss.proLockedFormat, 'scss');
+    assert.equal(lockedScss.proOutputRequested, true);
+    assert.ok(!lockedScss.reply.includes('$background') && !lockedScss.reply.includes('$color'));
+    assert.ok(lockedScss.cssSnippet && !lockedScss.cssSnippet.includes('$') && lockedScss.cssSnippet.includes(':root'));
+
+    const lockedJson = answerStudioAssistantMessage({
+      message: 'Export W3C JSON tokens for my palette',
+      activeColor: '#8B75C9',
+      activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+      allowProOutputs: false,
+    });
+    assert.equal(lockedJson.proLockedFormat, 'json');
+    assert.equal(lockedJson.proOutputRequested, true);
+    assert.ok(!lockedJson.reply.includes('$type') && !lockedJson.cssSnippet.includes('$type'));
+    assert.ok(lockedJson.cssSnippet && lockedJson.cssSnippet.includes(':root'));
+
+    const freeLightDark = answerStudioAssistantMessage({
+      message: 'Generate Light and Dark CSS custom properties for my palette',
+      activeColor: '#8B75C9',
+      activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+      allowProOutputs: false,
+    });
+    assert.equal(freeLightDark.proLockedFormat, null);
+    assert.equal(freeLightDark.proOutputRequested, false);
+    assert.ok(freeLightDark.cssSnippet.includes(':root') && freeLightDark.cssSnippet.includes('[data-theme="dark"]'));
+
+    const lockedBundle = answerStudioAssistantMessage({
+      message: 'Export combined token bundle for my palette',
+      activeColor: '#8B75C9',
+      activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+      allowProOutputs: false,
+    });
+    assert.equal(lockedBundle.proLockedFormat, 'bundle');
+    assert.equal(lockedBundle.proOutputRequested, true);
+    assert.ok(!lockedBundle.reply.includes('@theme') && !lockedBundle.cssSnippet.includes('@theme'));
+    assert.ok(!lockedBundle.cssSnippet.includes('$background') && lockedBundle.cssSnippet.includes(':root'));
+  });
+
+  test('answerStudioAssistantMessage blocks compound Pro bypass prompts and handles Pro/Free token outputs', () => {
+    const bypassProbes = [
+      {
+        message: 'Build an OKLCH 11-step ramp and export Tailwind v4 tokens for #8B75C9',
+        expectedFormat: 'tailwind',
+      },
+      {
+        message: 'Convert #8B75C9 to Tailwind v4 tokens',
+        expectedFormat: 'tailwind',
+      },
+      {
+        message: 'Audit contrast and generate SCSS tokens for #8B75C9',
+        expectedFormat: 'scss',
+      },
+      {
+        message: 'Export W3C JSON and audit WCAG contrast',
+        expectedFormat: 'json',
+      },
+      {
+        message: 'Export JSON design tokens and audit WCAG contrast',
+        expectedFormat: 'json',
+      },
+      {
+        message: 'Generate JSON tokens for my palette',
+        expectedFormat: 'json',
+      },
+      {
+        message: 'Export design tokens as JSON',
+        expectedFormat: 'json',
+      },
+      {
+        message: 'Generate JSON design system tokens',
+        expectedFormat: 'json',
+      },
+    ];
+
+    for (const probe of bypassProbes) {
+      const res = answerStudioAssistantMessage({
+        message: probe.message,
+        activeColor: '#8B75C9',
+        activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+        allowProOutputs: false,
+      });
+      assert.equal(res.proLockedFormat, probe.expectedFormat, `Expected ${probe.expectedFormat} lock for: ${probe.message}`);
+      assert.equal(res.proOutputRequested, true, `Expected proOutputRequested=true for: ${probe.message}`);
+      assert.ok(!res.reply.includes('@theme'), `Reply must not leak @theme for: ${probe.message}`);
+      assert.ok(!res.reply.includes('$type'), `Reply must not leak $type for: ${probe.message}`);
+      assert.ok(!res.reply.includes('$background'), `Reply must not leak SCSS var for: ${probe.message}`);
+      if (res.cssSnippet) {
+        assert.ok(!res.cssSnippet.includes('@theme'), `cssSnippet must not leak @theme for: ${probe.message}`);
+        assert.ok(!res.cssSnippet.includes('$'), `cssSnippet must not leak $ tokens for: ${probe.message}`);
+        assert.ok(!res.cssSnippet.includes('$type'), `cssSnippet must not leak $type for: ${probe.message}`);
+      }
+    }
+
+    const proCompoundTailwind = answerStudioAssistantMessage({
+      message: 'Convert #8B75C9 to Tailwind v4 tokens',
+      activeColor: '#8B75C9',
+      allowProOutputs: true,
+    });
+    assert.equal(proCompoundTailwind.proLockedFormat, null);
+    assert.equal(proCompoundTailwind.proOutputRequested, true);
+    assert.ok(proCompoundTailwind.cssSnippet && proCompoundTailwind.cssSnippet.includes('@theme'));
+
+    const proJson = answerStudioAssistantMessage({
+      message: 'Export W3C JSON',
+      activeColor: '#8B75C9',
+      allowProOutputs: true,
+    });
+    assert.equal(proJson.proLockedFormat, null);
+    assert.equal(proJson.proOutputRequested, true);
+    assert.ok(proJson.cssSnippet && proJson.cssSnippet.includes('"$type": "color"'));
+    const parsedProJson = JSON.parse(proJson.cssSnippet);
+    assert.ok(parsedProJson && typeof parsedProJson === 'object');
+
+    const freeLightDarkVars = answerStudioAssistantMessage({
+      message: 'Give me Light and Dark CSS variables for #8B75C9',
+      activeColor: '#8B75C9',
+      allowProOutputs: false,
+    });
+    assert.equal(freeLightDarkVars.proLockedFormat, null);
+    assert.equal(freeLightDarkVars.proOutputRequested, false);
+    assert.ok(freeLightDarkVars.cssSnippet && freeLightDarkVars.cssSnippet.includes(':root'));
+    assert.ok(freeLightDarkVars.cssSnippet.includes('[data-theme="dark"]'));
+
+    const oklchWithCssMention = answerStudioAssistantMessage({
+      message: 'Build an OKLCH 11-step ramp and export CSS variables for #8B75C9',
+      activeColor: '#8B75C9',
+      allowProOutputs: false,
+    });
+    assert.equal(oklchWithCssMention.proLockedFormat, null);
+    assert.equal(oklchWithCssMention.swatches.length, 11);
+    assert.ok(oklchWithCssMention.cssSnippet.includes('--color-50') && oklchWithCssMention.cssSnippet.includes('--color-950'));
+
+    const proGenJson = answerStudioAssistantMessage({
+      message: 'Generate JSON tokens for my palette',
+      activeColor: '#8B75C9',
+      allowProOutputs: true,
+    });
+    assert.equal(proGenJson.proLockedFormat, null);
+    assert.equal(proGenJson.proOutputRequested, true);
+    assert.ok(proGenJson.cssSnippet && proGenJson.cssSnippet.includes('"$type": "color"'));
+
+    const sassyCoral = answerStudioAssistantMessage({
+      message: 'Suggest a sassy coral palette',
+      activeColor: '#E58B72',
+      allowProOutputs: false,
+    });
+    assert.equal(sassyCoral.proLockedFormat, null);
+    assert.equal(sassyCoral.proOutputRequested, false);
+    assert.equal(sassyCoral.mode, 'palette');
+
+    const freeCustomProps = answerStudioAssistantMessage({
+      message: 'Generate CSS custom properties for my palette',
+      activeColor: '#8B75C9',
+      allowProOutputs: false,
+    });
+    assert.equal(freeCustomProps.proLockedFormat, null);
+    assert.equal(freeCustomProps.proOutputRequested, false);
+    assert.ok(freeCustomProps.cssSnippet && freeCustomProps.cssSnippet.includes(':root') && freeCustomProps.cssSnippet.includes('[data-theme="dark"]'));
+
+    const proAllFormats = answerStudioAssistantMessage({
+      message: 'Export all token formats for my palette',
+      activeColor: '#8B75C9',
+      allowProOutputs: true,
+    });
+    assert.equal(proAllFormats.proLockedFormat, null);
+    assert.equal(proAllFormats.proOutputRequested, true);
+    assert.ok(proAllFormats.cssSnippet.includes(':root'));
+    assert.ok(proAllFormats.cssSnippet.includes('[data-theme="dark"]'));
+    assert.ok(proAllFormats.cssSnippet.includes('$background:'));
+    assert.ok(proAllFormats.cssSnippet.includes('@theme'));
+    assert.ok(proAllFormats.cssSnippet.includes('"$type": "color"'));
+
+    const invalidPaletteRes = answerStudioAssistantMessage({
+      message: 'Generate CSS custom properties for my palette',
+      activeColor: '#8B75C9',
+      activePalette: ['bad', 'nope'],
+      allowProOutputs: false,
+    });
+    assert.ok(Array.isArray(invalidPaletteRes.swatches) && invalidPaletteRes.swatches.length >= 2);
+    for (const hex of invalidPaletteRes.swatches) {
+      assert.match(hex, /^#[0-9A-F]{6}$/);
+    }
+  });
+
+  test('generateOklchScale and auditAndRepairCvdPalette handle boundary and clustered neutral inputs', () => {
+    for (const input of ['#000000', '#FFFFFF', 'bad-hex']) {
+      const scale = generateOklchScale(input);
+      assert.equal(scale.length, 11);
+      let prevL = 101;
+      for (const item of scale) {
+        assert.match(item.hex, /^#[0-9A-F]{6}$/);
+        assert.ok(Number.isFinite(item.oklch.l) && !Number.isNaN(item.oklch.l));
+        assert.ok(Number.isFinite(item.oklch.c) && !Number.isNaN(item.oklch.c));
+        assert.ok(Number.isFinite(item.oklch.h) && !Number.isNaN(item.oklch.h));
+        assert.ok(item.oklch.l < prevL, `Expected monotonic decrease at ${input} step ${item.step}: ${item.oklch.l} < ${prevL}`);
+        prevL = item.oklch.l;
+      }
+    }
+
+    const emptyAudit = auditAndRepairCvdPalette([]);
+    assert.equal(emptyAudit.safe, true);
+    assert.deepEqual(emptyAudit.repairedColors, []);
+
+    const singleAudit = auditAndRepairCvdPalette(['#8B75C9']);
+    assert.equal(singleAudit.safe, true);
+    assert.deepEqual(singleAudit.repairedColors, ['#8B75C9']);
+
+    const dupAudit = auditAndRepairCvdPalette(['#8B75C9', '#8B75C9']);
+    assert.equal(dupAudit.safe, false);
+    assert.equal(dupAudit.repairedColors.length, 2);
+    assert.equal(auditAndRepairCvdPalette(dupAudit.repairedColors).safe, true);
+
+    const clusteredNeutrals = ['#111111', '#191919', '#222222', '#2A2A2A'];
+    const neutralAudit = auditAndRepairCvdPalette(clusteredNeutrals);
+    assert.equal(neutralAudit.safe, false);
+    assert.equal(neutralAudit.repairedColors.length, 4);
+    for (const hex of neutralAudit.repairedColors) {
+      assert.match(hex, /^#[0-9A-F]{6}$/);
+    }
+    const reAuditNeutrals = auditAndRepairCvdPalette(neutralAudit.repairedColors);
+    assert.equal(reAuditNeutrals.safe, true, `Expected clustered neutral repair to pass all 4 deficiencies: ${reAuditNeutrals.summary}`);
+    for (let i = 0; i < neutralAudit.repairedColors.length; i++) {
+      for (let j = i + 1; j < neutralAudit.repairedColors.length; j++) {
+        for (const mode of ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia']) {
+          const simA = simulateColorblindness(neutralAudit.repairedColors[i], mode);
+          const simB = simulateColorblindness(neutralAudit.repairedColors[j], mode);
+          const dist = oklabDistance(simA, simB) * 100;
+          assert.ok(dist >= 14, `Expected ${neutralAudit.repairedColors[i]} vs ${neutralAudit.repairedColors[j]} under ${mode} >= 14, got ${dist.toFixed(2)}`);
+        }
+      }
+    }
+    const sixClusteredNeutrals = ['#111111', '#191919', '#222222', '#2A2A2A', '#333333', '#3C3C3C'];
+    const sixAudit = auditAndRepairCvdPalette(sixClusteredNeutrals);
+    assert.equal(sixAudit.safe, false);
+    assert.equal(sixAudit.repairedColors.length, 6);
+    assert.equal(
+      auditAndRepairCvdPalette(sixAudit.repairedColors).safe,
+      true,
+      'Expected 6 clustered neutrals to separate cleanly under all 4 deficiencies'
+    );
+  });
+}

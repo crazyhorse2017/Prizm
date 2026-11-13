@@ -1,9 +1,14 @@
 import json
 import re
 import sqlite3
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT / "tests") not in sys.path:
+    sys.path.insert(0, str(ROOT / "tests"))
+
+import ts_strip
 
 REMOVED_LUCIDE_BRAND_ICONS = {
     "Github",
@@ -21,29 +26,69 @@ REMOVED_LUCIDE_BRAND_ICONS = {
 
 
 def verify_configs():
-    for rel in ("package.json", "wrangler.jsonc"):
+    for rel in ("package.json", "tsconfig.json", "wrangler.jsonc"):
         path = ROOT / rel
+        assert path.exists(), f"Missing required config file: {rel}"
         raw = path.read_text(encoding="utf-8")
         cleaned = re.sub(r"^\s*//.*$", "", raw, flags=re.MULTILINE)
         data = json.loads(cleaned)
-        if rel == "wrangler.jsonc":
-            assert data.get("main") == "./src/worker/index.js", "wrangler.jsonc main mismatch"
+        if rel == "package.json":
+            scripts = data.get("scripts", {})
+            assert "typecheck" in scripts, "package.json missing typecheck script"
+            dev_deps = data.get("devDependencies", {})
+            for dep in ("typescript", "@types/react", "@types/react-dom", "@cloudflare/workers-types"):
+                assert dep in dev_deps, f"package.json missing devDependency {dep}"
+        elif rel == "tsconfig.json":
+            compiler_opts = data.get("compilerOptions", {})
+            assert compiler_opts.get("jsx") == "react-jsx", "tsconfig.json jsx must be 'react-jsx'"
+            assert compiler_opts.get("strict") is True, "tsconfig.json strict must be true"
+            assert compiler_opts.get("allowImportingTsExtensions") is True, (
+                "tsconfig.json allowImportingTsExtensions must be true"
+            )
+        elif rel == "wrangler.jsonc":
+            assert data.get("main") == "./src/worker/index.ts", "wrangler.jsonc main mismatch"
             assert data.get("assets", {}).get("not_found_handling") == "single-page-application"
             assert "/api/*" in data.get("assets", {}).get("run_worker_first", [])
             assert data.get("d1_databases", [{}])[0].get("binding") == "DB"
 
-    index_html = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "/src/main.jsx" in index_html, "index.html missing /src/main.jsx entry"
-    vite_cfg = (ROOT / "vite.config.js").read_text(encoding="utf-8")
+    assert not (ROOT / "vite.config.js").exists(), "Legacy vite.config.js must be removed"
+    vite_cfg_path = ROOT / "vite.config.ts"
+    assert vite_cfg_path.exists(), "Missing vite.config.ts"
+    vite_cfg = vite_cfg_path.read_text(encoding="utf-8")
     assert "@cloudflare/vite-plugin" in vite_cfg and "@tailwindcss/vite" in vite_cfg
-    print("PASS: package.json, wrangler.jsonc, vite.config.js, and index.html verified")
+
+    index_html = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "/src/main.tsx" in index_html, "index.html missing /src/main.tsx entry"
+    assert "/src/main.jsx" not in index_html, "index.html still references legacy /src/main.jsx"
+
+    vite_env_path = ROOT / "src" / "vite-env.d.ts"
+    assert vite_env_path.exists(), "Missing src/vite-env.d.ts"
+    vite_env_text = vite_env_path.read_text(encoding="utf-8")
+    assert "EyeDropper" in vite_env_text, "src/vite-env.d.ts missing Window.EyeDropper declaration"
+
+    prizm_types_path = ROOT / "src" / "types" / "prizm.ts"
+    assert prizm_types_path.exists(), "Missing src/types/prizm.ts"
+    prizm_types_text = prizm_types_path.read_text(encoding="utf-8")
+    for req_type in ("ThemeMode", "AccentPreset", "CvdMode", "PlanTier", "PaymentMethodType", "Env", "UserProfile"):
+        assert req_type in prizm_types_text, f"src/types/prizm.ts missing {req_type}"
+    assert "'active'" in prizm_types_text, "AccentPreset in src/types/prizm.ts must include 'active'"
+    assert "'link'" in prizm_types_text and "'cashapp'" in prizm_types_text, (
+        "PaymentMethodType in src/types/prizm.ts must include 'link' and 'cashapp'"
+    )
+
+    leftover_js = list((ROOT / "src").rglob("*.js")) + list((ROOT / "src").rglob("*.jsx"))
+    leftover_test_js = list((ROOT / "tests" / "suites").rglob("*.js"))
+    assert not leftover_js, f"Leftover .js/.jsx files found in src/: {[str(p.relative_to(ROOT)) for p in leftover_js]}"
+    assert not leftover_test_js, (
+        f"Leftover .js files found in tests/suites/: {[str(p.relative_to(ROOT)) for p in leftover_test_js]}"
+    )
+
+    print(
+        "PASS: package.json, tsconfig.json, wrangler.jsonc, vite.config.ts, src/vite-env.d.ts, src/types/prizm.ts, and index.html verified"
+    )
 
 
-def verify_sqlite_schema_and_worker_queries():
-    sql_path = ROOT / "migrations" / "0001_init.sql"
-    sql = sql_path.read_text(encoding="utf-8")
-    db = sqlite3.connect(":memory:")
-    db.executescript(sql)
+def _assert_v2_schema_and_queries(db: sqlite3.Connection, label: str, sql_matches: list[str]):
     tables = [
         r[0]
         for r in db.execute(
@@ -51,46 +96,195 @@ def verify_sqlite_schema_and_worker_queries():
         ).fetchall()
     ]
     expected = [
+        "ai_daily_usage",
+        "daily_color_history",
         "friends",
         "post_likes",
         "post_saves",
         "posts",
         "saved_colors",
         "saved_palettes",
+        "saved_payment_methods",
         "sessions",
         "users",
     ]
-    assert tables == expected, f"Expected tables {expected}, got {tables}"
+    assert tables == expected, f"[{label}] Expected tables {expected}, got {tables}"
 
     for t in expected:
         count = db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-        assert count == 0, f"Table {t} should initialize empty, found {count}"
+        assert count == 0, f"[{label}] Table {t} should initialize empty, found {count}"
 
-    # Verify every SQL statement in src/worker/router.js compiles cleanly against D1 schema
-    router_src = (ROOT / "src" / "worker" / "router.js").read_text(encoding="utf-8")
-    sql_matches = re.findall(r"prepare\s*\(\s*`([\s\S]*?)`", router_src)
-    assert len(sql_matches) >= 18, f"Expected >= 18 prepared SQL statements in router.js, got {len(sql_matches)}"
+    user_cols = {r[1] for r in db.execute("PRAGMA table_info(users)").fetchall()}
+    for required_col in ("plan_tier", "preferences_json", "premium_expires_at"):
+        assert required_col in user_cols, f"[{label}] Missing users.{required_col} column"
+
+    pm_cols = {r[1]: r for r in db.execute("PRAGMA table_info(saved_payment_methods)").fetchall()}
+    for nullable_col in ("last4", "exp_month", "exp_year"):
+        assert nullable_col in pm_cols, f"[{label}] Missing saved_payment_methods.{nullable_col} column"
+        assert pm_cols[nullable_col][3] == 0, (
+            f"[{label}] Expected saved_payment_methods.{nullable_col} nullable (notnull==0), got {pm_cols[nullable_col][3]}"
+        )
+
+    indexes = {
+        r[0]
+        for r in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='index'"
+        ).fetchall()
+    }
+    for required_idx in ("idx_daily_color_hex_date", "idx_saved_payment_methods_user"):
+        assert required_idx in indexes, f"[{label}] Missing index {required_idx}"
+
     for idx, stmt in enumerate(sql_matches, 1):
         try:
             db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
         except Exception as exc:
-            raise AssertionError(f"SQL statement #{idx} in router.js failed SQLite compile: {stmt}\nError: {exc}")
+            raise AssertionError(
+                f"[{label}] SQL statement #{idx} in router.ts failed SQLite compile: {stmt}\nError: {exc}"
+            )
 
-    print(f"PASS: migrations/0001_init.sql (8 empty tables) + {len(sql_matches)} Worker SQL queries verified against SQLite")
+
+def verify_sqlite_schema_and_worker_queries():
+    init_sql = (ROOT / "migrations" / "0001_init.sql").read_text(encoding="utf-8")
+    v2_sql = (ROOT / "migrations" / "0002_v2_features.sql").read_text(encoding="utf-8")
+
+    # Verify every SQL statement in src/worker/router.ts compiles cleanly against D1 schema
+    router_src = (ROOT / "src" / "worker" / "router.ts").read_text(encoding="utf-8")
+    sql_matches = re.findall(r"prepare\s*\(\s*`([\s\S]*?)`", router_src)
+    assert len(sql_matches) >= 18, f"Expected >= 18 prepared SQL statements in router.ts, got {len(sql_matches)}"
+
+    # 1. Fresh standalone 0001_init.sql check (11 tables + V2 columns)
+    fresh_db = sqlite3.connect(":memory:")
+    try:
+        fresh_db.executescript(init_sql)
+        _assert_v2_schema_and_queries(fresh_db, "fresh 0001_init.sql", sql_matches)
+    finally:
+        fresh_db.close()
+
+    # 2. Incremental V1 -> V2 upgrade check via 0002_v2_features.sql
+    v1_schema_sql = """
+PRAGMA foreign_keys = ON;
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  email TEXT,
+  phone TEXT,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  auth_provider TEXT NOT NULL DEFAULT 'local',
+  verified_email INTEGER NOT NULL DEFAULT 0,
+  verified_phone INTEGER NOT NULL DEFAULT 0,
+  pending_code TEXT,
+  pending_channel TEXT,
+  bio TEXT NOT NULL DEFAULT '',
+  avatar_data_url TEXT NOT NULL DEFAULT '',
+  socials_json TEXT NOT NULL DEFAULT '{"instagram":"","dribbble":"","twitter":"","website":""}',
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users(LOWER(username));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users(LOWER(email)) WHERE email IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone ON users(phone) WHERE phone IS NOT NULL;
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE TABLE IF NOT EXISTS saved_colors (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  hex TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  meta_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_saved_colors_user_hex ON saved_colors(user_id, hex);
+CREATE TABLE IF NOT EXISTS saved_palettes (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  colors_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_saved_palettes_user ON saved_palettes(user_id);
+CREATE TABLE IF NOT EXISTS friends (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, friend_id)
+);
+CREATE TABLE IF NOT EXISTS posts (
+  id TEXT PRIMARY KEY,
+  author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('palette', 'color', 'note')),
+  title TEXT NOT NULL,
+  caption TEXT NOT NULL DEFAULT '',
+  colors_json TEXT NOT NULL DEFAULT '[]',
+  tags_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_posts_created ON posts(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_posts_author ON posts(author_id);
+CREATE TABLE IF NOT EXISTS post_likes (
+  post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (post_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS post_saves (
+  post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (post_id, user_id)
+);
+"""
+    upgraded_db = sqlite3.connect(":memory:")
+    try:
+        upgraded_db.executescript(v1_schema_sql)
+        v1_tables = [
+            r[0]
+            for r in upgraded_db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+            ).fetchall()
+        ]
+        assert len(v1_tables) == 8, f"Expected 8 V1 tables before 0002 migration, got {len(v1_tables)}"
+        upgraded_db.execute(
+            """
+            INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            ("seed-user-1", "seeduser", "Seed User", "hash", "salt", "2026-01-01T00:00:00.000Z"),
+        )
+        upgraded_db.executescript(v2_sql)
+        seeded_row = upgraded_db.execute(
+            "SELECT plan_tier, preferences_json, premium_expires_at FROM users WHERE id = ?",
+            ("seed-user-1",),
+        ).fetchone()
+        assert seeded_row == ("free", "{}", None), f"Unexpected V2 defaults on upgraded user row: {seeded_row}"
+        upgraded_db.execute("DELETE FROM users WHERE id = ?", ("seed-user-1",))
+        _assert_v2_schema_and_queries(upgraded_db, "V1 + 0002_v2_features.sql", sql_matches)
+    finally:
+        upgraded_db.close()
+
+    print(
+        f"PASS: migrations/0001_init.sql & V1+0002_v2_features.sql (11 empty tables, V2 users cols) + {len(sql_matches)} Worker SQL queries verified against SQLite"
+    )
 
 
 def collect_exports(text: str) -> tuple[bool, set[str]]:
     has_default = bool(re.search(r"(?m)^\s*export\s+default\b", text))
     names = set()
     for m in re.finditer(
-        r"(?m)^\s*export\s+(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)",
+        r"(?m)^\s*export\s+(?:async\s+)?(?:function\*?|const|let|var|class|interface|type)\s+([A-Za-z_$][\w$]*)",
         text,
     ):
         names.add(m.group(1))
-    for m in re.finditer(r"(?m)^\s*export\s*\{([^}]+)\}", text):
+    for m in re.finditer(r"(?m)^\s*export\s+(?:type\s+)?\{([^}]+)\}", text):
         parts = m.group(1).split(",")
         for part in parts:
-            part = part.strip()
+            part = re.sub(r"^type\s+", "", part.strip())
             if not part:
                 continue
             if " as " in part:
@@ -106,7 +300,9 @@ def collect_exports(text: str) -> tuple[bool, set[str]]:
 
 def verify_source_modules():
     src_dir = ROOT / "src"
-    files = sorted(list(src_dir.rglob("*.js")) + list(src_dir.rglob("*.jsx")))
+    files = sorted(
+        [p for p in list(src_dir.rglob("*.ts")) + list(src_dir.rglob("*.tsx")) if not p.name.endswith(".d.ts")]
+    )
     assert len(files) >= 30, f"Expected full app modules under src/, found {len(files)}"
 
     export_table = {}
@@ -119,7 +315,7 @@ def verify_source_modules():
         rel_path = f.relative_to(ROOT)
 
         # Ban native browser dialogs, native <select>, native <input type="color"> or <input type="range">
-        if f.suffix in (".js", ".jsx") and "test" not in rel_path.parts:
+        if f.suffix in (".ts", ".tsx") and "test" not in rel_path.parts:
             if re.search(r"\b(?:window\.)?(?:alert|confirm|prompt)\s*\(", text):
                 raise AssertionError(f"Native browser dialog found in {rel_path}")
             if re.search(r"<select\b", text):
@@ -128,15 +324,19 @@ def verify_source_modules():
                 raise AssertionError(f"Native color/range input found in {rel_path}; use CustomSlider/ColorPickerModal")
 
         # Validate lucide-react imports avoid removed v1 brand icons
-        for m in re.finditer(r"import\s*\{([^}]+)\}\s*from\s*['\"]lucide-react['\"]", text):
-            imported = [p.strip().split(" as ")[0].strip() for p in m.group(1).split(",") if p.strip()]
+        for m in re.finditer(r"import\s+(?:type\s+)?\{([^}]+)\}\s*from\s*['\"]lucide-react['\"]", text):
+            imported = [
+                re.sub(r"^type\s+", "", p.strip()).split(" as ")[0].strip()
+                for p in m.group(1).split(",")
+                if p.strip()
+            ]
             bad = [name for name in imported if name in REMOVED_LUCIDE_BRAND_ICONS]
             if bad:
                 raise AssertionError(f"Removed Lucide v1 icon(s) {bad} imported in {rel_path}")
 
         # Verify relative imports resolve and match target exports
         for m in re.finditer(
-            r"""(?m)^\s*import\s+([^'"]*?)\s+from\s+['"](\.[^'"]+)['"]\s*;?""",
+            r"""(?m)^\s*import\s+(?:type\s+)?([^'"]*?)\s+from\s+['"](\.[^'"]+)['"]\s*;?""",
             text,
         ):
             clause = m.group(1).strip()
@@ -144,7 +344,7 @@ def verify_source_modules():
             base = (f.parent / spec).resolve()
             candidates = [base]
             if not base.suffix:
-                candidates.extend([Path(str(base) + ".js"), Path(str(base) + ".jsx")])
+                candidates.extend([Path(str(base) + ".ts"), Path(str(base) + ".tsx")])
             target = next((c for c in candidates if c.exists() and c.is_file()), None)
             if not target:
                 raise AssertionError(f"Broken import '{spec}' in {rel_path}")
@@ -153,7 +353,7 @@ def verify_source_modules():
             named_match = re.search(r"\{([^}]+)\}", clause)
             if named_match:
                 for item in named_match.group(1).split(","):
-                    item = item.strip()
+                    item = re.sub(r"^type\s+", "", item.strip())
                     if not item:
                         continue
                     orig = item.split(" as ", 1)[0].strip()
@@ -169,14 +369,14 @@ def verify_source_modules():
                     )
 
     # Also check HomePage does NOT import/embed Explorer widgets & preserves exact headline
-    home_src = (src_dir / "pages" / "HomePage.jsx").read_text(encoding="utf-8")
+    home_src = (src_dir / "pages" / "HomePage.tsx").read_text(encoding="utf-8")
     assert "Every color," in home_src and "fully unfolded." in home_src, "Homepage headline mismatch"
     assert "ColorExplorerPage" not in home_src, "Homepage must not embed Color Explorer"
 
-    # Verify every navigate('...') page target & Sidebar route resolves inside App.jsx switch
-    app_src = (src_dir / "App.jsx").read_text(encoding="utf-8")
+    # Verify every navigate('...') page target & Sidebar route resolves inside App.tsx switch
+    app_src = (src_dir / "App.tsx").read_text(encoding="utf-8")
     app_routes = set(re.findall(r"case\s+'([a-z-]+)'\s*:", app_src))
-    assert len(app_routes) == 17, f"Expected 17 page routes in App.jsx, got {len(app_routes)}: {sorted(app_routes)}"
+    assert len(app_routes) == 19, f"Expected 19 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
 
     for f in files:
         text = f.read_text(encoding="utf-8")
@@ -184,15 +384,18 @@ def verify_source_modules():
         for target_route in re.findall(r"\bnavigate\s*\(\s*'([a-z-]+)'\s*\)", text):
             assert target_route in app_routes, f"Unknown navigate('{target_route}') route in {rel_path}"
 
-        # Verify every PascalCase JSX tag <Foo in .jsx is imported or locally declared
-        if f.suffix == ".jsx":
+        # Verify every PascalCase JSX tag <Foo in .tsx is imported or locally declared
+        if f.suffix == ".tsx":
             imported_syms = set()
-            for imp in re.finditer(r"(?ms)^\s*import\s+([^'\"`]*?)\s+from\s+['\"][^'\"]+['\"]\s*;?", text):
+            for imp in re.finditer(
+                r"(?ms)^\s*import\s+(?:type\s+)?([^'\"`]*?)\s+from\s+['\"][^'\"]+['\"]\s*;?",
+                text,
+            ):
                 clause = imp.group(1).strip()
                 nm = re.search(r"\{([^}]+)\}", clause)
                 if nm:
                     for part in nm.group(1).split(","):
-                        part = part.strip()
+                        part = re.sub(r"^type\s+", "", part.strip())
                         if not part:
                             continue
                         local = part.split(" as ", 1)[1].strip() if " as " in part else part
@@ -202,18 +405,24 @@ def verify_source_modules():
                     imported_syms.add(default_part)
 
             local_defs = set(
-                re.findall(r"\b(?:function|const|let|var|class)\s+([A-Z][A-Za-z0-9_]*)\b", text)
+                re.findall(r"\b(?:function|const|let|var|class|interface|type)\s+([A-Z][A-Za-z0-9_]*)\b", text)
             )
-            # Dynamic component props like <Icon ... /> when Icon is assigned in .map(
             assigned_caps = set(re.findall(r"\b([A-Z][A-Za-z0-9_]*)\s*=", text))
             known_components = imported_syms | local_defs | assigned_caps | {"StrictMode", "Fragment"}
-            for tag in re.findall(r"<([A-Z][A-Za-z0-9]*)\b", text):
+            for m_tag in re.finditer(r"(?<![A-Za-z0-9_$.])<([A-Z][A-Za-z0-9]*)\b", text):
+                tag = m_tag.group(1)
+                # Ignore TypeScript generic parameter lists like `<T>(...)` or `<T extends ...>(...)`
+                rest = text[m_tag.start():]
+                close_angle = rest.find(">")
+                if close_angle != -1 and rest[close_angle + 1 :].lstrip().startswith("("):
+                    continue
                 assert tag in known_components, f"Unresolved JSX component <{tag}> in {rel_path}"
 
-    print(f"PASS: Verified {len(files)} JS/JSX source files (imports, exports, lucide icons, JSX tags, 17 routes)")
+    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 19 routes)")
 
 
 if __name__ == "__main__":
     verify_configs()
     verify_sqlite_schema_and_worker_queries()
     verify_source_modules()
+    ts_strip.self_test()

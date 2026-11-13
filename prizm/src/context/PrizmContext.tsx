@@ -1,0 +1,724 @@
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import type {
+  AccentPreset,
+  AiQuotaState,
+  CookieConsentState,
+  CvdMode,
+  ExportFormat,
+  PlanTier,
+  SavedColorEntry,
+  SavedPaymentMethod,
+  ThemeMode,
+  UserProfile,
+} from '../types/prizm.ts';
+import { apiClient } from '../utils/apiClient.ts';
+import {
+  generateHarmony,
+  hslToRgb,
+  normalizeHex,
+  rgbToHex,
+  rgbToHsl,
+  hexToRgb,
+  recommendedTextColor,
+  adjustContrastColor,
+} from '../utils/colorMath.ts';
+import {
+  readGuestStateIfAllowed,
+  persistGuestStateIfAllowed,
+  getCookieConsent,
+  shouldShowCookieBanner,
+  acceptAllCookies as acceptAllCookiesUtil,
+  declineCookies as declineCookiesUtil,
+  saveCustomCookies as saveCustomCookiesUtil,
+  reopenCookieBanner as reopenCookieBannerUtil,
+  DEFAULT_GUEST_STATE,
+} from '../utils/cookieConsent.ts';
+import { getTierEntitlements, canUseExportFormat } from '../utils/plans.ts';
+import { resolveKeyboardShortcut } from '../utils/keyboardShortcuts.ts';
+
+export interface WorkspaceSettings {
+  theme: ThemeMode;
+  accent: AccentPreset;
+  highContrast: boolean;
+  cvdMode: CvdMode;
+  cvdAssist: boolean;
+  cvdSimulateScreen: boolean;
+}
+
+export interface ToastItem {
+  id: string;
+  message: string;
+  type: string;
+}
+
+export interface ConfirmDialogConfig {
+  title?: string;
+  message?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  destructive?: boolean;
+  danger?: boolean;
+}
+
+export interface ConfirmDialogState extends ConfirmDialogConfig {
+  resolve: (accepted: boolean) => void;
+}
+
+export interface PickerModalState {
+  initialHex: string;
+  onApply?: (hex: string) => void;
+}
+
+export interface MixerModalState {
+  open: boolean;
+  initialColors: any;
+}
+
+export interface ModalReasonState {
+  open: boolean;
+  reason: string;
+}
+
+export interface PrizmContextValue {
+  currentPage: string;
+  navigate: (pageId: string) => void;
+  activeColor: string;
+  setActiveColor: (hex: string) => void;
+  activePalette: string[];
+  setActivePalette: (colors: string[]) => void;
+  applyHarmonyToPalette: (mode: string) => void;
+  settings: WorkspaceSettings;
+  setSettings: (updater: Partial<WorkspaceSettings> | ((prev: WorkspaceSettings) => WorkspaceSettings)) => void;
+  toggleTheme: () => void;
+  randomizeActiveColor: () => void;
+  backendStatus: { checked: boolean; d1Bound: boolean };
+  user: UserProfile | null;
+  setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>;
+  planTier: PlanTier;
+  entitlements: ReturnType<typeof getTierEntitlements>;
+  aiQuota: AiQuotaState;
+  setAiQuota: React.Dispatch<React.SetStateAction<AiQuotaState>>;
+  savedPaymentMethods: SavedPaymentMethod[];
+  setSavedPaymentMethods: React.Dispatch<React.SetStateAction<SavedPaymentMethod[]>>;
+  deletePaymentMethod: (id: string) => Promise<boolean>;
+  canUseExport: (format: string | ExportFormat) => boolean;
+  checkoutModal: ModalReasonState;
+  openCheckoutModal: (reason?: string) => void;
+  closeCheckoutModal: () => void;
+  cookieConsent: CookieConsentState;
+  cookieBannerOpen: boolean;
+  acceptAllCookies: () => CookieConsentState;
+  declineCookies: () => CookieConsentState;
+  saveCustomCookies: (options?: { preferences?: boolean; analytics?: boolean }) => CookieConsentState;
+  reopenCookieBanner: () => CookieConsentState;
+  closeCookieBanner: () => void;
+  savedColors: SavedColorEntry[];
+  setSavedColors: React.Dispatch<React.SetStateAction<SavedColorEntry[]>>;
+  savedPalettes: any[];
+  setSavedPalettes: React.Dispatch<React.SetStateAction<any[]>>;
+  friends: any[];
+  setFriends: React.Dispatch<React.SetStateAction<any[]>>;
+  refreshSession: () => Promise<void>;
+  requireAuth: (reason?: string) => boolean;
+  saveColorToAccount: (hexInput?: string, customName?: string) => Promise<boolean>;
+  savePaletteToAccount: (colorsInput?: string[], name?: string) => Promise<boolean>;
+  toasts: ToastItem[];
+  showToast: (message: string, type?: string) => void;
+  dismissToast: (id: string) => void;
+  confirmState: ConfirmDialogState | null;
+  openConfirm: (config: ConfirmDialogConfig) => Promise<boolean>;
+  pickerState: PickerModalState | null;
+  setPickerState: React.Dispatch<React.SetStateAction<PickerModalState | null>>;
+  openColorPicker: (initialHex: string, onApply?: (hex: string) => void) => void;
+  mixerState: MixerModalState;
+  openColorMixer: (initialColors?: any) => void;
+  closeColorMixer: () => void;
+  authModal: ModalReasonState;
+  setAuthModal: React.Dispatch<React.SetStateAction<ModalReasonState>>;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  mobileDrawerOpen: boolean;
+  setMobileDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+const PrizmContext = createContext<PrizmContextValue | null>(null);
+
+const DEFAULT_GUEST_AI_QUOTA: AiQuotaState = Object.freeze({
+  usageDate: new Date().toISOString().slice(0, 10),
+  creditsUsed: 0,
+  creditsRemaining: 300,
+  dailyLimit: 300,
+  freeMoodUsesRemaining: 3,
+  moodUses: 0,
+  unlimited: false,
+});
+
+export function PrizmProvider({ children }: { children: ReactNode }) {
+  const initialGuest = readGuestStateIfAllowed(null, DEFAULT_GUEST_STATE);
+
+  const [currentPage, setCurrentPage] = useState<string>('home');
+  const [activeColor, setActiveColorState] = useState<string>(initialGuest.activeColor);
+  const [activePalette, setActivePaletteState] = useState<string[]>(initialGuest.activePalette);
+  const [settings, setSettingsState] = useState<WorkspaceSettings>({
+    theme: (initialGuest.theme as ThemeMode) || 'dark',
+    accent: (initialGuest.accent as AccentPreset) || 'purple',
+    highContrast: Boolean(initialGuest.highContrast),
+    cvdMode: (initialGuest.cvdMode as CvdMode) || 'normal',
+    cvdAssist: typeof initialGuest.cvdAssist === 'boolean' ? initialGuest.cvdAssist : true,
+    cvdSimulateScreen: Boolean(initialGuest.cvdSimulateScreen),
+  });
+
+  // Cookie Consent State
+  const [cookieConsent, setCookieConsent] = useState<CookieConsentState>(() => getCookieConsent());
+  const [cookieBannerOpen, setCookieBannerOpen] = useState<boolean>(() => shouldShowCookieBanner());
+
+  // Backend & Account State
+  const [backendStatus, setBackendStatus] = useState<{ checked: boolean; d1Bound: boolean }>({
+    checked: false,
+    d1Bound: false,
+  });
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [savedColors, setSavedColors] = useState<SavedColorEntry[]>([]);
+  const [savedPalettes, setSavedPalettes] = useState<any[]>([]);
+  const [friends, setFriends] = useState<any[]>([]);
+  const [savedPaymentMethods, setSavedPaymentMethods] = useState<SavedPaymentMethod[]>([]);
+  const [aiQuota, setAiQuota] = useState<AiQuotaState>(DEFAULT_GUEST_AI_QUOTA);
+
+  // Global UI Modals & Notifications
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [confirmState, setConfirmState] = useState<ConfirmDialogState | null>(null);
+  const [pickerState, setPickerState] = useState<PickerModalState | null>(null);
+  const [mixerState, setMixerState] = useState<MixerModalState>({ open: false, initialColors: null });
+  const [authModal, setAuthModal] = useState<ModalReasonState>({ open: false, reason: '' });
+  const [checkoutModal, setCheckoutModal] = useState<ModalReasonState>({ open: false, reason: '' });
+  const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
+
+  // Derive resolved plan tier & exact entitlements (with real Infinity quotas)
+  const planTier: PlanTier = user?.planTier || 'free';
+  const entitlements = getTierEntitlements(planTier);
+
+  const openCheckoutModal = useCallback((reason: string = '') => {
+    setCheckoutModal({ open: true, reason });
+  }, []);
+
+  const closeCheckoutModal = useCallback(() => {
+    setCheckoutModal({ open: false, reason: '' });
+  }, []);
+
+  const canUseExport = useCallback(
+    (format: string | ExportFormat) => canUseExportFormat(planTier, format),
+    [planTier]
+  );
+
+  const showToast = useCallback((message: string, type: string = 'info') => {
+    const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 2800);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  // Synchronize settings with authenticated account or persist guest state (StrictMode-safe)
+  const setSettings = useCallback(
+    (updater: Partial<WorkspaceSettings> | ((prev: WorkspaceSettings) => WorkspaceSettings)) => {
+      setSettingsState((prev) => {
+        const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+        if (user) {
+          apiClient.updatePreferences(next).catch(() => {});
+        }
+        return next;
+      });
+    },
+    [user]
+  );
+
+  // Cookie consent actions
+  const acceptAllCookies = useCallback(() => {
+    const consent = acceptAllCookiesUtil();
+    setCookieConsent(consent);
+    setCookieBannerOpen(false);
+    // Immediately persist current session state
+    persistGuestStateIfAllowed({
+      activeColor,
+      activePalette,
+      theme: settings.theme,
+      accent: settings.accent,
+      highContrast: settings.highContrast,
+      cvdMode: settings.cvdMode,
+      cvdAssist: settings.cvdAssist,
+      cvdSimulateScreen: settings.cvdSimulateScreen,
+    });
+    return consent;
+  }, [activeColor, activePalette, settings]);
+
+  const declineCookies = useCallback(() => {
+    const consent = declineCookiesUtil();
+    setCookieConsent(consent);
+    setCookieBannerOpen(false);
+    return consent;
+  }, []);
+
+  const saveCustomCookies = useCallback(
+    (options?: { preferences?: boolean; analytics?: boolean }) => {
+      const consent = saveCustomCookiesUtil(options);
+      setCookieConsent(consent);
+      setCookieBannerOpen(false);
+      if (consent.preferences) {
+        persistGuestStateIfAllowed({
+          activeColor,
+          activePalette,
+          theme: settings.theme,
+          accent: settings.accent,
+          highContrast: settings.highContrast,
+          cvdMode: settings.cvdMode,
+          cvdAssist: settings.cvdAssist,
+          cvdSimulateScreen: settings.cvdSimulateScreen,
+        });
+      }
+      return consent;
+    },
+    [activeColor, activePalette, settings]
+  );
+
+  const reopenCookieBanner = useCallback(() => {
+    const consent = reopenCookieBannerUtil();
+    setCookieConsent(consent);
+    setCookieBannerOpen(true);
+    return consent;
+  }, []);
+
+  const closeCookieBanner = useCallback(() => {
+    setCookieBannerOpen(false);
+  }, []);
+
+  // Persist guest state locally when allowed by cookie consent
+  useEffect(() => {
+    persistGuestStateIfAllowed({
+      activeColor,
+      activePalette,
+      theme: settings.theme,
+      accent: settings.accent,
+      highContrast: settings.highContrast,
+      cvdMode: settings.cvdMode,
+      cvdAssist: settings.cvdAssist,
+      cvdSimulateScreen: settings.cvdSimulateScreen,
+    });
+  }, [activeColor, activePalette, settings]);
+
+  // Handle active accent dynamic CSS custom properties (with High Contrast AAA polarity enforcement)
+  useEffect(() => {
+    const html = document.documentElement;
+    if (settings.accent === 'active') {
+      const norm = normalizeHex(activeColor) || '#8B75C9';
+      let appliedAccent = norm;
+
+      if (settings.highContrast) {
+        const targetBg = settings.theme === 'light' ? '#FFFFFF' : '#000000';
+        appliedAccent = adjustContrastColor(norm, targetBg, 7.0);
+      }
+
+      const contrast = recommendedTextColor(appliedAccent);
+      const rgb = hexToRgb(appliedAccent) || { r: 139, g: 117, b: 201 };
+
+      html.style.setProperty('--accent', appliedAccent);
+      html.style.setProperty('--accent-contrast', contrast);
+      html.style.setProperty('--accent-soft', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.16)`);
+    } else {
+      html.style.removeProperty('--accent');
+      html.style.removeProperty('--accent-contrast');
+      html.style.removeProperty('--accent-soft');
+    }
+  }, [settings.accent, activeColor, settings.highContrast, settings.theme]);
+
+  // Sync HTML theme, accent, high-contrast, and CVD attributes
+  useEffect(() => {
+    const html = document.documentElement;
+    if (settings.theme === 'dark') {
+      html.classList.add('dark');
+    } else {
+      html.classList.remove('dark');
+    }
+    html.setAttribute('data-theme', settings.theme);
+    html.setAttribute('data-accent', settings.accent);
+    html.setAttribute('data-high-contrast', String(Boolean(settings.highContrast)));
+
+    if (settings.cvdMode && settings.cvdMode !== 'normal') {
+      html.setAttribute('data-cvd-mode', settings.cvdMode);
+    } else {
+      html.removeAttribute('data-cvd-mode');
+    }
+
+    if (settings.cvdAssist && settings.cvdMode && settings.cvdMode !== 'normal') {
+      html.setAttribute('data-cvd-assist', settings.cvdMode);
+    } else {
+      html.removeAttribute('data-cvd-assist');
+    }
+  }, [settings]);
+
+  const refreshSession = useCallback(async () => {
+    try {
+      const h = await apiClient.health();
+      setBackendStatus({ checked: true, d1Bound: Boolean(h?.data?.d1Bound) });
+      if (h?.data?.d1Bound) {
+        const me = await apiClient.getMe();
+        if (me.ok && me.data?.authenticated && me.data?.user) {
+          setUser(me.data.user);
+          setSavedColors(me.data.savedColors || []);
+          setSavedPalettes(me.data.savedPalettes || []);
+          setFriends(me.data.friends || []);
+          setSavedPaymentMethods(me.data.savedPaymentMethods || me.data.user.savedPaymentMethods || []);
+          if (me.data.aiQuota) {
+            setAiQuota(me.data.aiQuota);
+          }
+          if (me.data.user.preferences) {
+            setSettingsState((prev) => ({
+              ...prev,
+              ...me.data.user.preferences,
+            }));
+          }
+        } else {
+          setUser(null);
+          setSavedColors([]);
+          setSavedPalettes([]);
+          setFriends([]);
+          setSavedPaymentMethods([]);
+          setAiQuota(DEFAULT_GUEST_AI_QUOTA);
+        }
+      }
+    } catch {
+      setBackendStatus({ checked: true, d1Bound: false });
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshSession();
+  }, [refreshSession]);
+
+  const setActiveColor = useCallback((hex: string) => {
+    const norm = normalizeHex(hex);
+    if (norm) setActiveColorState(norm);
+  }, []);
+
+  const setActivePalette = useCallback((colors: string[]) => {
+    const clean = (Array.isArray(colors) ? colors : [])
+      .map((c) => normalizeHex(c))
+      .filter(Boolean)
+      .slice(0, 5) as string[];
+    if (clean.length >= 2) setActivePaletteState(clean);
+  }, []);
+
+  const navigate = useCallback((pageId: string) => {
+    setCurrentPage(pageId);
+    setMobileDrawerOpen(false);
+    window.scrollTo?.({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const openConfirm = useCallback((config: ConfirmDialogConfig): Promise<boolean> => {
+    return new Promise((resolve) => {
+      setConfirmState({
+        ...config,
+        resolve: (accepted: boolean) => {
+          setConfirmState(null);
+          resolve(accepted);
+        },
+      });
+    });
+  }, []);
+
+  const openColorPicker = useCallback(
+    (initialHex: string, onApply?: (hex: string) => void) => {
+      setPickerState({
+        initialHex: normalizeHex(initialHex) || activeColor,
+        onApply,
+      });
+    },
+    [activeColor]
+  );
+
+  const openColorMixer = useCallback((initialColors: any = null) => {
+    setMixerState({ open: true, initialColors });
+  }, []);
+
+  const closeColorMixer = useCallback(() => {
+    setMixerState({ open: false, initialColors: null });
+  }, []);
+
+  const requireAuth = useCallback(
+    (reason: string = 'Sign in or create a free Prizm account to unlock saving and community actions.') => {
+      if (user) return true;
+      setAuthModal({ open: true, reason });
+      return false;
+    },
+    [user]
+  );
+
+  // Account Actions
+  const saveColorToAccount = useCallback(
+    async (hexInput?: string, customName: string = ''): Promise<boolean> => {
+      const hex = normalizeHex(hexInput || activeColor);
+      if (!hex) return false;
+      if (!requireAuth('Save individual colors to your personal Prizm library.')) return false;
+      const res = await apiClient.saveColor({ hex, name: customName || hex });
+      if (!res.ok) {
+        if (res.code === 'STORAGE_LIMIT_REACHED' || res.data?.code === 'STORAGE_LIMIT_REACHED') {
+          showToast(res.data?.error || 'Storage limit reached. Upgrade to Pro for 50 colors!', 'warning');
+          openCheckoutModal('Storage limit reached. Upgrade to Pro for up to 50 saved colors.');
+        } else {
+          showToast(res.data?.error || 'Could not save color.', 'error');
+        }
+        return false;
+      }
+      setSavedColors(res.data.savedColors || []);
+      showToast(`Saved ${hex} to account`, 'success');
+      return true;
+    },
+    [activeColor, openCheckoutModal, requireAuth, showToast]
+  );
+
+  const savePaletteToAccount = useCallback(
+    async (colorsInput?: string[], name: string = 'Custom Palette'): Promise<boolean> => {
+      const clean = (Array.isArray(colorsInput) ? colorsInput : activePalette)
+        .map((c) => normalizeHex(c))
+        .filter(Boolean)
+        .slice(0, 5) as string[];
+      if (clean.length < 2) {
+        showToast('Palettes need at least 2 colors.', 'error');
+        return false;
+      }
+      if (!requireAuth('Save palettes to access, export, and share them anytime.')) return false;
+      const res = await apiClient.savePalette({ name, colors: clean });
+      if (!res.ok) {
+        if (res.code === 'STORAGE_LIMIT_REACHED' || res.data?.code === 'STORAGE_LIMIT_REACHED') {
+          showToast(res.data?.error || 'Storage limit reached. Upgrade to Pro for 15 palettes!', 'warning');
+          openCheckoutModal('Storage limit reached. Upgrade to Pro for up to 15 saved palettes.');
+        } else {
+          showToast(res.data?.error || 'Could not save palette.', 'error');
+        }
+        return false;
+      }
+      setSavedPalettes(res.data.savedPalettes || []);
+      showToast(`Saved "${name}" palette`, 'success');
+      return true;
+    },
+    [activePalette, openCheckoutModal, requireAuth, showToast]
+  );
+
+  const deletePaymentMethod = useCallback(
+    async (id: string): Promise<boolean> => {
+      const res = await apiClient.deletePaymentMethod(id);
+      if (res.ok) {
+        setSavedPaymentMethods(res.data?.savedPaymentMethods || []);
+        showToast('Payment method removed', 'success');
+        return true;
+      }
+      showToast(res.data?.error || 'Could not remove payment method', 'error');
+      return false;
+    },
+    [showToast]
+  );
+
+  // StrictMode-safe toggleTheme
+  const toggleTheme = useCallback(() => {
+    const next: ThemeMode = settings.theme === 'dark' ? 'light' : 'dark';
+    setSettings((prev) => ({ ...prev, theme: next }));
+    showToast(`Switched to ${next === 'dark' ? 'Dark' : 'Light'} mode`);
+  }, [settings.theme, setSettings, showToast]);
+
+  const randomizeActiveColor = useCallback(() => {
+    const h = Math.floor(Math.random() * 360);
+    const s = 55 + Math.floor(Math.random() * 35);
+    const l = 42 + Math.floor(Math.random() * 28);
+    const hex = rgbToHex(hslToRgb({ h, s, l }));
+    setActiveColorState(hex);
+    showToast(`Active color -> ${hex}`);
+  }, [showToast]);
+
+  // Global Keyboard Shortcut Listener
+  useEffect(() => {
+    const isAnyOverlayOpen = Boolean(
+      confirmState ||
+        pickerState ||
+        mixerState.open ||
+        authModal.open ||
+        checkoutModal.open ||
+        shortcutsOpen ||
+        mobileDrawerOpen
+    );
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const cmd = resolveKeyboardShortcut(e, isAnyOverlayOpen);
+      if (!cmd) return;
+
+      switch (cmd.action) {
+        case 'CLOSE_OVERLAY':
+          if (confirmState) confirmState.resolve(false);
+          else if (pickerState) setPickerState(null);
+          else if (mixerState.open) closeColorMixer();
+          else if (authModal.open) setAuthModal({ open: false, reason: '' });
+          else if (checkoutModal.open) closeCheckoutModal();
+          else if (shortcutsOpen) setShortcutsOpen(false);
+          else if (mobileDrawerOpen) setMobileDrawerOpen(false);
+          break;
+        case 'NAVIGATE':
+          e.preventDefault();
+          if (cmd.pageId) navigate(cmd.pageId);
+          break;
+        case 'OPEN_SHORTCUTS':
+          e.preventDefault();
+          setShortcutsOpen((prev) => !prev);
+          break;
+        case 'COPY_HEX':
+          e.preventDefault();
+          navigator.clipboard?.writeText?.(activeColor).catch(() => {});
+          showToast(`Copied ${activeColor}`);
+          break;
+        case 'SAVE_COLOR':
+          e.preventDefault();
+          saveColorToAccount(activeColor);
+          break;
+        case 'OPEN_PICKER':
+          e.preventDefault();
+          openColorPicker(activeColor, (chosen) => setActiveColor(chosen));
+          break;
+        case 'OPEN_MIXER':
+          e.preventDefault();
+          openColorMixer();
+          break;
+        case 'RANDOM_COLOR':
+          e.preventDefault();
+          randomizeActiveColor();
+          break;
+        case 'TOGGLE_THEME':
+          e.preventDefault();
+          toggleTheme();
+          break;
+        case 'HUE_DOWN':
+        case 'HUE_UP': {
+          e.preventDefault();
+          const hsl = rgbToHsl(hexToRgb(activeColor) || { r: 139, g: 117, b: 201 });
+          const nextH = (hsl.h + (cmd.action === 'HUE_UP' ? 5 : -5) + 360) % 360;
+          setActiveColorState(rgbToHex(hslToRgb({ ...hsl, h: nextH })));
+          break;
+        }
+        case 'LIGHTNESS_DOWN':
+        case 'LIGHTNESS_UP': {
+          e.preventDefault();
+          const hsl = rgbToHsl(hexToRgb(activeColor) || { r: 139, g: 117, b: 201 });
+          const nextL = Math.min(96, Math.max(4, hsl.l + (cmd.action === 'LIGHTNESS_UP' ? 4 : -4)));
+          setActiveColorState(rgbToHex(hslToRgb({ ...hsl, l: nextL })));
+          break;
+        }
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    confirmState,
+    pickerState,
+    mixerState.open,
+    authModal.open,
+    checkoutModal.open,
+    shortcutsOpen,
+    mobileDrawerOpen,
+    activeColor,
+    navigate,
+    showToast,
+    saveColorToAccount,
+    openColorPicker,
+    setActiveColor,
+    openColorMixer,
+    closeColorMixer,
+    closeCheckoutModal,
+    randomizeActiveColor,
+    toggleTheme,
+  ]);
+
+  const applyHarmonyToPalette = useCallback(
+    (mode: string) => {
+      const generated = generateHarmony(activeColor, mode);
+      const next = generated.length >= 2 ? generated.slice(0, 5) : [activeColor, '#65BFA5'];
+      setActivePaletteState(next);
+      showToast('Applied harmony swatches to Palette Maker');
+    },
+    [activeColor, showToast]
+  );
+
+  const value: PrizmContextValue = {
+    currentPage,
+    navigate,
+    activeColor,
+    setActiveColor,
+    activePalette,
+    setActivePalette,
+    applyHarmonyToPalette,
+    settings,
+    setSettings,
+    toggleTheme,
+    randomizeActiveColor,
+    backendStatus,
+    user,
+    setUser,
+    planTier,
+    entitlements,
+    aiQuota,
+    setAiQuota,
+    savedPaymentMethods,
+    setSavedPaymentMethods,
+    deletePaymentMethod,
+    canUseExport,
+    checkoutModal,
+    openCheckoutModal,
+    closeCheckoutModal,
+    cookieConsent,
+    cookieBannerOpen,
+    acceptAllCookies,
+    declineCookies,
+    saveCustomCookies,
+    reopenCookieBanner,
+    closeCookieBanner,
+    savedColors,
+    setSavedColors,
+    savedPalettes,
+    setSavedPalettes,
+    friends,
+    setFriends,
+    refreshSession,
+    requireAuth,
+    saveColorToAccount,
+    savePaletteToAccount,
+    toasts,
+    showToast,
+    dismissToast,
+    confirmState,
+    openConfirm,
+    pickerState,
+    setPickerState,
+    openColorPicker,
+    mixerState,
+    openColorMixer,
+    closeColorMixer,
+    authModal,
+    setAuthModal,
+    shortcutsOpen,
+    setShortcutsOpen,
+    mobileDrawerOpen,
+    setMobileDrawerOpen,
+  };
+
+  return <PrizmContext.Provider value={value}>{children}</PrizmContext.Provider>;
+}
+
+export function usePrizm(): PrizmContextValue {
+  const ctx = useContext(PrizmContext);
+  if (!ctx) throw new Error('usePrizm must be used within PrizmProvider');
+  return ctx;
+}

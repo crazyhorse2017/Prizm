@@ -16,7 +16,10 @@ CREATE TABLE IF NOT EXISTS users (
   bio TEXT NOT NULL DEFAULT '',
   avatar_data_url TEXT NOT NULL DEFAULT '',
   socials_json TEXT NOT NULL DEFAULT '{"instagram":"","dribbble":"","twitter":"","website":""}',
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  plan_tier TEXT NOT NULL DEFAULT 'free',
+  preferences_json TEXT NOT NULL DEFAULT '{}',
+  premium_expires_at TEXT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users(LOWER(username));
@@ -88,3 +91,35 @@ CREATE TABLE IF NOT EXISTS post_saves (
   created_at TEXT NOT NULL,
   PRIMARY KEY (post_id, user_id)
 );
+
+CREATE TABLE IF NOT EXISTS daily_color_history (
+  pick_date TEXT PRIMARY KEY,
+  hex TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_daily_color_hex_date ON daily_color_history(hex, pick_date DESC);
+
+CREATE TABLE IF NOT EXISTS ai_daily_usage (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  usage_date TEXT NOT NULL,
+  credits_used INTEGER NOT NULL DEFAULT 0,
+  mood_uses INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, usage_date)
+);
+
+CREATE TABLE IF NOT EXISTS saved_payment_methods (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  method_type TEXT NOT NULL DEFAULT 'card',
+  label TEXT NOT NULL DEFAULT '',
+  brand TEXT NOT NULL DEFAULT 'Card',
+  last4 TEXT,
+  exp_month TEXT,
+  exp_year TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_saved_payment_methods_user ON saved_payment_methods(user_id, created_at DESC);

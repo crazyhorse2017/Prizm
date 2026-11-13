@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    --crown-gold: #E0AF68;
+    --crown-gold-soft: rgba(224, 175, 104, 0.16);
+  }
+
   :root,
   html.dark {
     --background: #0B0F19;
@@ -16,9 +21,14 @@
     --warning: #F59E0B;
     --danger: #EF4444;
 
-    --accent: #E0AF68;
-    --accent-contrast: #0B0F19;
-    --accent-soft: rgba(224, 175, 104, 0.14);
+    --status-success: #22C55E;
+    --status-warning: #F59E0B;
+    --status-danger: #EF4444;
+
+    /* Orchid Purple is default accent in Dark mode */
+    --accent: #8B75C9;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(139, 117, 201, 0.16);
 
     --accent-purple: #8B75C9;
     --accent-coral: #E58B72;
@@ -43,17 +53,29 @@
     --warning: #D97706;
     --danger: #DC2626;
 
-    --accent: #C78D3B;
+    --status-success: #16A34A;
+    --status-warning: #D97706;
+    --status-danger: #DC2626;
+
+    /* Orchid Purple is default accent in Light mode */
+    --accent: #725BB8;
     --accent-contrast: #FFFFFF;
-    --accent-soft: rgba(199, 141, 59, 0.14);
+    --accent-soft: rgba(114, 91, 184, 0.16);
 
     color-scheme: light;
   }
 
+  /* Accent presets in standard mode */
   html[data-accent="purple"] {
     --accent: #8B75C9;
     --accent-contrast: #FFFFFF;
     --accent-soft: rgba(139, 117, 201, 0.16);
+  }
+
+  html:not(.dark)[data-accent="purple"] {
+    --accent: #725BB8;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(114, 91, 184, 0.16);
   }
 
   html[data-accent="coral"] {
@@ -62,16 +84,34 @@
     --accent-soft: rgba(229, 139, 114, 0.16);
   }
 
+  html:not(.dark)[data-accent="coral"] {
+    --accent: #D8684A;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(216, 104, 74, 0.16);
+  }
+
   html[data-accent="green"] {
     --accent: #65BFA5;
     --accent-contrast: #0B0F19;
     --accent-soft: rgba(101, 191, 165, 0.16);
   }
 
+  html:not(.dark)[data-accent="green"] {
+    --accent: #2E9E7E;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(46, 158, 126, 0.16);
+  }
+
   html[data-accent="blue"] {
     --accent: #75A9D6;
     --accent-contrast: #0B0F19;
     --accent-soft: rgba(117, 169, 214, 0.16);
+  }
+
+  html:not(.dark)[data-accent="blue"] {
+    --accent: #3A81C2;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(58, 129, 194, 0.16);
   }
 
   html[data-accent="gold"] {
@@ -84,6 +124,102 @@
     --accent: #C48B36;
     --accent-contrast: #FFFFFF;
     --accent-soft: rgba(196, 139, 54, 0.14);
+  }
+
+  /* High Contrast Mode Base Tokens */
+  html[data-high-contrast="true"] {
+    --background: #000000;
+    --surface: #0A0D14;
+    --panel: #141923;
+    --panel-hover: #1E2535;
+    --border: #CBD5E1;
+    --text: #FFFFFF;
+    --text-secondary: #E2E8F0;
+  }
+
+  html:not(.dark)[data-high-contrast="true"] {
+    --background: #FFFFFF;
+    --surface: #F8FAFC;
+    --panel: #EEF2F7;
+    --panel-hover: #E2E8F0;
+    --border: #1E293B;
+    --text: #000000;
+    --text-secondary: #1E293B;
+
+    /* Light High Contrast Accent Polarity (AAA >= 7:1 against light surface) */
+    --accent: #4C2D9E;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(76, 45, 158, 0.16);
+  }
+
+  /* Light High Contrast preset accent overrides with >= 7:1 AAA contrast */
+  html:not(.dark)[data-high-contrast="true"][data-accent="purple"] {
+    --accent: #4C2D9E;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(76, 45, 158, 0.16);
+  }
+
+  html:not(.dark)[data-high-contrast="true"][data-accent="gold"] {
+    --accent: #6E4600;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(110, 70, 0, 0.16);
+  }
+
+  html:not(.dark)[data-high-contrast="true"][data-accent="coral"] {
+    --accent: #922814;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(146, 40, 20, 0.16);
+  }
+
+  html:not(.dark)[data-high-contrast="true"][data-accent="green"] {
+    --accent: #005A3C;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(0, 90, 60, 0.16);
+  }
+
+  html:not(.dark)[data-high-contrast="true"][data-accent="blue"] {
+    --accent: #0C4585;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(12, 69, 133, 0.16);
+  }
+
+  /* Assistive CVD Re-coloring (Okabe-Ito Color Universal Design pairs) */
+  html[data-cvd-assist="protanopia"],
+  html[data-cvd-assist="deuteranopia"] {
+    --status-success: #0072B2;
+    --status-warning: #E69F00;
+    --status-danger: #D55E00;
+    --success: #0072B2;
+    --warning: #E69F00;
+    --danger: #D55E00;
+  }
+
+  html[data-cvd-assist="tritanopia"] {
+    --status-success: #009E73;
+    --status-warning: #CC79A7;
+    --status-danger: #E11D48;
+    --success: #009E73;
+    --warning: #CC79A7;
+    --danger: #E11D48;
+  }
+
+  /* Achromatopsia High Contrast Status Luminance Tiers */
+  html[data-cvd-assist="achromatopsia"] {
+    --status-success: #F8FAFC;
+    --status-warning: #CBD5E1;
+    --status-danger: #94A3B8;
+    --success: #F8FAFC;
+    --warning: #CBD5E1;
+    --danger: #94A3B8;
+  }
+
+  html:not(.dark)[data-cvd-assist="achromatopsia"] {
+    --status-success: #0F172A;
+    --status-warning: #334155;
+    --status-danger: #475569;
+    --success: #0F172A;
+    --warning: #334155;
+    --danger: #475569;
   }
 
   * {
@@ -117,6 +253,60 @@
 .text-prizm-text { color: var(--text); }
 .text-prizm-muted { color: var(--text-secondary); }
 .border-prizm { border-color: var(--border); }
+
+/* Crown gold tokens */
+.text-crown-gold { color: var(--crown-gold); }
+.bg-crown-gold { background-color: var(--crown-gold); }
+.bg-crown-gold-soft { background-color: var(--crown-gold-soft); }
+.border-crown-gold { border-color: var(--crown-gold); }
+
+/* Assistive status classes */
+.prizm-status-success { color: var(--status-success); }
+.prizm-status-warning { color: var(--status-warning); }
+.prizm-status-danger { color: var(--status-danger); }
+.bg-prizm-status-success { background-color: var(--status-success); }
+.bg-prizm-status-warning { background-color: var(--status-warning); }
+.bg-prizm-status-danger { background-color: var(--status-danger); }
+.border-prizm-status-success { border-color: var(--status-success); }
+.border-prizm-status-warning { border-color: var(--status-warning); }
+.border-prizm-status-danger { border-color: var(--status-danger); }
+
+/* Achromatopsia stroke pattern differentiation */
+html[data-cvd-assist="achromatopsia"] .prizm-status-success,
+html[data-cvd-assist="achromatopsia"] .border-prizm-status-success {
+  border-style: solid;
+}
+
+html[data-cvd-assist="achromatopsia"] .prizm-status-warning,
+html[data-cvd-assist="achromatopsia"] .border-prizm-status-warning {
+  border-style: dashed;
+}
+
+html[data-cvd-assist="achromatopsia"] .prizm-status-danger,
+html[data-cvd-assist="achromatopsia"] .border-prizm-status-danger {
+  border-style: double;
+  border-width: 2px;
+}
+
+/* Unselectable UI Chrome */
+.prizm-ui-noselect {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.prizm-ui-noselect input,
+.prizm-ui-noselect textarea,
+.prizm-ui-noselect pre,
+.prizm-ui-noselect code,
+.prizm-ui-noselect .select-text,
+input,
+textarea,
+pre,
+code,
+.select-text {
+  user-select: text;
+  -webkit-user-select: text;
+}
 
 /* Smooth modal & toast animations */
 @keyframes prizmModalIn {
@@ -239,4 +429,59 @@
   .prizm-feature-card {
     transition: none !important;
   }
+}
+
+/* =====================================================================
+   HIGH CONTRAST UNLAYERED OVERRIDES (OUTSIDE @layer base)
+   Ensures Tailwind v4 @layer utilities (focus-visible:outline-none,
+   .border, .border-b, etc.) NEVER override High Contrast accessibility!
+   ===================================================================== */
+
+html[data-high-contrast="true"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-high-contrast="true"] :focus-visible {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+
+html[data-high-contrast="true"] a:not(.no-underline) {
+  text-decoration: underline !important;
+}
+
+/* Side-preserving crisp 2px border overrides */
+html[data-high-contrast="true"] .border {
+  border-width: 2px !important;
+}
+
+html[data-high-contrast="true"] .border-t {
+  border-top-width: 2px !important;
+}
+
+html[data-high-contrast="true"] .border-b {
+  border-bottom-width: 2px !important;
+}
+
+html[data-high-contrast="true"] .border-r {
+  border-right-width: 2px !important;
+}
+
+html[data-high-contrast="true"] .border-l {
+  border-left-width: 2px !important;
+}
+
+html[data-high-contrast="true"] button,
+html[data-high-contrast="true"] input,
+html[data-high-contrast="true"] textarea {
+  border-width: 2px !important;
+}
+
+html[data-high-contrast="true"] button,
+html[data-high-contrast="true"] input,
+html[data-high-contrast="true"] textarea,
+html[data-high-contrast="true"] .border,
+html[data-high-contrast="true"] [class*="border-"] {
+  border-color: var(--border) !important;
 }
