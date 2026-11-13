@@ -5,7 +5,6 @@ import { computePerspectiveRippleRings } from '../../utils/rippleMath.js';
 export function RippleBannerCanvas() {
   const { settings } = usePrizm();
   const canvasRef = useRef(null);
-  const pointerRef = useRef({ x: 0.5, y: 0.42 });
   const pulsesRef = useRef([]);
   const startTimeRef = useRef(performance.now());
 
@@ -52,7 +51,7 @@ export function RippleBannerCanvas() {
         width,
         height,
         elapsed,
-        pointerRef.current,
+        { x: 0.5, y: 0.42 },
         pulsesRef.current
       );
 
@@ -83,15 +82,6 @@ export function RippleBannerCanvas() {
     }
 
     const parent = canvas.parentElement;
-    const onPointerMove = (e) => {
-      if (!parent) return;
-      const rect = parent.getBoundingClientRect();
-      pointerRef.current = {
-        x: Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width))),
-        y: Math.min(1, Math.max(0, (e.clientY - rect.top) / Math.max(1, rect.height))),
-      };
-    };
-
     const onPointerDown = (e) => {
       if (!parent) return;
       const rect = parent.getBoundingClientRect();
@@ -102,12 +92,10 @@ export function RippleBannerCanvas() {
       });
     };
 
-    parent?.addEventListener('pointermove', onPointerMove);
     parent?.addEventListener('pointerdown', onPointerDown);
 
     return () => {
       window.removeEventListener('resize', resize);
-      parent?.removeEventListener('pointermove', onPointerMove);
       parent?.removeEventListener('pointerdown', onPointerDown);
       if (rafId) window.cancelAnimationFrame(rafId);
     };

@@ -7,8 +7,8 @@ import {
 import { oklabDistance } from '../../src/utils/colorMath.js';
 
 export function register(test, assert) {
-  test('COLOR_CATALOG contains at least 560 unique valid named colors', () => {
-    assert.ok(COLOR_CATALOG.length >= 560, `Expected >= 560 colors, got ${COLOR_CATALOG.length}`);
+  test('COLOR_CATALOG contains over 700 unique valid named colors', () => {
+    assert.ok(COLOR_CATALOG.length > 700, `Expected > 700 colors, got ${COLOR_CATALOG.length}`);
     const seenHex = new Set();
     const seenNames = new Set();
     for (const item of COLOR_CATALOG) {

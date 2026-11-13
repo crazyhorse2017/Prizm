@@ -22,5 +22,12 @@ export function register(test, assert) {
       assert.ok(r.alpha >= 0 && r.alpha <= 1, `Expected bounded alpha, got ${r.alpha}`);
     }
     assert.ok(rings.some((r) => r.isPulse === true));
+
+    // Ambient main ripple center must remain fixed regardless of pointer position
+    const a = computePerspectiveRippleRings(1200, 460, 2500, { x: 0.1, y: 0.9 }, []).filter((r) => !r.isPulse);
+    const b = computePerspectiveRippleRings(1200, 460, 2500, { x: 0.9, y: 0.1 }, []).filter((r) => !r.isPulse);
+    assert.equal(a[0].cx, 600);
+    assert.equal(a[0].cx, b[0].cx);
+    assert.equal(a[0].cy, b[0].cy);
   });
 }

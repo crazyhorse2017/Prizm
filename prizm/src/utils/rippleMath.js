@@ -15,12 +15,9 @@ export function computePerspectiveRippleRings(
     return [];
   }
 
-  const px = Number.isFinite(pointerNorm?.x) ? clamp01(pointerNorm.x) : 0.5;
-  const py = Number.isFinite(pointerNorm?.y) ? clamp01(pointerNorm.y) : 0.42;
-
-  // Horizon focal point shifts subtly with pointer drift
-  const originX = width * (0.5 + (px - 0.5) * 0.08);
-  const originY = height * (0.42 + (py - 0.5) * 0.06);
+  // Keep ambient hero focal point fixed while click pulses still radiate from click coordinates
+  const originX = width * 0.5;
+  const originY = height * 0.42;
   const maxRadius = Math.max(width * 0.72, 260);
   const compression = 3.2; // horizontal : vertical perspective ratio
 

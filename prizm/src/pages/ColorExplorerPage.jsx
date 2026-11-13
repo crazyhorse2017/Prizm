@@ -275,7 +275,7 @@ export function ColorExplorerPage() {
                   value={formats.rgb.r}
                   min={0}
                   max={255}
-                  trackBackground={`linear-gradient(90deg, rgb(0,${formats.rgb.g},${formats.rgb.b}), rgb(255,${formats.rgb.g},${formats.rgb.b}))`}
+                  trackBackground="linear-gradient(90deg, rgb(0, 0, 0), rgb(255, 0, 0))"
                   onChange={(r) => updateRgb({ r })}
                 />
                 <CustomSlider
@@ -283,7 +283,7 @@ export function ColorExplorerPage() {
                   value={formats.rgb.g}
                   min={0}
                   max={255}
-                  trackBackground={`linear-gradient(90deg, rgb(${formats.rgb.r},0,${formats.rgb.b}), rgb(${formats.rgb.r},255,${formats.rgb.b}))`}
+                  trackBackground="linear-gradient(90deg, rgb(0, 0, 0), rgb(0, 255, 0))"
                   onChange={(g) => updateRgb({ g })}
                 />
                 <CustomSlider
@@ -291,7 +291,7 @@ export function ColorExplorerPage() {
                   value={formats.rgb.b}
                   min={0}
                   max={255}
-                  trackBackground={`linear-gradient(90deg, rgb(${formats.rgb.r},${formats.rgb.g},0), rgb(${formats.rgb.r},${formats.rgb.g},255))`}
+                  trackBackground="linear-gradient(90deg, rgb(0, 0, 0), rgb(0, 0, 255))"
                   onChange={(b) => updateRgb({ b })}
                 />
               </div>

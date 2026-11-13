@@ -44,7 +44,7 @@ const FEATURE_CARDS = [
   {
     id: 'catalog',
     title: 'Color Catalog',
-    description: 'Search 560+ pigments with history, psychology, contrast metrics, and CVD view.',
+    description: 'Search over 700 colors with history, psychology, contrast metrics, and CVD view.',
     icon: Sparkles,
     accent: '#E0AF68',
     glow: 'rgba(224, 175, 104, 0.25)',

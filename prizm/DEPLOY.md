@@ -7,7 +7,7 @@ Prizm uses **React + JavaScript + Vite + Tailwind CSS v4** on the frontend and *
 2. Click **Create**, enter database name `prizm-db`, and create it.
 3. Open `prizm-db` and copy its **Database ID**.
 4. Open [wrangler.jsonc](file:///C:/Users/Ghost/.gemini/antigravity/scratch/prizm/wrangler.jsonc) and replace `REPLACE_WITH_YOUR_CLOUDFLARE_D1_DATABASE_ID` with your actual `database_id`.
-   - *(If you already created a Worker named `prizm` in Cloudflare, you can also change `"name": "prizm-color-studio"` in `wrangler.jsonc` to `"name": "prizm"` so it deploys to that exact Worker.)*
+   - *(Already set to `"name": "prizm-labs"` in `wrangler.jsonc` — if you ever rename your Worker in Cloudflare, update `"name"` to match.)*
 5. In the **D1 Console** tab inside `prizm-db`, copy and paste the entire SQL script from [migrations/0001_init.sql](file:///C:/Users/Ghost/.gemini/antigravity/scratch/prizm/migrations/0001_init.sql) and click **Execute**. This creates all 8 empty tables (`users`, `sessions`, `saved_colors`, `saved_palettes`, `friends`, `posts`, `post_likes`, `post_saves`).
 
 ## Step 2: Upload to GitHub & Connect Cloudflare Workers Builds

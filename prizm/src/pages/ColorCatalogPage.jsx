@@ -42,7 +42,7 @@ export function ColorCatalogPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">
-            Color Catalog ({COLOR_CATALOG.length} Shades)
+            Color Catalog (Over 700 colors)
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
             Search curated pigments by name, HEX, or hue family — inspect history, psychology, contrast, and CVD appearance.

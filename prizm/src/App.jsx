@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Menu } from 'lucide-react';
 import { PrizmProvider, usePrizm } from './context/PrizmContext.jsx';
 import { Sidebar } from './components/Sidebar.jsx';
@@ -70,8 +71,32 @@ function PageView() {
   }
 }
 
+const PAGE_TITLES = {
+  home: 'Prizm',
+  explorer: 'Color Explorer',
+  harmony: 'Color Harmony',
+  pairing: 'Color Pairing',
+  theory: 'Color Theory',
+  catalog: 'Color Catalog',
+  'quick-create': 'Quick Create',
+  'palette-maker': 'Palette Maker',
+  'gradient-generator': 'Gradient Generator',
+  contrast: 'Contrast Checker',
+  'design-preview': 'Design Preview',
+  'css-generator': 'CSS Generator',
+  feed: 'Community Feed',
+  saved: 'Saved Palettes',
+  ai: 'Prizm AI',
+  profile: 'Profile',
+  settings: 'Settings',
+};
+
 function AppShell() {
-  const { activeColor, openColorPicker, setActiveColor, setMobileDrawerOpen } = usePrizm();
+  const { currentPage, activeColor, openColorPicker, setActiveColor, setMobileDrawerOpen } = usePrizm();
+
+  useEffect(() => {
+    document.title = PAGE_TITLES[currentPage] || 'Prizm';
+  }, [currentPage]);
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[var(--background)] text-[var(--text)]">
