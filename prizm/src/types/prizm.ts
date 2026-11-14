@@ -52,7 +52,8 @@ export type RouteId =
   | 'css-generator'
   | 'prizm-ai'
   | 'profile'
-  | 'settings';
+  | 'settings'
+  | 'developer';
 export type HarmonyType =
   | 'complementary'
   | 'analogous'
@@ -190,6 +191,93 @@ export interface SavedPaymentMethod {
   createdAt?: string;
 }
 
+// Admin & Developer Console Types
+export type AdminRole = 'owner' | 'admin' | 'moderator';
+
+export type AdminPermissionKey =
+  | 'analytics'
+  | 'tables'
+  | 'moderate_posts'
+  | 'moderate_users'
+  | 'daily_color'
+  | 'announcements'
+  | 'manage_admins'
+  | 'site_controls';
+
+export interface SiteControlsState {
+  siteFrozen: boolean;
+  freezeMessage: string;
+  underConstructionAll: boolean;
+  underConstructionPages: RouteId[];
+  constructionTitle: string;
+  constructionMessage: string;
+  constructionEta: string;
+  allowAdminBypass: boolean;
+  disableRegistrations: boolean;
+  disablePosting: boolean;
+  disableAiStudio: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export type AdminPermissionsMap = Record<AdminPermissionKey, boolean>;
+
+export interface AdminAccessSummary {
+  role: AdminRole;
+  permissions: AdminPermissionsMap;
+  isPermanentOwner: boolean;
+}
+
+export type AnnouncementLayout = 'hero_banner' | 'accent_card' | 'alert_strip' | 'changelog';
+
+export interface AnnouncementStyleConfig {
+  layout: AnnouncementLayout;
+  surfaceBg?: string;
+  gradientEnd?: string;
+  borderColor?: string;
+  accentColor?: string;
+  textColor?: string;
+  mutedTextColor?: string;
+  titleScale?: 'sm' | 'md' | 'lg';
+  showAuthor?: boolean;
+}
+
+export interface AnnouncementRecord {
+  id: string;
+  title: string;
+  body: string;
+  badgeLabel: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  colors: string[];
+  style: AnnouncementStyleConfig;
+  priority: number;
+  dismissible: boolean;
+  active: boolean;
+  startsAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  author?: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarDataUrl?: string;
+    isOwner?: boolean;
+  } | null;
+}
+
+export interface AdminAuditLogRecord {
+  id: string;
+  actorUserId: string;
+  actorUsername: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  details: Record<string, any>;
+  createdAt: string;
+}
+
 export interface UserProfile {
   id: string;
   username: string;
@@ -215,6 +303,9 @@ export interface UserProfile {
   entitlements: TierEntitlements;
   aiQuota?: AiQuotaState;
   savedPaymentMethods?: SavedPaymentMethod[];
+  isOwner?: boolean;
+  isAdmin?: boolean;
+  adminAccess?: AdminAccessSummary | null;
 }
 
 export interface CookieConsentState {
@@ -266,6 +357,9 @@ export interface FeedPost {
     planTier?: PlanTier;
     isPro?: boolean;
     badge?: string | null;
+    isOwner?: boolean;
+    isAdmin?: boolean;
+    adminAccess?: AdminAccessSummary | null;
   };
   authorId?: string;
   authorUsername?: string;
@@ -293,6 +387,9 @@ export interface FriendRecord {
   isPro?: boolean;
   badge?: string | null;
   createdAt?: string;
+  isOwner?: boolean;
+  isAdmin?: boolean;
+  adminAccess?: AdminAccessSummary | null;
 }
 
 // Cloudflare Worker & D1 Database Types

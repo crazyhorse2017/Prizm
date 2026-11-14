@@ -134,33 +134,145 @@ def _assert_v2_schema_and_queries(db: sqlite3.Connection, label: str, sql_matche
     for required_idx in ("idx_daily_color_hex_date", "idx_saved_payment_methods_user"):
         assert required_idx in indexes, f"[{label}] Missing index {required_idx}"
 
+    v3_tables = ("admin_users", "daily_color_meta", "announcements", "admin_audit_logs", "site_settings")
+    for idx, stmt in enumerate(sql_matches, 1):
+        if any(v3_table in stmt.lower() for v3_table in v3_tables):
+            continue
+        try:
+            db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
+        except Exception as exc:
+            raise AssertionError(
+                f"[{label}] SQL statement #{idx} failed SQLite compile: {stmt}\nError: {exc}"
+            )
+
+
+def _assert_v3_schema_and_queries(db: sqlite3.Connection, label: str, sql_matches: list[str]):
+    tables = [
+        r[0]
+        for r in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+        ).fetchall()
+    ]
+    expected = [
+        "admin_audit_logs",
+        "admin_users",
+        "ai_daily_usage",
+        "announcements",
+        "daily_color_history",
+        "daily_color_meta",
+        "friends",
+        "post_likes",
+        "post_saves",
+        "posts",
+        "saved_colors",
+        "saved_palettes",
+        "saved_payment_methods",
+        "sessions",
+        "site_settings",
+        "users",
+    ]
+    assert tables == expected, f"[{label}] Expected tables {expected}, got {tables}"
+
+    for t in expected:
+        count = db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+        assert count == 0, f"[{label}] Table {t} should initialize empty, found {count}"
+
+    user_cols = {r[1]: r for r in db.execute("PRAGMA table_info(users)").fetchall()}
+    for required_col in (
+        "plan_tier",
+        "preferences_json",
+        "premium_expires_at",
+        "suspended_at",
+        "suspended_reason",
+        "suspended_by",
+    ):
+        assert required_col in user_cols, f"[{label}] Missing users.{required_col} column"
+
+    assert user_cols["suspended_reason"][3] == 1, (
+        f"[{label}] Expected users.suspended_reason to be NOT NULL, got notnull={user_cols['suspended_reason'][3]}"
+    )
+    assert user_cols["suspended_at"][3] == 0, (
+        f"[{label}] Expected users.suspended_at to be nullable, got notnull={user_cols['suspended_at'][3]}"
+    )
+    assert user_cols["suspended_by"][3] == 0, (
+        f"[{label}] Expected users.suspended_by to be nullable, got notnull={user_cols['suspended_by'][3]}"
+    )
+
+    indexes = {
+        r[0]
+        for r in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='index'"
+        ).fetchall()
+    }
+    for required_idx in (
+        "idx_daily_color_hex_date",
+        "idx_saved_payment_methods_user",
+        "idx_admin_users_role",
+        "idx_announcements_active_priority",
+        "idx_admin_audit_logs_created",
+    ):
+        assert required_idx in indexes, f"[{label}] Missing index {required_idx}"
+
     for idx, stmt in enumerate(sql_matches, 1):
         try:
             db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
         except Exception as exc:
             raise AssertionError(
-                f"[{label}] SQL statement #{idx} in router.ts failed SQLite compile: {stmt}\nError: {exc}"
+                f"[{label}] SQL statement #{idx} failed SQLite compile: {stmt}\nError: {exc}"
             )
+
+
+def collect_worker_dml_queries(file_paths: list[Path]) -> list[str]:
+    sql_matches = []
+    for path in file_paths:
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        matches = re.findall(r"prepare\s*\(\s*`([\s\S]*?)`", text)
+        for m in matches:
+            trimmed = m.strip()
+            first_word = trimmed.split()[0].upper() if trimmed.split() else ""
+            if first_word in ("PRAGMA", "CREATE", "ALTER", "DROP"):
+                continue
+            sql_matches.append(trimmed)
+    return sql_matches
 
 
 def verify_sqlite_schema_and_worker_queries():
     init_sql = (ROOT / "migrations" / "0001_init.sql").read_text(encoding="utf-8")
     v2_sql = (ROOT / "migrations" / "0002_v2_features.sql").read_text(encoding="utf-8")
+    v3_migration_file = ROOT / "migrations" / "0003_developer_console.sql"
+    assert v3_migration_file.exists(), "Missing migrations/0003_developer_console.sql"
+    v3_sql = v3_migration_file.read_text(encoding="utf-8")
 
-    # Verify every SQL statement in src/worker/router.ts compiles cleanly against D1 schema
-    router_src = (ROOT / "src" / "worker" / "router.ts").read_text(encoding="utf-8")
-    sql_matches = re.findall(r"prepare\s*\(\s*`([\s\S]*?)`", router_src)
-    assert len(sql_matches) >= 18, f"Expected >= 18 prepared SQL statements in router.ts, got {len(sql_matches)}"
+    router_path = ROOT / "src" / "worker" / "router.ts"
+    schema_path = ROOT / "src" / "worker" / "schema.ts"
+    admin_path = ROOT / "src" / "worker" / "admin.ts"
+
+    router_sql_matches = collect_worker_dml_queries([router_path])
+    assert len(router_sql_matches) >= 18, (
+        f"Expected >= 18 prepared SQL statements in router.ts, got {len(router_sql_matches)}"
+    )
+
+    all_sources = [router_path]
+    if schema_path.exists():
+        all_sources.append(schema_path)
+    if admin_path.exists():
+        all_sources.append(admin_path)
+    all_sql_matches = collect_worker_dml_queries(all_sources)
 
     # 1. Fresh standalone 0001_init.sql check (11 tables + V2 columns)
     fresh_db = sqlite3.connect(":memory:")
     try:
         fresh_db.executescript(init_sql)
-        _assert_v2_schema_and_queries(fresh_db, "fresh 0001_init.sql", sql_matches)
+        _assert_v2_schema_and_queries(fresh_db, "fresh 0001_init.sql", router_sql_matches)
+        # Apply 0003_developer_console.sql onto fresh 0001_init.sql
+        fresh_db.executescript(v3_sql)
+        _assert_v3_schema_and_queries(fresh_db, "0001_init.sql + 0003_developer_console.sql", all_sql_matches)
     finally:
         fresh_db.close()
 
-    # 2. Incremental V1 -> V2 upgrade check via 0002_v2_features.sql
+    # 2. Incremental V1 -> V2 -> V3 upgrade check via 0002_v2_features.sql & 0003_developer_console.sql
     v1_schema_sql = """
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS users (
@@ -263,13 +375,26 @@ CREATE TABLE IF NOT EXISTS post_saves (
             ("seed-user-1",),
         ).fetchone()
         assert seeded_row == ("free", "{}", None), f"Unexpected V2 defaults on upgraded user row: {seeded_row}"
+
+        # Apply 0003_developer_console.sql
+        upgraded_db.executescript(v3_sql)
+        seeded_v3_row = upgraded_db.execute(
+            "SELECT suspended_at, suspended_reason, suspended_by FROM users WHERE id = ?",
+            ("seed-user-1",),
+        ).fetchone()
+        assert seeded_v3_row == (None, "", None), f"Unexpected V3 defaults on upgraded user row: {seeded_v3_row}"
+
         upgraded_db.execute("DELETE FROM users WHERE id = ?", ("seed-user-1",))
-        _assert_v2_schema_and_queries(upgraded_db, "V1 + 0002_v2_features.sql", sql_matches)
+        _assert_v3_schema_and_queries(
+            upgraded_db,
+            "V1 + 0002_v2_features.sql + 0003_developer_console.sql",
+            all_sql_matches,
+        )
     finally:
         upgraded_db.close()
 
     print(
-        f"PASS: migrations/0001_init.sql & V1+0002_v2_features.sql (11 empty tables, V2 users cols) + {len(sql_matches)} Worker SQL queries verified against SQLite"
+        f"PASS: migrations/0001_init.sql, 0002_v2_features.sql & 0003_developer_console.sql (16 empty tables, V3 users cols) + {len(all_sql_matches)} Worker SQL queries verified against SQLite"
     )
 
 

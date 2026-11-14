@@ -1,0 +1,1905 @@
+/**
+ * Prizm Protected Admin Engine & Developer Console API
+ * Server-enforced, D1-backed administration and moderation operations.
+ */
+
+import type {
+  AdminAccessSummary,
+  AdminAuditLogRecord,
+  AdminPermissionKey,
+  AdminPermissionsMap,
+  AdminRole,
+  AnnouncementLayout,
+  AnnouncementRecord,
+  AnnouncementStyleConfig,
+  Env,
+  PlanTier,
+  RouteId,
+  SiteControlsState,
+  UserProfile,
+} from '../types/prizm.ts';
+import {
+  ensureDeveloperSchema,
+  syncPermanentOwnerAdminRow,
+} from './schema.ts';
+import {
+  ADMIN_PERMISSION_KEYS,
+  PERMANENT_OWNER_USERNAME,
+  DEFAULT_ADMIN_USERNAME,
+  PLAN_CATALOG,
+  getDefaultAdminPermissions,
+  getTierEntitlements,
+  isPaidTier,
+  isPermanentOwnerUsername,
+  resolveEffectiveTier,
+} from '../utils/plans.ts';
+import { COLOR_CATALOG } from '../data/colorCatalog.ts';
+import {
+  DAILY_COOLDOWN_DAYS,
+  getEligibleDailyCatalog,
+  pickUniformRandomColor,
+  subtractDaysIso,
+} from '../utils/dailyColor.ts';
+import { normalizeHex } from '../utils/colorMath.ts';
+
+const json = (data: any, status: number = 200, extraHeaders: Record<string, string> = {}): Response =>
+  Response.json(data, { status, headers: extraHeaders });
+
+async function parseJsonBody(request: Request): Promise<any> {
+  try {
+    return await request.json();
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Return resolved administrative access summary for a user, or null if unprivileged.
+ * Automatically synchronizes permanent owner admin row.
+ */
+export async function getAdminAccessForUser(
+  db: any,
+  userRow: any,
+  nowIso: string = new Date().toISOString()
+): Promise<AdminAccessSummary | null> {
+  if (!userRow || typeof userRow !== 'object') {
+    return null;
+  }
+
+  if (isPermanentOwnerUsername(userRow.username)) {
+    if (db) {
+      try {
+        await syncPermanentOwnerAdminRow(db, nowIso);
+      } catch {
+        // Safe ignore
+      }
+    }
+    return {
+      role: 'owner',
+      permissions: getDefaultAdminPermissions('owner'),
+      isPermanentOwner: true,
+    };
+  }
+
+  if (!db || typeof db.prepare !== 'function' || !userRow.id) {
+    return null;
+  }
+
+  const row = await db
+    .prepare(`SELECT * FROM admin_users WHERE user_id = ? LIMIT 1`)
+    .bind(userRow.id)
+    .first();
+
+  if (!row) {
+    return null;
+  }
+
+  const role: AdminRole =
+    row.role === 'owner' || row.role === 'admin' || row.role === 'moderator'
+      ? row.role
+      : 'moderator';
+
+  const defaultPerms = getDefaultAdminPermissions(role);
+  let parsedPerms: Record<string, any> = {};
+  try {
+    parsedPerms = JSON.parse(row.permissions_json || '{}');
+  } catch {
+    parsedPerms = {};
+  }
+
+  const permissions: AdminPermissionsMap = { ...defaultPerms };
+  for (const key of ADMIN_PERMISSION_KEYS) {
+    if (typeof parsedPerms[key] === 'boolean') {
+      permissions[key] = parsedPerms[key];
+    }
+  }
+
+  return {
+    role,
+    permissions,
+    isPermanentOwner: false,
+  };
+}
+
+/**
+ * Validate and sanitize announcement CTA URLs, rejecting unsafe schemes.
+ */
+export function sanitizeAnnouncementUrl(rawUrl: unknown): {
+  ok: boolean;
+  value: string;
+  error?: string;
+} {
+  if (rawUrl === null || rawUrl === undefined || rawUrl === '') {
+    return { ok: true, value: '' };
+  }
+  if (typeof rawUrl !== 'string') {
+    return { ok: false, value: '', error: 'URL must be a string' };
+  }
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return { ok: true, value: '' };
+  }
+  if (trimmed.startsWith('//')) {
+    return { ok: false, value: '', error: 'Protocol-relative URLs are not permitted.' };
+  }
+  if (trimmed.startsWith('/') || trimmed.startsWith('#')) {
+    return { ok: true, value: trimmed };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return { ok: true, value: trimmed };
+    }
+    return { ok: false, value: '', error: 'URL must use http, https, or a relative path.' };
+  } catch {
+    return { ok: false, value: '', error: 'Invalid URL format.' };
+  }
+}
+
+/**
+ * Redact sensitive fields (hashes, salts, verification codes, session tokens) from table row viewer.
+ */
+export function redactTableRow(
+  tableName: string,
+  row: Record<string, any>
+): Record<string, any> {
+  if (!row || typeof row !== 'object') {
+    return row;
+  }
+  const cloned = { ...row };
+
+  if (tableName === 'users') {
+    if ('password_hash' in cloned) cloned.password_hash = '[REDACTED]';
+    if ('password_salt' in cloned) cloned.password_salt = '[REDACTED]';
+    if ('pending_code' in cloned) cloned.pending_code = cloned.pending_code ? '[REDACTED_HASH]' : null;
+    if (typeof cloned.preferences_json === 'string') {
+      try {
+        const parsed = JSON.parse(cloned.preferences_json);
+        if (parsed && typeof parsed === 'object') {
+          delete parsed._verification;
+          delete parsed._passwordReset;
+          if (parsed._billing && typeof parsed._billing === 'object') {
+            parsed._billing = {
+              ...parsed._billing,
+              stripeCustomerId: parsed._billing.stripeCustomerId ? '[REDACTED]' : null,
+              stripeSubscriptionId: parsed._billing.stripeSubscriptionId ? '[REDACTED]' : null,
+            };
+          }
+          cloned.preferences_json = JSON.stringify(parsed);
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  if (tableName === 'sessions') {
+    if ('token_hash' in cloned) {
+      const th = String(cloned.token_hash || '');
+      if (th.length >= 10) {
+        cloned.token_hash = `${th.slice(0, 6)}...${th.slice(-4)}`;
+      } else {
+        cloned.token_hash = '[REDACTED]';
+      }
+    }
+  }
+
+  return cloned;
+}
+
+function mapAnnouncementRow(a: any): AnnouncementRecord {
+  let colors: string[] = [];
+  try {
+    colors = JSON.parse(a.colors_json || '[]');
+  } catch {
+    colors = [];
+  }
+  let style: AnnouncementStyleConfig = { layout: 'hero_banner' };
+  try {
+    style = JSON.parse(a.style_json || '{}');
+  } catch {
+    style = { layout: 'hero_banner' };
+  }
+
+  return {
+    id: a.id,
+    title: a.title,
+    body: a.body,
+    badgeLabel: a.badge_label || '',
+    ctaLabel: a.cta_label || '',
+    ctaUrl: a.cta_url || '',
+    colors,
+    style,
+    priority: Number(a.priority ?? 100),
+    dismissible: Boolean(a.dismissible),
+    active: Boolean(a.active),
+    startsAt: a.starts_at || null,
+    expiresAt: a.expires_at || null,
+    createdAt: a.created_at,
+    updatedAt: a.updated_at,
+    author: a.author_id
+      ? {
+          id: a.author_id,
+          username: a.author_username || '',
+          displayName: a.author_display_name || '',
+          avatarDataUrl: a.author_avatar || '',
+          isOwner: isPermanentOwnerUsername(a.author_username),
+        }
+      : null,
+  };
+}
+
+/**
+ * Fetch active public announcements ordered by priority DESC, updated_at DESC.
+ */
+export async function listActivePublicAnnouncements(
+  db: any,
+  env: Env,
+  nowIso: string
+): Promise<AnnouncementRecord[]> {
+  if (!db || typeof db.prepare !== 'function') {
+    return [];
+  }
+
+  const rows = await db
+    .prepare(
+      `SELECT a.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar FROM announcements a LEFT JOIN users u ON u.id = a.author_id WHERE a.active = 1 AND (a.starts_at IS NULL OR a.starts_at <= ?) AND (a.expires_at IS NULL OR a.expires_at > ?) ORDER BY a.priority DESC, a.updated_at DESC`
+    )
+    .bind(nowIso, nowIso)
+    .all();
+
+  return (rows.results || []).map(mapAnnouncementRow);
+}
+
+/**
+ * Append an immutable audit record for administrative actions.
+ */
+async function recordAuditLog(
+  db: any,
+  actor: any,
+  action: string,
+  targetType: string,
+  targetId: string,
+  details: Record<string, any> = {},
+  nowIso: string
+): Promise<void> {
+  if (!db || typeof db.prepare !== 'function') return;
+  const id = `audit_${crypto.randomUUID()}`;
+  const detailsJson = JSON.stringify(details || {});
+  try {
+    await db
+      .prepare(
+        `INSERT INTO admin_audit_logs (id, actor_user_id, actor_username, action, target_type, target_id, details_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        id,
+        actor?.id || 'system',
+        actor?.username || 'system',
+        action,
+        targetType,
+        targetId,
+        detailsJson,
+        nowIso
+      )
+      .run();
+  } catch {
+    // Non-fatal audit log failure
+  }
+}
+
+export function escapeCsvCell(cell: any): string {
+  if (cell === null || cell === undefined) return '';
+  const str = typeof cell === 'object' ? JSON.stringify(cell) : String(cell);
+  const neutralized = /^\s*[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  if (/[",\r\n]/.test(neutralized)) {
+    return `"${neutralized.replace(/"/g, '""')}"`;
+  }
+  return neutralized;
+}
+
+function convertRowsToCsv(rows: Record<string, any>[], columnNames: string[]): string {
+  const header = columnNames.map(escapeCsvCell).join(',');
+  const lines = rows.map((r) => columnNames.map((col) => escapeCsvCell(r[col])).join(','));
+  return [header, ...lines].join('\r\n');
+}
+
+/**
+ * Fetch daily_color_meta row (id = 1) if available in database.
+ */
+export async function getDailyColorMeta(db: any): Promise<any> {
+  if (!db || typeof db.prepare !== 'function') return null;
+  try {
+    return await db.prepare(`SELECT * FROM daily_color_meta WHERE id = 1 LIMIT 1`).first();
+  } catch {
+    return null;
+  }
+}
+
+export const ALLOWED_CONSTRUCTION_ROUTES: readonly RouteId[] = [
+  'home',
+  'feed',
+  'explorer',
+  'harmony',
+  'pairing',
+  'theory',
+  'catalog',
+  'cotd',
+  'eyedropper',
+  'quick-create',
+  'palette-maker',
+  'saved-palettes',
+  'gradients',
+  'contrast',
+  'design-preview',
+  'css-generator',
+  'prizm-ai',
+  'profile',
+  'settings',
+];
+
+const ALLOWED_CONSTRUCTION_ROUTES_SET = new Set<string>(ALLOWED_CONSTRUCTION_ROUTES);
+
+export const DEFAULT_SITE_CONTROLS: SiteControlsState = Object.freeze({
+  siteFrozen: false,
+  freezeMessage: 'Prizm is currently in read-only maintenance mode.',
+  underConstructionAll: false,
+  underConstructionPages: [] as RouteId[],
+  constructionTitle: 'Under Construction',
+  constructionMessage: 'We are deploying updates to Prizm. Check back shortly.',
+  constructionEta: '',
+  allowAdminBypass: true,
+  disableRegistrations: false,
+  disablePosting: false,
+  disableAiStudio: false,
+  updatedAt: null,
+  updatedBy: null,
+});
+
+/**
+ * Fetch and resolve current SiteControlsState safely from site_settings.
+ * Never allows 'developer' console route to be set under construction.
+ */
+export async function getSiteControls(db: any): Promise<SiteControlsState> {
+  if (!db || typeof db.prepare !== 'function') {
+    return { ...DEFAULT_SITE_CONTROLS };
+  }
+
+  try {
+    const row = await db
+      .prepare(`SELECT value_json, updated_by, updated_at FROM site_settings WHERE key = 'site_controls' LIMIT 1`)
+      .first();
+
+    if (!row) {
+      return { ...DEFAULT_SITE_CONTROLS };
+    }
+
+    let parsed: any = {};
+    try {
+      parsed = JSON.parse(row.value_json || '{}');
+    } catch {
+      parsed = {};
+    }
+
+    const underConstructionPages = Array.isArray(parsed.underConstructionPages)
+      ? (parsed.underConstructionPages as RouteId[]).filter(
+          (r) => typeof r === 'string' && r !== 'developer' && ALLOWED_CONSTRUCTION_ROUTES_SET.has(r)
+        )
+      : [];
+
+    return {
+      siteFrozen: typeof parsed.siteFrozen === 'boolean' ? parsed.siteFrozen : DEFAULT_SITE_CONTROLS.siteFrozen,
+      freezeMessage:
+        typeof parsed.freezeMessage === 'string' && parsed.freezeMessage.trim()
+          ? parsed.freezeMessage.trim()
+          : DEFAULT_SITE_CONTROLS.freezeMessage,
+      underConstructionAll:
+        typeof parsed.underConstructionAll === 'boolean'
+          ? parsed.underConstructionAll
+          : DEFAULT_SITE_CONTROLS.underConstructionAll,
+      underConstructionPages,
+      constructionTitle:
+        typeof parsed.constructionTitle === 'string' && parsed.constructionTitle.trim()
+          ? parsed.constructionTitle.trim()
+          : DEFAULT_SITE_CONTROLS.constructionTitle,
+      constructionMessage:
+        typeof parsed.constructionMessage === 'string' && parsed.constructionMessage.trim()
+          ? parsed.constructionMessage.trim()
+          : DEFAULT_SITE_CONTROLS.constructionMessage,
+      constructionEta:
+        typeof parsed.constructionEta === 'string' ? parsed.constructionEta.trim() : DEFAULT_SITE_CONTROLS.constructionEta,
+      allowAdminBypass:
+        typeof parsed.allowAdminBypass === 'boolean'
+          ? parsed.allowAdminBypass
+          : DEFAULT_SITE_CONTROLS.allowAdminBypass,
+      disableRegistrations:
+        typeof parsed.disableRegistrations === 'boolean'
+          ? parsed.disableRegistrations
+          : DEFAULT_SITE_CONTROLS.disableRegistrations,
+      disablePosting:
+        typeof parsed.disablePosting === 'boolean' ? parsed.disablePosting : DEFAULT_SITE_CONTROLS.disablePosting,
+      disableAiStudio:
+        typeof parsed.disableAiStudio === 'boolean' ? parsed.disableAiStudio : DEFAULT_SITE_CONTROLS.disableAiStudio,
+      updatedAt: row.updated_at || null,
+      updatedBy: row.updated_by || null,
+    };
+  } catch {
+    return { ...DEFAULT_SITE_CONTROLS };
+  }
+}
+
+/**
+ * Handle all incoming /api/admin/* administrative endpoints.
+ */
+export async function handleAdminRequest(
+  request: Request,
+  path: string,
+  method: string,
+  env: Env,
+  currentUser: any,
+  nowIso: string
+): Promise<Response> {
+  // 1. Authentication check
+  if (!currentUser) {
+    return json({ ok: false, error: 'Authentication required.' }, 401);
+  }
+
+  // 2. Suspension check
+  if (currentUser.suspended_at) {
+    return json(
+      { ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This account has been suspended.' },
+      403
+    );
+  }
+
+  // 3. Admin access verification
+  const adminAccess = await getAdminAccessForUser(env.DB, currentUser, nowIso);
+  if (!adminAccess) {
+    return json(
+      { ok: false, code: 'ADMIN_ACCESS_REQUIRED', error: 'Administrative privileges required.' },
+      403
+    );
+  }
+
+  const url = new URL(request.url);
+
+  // Helper permission gate
+  function checkPerm(key: AdminPermissionKey): boolean {
+    return Boolean(adminAccess?.permissions?.[key]);
+  }
+
+  // ==========================================
+  // Overview / Analytics Endpoint
+  // ==========================================
+  if (path === '/api/admin/overview' && method === 'GET') {
+    if (!checkPerm('analytics')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing analytics permission.' }, 403);
+    }
+
+    const todayIso = nowIso.slice(0, 10);
+
+    const [
+      usersRes,
+      sessionsRes,
+      postsRes,
+      likesRes,
+      savesRes,
+      colorsRes,
+      palettesRes,
+      aiTodayRes,
+      aiAllTimeRes,
+      dailyColorHistoryRes,
+      dailyColorMetaRes,
+      activeAnnouncementsRes,
+      totalAnnouncementsRes,
+      auditLogsRes,
+      recentUsersRes,
+      recentPostsRes,
+    ] = await Promise.all([
+      env.DB.prepare(`SELECT plan_tier, premium_expires_at, username, email, verified_email, suspended_at FROM users`).all(),
+      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM sessions WHERE expires_at > ?`).bind(nowIso).first(),
+      env.DB.prepare(`SELECT kind, COUNT(*) AS cnt FROM posts GROUP BY kind`).all(),
+      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM post_likes`).first(),
+      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM post_saves`).first(),
+      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM saved_colors`).first(),
+      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM saved_palettes`).first(),
+      env.DB.prepare(`SELECT SUM(credits_used) AS total_credits, SUM(mood_uses) AS total_moods FROM ai_daily_usage WHERE usage_date = ?`).bind(todayIso).first(),
+      env.DB.prepare(`SELECT SUM(credits_used) AS total_credits, SUM(mood_uses) AS total_moods FROM ai_daily_usage`).first(),
+      env.DB.prepare(`SELECT * FROM daily_color_history WHERE pick_date = ? LIMIT 1`).bind(todayIso).first(),
+      env.DB.prepare(`SELECT * FROM daily_color_meta WHERE id = 1 LIMIT 1`).first(),
+      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM announcements WHERE active = 1`).first(),
+      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM announcements`).first(),
+      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM admin_audit_logs`).first(),
+      env.DB.prepare(`SELECT id, username, display_name, email, plan_tier, verified_email, suspended_at, created_at FROM users ORDER BY created_at DESC LIMIT 5`).all(),
+      env.DB.prepare(`SELECT p.*, u.username AS author_username, u.display_name AS author_display_name FROM posts p JOIN users u ON u.id = p.author_id ORDER BY p.created_at DESC LIMIT 5`).all(),
+    ]);
+
+    const allUsers = usersRes.results || [];
+    let verifiedCount = 0;
+    let suspendedCount = 0;
+    const tierCounts = { free: 0, plus: 0, pro: 0, owner: 0 };
+
+    for (const u of allUsers) {
+      if (Number(u.verified_email) === 1) verifiedCount++;
+      if (u.suspended_at) suspendedCount++;
+      const effTier = resolveEffectiveTier(u, env, nowIso);
+      if (effTier === 'owner') tierCounts.owner++;
+      else if (effTier.startsWith('pro') || effTier.startsWith('premium')) tierCounts.pro++;
+      else if (effTier.startsWith('plus')) tierCounts.plus++;
+      else tierCounts.free++;
+    }
+
+    const postsByKind: Record<string, number> = { palette: 0, color: 0, note: 0 };
+    let totalPosts = 0;
+    for (const row of postsRes.results || []) {
+      const cnt = Number(row.cnt || 0);
+      postsByKind[row.kind] = cnt;
+      totalPosts += cnt;
+    }
+
+    return json({
+      ok: true,
+      stats: {
+        users: {
+          total: allUsers.length,
+          verified: verifiedCount,
+          suspended: suspendedCount,
+          tierCounts,
+        },
+        sessions: {
+          active: Number(sessionsRes?.cnt || 0),
+        },
+        posts: {
+          total: totalPosts,
+          byKind: postsByKind,
+        },
+        engagement: {
+          likes: Number(likesRes?.cnt || 0),
+          saves: Number(savesRes?.cnt || 0),
+          savedColors: Number(colorsRes?.cnt || 0),
+          savedPalettes: Number(palettesRes?.cnt || 0),
+        },
+        ai: {
+          today: {
+            credits: Number(aiTodayRes?.total_credits || 0),
+            moodUses: Number(aiTodayRes?.total_moods || 0),
+          },
+          allTime: {
+            credits: Number(aiAllTimeRes?.total_credits || 0),
+            moodUses: Number(aiAllTimeRes?.total_moods || 0),
+          },
+        },
+        dailyColor: {
+          today: dailyColorHistoryRes || null,
+          meta: dailyColorMetaRes || null,
+        },
+        announcements: {
+          active: Number(activeAnnouncementsRes?.cnt || 0),
+          total: Number(totalAnnouncementsRes?.cnt || 0),
+        },
+        auditLogsCount: Number(auditLogsRes?.cnt || 0),
+        recentUsers: recentUsersRes.results || [],
+        recentPosts: recentPostsRes.results || [],
+      },
+    });
+  }
+
+  // ==========================================
+  // D1 Table Viewer & CSV/JSON Export
+  // ==========================================
+  if (path === '/api/admin/tables' && method === 'GET') {
+    if (!checkPerm('tables')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing tables permission.' }, 403);
+    }
+
+    const tablesRes = await env.DB.prepare(
+      `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name`
+    ).all();
+    const tableNames: string[] = (tablesRes.results || []).map((t: any) => t.name);
+
+    const tables = await Promise.all(
+      tableNames.map(async (name) => {
+        const infoSql = `PRAGMA table_info("${name}")`;
+        const countSql = `SELECT COUNT(*) AS total FROM "${name}"`;
+        const [infoRes, countRes] = await Promise.all([
+          env.DB.prepare(infoSql).all(),
+          env.DB.prepare(countSql).first(),
+        ]);
+        const columns = (infoRes.results || []).map((c: any) => ({
+          name: c.name,
+          type: c.type,
+          notnull: c.notnull,
+          pk: c.pk,
+          dflt_value: c.dflt_value,
+        }));
+        return {
+          name,
+          rowCount: Number(countRes?.total || 0),
+          columns,
+        };
+      })
+    );
+
+    return json({ ok: true, tables });
+  }
+
+  const tableRouteMatch = path.match(/^\/api\/admin\/tables\/([a-zA-Z0-9_]+)(?:\/(export))?$/);
+  if (tableRouteMatch && method === 'GET') {
+    if (!checkPerm('tables')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing tables permission.' }, 403);
+    }
+
+    const tableName = tableRouteMatch[1];
+    const isExport = Boolean(tableRouteMatch[2]);
+
+    const masterTablesRes = await env.DB.prepare(
+      `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name`
+    ).all();
+    const validTableNames = new Set((masterTablesRes.results || []).map((t: any) => t.name));
+
+    if (!validTableNames.has(tableName)) {
+      return json({ ok: false, error: `Table '${tableName}' not found.` }, 404);
+    }
+
+    const infoSql = `PRAGMA table_info("${tableName}")`;
+    const colInfoRes = await env.DB.prepare(infoSql).all();
+    const columns = (colInfoRes.results || []).map((c: any) => ({
+      name: c.name,
+      type: c.type,
+      notnull: c.notnull,
+      pk: c.pk,
+      dflt_value: c.dflt_value,
+    }));
+    const validColNames = new Set(columns.map((c: any) => c.name));
+
+    const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10));
+    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') || '50', 10)));
+    const sortParam = url.searchParams.get('sort');
+    const sortCol = sortParam && validColNames.has(sortParam) ? sortParam : columns[0]?.name || 'rowid';
+    const dir = (url.searchParams.get('dir') || 'ASC').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+    const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+
+    const countSql = `SELECT COUNT(*) AS total FROM "${tableName}"`;
+    const countRes = await env.DB.prepare(countSql).first();
+    const total = Number(countRes?.total || 0);
+
+    if (isExport) {
+      const format = (url.searchParams.get('format') || 'json').toLowerCase();
+      const exportLimit = Math.min(1000, Math.max(1, parseInt(url.searchParams.get('limit') || '1000', 10)));
+      const exportSql = `SELECT * FROM "${tableName}" ORDER BY "${sortCol}" ${dir} LIMIT ${exportLimit}`;
+      const exportRowsRes = await env.DB.prepare(exportSql).all();
+      let rows = (exportRowsRes.results || []).map((r: any) => redactTableRow(tableName, r));
+      if (q) {
+        rows = rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q));
+      }
+
+      if (format === 'csv') {
+        const colNames = columns.map((c: any) => c.name);
+        const csvContent = convertRowsToCsv(rows, colNames);
+        return new Response(csvContent, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': `attachment; filename="${tableName}.csv"`,
+          },
+        });
+      }
+
+      return new Response(JSON.stringify(rows, null, 2), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${tableName}.json"`,
+        },
+      });
+    }
+
+    const offset = (page - 1) * limit;
+    const dataSql = `SELECT * FROM "${tableName}" ORDER BY "${sortCol}" ${dir} LIMIT ${limit} OFFSET ${offset}`;
+    const rowsRes = await env.DB.prepare(dataSql).all();
+    let rows = (rowsRes.results || []).map((r: any) => redactTableRow(tableName, r));
+    if (q) {
+      rows = rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q));
+    }
+
+    return json({
+      ok: true,
+      table: tableName,
+      columns,
+      rows,
+      total,
+      page,
+      limit,
+    });
+  }
+
+  // ==========================================
+  // Post Moderation Endpoints
+  // ==========================================
+  if (path === '/api/admin/posts' && method === 'GET') {
+    if (!checkPerm('moderate_posts')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing moderate_posts permission.' }, 403);
+    }
+    const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10));
+    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') || '50', 10)));
+    const offset = (page - 1) * limit;
+
+    const [rowsRes, countRes] = await Promise.all([
+      env.DB.prepare(
+        `SELECT p.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar, (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS like_count, (SELECT COUNT(*) FROM post_saves ps WHERE ps.post_id = p.id) AS save_count FROM posts p JOIN users u ON u.id = p.author_id ORDER BY p.created_at DESC LIMIT ? OFFSET ?`
+      )
+        .bind(limit, offset)
+        .all(),
+      env.DB.prepare(`SELECT COUNT(*) AS total FROM posts`).first(),
+    ]);
+
+    const posts = (rowsRes.results || []).map((r: any) => ({
+      ...r,
+      colors: JSON.parse(r.colors_json || '[]'),
+      tags: JSON.parse(r.tags_json || '[]'),
+      likeCount: Number(r.like_count || 0),
+      saveCount: Number(r.save_count || 0),
+    }));
+
+    return json({
+      ok: true,
+      posts,
+      total: Number(countRes?.total || 0),
+      page,
+      limit,
+    });
+  }
+
+  const postMatch = path.match(/^\/api\/admin\/posts\/([a-zA-Z0-9_-]+)$/);
+  if (postMatch) {
+    if (!checkPerm('moderate_posts')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing moderate_posts permission.' }, 403);
+    }
+    const postId = postMatch[1];
+    const post = await env.DB.prepare(`SELECT * FROM posts WHERE id = ? LIMIT 1`).bind(postId).first();
+    if (!post) {
+      return json({ ok: false, error: 'Post not found.' }, 404);
+    }
+
+    if (method === 'PATCH') {
+      const body = await parseJsonBody(request);
+      const title = typeof body?.title === 'string' ? body.title.trim() : post.title;
+      const caption = typeof body?.caption === 'string' ? body.caption.trim() : post.caption;
+      const tagsJson = Array.isArray(body?.tags) ? JSON.stringify(body.tags) : post.tags_json;
+
+      await env.DB.prepare(
+        `UPDATE posts SET title = ?, caption = ?, tags_json = ? WHERE id = ?`
+      )
+        .bind(title, caption, tagsJson, postId)
+        .run();
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'post.update',
+        'post',
+        postId,
+        { title, caption, tags: tagsJson },
+        nowIso
+      );
+
+      const updated = await env.DB.prepare(`SELECT * FROM posts WHERE id = ? LIMIT 1`).bind(postId).first();
+      return json({ ok: true, post: updated });
+    }
+
+    if (method === 'DELETE') {
+      await Promise.all([
+        env.DB.prepare(`DELETE FROM post_likes WHERE post_id = ?`).bind(postId).run(),
+        env.DB.prepare(`DELETE FROM post_saves WHERE post_id = ?`).bind(postId).run(),
+        env.DB.prepare(`DELETE FROM posts WHERE id = ?`).bind(postId).run(),
+      ]);
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'post.delete',
+        'post',
+        postId,
+        { title: post.title, authorId: post.author_id },
+        nowIso
+      );
+
+      return json({ ok: true, deleted: true });
+    }
+  }
+
+  // ==========================================
+  // User Moderation Endpoints
+  // ==========================================
+  if (path === '/api/admin/users' && method === 'GET') {
+    if (!checkPerm('moderate_users')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing moderate_users permission.' }, 403);
+    }
+    const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10));
+    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') || '50', 10)));
+    const offset = (page - 1) * limit;
+
+    const [rowsRes, countRes] = await Promise.all([
+      env.DB.prepare(
+        `SELECT id, username, display_name, email, phone, auth_provider, plan_tier, premium_expires_at, verified_email, suspended_at, suspended_reason, created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?`
+      )
+        .bind(limit, offset)
+        .all(),
+      env.DB.prepare(`SELECT COUNT(*) AS total FROM users`).first(),
+    ]);
+
+    const users = (rowsRes.results || []).map((u: any) => ({
+      ...u,
+      isOwner: isPermanentOwnerUsername(u.username) || u.plan_tier === 'owner',
+      isSuspended: Boolean(u.suspended_at),
+      verifiedEmail: Boolean(u.verified_email),
+    }));
+
+    return json({
+      ok: true,
+      users,
+      total: Number(countRes?.total || 0),
+      page,
+      limit,
+    });
+  }
+
+  const userActionMatch = path.match(
+    /^\/api\/admin\/users\/([a-zA-Z0-9_-]+)(?:\/(suspend|unsuspend|revoke-sessions|plan|verify-email|reset-ai-usage))?$/
+  );
+  if (userActionMatch) {
+    if (!checkPerm('moderate_users')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing moderate_users permission.' }, 403);
+    }
+
+    const targetUserId = userActionMatch[1];
+    const subAction = userActionMatch[2];
+
+    const targetUser = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`)
+      .bind(targetUserId)
+      .first();
+
+    if (!targetUser) {
+      return json({ ok: false, error: 'User not found.' }, 404);
+    }
+
+    // Detailed dossier: GET /api/admin/users/:id
+    if (!subAction && method === 'GET') {
+      const [sessionsRes, postsRes, savedColorsRes, savedPalettesRes, aiRes, auditRes] =
+        await Promise.all([
+          env.DB.prepare(`SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = ? AND expires_at > ?`)
+            .bind(targetUserId, nowIso)
+            .first(),
+          env.DB.prepare(`SELECT * FROM posts WHERE author_id = ? ORDER BY created_at DESC LIMIT 10`)
+            .bind(targetUserId)
+            .all(),
+          env.DB.prepare(`SELECT COUNT(*) AS cnt FROM saved_colors WHERE user_id = ?`)
+            .bind(targetUserId)
+            .first(),
+          env.DB.prepare(`SELECT COUNT(*) AS cnt FROM saved_palettes WHERE user_id = ?`)
+            .bind(targetUserId)
+            .first(),
+          env.DB.prepare(`SELECT * FROM ai_daily_usage WHERE user_id = ? AND usage_date = ? LIMIT 1`)
+            .bind(targetUserId, nowIso.slice(0, 10))
+            .first(),
+          env.DB.prepare(`SELECT * FROM admin_audit_logs WHERE target_id = ? ORDER BY created_at DESC LIMIT 10`)
+            .bind(targetUserId)
+            .all(),
+        ]);
+
+      return json({
+        ok: true,
+        user: {
+          id: targetUser.id,
+          username: targetUser.username,
+          displayName: targetUser.display_name,
+          email: targetUser.email,
+          authProvider: targetUser.auth_provider,
+          planTier: resolveEffectiveTier(targetUser, env, nowIso),
+          verifiedEmail: Boolean(targetUser.verified_email),
+          suspendedAt: targetUser.suspended_at,
+          suspendedReason: targetUser.suspended_reason,
+          createdAt: targetUser.created_at,
+          isOwner: isPermanentOwnerUsername(targetUser.username) || targetUser.plan_tier === 'owner',
+        },
+        activeSessions: Number(sessionsRes?.cnt || 0),
+        recentPosts: postsRes.results || [],
+        savedColorCount: Number(savedColorsRes?.cnt || 0),
+        savedPaletteCount: Number(savedPalettesRes?.cnt || 0),
+        aiUsage: aiRes || null,
+        auditLogs: auditRes.results || [],
+      });
+    }
+
+    // Delete user: DELETE /api/admin/users/:id
+    if (!subAction && method === 'DELETE') {
+      if (targetUser.id === currentUser.id) {
+        return json({ ok: false, error: 'You cannot delete your own account.' }, 400);
+      }
+      if (isPermanentOwnerUsername(targetUser.username) || targetUser.plan_tier === 'owner') {
+        return json({ ok: false, error: 'Owner accounts cannot be deleted.' }, 403);
+      }
+      const adminRow = await env.DB.prepare(`SELECT role FROM admin_users WHERE user_id = ? LIMIT 1`)
+        .bind(targetUserId)
+        .first();
+      if (adminRow?.role === 'owner') {
+        return json({ ok: false, error: 'Owner accounts cannot be deleted.' }, 403);
+      }
+
+      await env.DB.prepare(`DELETE FROM post_likes WHERE post_id IN (SELECT id FROM posts WHERE author_id = ?)`).bind(targetUserId).run();
+      await env.DB.prepare(`DELETE FROM post_saves WHERE post_id IN (SELECT id FROM posts WHERE author_id = ?)`).bind(targetUserId).run();
+
+      await Promise.all([
+        env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM saved_colors WHERE user_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM saved_palettes WHERE user_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM friends WHERE user_id = ? OR friend_id = ?`).bind(targetUserId, targetUserId).run(),
+        env.DB.prepare(`DELETE FROM post_likes WHERE user_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM post_saves WHERE user_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM posts WHERE author_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM ai_daily_usage WHERE user_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM saved_payment_methods WHERE user_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM admin_users WHERE user_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(targetUserId).run(),
+      ]);
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'user.delete',
+        'user',
+        targetUserId,
+        { username: targetUser.username },
+        nowIso
+      );
+
+      return json({ ok: true, deleted: true });
+    }
+
+    // Suspend user: POST /api/admin/users/:id/suspend
+    if (subAction === 'suspend' && method === 'POST') {
+      if (targetUser.id === currentUser.id) {
+        return json({ ok: false, error: 'You cannot suspend your own account.' }, 400);
+      }
+      if (isPermanentOwnerUsername(targetUser.username) || targetUser.plan_tier === 'owner') {
+        return json(
+          { ok: false, error: 'Permanent owner and owner accounts cannot be suspended.' },
+          403
+        );
+      }
+
+      const adminRow = await env.DB.prepare(`SELECT role FROM admin_users WHERE user_id = ? LIMIT 1`)
+        .bind(targetUserId)
+        .first();
+
+      if (adminRow && !checkPerm('manage_admins')) {
+        return json(
+          { ok: false, error: 'Suspension of administrators requires manage_admins permission.' },
+          403
+        );
+      }
+
+      const body = await parseJsonBody(request);
+      const reason = body?.reason ? String(body.reason).trim() : 'Suspended by administrator';
+
+      await env.DB.prepare(
+        `UPDATE users SET suspended_at = ?, suspended_reason = ?, suspended_by = ? WHERE id = ?`
+      )
+        .bind(nowIso, reason, currentUser.id, targetUserId)
+        .run();
+
+      await env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(targetUserId).run();
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'user.suspend',
+        'user',
+        targetUserId,
+        { reason, username: targetUser.username },
+        nowIso
+      );
+
+      return json({ ok: true, suspended: true });
+    }
+
+    // Unsuspend user: POST /api/admin/users/:id/unsuspend
+    if (subAction === 'unsuspend' && method === 'POST') {
+      await env.DB.prepare(
+        `UPDATE users SET suspended_at = NULL, suspended_reason = '', suspended_by = NULL WHERE id = ?`
+      )
+        .bind(targetUserId)
+        .run();
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'user.unsuspend',
+        'user',
+        targetUserId,
+        { username: targetUser.username },
+        nowIso
+      );
+
+      return json({ ok: true, unsuspended: true });
+    }
+
+    // Revoke sessions: POST /api/admin/users/:id/revoke-sessions
+    if (subAction === 'revoke-sessions' && method === 'POST') {
+      const body = await parseJsonBody(request);
+      if (body?.sessionId) {
+        await env.DB.prepare(`DELETE FROM sessions WHERE user_id = ? AND token_hash LIKE ?`)
+          .bind(targetUserId, `%${body.sessionId}%`)
+          .run();
+      } else {
+        await env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(targetUserId).run();
+      }
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'user.sessions_revoke',
+        'user',
+        targetUserId,
+        { sessionId: body?.sessionId || 'all' },
+        nowIso
+      );
+
+      return json({ ok: true, revoked: true });
+    }
+
+    // Change plan: POST /api/admin/users/:id/plan
+    if (subAction === 'plan' && method === 'POST') {
+      const body = await parseJsonBody(request);
+      const newPlanTier = body?.planTier;
+
+      if (!newPlanTier || !Object.prototype.hasOwnProperty.call(PLAN_CATALOG, newPlanTier)) {
+        return json({ ok: false, error: `Invalid plan tier: ${newPlanTier}` }, 400);
+      }
+
+      if (isPermanentOwnerUsername(targetUser.username) && newPlanTier !== 'owner') {
+        return json(
+          { ok: false, error: 'Cannot change permanent owner tier away from owner.' },
+          403
+        );
+      }
+
+      if (newPlanTier === 'owner' && adminAccess.role !== 'owner') {
+        return json({ ok: false, error: 'Only owners can grant owner tier.' }, 403);
+      }
+
+      const expiresAt = body?.expiresAt || null;
+      await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = ? WHERE id = ?`)
+        .bind(newPlanTier, expiresAt, targetUserId)
+        .run();
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'user.tier_set',
+        'user',
+        targetUserId,
+        { oldTier: targetUser.plan_tier, newTier: newPlanTier, expiresAt },
+        nowIso
+      );
+
+      return json({ ok: true, planTier: newPlanTier, expiresAt });
+    }
+
+    // Verify email toggle: POST /api/admin/users/:id/verify-email
+    if (subAction === 'verify-email' && method === 'POST') {
+      const body = await parseJsonBody(request);
+      const verified = body?.verified !== false ? 1 : 0;
+
+      await env.DB.prepare(`UPDATE users SET verified_email = ?, pending_code = NULL WHERE id = ?`)
+        .bind(verified, targetUserId)
+        .run();
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'user.verify_email',
+        'user',
+        targetUserId,
+        { verifiedEmail: Boolean(verified) },
+        nowIso
+      );
+
+      return json({ ok: true, verifiedEmail: Boolean(verified) });
+    }
+
+    // Reset AI usage: POST /api/admin/users/:id/reset-ai-usage
+    if (subAction === 'reset-ai-usage' && method === 'POST') {
+      const todayIso = nowIso.slice(0, 10);
+      await env.DB.prepare(
+        `UPDATE ai_daily_usage SET credits_used = 0, mood_uses = 0, updated_at = ? WHERE user_id = ? AND usage_date = ?`
+      )
+        .bind(nowIso, targetUserId, todayIso)
+        .run();
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'user.ai_reset',
+        'user',
+        targetUserId,
+        { usageDate: todayIso },
+        nowIso
+      );
+
+      return json({ ok: true, reset: true });
+    }
+  }
+
+  // ==========================================
+  // Daily Color Operations
+  // ==========================================
+  if (path === '/api/admin/daily-color' && method === 'GET') {
+    if (!checkPerm('daily_color')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing daily_color permission.' }, 403);
+    }
+    const todayIso = nowIso.slice(0, 10);
+    const cutoffDate = subtractDaysIso(todayIso, DAILY_COOLDOWN_DAYS);
+
+    const [todayRow, metaRow, historyRes, recentRes] = await Promise.all([
+      env.DB.prepare(`SELECT * FROM daily_color_history WHERE pick_date = ? LIMIT 1`).bind(todayIso).first(),
+      env.DB.prepare(`SELECT * FROM daily_color_meta WHERE id = 1 LIMIT 1`).first(),
+      env.DB.prepare(`SELECT pick_date, hex, name FROM daily_color_history WHERE pick_date > ? ORDER BY pick_date DESC`).bind(cutoffDate).all(),
+      env.DB.prepare(`SELECT pick_date, hex, name, created_at FROM daily_color_history WHERE pick_date <= ? ORDER BY pick_date DESC LIMIT 30`).bind(todayIso).all(),
+    ]);
+
+    const { eligible, blockedHexes } = getEligibleDailyCatalog(
+      COLOR_CATALOG,
+      historyRes.results || [],
+      todayIso,
+      DAILY_COOLDOWN_DAYS
+    );
+
+    return json({
+      ok: true,
+      today: todayRow || null,
+      meta: metaRow || null,
+      stats: {
+        totalCount: COLOR_CATALOG.length,
+        eligibleCount: eligible.length,
+        blockedCount: blockedHexes.size,
+        cooldownDays: DAILY_COOLDOWN_DAYS,
+      },
+      history: recentRes.results || [],
+    });
+  }
+
+  if (path === '/api/admin/daily-color/reset' && method === 'POST') {
+    if (!checkPerm('daily_color')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing daily_color permission.' }, 403);
+    }
+    const todayIso = nowIso.slice(0, 10);
+    const cutoffDate = subtractDaysIso(todayIso, DAILY_COOLDOWN_DAYS);
+
+    const currentTodayRow = await env.DB.prepare(
+      `SELECT pick_date, hex, name FROM daily_color_history WHERE pick_date = ? LIMIT 1`
+    )
+      .bind(todayIso)
+      .first();
+
+    const priorHistory = await env.DB.prepare(
+      `SELECT pick_date, hex, name FROM daily_color_history WHERE pick_date > ? AND pick_date < ? ORDER BY pick_date DESC`
+    )
+      .bind(cutoffDate, todayIso)
+      .all();
+
+    const { eligible } = getEligibleDailyCatalog(
+      COLOR_CATALOG,
+      priorHistory.results || [],
+      todayIso,
+      DAILY_COOLDOWN_DAYS
+    );
+
+    const outgoingHex = currentTodayRow?.hex;
+    let pool = eligible;
+    if (outgoingHex) {
+      const filtered = eligible.filter((c) => normalizeHex(c.hex) !== normalizeHex(outgoingHex));
+      if (filtered.length > 0) {
+        pool = filtered;
+      }
+    }
+    if (pool.length === 0) pool = COLOR_CATALOG;
+    const chosen = pickUniformRandomColor(pool) || COLOR_CATALOG[0];
+
+    await env.DB.prepare(
+      `INSERT INTO daily_color_history (pick_date, hex, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(pick_date) DO UPDATE SET hex = excluded.hex, name = excluded.name, created_at = excluded.created_at`
+    )
+      .bind(todayIso, chosen.hex, chosen.name, nowIso)
+      .run();
+
+    await env.DB.prepare(
+      `INSERT INTO daily_color_meta (id, reset_at, reset_by, override_pick_date, override_hex, override_name, reset_count, updated_at) VALUES (1, ?, ?, NULL, NULL, NULL, 1, ?) ON CONFLICT(id) DO UPDATE SET reset_at = excluded.reset_at, reset_by = excluded.reset_by, override_pick_date = NULL, override_hex = NULL, override_name = NULL, reset_count = daily_color_meta.reset_count + 1, updated_at = excluded.updated_at`
+    )
+      .bind(nowIso, currentUser.id, nowIso)
+      .run();
+
+    const updatedMeta = await env.DB.prepare(`SELECT reset_count FROM daily_color_meta WHERE id = 1 LIMIT 1`).first();
+
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'daily_color.reset',
+      'daily_color',
+      todayIso,
+      { oldHex: outgoingHex, newHex: chosen.hex, newName: chosen.name },
+      nowIso
+    );
+
+    return json({
+      ok: true,
+      today: { pickDate: todayIso, hex: chosen.hex, name: chosen.name },
+      resetAt: nowIso,
+      resetCount: Number(updatedMeta?.reset_count || 1),
+    });
+  }
+
+  if (path === '/api/admin/daily-color/override' && method === 'POST') {
+    if (!checkPerm('daily_color')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing daily_color permission.' }, 403);
+    }
+    const body = await parseJsonBody(request);
+    const normHex = normalizeHex(body?.hex);
+    if (!normHex) {
+      return json({ ok: false, error: 'Invalid hex color format.' }, 400);
+    }
+
+    const todayIso = nowIso.slice(0, 10);
+    const catalogMatch = COLOR_CATALOG.find((c) => normalizeHex(c.hex) === normHex);
+    const colorName = body?.name?.trim() || catalogMatch?.name || 'Custom Color';
+
+    await env.DB.prepare(
+      `INSERT INTO daily_color_history (pick_date, hex, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(pick_date) DO UPDATE SET hex = excluded.hex, name = excluded.name, created_at = excluded.created_at`
+    )
+      .bind(todayIso, normHex, colorName, nowIso)
+      .run();
+
+    await env.DB.prepare(
+      `INSERT INTO daily_color_meta (id, reset_at, reset_by, override_pick_date, override_hex, override_name, reset_count, updated_at) VALUES (1, ?, ?, ?, ?, ?, 0, ?) ON CONFLICT(id) DO UPDATE SET override_pick_date = excluded.override_pick_date, override_hex = excluded.override_hex, override_name = excluded.override_name, updated_at = excluded.updated_at`
+    )
+      .bind(nowIso, currentUser.id, todayIso, normHex, colorName, nowIso)
+      .run();
+
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'daily_color.override',
+      'daily_color',
+      todayIso,
+      { hex: normHex, name: colorName },
+      nowIso
+    );
+
+    return json({
+      ok: true,
+      today: { pickDate: todayIso, hex: normHex, name: colorName },
+      isManualOverride: true,
+    });
+  }
+
+  if (path === '/api/admin/daily-color/clear-history' && method === 'POST') {
+    if (!checkPerm('daily_color')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing daily_color permission.' }, 403);
+    }
+    const body = await parseJsonBody(request);
+    const scope = body?.scope === 'all' ? 'all' : 'past';
+    const todayIso = nowIso.slice(0, 10);
+
+    if (scope === 'all') {
+      await env.DB.prepare(`DELETE FROM daily_color_history`).run();
+      const chosen = pickUniformRandomColor(COLOR_CATALOG) || COLOR_CATALOG[0];
+      await env.DB.prepare(
+        `INSERT INTO daily_color_history (pick_date, hex, name, created_at) VALUES (?, ?, ?, ?)`
+      )
+        .bind(todayIso, chosen.hex, chosen.name, nowIso)
+        .run();
+    } else {
+      await env.DB.prepare(`DELETE FROM daily_color_history WHERE pick_date < ?`).bind(todayIso).run();
+    }
+
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'daily_color.clear_history',
+      'daily_color',
+      scope,
+      {},
+      nowIso
+    );
+
+    return json({ ok: true, cleared: true, scope });
+  }
+
+  // ==========================================
+  // Announcement Management Endpoints
+  // ==========================================
+  if (path === '/api/admin/announcements' && method === 'GET') {
+    if (!checkPerm('announcements')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing announcements permission.' }, 403);
+    }
+    const rows = await env.DB.prepare(
+      `SELECT * FROM announcements ORDER BY priority DESC, updated_at DESC`
+    ).all();
+    return json({ ok: true, announcements: (rows.results || []).map(mapAnnouncementRow) });
+  }
+
+  if (path === '/api/admin/announcements' && method === 'POST') {
+    if (!checkPerm('announcements')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing announcements permission.' }, 403);
+    }
+    const body = await parseJsonBody(request);
+    const title = typeof body?.title === 'string' ? body.title.trim() : '';
+    if (!title) {
+      return json({ ok: false, error: 'Announcement title is required.' }, 400);
+    }
+
+    const ctaUrlCheck = sanitizeAnnouncementUrl(body?.ctaUrl);
+    if (!ctaUrlCheck.ok) {
+      return json({ ok: false, error: ctaUrlCheck.error || 'Invalid CTA URL.' }, 400);
+    }
+
+    const rawColors = Array.isArray(body?.colors) ? body.colors : [];
+    if (rawColors.length > 6) {
+      return json({ ok: false, error: 'Colors array cannot exceed 6 colors.' }, 400);
+    }
+    const validatedColors: string[] = [];
+    for (const c of rawColors) {
+      const norm = normalizeHex(c);
+      if (!norm) {
+        return json({ ok: false, error: `Invalid hex in colors: ${c}` }, 400);
+      }
+      validatedColors.push(norm);
+    }
+
+    const rawStyle = body?.style && typeof body.style === 'object' ? body.style : {};
+    const validLayouts = new Set(['hero_banner', 'accent_card', 'alert_strip', 'changelog']);
+    const layout: AnnouncementLayout = validLayouts.has(rawStyle.layout)
+      ? rawStyle.layout
+      : 'hero_banner';
+    if (rawStyle.layout && !validLayouts.has(rawStyle.layout)) {
+      return json({ ok: false, error: `Invalid layout: ${rawStyle.layout}` }, 400);
+    }
+
+    const styleConfig: AnnouncementStyleConfig = { ...rawStyle, layout };
+    for (const key of ['surfaceBg', 'gradientEnd', 'borderColor', 'accentColor', 'textColor', 'mutedTextColor'] as const) {
+      if (rawStyle[key]) {
+        const norm = normalizeHex(rawStyle[key]);
+        if (!norm) {
+          return json({ ok: false, error: `Invalid hex in style.${key}: ${rawStyle[key]}` }, 400);
+        }
+        styleConfig[key] = norm;
+      }
+    }
+
+    const id = `ann_${crypto.randomUUID()}`;
+    const descBody = typeof body?.body === 'string' ? body.body.trim() : '';
+    const badgeLabel = typeof body?.badgeLabel === 'string' ? body.badgeLabel.trim() : '';
+    const ctaLabel = typeof body?.ctaLabel === 'string' ? body.ctaLabel.trim() : '';
+    const priority = Number.isFinite(Number(body?.priority)) ? Number(body.priority) : 100;
+    const dismissible = body?.dismissible ? 1 : 0;
+    const active = body?.active !== false ? 1 : 0;
+    const startsAt = body?.startsAt || null;
+    const expiresAt = body?.expiresAt || null;
+
+    await env.DB.prepare(
+      `INSERT INTO announcements (id, author_id, title, body, badge_label, cta_label, cta_url, colors_json, style_json, priority, dismissible, active, starts_at, expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+      .bind(
+        id,
+        currentUser.id,
+        title,
+        descBody,
+        badgeLabel,
+        ctaLabel,
+        ctaUrlCheck.value,
+        JSON.stringify(validatedColors),
+        JSON.stringify(styleConfig),
+        priority,
+        dismissible,
+        active,
+        startsAt,
+        expiresAt,
+        nowIso,
+        nowIso
+      )
+      .run();
+
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'announcement.create',
+      'announcement',
+      id,
+      { title, priority, active: Boolean(active) },
+      nowIso
+    );
+
+    const created = await env.DB.prepare(`SELECT * FROM announcements WHERE id = ? LIMIT 1`).bind(id).first();
+    return json({ ok: true, announcement: mapAnnouncementRow(created) }, 201);
+  }
+
+  const announceMatch = path.match(/^\/api\/admin\/announcements\/([a-zA-Z0-9_-]+)$/);
+  if (announceMatch) {
+    if (!checkPerm('announcements')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing announcements permission.' }, 403);
+    }
+    const annId = announceMatch[1];
+    const existing = await env.DB.prepare(`SELECT * FROM announcements WHERE id = ? LIMIT 1`).bind(annId).first();
+    if (!existing) {
+      return json({ ok: false, error: 'Announcement not found.' }, 404);
+    }
+
+    if (method === 'PATCH') {
+      const body = await parseJsonBody(request);
+      const title = typeof body?.title === 'string' ? body.title.trim() : existing.title;
+      if (!title) {
+        return json({ ok: false, error: 'Title cannot be empty.' }, 400);
+      }
+
+      let ctaUrl = existing.cta_url;
+      if (body?.ctaUrl !== undefined) {
+        const urlCheck = sanitizeAnnouncementUrl(body.ctaUrl);
+        if (!urlCheck.ok) {
+          return json({ ok: false, error: urlCheck.error || 'Invalid CTA URL.' }, 400);
+        }
+        ctaUrl = urlCheck.value;
+      }
+
+      let colorsJson = existing.colors_json;
+      if (Array.isArray(body?.colors)) {
+        if (body.colors.length > 6) {
+          return json({ ok: false, error: 'Colors array cannot exceed 6 colors.' }, 400);
+        }
+        const validatedColors: string[] = [];
+        for (const c of body.colors) {
+          const norm = normalizeHex(c);
+          if (!norm) return json({ ok: false, error: `Invalid hex in colors: ${c}` }, 400);
+          validatedColors.push(norm);
+        }
+        colorsJson = JSON.stringify(validatedColors);
+      }
+
+      let styleJson = existing.style_json;
+      if (body?.style && typeof body.style === 'object') {
+        const validLayouts = new Set(['hero_banner', 'accent_card', 'alert_strip', 'changelog']);
+        const layout: AnnouncementLayout = validLayouts.has(body.style.layout)
+          ? body.style.layout
+          : 'hero_banner';
+        if (body.style.layout && !validLayouts.has(body.style.layout)) {
+          return json({ ok: false, error: `Invalid layout: ${body.style.layout}` }, 400);
+        }
+        const validatedStyle = { ...body.style, layout };
+        for (const key of ['surfaceBg', 'gradientEnd', 'borderColor', 'accentColor', 'textColor', 'mutedTextColor'] as const) {
+          if (body.style[key]) {
+            const norm = normalizeHex(body.style[key]);
+            if (!norm) return json({ ok: false, error: `Invalid hex in style.${key}: ${body.style[key]}` }, 400);
+            validatedStyle[key] = norm;
+          }
+        }
+        styleJson = JSON.stringify(validatedStyle);
+      }
+
+      const descBody = typeof body?.body === 'string' ? body.body.trim() : existing.body;
+      const badgeLabel = typeof body?.badgeLabel === 'string' ? body.badgeLabel.trim() : existing.badge_label;
+      const ctaLabel = typeof body?.ctaLabel === 'string' ? body.ctaLabel.trim() : existing.cta_label;
+      const priority = Number.isFinite(Number(body?.priority)) ? Number(body.priority) : existing.priority;
+      const dismissible = body?.dismissible !== undefined ? (body.dismissible ? 1 : 0) : existing.dismissible;
+      const active = body?.active !== undefined ? (body.active ? 1 : 0) : existing.active;
+      const startsAt = body?.startsAt !== undefined ? body.startsAt : existing.starts_at;
+      const expiresAt = body?.expiresAt !== undefined ? body.expiresAt : existing.expires_at;
+
+      await env.DB.prepare(
+        `UPDATE announcements SET title = ?, body = ?, badge_label = ?, cta_label = ?, cta_url = ?, colors_json = ?, style_json = ?, priority = ?, dismissible = ?, active = ?, starts_at = ?, expires_at = ?, updated_at = ? WHERE id = ?`
+      )
+        .bind(
+          title,
+          descBody,
+          badgeLabel,
+          ctaLabel,
+          ctaUrl,
+          colorsJson,
+          styleJson,
+          priority,
+          dismissible,
+          active,
+          startsAt,
+          expiresAt,
+          nowIso,
+          annId
+        )
+        .run();
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'announcement.update',
+        'announcement',
+        annId,
+        { title, active: Boolean(active) },
+        nowIso
+      );
+
+      const updated = await env.DB.prepare(`SELECT * FROM announcements WHERE id = ? LIMIT 1`).bind(annId).first();
+      return json({ ok: true, announcement: mapAnnouncementRow(updated) });
+    }
+
+    if (method === 'DELETE') {
+      await env.DB.prepare(`DELETE FROM announcements WHERE id = ?`).bind(annId).run();
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'announcement.delete',
+        'announcement',
+        annId,
+        { title: existing.title },
+        nowIso
+      );
+
+      return json({ ok: true, deleted: true });
+    }
+  }
+
+  // ==========================================
+  // Team Management (manage_admins)
+  // ==========================================
+  if (path === '/api/admin/team' && method === 'GET') {
+    if (!checkPerm('manage_admins')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing manage_admins permission.' }, 403);
+    }
+
+    const rows = await env.DB.prepare(
+      `SELECT a.*, u.username, u.display_name, u.email, u.avatar_data_url, u.plan_tier FROM admin_users a JOIN users u ON u.id = a.user_id ORDER BY a.role = 'owner' DESC, a.created_at ASC`
+    ).all();
+
+    const team = (rows.results || []).map((r: any) => ({
+      userId: r.user_id,
+      username: r.username,
+      displayName: r.display_name,
+      email: r.email,
+      avatarDataUrl: r.avatar_data_url,
+      planTier: r.plan_tier,
+      role: r.role,
+      permissions: JSON.parse(r.permissions_json || '{}'),
+      isPermanentOwner: isPermanentOwnerUsername(r.username),
+      notes: r.notes,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+
+    return json({ ok: true, team });
+  }
+
+  if (path === '/api/admin/team' && method === 'POST') {
+    if (!checkPerm('manage_admins')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing manage_admins permission.' }, 403);
+    }
+    const body = await parseJsonBody(request);
+
+    let targetUser: any = null;
+    if (body?.userId) {
+      targetUser = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`)
+        .bind(body.userId)
+        .first();
+    } else if (body?.username) {
+      const cleanUname = String(body.username).trim().replace(/^@/, '').toLowerCase();
+      targetUser = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1`)
+        .bind(cleanUname)
+        .first();
+    }
+
+    if (!targetUser) {
+      return json({ ok: false, error: 'User not found.' }, 404);
+    }
+
+    if (isPermanentOwnerUsername(targetUser.username)) {
+      return json({ ok: false, error: 'Cannot modify permanent owner admin row.' }, 403);
+    }
+
+    const role: AdminRole = body?.role === 'admin' ? 'admin' : 'moderator';
+    if (body?.role === 'owner') {
+      return json({ ok: false, error: 'Cannot assign owner role.' }, 403);
+    }
+
+    if (adminAccess.role !== 'owner' && body?.permissions?.manage_admins) {
+      return json({ ok: false, error: 'Only owners can grant manage_admins permission.' }, 403);
+    }
+
+    const defaultPerms = getDefaultAdminPermissions(role);
+    const permissions: AdminPermissionsMap = { ...defaultPerms };
+    if (body?.permissions && typeof body.permissions === 'object') {
+      for (const key of ADMIN_PERMISSION_KEYS) {
+        if (typeof body.permissions[key] === 'boolean') {
+          permissions[key] = body.permissions[key];
+        }
+      }
+    }
+    if (adminAccess.role !== 'owner') {
+      permissions.manage_admins = false;
+    }
+
+    const notes = typeof body?.notes === 'string' ? body.notes.trim() : '';
+
+    await env.DB.prepare(
+      `INSERT INTO admin_users (user_id, role, permissions_json, granted_by, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET role = excluded.role, permissions_json = excluded.permissions_json, notes = excluded.notes, updated_at = excluded.updated_at`
+    )
+      .bind(
+        targetUser.id,
+        role,
+        JSON.stringify(permissions),
+        currentUser.id,
+        notes,
+        nowIso,
+        nowIso
+      )
+      .run();
+
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'admin.grant',
+      'admin_user',
+      targetUser.id,
+      { role, permissions, notes, username: targetUser.username },
+      nowIso
+    );
+
+    return json({
+      ok: true,
+      admin: {
+        userId: targetUser.id,
+        username: targetUser.username,
+        role,
+        permissions,
+        notes,
+      },
+    });
+  }
+
+  const teamMemberMatch = path.match(/^\/api\/admin\/team\/([a-zA-Z0-9_-]+)$/);
+  if (teamMemberMatch && method === 'DELETE') {
+    if (!checkPerm('manage_admins')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing manage_admins permission.' }, 403);
+    }
+    const targetUserId = teamMemberMatch[1];
+
+    const adminRow = await env.DB.prepare(`SELECT * FROM admin_users WHERE user_id = ? LIMIT 1`)
+      .bind(targetUserId)
+      .first();
+
+    if (!adminRow) {
+      return json({ ok: false, error: 'Admin user not found.' }, 404);
+    }
+
+    const targetUser = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`)
+      .bind(targetUserId)
+      .first();
+
+    if (targetUserId === currentUser.id) {
+      return json({ ok: false, error: 'You cannot revoke your own administrative privileges.' }, 400);
+    }
+
+    if (isPermanentOwnerUsername(targetUser?.username)) {
+      return json({ ok: false, error: 'Cannot revoke permanent owner.' }, 403);
+    }
+
+    if (adminRow.role === 'owner') {
+      return json({ ok: false, error: 'Cannot revoke owner role.' }, 403);
+    }
+
+    if (adminAccess.role !== 'owner') {
+      try {
+        const perms = JSON.parse(adminRow.permissions_json || '{}');
+        if (perms.manage_admins) {
+          return json(
+            { ok: false, error: 'Cannot revoke an administrator with manage_admins permission.' },
+            403
+          );
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    await env.DB.prepare(`DELETE FROM admin_users WHERE user_id = ?`).bind(targetUserId).run();
+
+    if (targetUser?.username && targetUser.username.toLowerCase() === DEFAULT_ADMIN_USERNAME.toLowerCase()) {
+      await env.DB.prepare(
+        `INSERT INTO site_settings (key, value_json, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO NOTHING`
+      )
+        .bind(
+          'seeded_default_admin_genai',
+          JSON.stringify({ seededAt: nowIso, userId: targetUserId, revoked: true }),
+          currentUser.id,
+          nowIso
+        )
+        .run();
+    }
+
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'admin.revoke',
+      'admin_user',
+      targetUserId,
+      { username: targetUser?.username },
+      nowIso
+    );
+
+    return json({ ok: true, revoked: true });
+  }
+
+  // ==========================================
+  // Audit Logs Endpoint
+  // ==========================================
+  if (path === '/api/admin/audit-logs' && method === 'GET') {
+    if (!checkPerm('analytics') && !checkPerm('manage_admins')) {
+      return json(
+        { ok: false, code: 'FORBIDDEN', error: 'Missing analytics or manage_admins permission.' },
+        403
+      );
+    }
+
+    const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10));
+    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') || '50', 10)));
+    const offset = (page - 1) * limit;
+
+    const [rowsRes, countRes] = await Promise.all([
+      env.DB.prepare(
+        `SELECT * FROM admin_audit_logs ORDER BY created_at DESC LIMIT ? OFFSET ?`
+      )
+        .bind(limit, offset)
+        .all(),
+      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM admin_audit_logs`).first(),
+    ]);
+
+    const logs: AdminAuditLogRecord[] = (rowsRes.results || []).map((r: any) => ({
+      id: r.id,
+      actorUserId: r.actor_user_id,
+      actorUsername: r.actor_username,
+      action: r.action,
+      targetType: r.target_type,
+      targetId: r.target_id,
+      details: JSON.parse(r.details_json || '{}'),
+      createdAt: r.created_at,
+    }));
+
+    return json({
+      ok: true,
+      logs,
+      total: Number(countRes?.cnt || 0),
+      page,
+      limit,
+    });
+  }
+
+  // ==========================================
+  // Site Controls Endpoints
+  // ==========================================
+  if (path === '/api/admin/site-controls' && method === 'GET') {
+    if (!checkPerm('site_controls')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing site_controls permission.' }, 403);
+    }
+    const siteControls = await getSiteControls(env.DB);
+    return json({ ok: true, siteControls });
+  }
+
+  if (path === '/api/admin/site-controls' && method === 'PUT') {
+    if (!checkPerm('site_controls')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing site_controls permission.' }, 403);
+    }
+    const body = await parseJsonBody(request);
+    const current = await getSiteControls(env.DB);
+
+    const rawPages = Array.isArray(body?.underConstructionPages)
+      ? body.underConstructionPages
+      : current.underConstructionPages;
+
+    const filteredPages: RouteId[] = Array.from(
+      new Set(
+        rawPages.filter(
+          (r: any) => typeof r === 'string' && r !== 'developer' && ALLOWED_CONSTRUCTION_ROUTES_SET.has(r)
+        )
+      )
+    );
+
+    const nextState: SiteControlsState = {
+      siteFrozen: typeof body?.siteFrozen === 'boolean' ? body.siteFrozen : current.siteFrozen,
+      freezeMessage:
+        typeof body?.freezeMessage === 'string' && body.freezeMessage.trim()
+          ? body.freezeMessage.trim()
+          : current.freezeMessage,
+      underConstructionAll:
+        typeof body?.underConstructionAll === 'boolean' ? body.underConstructionAll : current.underConstructionAll,
+      underConstructionPages: filteredPages,
+      constructionTitle:
+        typeof body?.constructionTitle === 'string' && body.constructionTitle.trim()
+          ? body.constructionTitle.trim()
+          : current.constructionTitle,
+      constructionMessage:
+        typeof body?.constructionMessage === 'string' && body.constructionMessage.trim()
+          ? body.constructionMessage.trim()
+          : current.constructionMessage,
+      constructionEta:
+        typeof body?.constructionEta === 'string' ? body.constructionEta.trim() : current.constructionEta,
+      allowAdminBypass:
+        typeof body?.allowAdminBypass === 'boolean' ? body.allowAdminBypass : current.allowAdminBypass,
+      disableRegistrations:
+        typeof body?.disableRegistrations === 'boolean' ? body.disableRegistrations : current.disableRegistrations,
+      disablePosting:
+        typeof body?.disablePosting === 'boolean' ? body.disablePosting : current.disablePosting,
+      disableAiStudio:
+        typeof body?.disableAiStudio === 'boolean' ? body.disableAiStudio : current.disableAiStudio,
+      updatedAt: nowIso,
+      updatedBy: currentUser.id,
+    };
+
+    await env.DB.prepare(
+      `INSERT INTO site_settings (key, value_json, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_by = excluded.updated_by, updated_at = excluded.updated_at`
+    )
+      .bind('site_controls', JSON.stringify(nextState), currentUser.id, nowIso)
+      .run();
+
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'site.controls_update',
+      'site_settings',
+      'site_controls',
+      { changes: body },
+      nowIso
+    );
+
+    return json({ ok: true, siteControls: nextState });
+  }
+
+  if (path === '/api/admin/site-controls/revoke-all-sessions' && method === 'POST') {
+    if (!checkPerm('site_controls')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing site_controls permission.' }, 403);
+    }
+
+    const res = await env.DB.prepare(
+      `DELETE FROM sessions WHERE user_id NOT IN (SELECT user_id FROM admin_users) AND user_id NOT IN (SELECT id FROM users WHERE LOWER(username) = 'ghostrider279')`
+    ).run();
+
+    const revokedCount = Number(res?.meta?.changes ?? res?.changes ?? 0);
+
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'site.sessions_purge',
+      'sessions',
+      'all_non_admin',
+      { revokedCount },
+      nowIso
+    );
+
+    return json({ ok: true, revokedCount });
+  }
+
+  return json({ ok: false, error: `Admin route '${path}' not found.` }, 404);
+}

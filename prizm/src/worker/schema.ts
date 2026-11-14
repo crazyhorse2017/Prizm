@@ -1,0 +1,258 @@
+/**
+ * Prizm Developer Console Schema Bootstrapper
+ * Idempotently initializes developer tables, admin columns, and owner credentials
+ * across fresh environments and incremental D1 migrations.
+ */
+
+import {
+  PERMANENT_OWNER_USERNAME,
+  DEFAULT_ADMIN_USERNAME,
+  getDefaultAdminPermissions,
+} from '../utils/plans.ts';
+
+const schemaInitMap = new WeakMap<object, Promise<void>>();
+
+const DDL_STATEMENTS: readonly string[] = [
+  'CREATE TABLE IF NOT EXISTS admin_users (\n' +
+    '  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n' +
+    "  role TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'moderator')),\n" +
+    "  permissions_json TEXT NOT NULL DEFAULT '{}',\n" +
+    '  granted_by TEXT REFERENCES users(id) ON DELETE SET NULL,\n' +
+    "  notes TEXT NOT NULL DEFAULT '',\n" +
+    '  created_at TEXT NOT NULL,\n' +
+    '  updated_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_admin_users_role ON admin_users(role)',
+  'CREATE TABLE IF NOT EXISTS daily_color_meta (\n' +
+    '  id INTEGER PRIMARY KEY CHECK (id = 1),\n' +
+    '  reset_at TEXT,\n' +
+    '  reset_by TEXT REFERENCES users(id) ON DELETE SET NULL,\n' +
+    '  override_pick_date TEXT,\n' +
+    '  override_hex TEXT,\n' +
+    '  override_name TEXT,\n' +
+    '  reset_count INTEGER NOT NULL DEFAULT 0,\n' +
+    '  updated_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE TABLE IF NOT EXISTS announcements (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  author_id TEXT REFERENCES users(id) ON DELETE SET NULL,\n' +
+    '  title TEXT NOT NULL,\n' +
+    '  body TEXT NOT NULL,\n' +
+    "  badge_label TEXT NOT NULL DEFAULT '',\n" +
+    "  cta_label TEXT NOT NULL DEFAULT '',\n" +
+    "  cta_url TEXT NOT NULL DEFAULT '',\n" +
+    "  colors_json TEXT NOT NULL DEFAULT '[]',\n" +
+    "  style_json TEXT NOT NULL DEFAULT '{}',\n" +
+    '  priority INTEGER NOT NULL DEFAULT 100,\n' +
+    '  dismissible INTEGER NOT NULL DEFAULT 0,\n' +
+    '  active INTEGER NOT NULL DEFAULT 1,\n' +
+    '  starts_at TEXT,\n' +
+    '  expires_at TEXT,\n' +
+    '  created_at TEXT NOT NULL,\n' +
+    '  updated_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_announcements_active_priority ON announcements(active, priority DESC, updated_at DESC)',
+  'CREATE TABLE IF NOT EXISTS admin_audit_logs (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  actor_user_id TEXT NOT NULL,\n' +
+    '  actor_username TEXT NOT NULL,\n' +
+    '  action TEXT NOT NULL,\n' +
+    '  target_type TEXT NOT NULL,\n' +
+    '  target_id TEXT NOT NULL,\n' +
+    "  details_json TEXT NOT NULL DEFAULT '{}',\n" +
+    '  created_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_created ON admin_audit_logs(created_at DESC)',
+  'CREATE TABLE IF NOT EXISTS site_settings (\n' +
+    '  key TEXT PRIMARY KEY,\n' +
+    "  value_json TEXT NOT NULL DEFAULT '{}',\n" +
+    '  updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,\n' +
+    '  updated_at TEXT NOT NULL\n' +
+    ')',
+];
+
+async function runSchemaInit(db: any, nowIso: string): Promise<void> {
+  // 1. Conditionally add missing columns to users
+  try {
+    const tableInfo = await db.prepare('PRAGMA table_info(users)').all();
+    const rows = Array.isArray(tableInfo)
+      ? tableInfo
+      : (tableInfo?.results ?? []);
+    const existingCols = new Set<string>();
+    for (const row of rows) {
+      if (row && typeof row.name === 'string') {
+        existingCols.add(row.name.toLowerCase());
+      }
+    }
+
+    if (!existingCols.has('suspended_at')) {
+      try {
+        await db.prepare('ALTER TABLE users ADD COLUMN suspended_at TEXT').run();
+      } catch {
+        // Safe ignore
+      }
+    }
+    if (!existingCols.has('suspended_reason')) {
+      try {
+        await db.prepare("ALTER TABLE users ADD COLUMN suspended_reason TEXT NOT NULL DEFAULT ''").run();
+      } catch {
+        // Safe ignore
+      }
+    }
+    if (!existingCols.has('suspended_by')) {
+      try {
+        await db.prepare('ALTER TABLE users ADD COLUMN suspended_by TEXT').run();
+      } catch {
+        // Safe ignore
+      }
+    }
+  } catch {
+    try {
+      await db.prepare('ALTER TABLE users ADD COLUMN suspended_at TEXT').run();
+    } catch {}
+    try {
+      await db.prepare("ALTER TABLE users ADD COLUMN suspended_reason TEXT NOT NULL DEFAULT ''").run();
+    } catch {}
+    try {
+      await db.prepare('ALTER TABLE users ADD COLUMN suspended_by TEXT').run();
+    } catch {}
+  }
+
+  // 2. Execute idempotent CREATE TABLE & CREATE INDEX statements
+  for (const statement of DDL_STATEMENTS) {
+    try {
+      await db.prepare(statement).run();
+    } catch {
+      // Safe ignore if already exists or mock D1
+    }
+  }
+
+  // 3. Sync permanent owner admin row
+  await syncPermanentOwnerAdminRow(db, nowIso);
+
+  // 4. Sync default team admin rows (@genai)
+  await syncDefaultTeamAdminRows(db, nowIso);
+}
+
+/**
+ * Ensure all developer console tables, columns, and owner admin records exist.
+ * Uses a WeakMap keyed by db instance to run at most once per isolate.
+ */
+export async function ensureDeveloperSchema(
+  db: any,
+  nowIso: string = new Date().toISOString()
+): Promise<void> {
+  if (!db || typeof db.prepare !== 'function') {
+    return;
+  }
+
+  if (typeof db === 'object') {
+    const existing = schemaInitMap.get(db);
+    if (existing) {
+      return existing;
+    }
+  }
+
+  const initPromise = (async () => {
+    try {
+      await runSchemaInit(db, nowIso);
+    } catch (err) {
+      if (typeof db === 'object') {
+        schemaInitMap.delete(db);
+      }
+      throw err;
+    }
+  })();
+
+  if (typeof db === 'object') {
+    schemaInitMap.set(db, initPromise);
+  }
+
+  return initPromise;
+}
+
+/**
+ * Sync the permanent owner admin row in admin_users if @ghostrider279 exists in users table.
+ * Preserves empty initial database state if no user row exists yet.
+ */
+export async function syncPermanentOwnerAdminRow(
+  db: any,
+  nowIso: string = new Date().toISOString()
+): Promise<void> {
+  if (!db || typeof db.prepare !== 'function') {
+    return;
+  }
+
+  const normalizedOwner = PERMANENT_OWNER_USERNAME.toLowerCase().trim();
+  const ownerUser = await db
+    .prepare(`SELECT id FROM users WHERE LOWER(username) = ? LIMIT 1`)
+    .bind(normalizedOwner)
+    .first();
+
+  if (!ownerUser || !ownerUser.id) {
+    return;
+  }
+
+  const permissionsJson = JSON.stringify(getDefaultAdminPermissions('owner'));
+
+  await db
+    .prepare(
+      `INSERT INTO admin_users (user_id, role, permissions_json, granted_by, notes, created_at, updated_at) VALUES (?, 'owner', ?, ?, 'Permanent Prizm owner', ?, ?) ON CONFLICT(user_id) DO UPDATE SET role = 'owner', permissions_json = excluded.permissions_json, updated_at = excluded.updated_at`
+    )
+    .bind(ownerUser.id, permissionsJson, ownerUser.id, nowIso, nowIso)
+    .run();
+}
+
+/**
+ * One-time auto-seed of @genai into admin_users if @genai exists in users table.
+ * Uses site_settings marker 'seeded_default_admin_genai' so Owner changes/removals
+ * are permanently preserved and fresh empty databases remain at 0 rows.
+ */
+export async function syncDefaultTeamAdminRows(
+  db: any,
+  nowIso: string = new Date().toISOString()
+): Promise<void> {
+  if (!db || typeof db.prepare !== 'function') {
+    return;
+  }
+
+  const normalizedAdmin = DEFAULT_ADMIN_USERNAME.toLowerCase().trim();
+  const genaiUser = await db
+    .prepare(`SELECT id FROM users WHERE LOWER(username) = ? LIMIT 1`)
+    .bind(normalizedAdmin)
+    .first();
+
+  if (!genaiUser || !genaiUser.id) {
+    return;
+  }
+
+  const marker = await db
+    .prepare(`SELECT value_json FROM site_settings WHERE key = 'seeded_default_admin_genai' LIMIT 1`)
+    .first();
+
+  if (marker) {
+    return;
+  }
+
+  const existingAdmin = await db
+    .prepare(`SELECT user_id FROM admin_users WHERE user_id = ? LIMIT 1`)
+    .bind(genaiUser.id)
+    .first();
+
+  if (!existingAdmin) {
+    const permissionsJson = JSON.stringify(getDefaultAdminPermissions('admin'));
+    await db
+      .prepare(
+        `INSERT INTO admin_users (user_id, role, permissions_json, granted_by, notes, created_at, updated_at) VALUES (?, 'admin', ?, NULL, 'Auto-seeded default Prizm Admin (@genai)', ?, ?)`
+      )
+      .bind(genaiUser.id, permissionsJson, nowIso, nowIso)
+      .run();
+  }
+
+  await db
+    .prepare(
+      `INSERT INTO site_settings (key, value_json, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO NOTHING`
+    )
+    .bind('seeded_default_admin_genai', JSON.stringify({ seededAt: nowIso, userId: genaiUser.id }), null, nowIso)
+    .run();
+}

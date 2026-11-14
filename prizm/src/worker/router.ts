@@ -4,6 +4,7 @@ import type {
   UserProfile,
   AiQuotaState,
   PlanTier,
+  AdminAccessSummary,
 } from '../types/prizm.ts';
 import {
   answerStudioAssistantMessage,
@@ -26,8 +27,11 @@ import {
 } from '../utils/dailyColor.ts';
 import {
   PLAN_CATALOG,
+  DEFAULT_ADMIN_USERNAME,
+  getDefaultAdminPermissions,
   getTierEntitlements,
   isPaidTier,
+  isPermanentOwnerUsername,
   isRecurringTier,
   resolveEffectiveTier,
 } from '../utils/plans.ts';
@@ -39,6 +43,19 @@ import {
   sha256Hex,
   verifyPassword,
 } from './auth.ts';
+import {
+  ensureDeveloperSchema,
+  syncPermanentOwnerAdminRow,
+  syncDefaultTeamAdminRows,
+} from './schema.ts';
+import {
+  DEFAULT_SITE_CONTROLS,
+  getAdminAccessForUser,
+  getDailyColorMeta,
+  getSiteControls,
+  handleAdminRequest,
+  listActivePublicAnnouncements,
+} from './admin.ts';
 
 const json = (data: any, status: number = 200, extraHeaders: Record<string, string> = {}): Response =>
   Response.json(data, { status, headers: extraHeaders });
@@ -93,7 +110,12 @@ function readRawPreferences(userRow: any): Record<string, any> {
 }
 
 function stripInternalPreferences(prefs: Record<string, any>): Record<string, any> {
-  const { _billing: _internalBilling, _verification: _internalVerification, ...publicPrefs } = prefs || {};
+  const {
+    _billing: _internalBilling,
+    _verification: _internalVerification,
+    _passwordReset: _internalPasswordReset,
+    ...publicPrefs
+  } = prefs || {};
   return publicPrefs;
 }
 
@@ -160,11 +182,52 @@ function buildVerificationEmailContent(username: string, code: string): {
   return { subject, textContent, htmlContent };
 }
 
-async function dispatchVerificationEmail(
+function buildPasswordResetEmailContent(username: string, code: string): {
+  subject: string;
+  textContent: string;
+  htmlContent: string;
+} {
+  const safeUser = escapeHtml(username);
+  const subject = `${code} is your Prizm password reset code`;
+  const textContent = `Hi @${username},\n\nYour 6-digit Prizm password reset code is: ${code}\n\nThis code expires in 10 minutes. If you did not request a password reset, you can safely ignore this email.\n\n— Prizm Labs`;
+  const htmlContent = `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#0f1016;color:#ececf1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    <div style="max-width:460px;margin:0 auto;background:#171923;border:1px solid #2b2f42;border-radius:16px;padding:28px;">
+      <div style="font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#a78bfa;">Prizm Color Studio</div>
+      <h1 style="margin:10px 0 8px;font-size:20px;line-height:1.3;color:#ffffff;">Reset your password</h1>
+      <p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#b4b8c8;">
+        Hi @${safeUser}, enter this 6-digit code to reset your Prizm password:
+      </p>
+      <div style="background:#0f1016;border:1px solid #3c366b;border-radius:12px;padding:16px;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:30px;font-weight:800;letter-spacing:0.25em;color:#c4b5fd;">
+        ${code}
+      </div>
+      <p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#8e93a8;">
+        This code expires in 10 minutes. If you didn't request a password reset, you can safely ignore this email.
+      </p>
+    </div>
+  </body>
+</html>`;
+  return { subject, textContent, htmlContent };
+}
+
+function maskEmailAddress(email: string): string {
+  const trimmed = String(email || '').trim().toLowerCase();
+  const atIndex = trimmed.indexOf('@');
+  if (atIndex <= 0) return trimmed;
+  const local = trimmed.slice(0, atIndex);
+  const domain = trimmed.slice(atIndex + 1);
+  return `${local.charAt(0)}***@${domain}`;
+}
+
+async function sendTransactionalEmail(
   toEmail: string,
-  username: string,
-  code: string,
-  env: Env
+  recipientName: string,
+  subject: string,
+  textContent: string,
+  htmlContent: string,
+  env: Env,
+  failureContext: string = 'transactional email'
 ): Promise<{ ok: boolean; status: number; error?: string }> {
   const sender = parseSenderIdentity(env.EMAIL_FROM);
   if (!sender.email || !isValidEmailAddress(sender.email)) {
@@ -175,7 +238,6 @@ async function dispatchVerificationEmail(
     };
   }
 
-  const { subject, textContent, htmlContent } = buildVerificationEmailContent(username, code);
   const hasBrevo = Boolean(env.BREVO_API_KEY && !String(env.BREVO_API_KEY).includes('placeholder'));
 
   if (hasBrevo) {
@@ -189,14 +251,14 @@ async function dispatchVerificationEmail(
         },
         body: JSON.stringify({
           sender: { name: sender.name, email: sender.email },
-          to: [{ email: toEmail, name: username }],
+          to: [{ email: toEmail, name: recipientName }],
           subject,
           textContent,
           htmlContent,
         }),
       });
       if (!brevoRes.ok) {
-        return { ok: false, status: 502, error: 'Failed to deliver verification email via Brevo.' };
+        return { ok: false, status: 502, error: `Failed to deliver ${failureContext} via Brevo.` };
       }
       return { ok: true, status: 200 };
     } catch {
@@ -220,12 +282,22 @@ async function dispatchVerificationEmail(
       }),
     });
     if (!resendRes.ok) {
-      return { ok: false, status: 502, error: 'Failed to deliver verification email via Resend.' };
+      return { ok: false, status: 502, error: `Failed to deliver ${failureContext} via Resend.` };
     }
     return { ok: true, status: 200 };
   } catch {
     return { ok: false, status: 502, error: 'Failed to connect to Resend email delivery service.' };
   }
+}
+
+async function dispatchVerificationEmail(
+  toEmail: string,
+  username: string,
+  code: string,
+  env: Env
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  const { subject, textContent, htmlContent } = buildVerificationEmailContent(username, code);
+  return sendTransactionalEmail(toEmail, username, subject, textContent, htmlContent, env, 'verification email');
 }
 
 async function cancelStripeSubscriptionIfPresent(stripeSecretKey: string | undefined, subscriptionId: string | null | undefined): Promise<void> {
@@ -323,7 +395,12 @@ async function verifyStripeWebhookSignature(
   return v1Parts.some((v) => v.slice(3).toLowerCase() === expectedHex.toLowerCase());
 }
 
-function sanitizeUserRow(row: any, env: any = {}, nowIso: string = new Date().toISOString()): UserProfile | null {
+function sanitizeUserRow(
+  row: any,
+  env: any = {},
+  nowIso: string = new Date().toISOString(),
+  adminAccess?: AdminAccessSummary | null
+): UserProfile | null {
   if (!row) return null;
   let socials = { instagram: '', dribbble: '', twitter: '', website: '' };
   try {
@@ -337,6 +414,22 @@ function sanitizeUserRow(row: any, env: any = {}, nowIso: string = new Date().to
 
   const effectiveTier = resolveEffectiveTier(row, env, nowIso);
   const entitlements = getTierEntitlements(effectiveTier);
+  const isOwner = effectiveTier === 'owner';
+
+  let resolvedAdminAccess = adminAccess;
+  if (resolvedAdminAccess === undefined) {
+    if (isPermanentOwnerUsername(row.username)) {
+      resolvedAdminAccess = {
+        role: 'owner',
+        permissions: getDefaultAdminPermissions('owner'),
+        isPermanentOwner: true,
+      };
+    } else {
+      resolvedAdminAccess = null;
+    }
+  }
+
+  const isAdmin = !isOwner && Boolean(resolvedAdminAccess);
 
   return {
     id: row.id,
@@ -355,6 +448,9 @@ function sanitizeUserRow(row: any, env: any = {}, nowIso: string = new Date().to
     entitlements,
     premiumExpiresAt: row.premium_expires_at || null,
     createdAt: row.created_at,
+    isOwner,
+    isAdmin,
+    adminAccess: resolvedAdminAccess,
   };
 }
 
@@ -362,6 +458,9 @@ function sanitizePublicAuthor(row: any, env: any = {}, nowIso: string = new Date
   const effectiveTier = resolveEffectiveTier(row, env, nowIso);
   const entitlements = getTierEntitlements(effectiveTier);
   const proActive = isPaidTier(effectiveTier);
+  const isOwner = effectiveTier === 'owner';
+  const hasAdminRole = Boolean(row.admin_role || row.author_admin_role || row.isAdmin);
+  const isAdmin = !isOwner && hasAdminRole;
   return {
     id: row.id,
     username: row.username,
@@ -371,6 +470,8 @@ function sanitizePublicAuthor(row: any, env: any = {}, nowIso: string = new Date
     planTier: effectiveTier,
     isPro: proActive,
     badge: proActive ? entitlements.badge : null,
+    isOwner,
+    isAdmin,
   };
 }
 
@@ -385,6 +486,14 @@ async function getSessionUser(request: Request, env: Env): Promise<any> {
   )
     .bind(tokenHash, nowIso)
     .first();
+  if (row && row.suspended_at) {
+    try {
+      await env.DB.prepare(`DELETE FROM sessions WHERE token_hash = ?`).bind(tokenHash).run();
+    } catch {
+      // ignore
+    }
+    return null;
+  }
   return row || null;
 }
 
@@ -446,11 +555,11 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
   const tier = resolveEffectiveTier(userRow, env, nowIso);
   const entitlements = getTierEntitlements(tier);
 
-  const [colorsRes, palettesRes, friendsRes, pmRes] = await Promise.all([
+  const [colorsRes, palettesRes, friendsRes, pmRes, adminAccess, siteStatus] = await Promise.all([
     env.DB.prepare(`SELECT * FROM saved_colors WHERE user_id = ? ORDER BY created_at DESC`).bind(uid).all(),
     env.DB.prepare(`SELECT * FROM saved_palettes WHERE user_id = ? ORDER BY updated_at DESC`).bind(uid).all(),
     env.DB.prepare(
-      `SELECT u.id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email FROM friends f JOIN users u ON u.id = f.friend_id WHERE f.user_id = ? ORDER BY f.created_at DESC`
+      `SELECT u.id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, au.role AS admin_role FROM friends f JOIN users u ON u.id = f.friend_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE f.user_id = ? ORDER BY f.created_at DESC`
     )
       .bind(uid)
       .all(),
@@ -459,6 +568,8 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     )
       .bind(uid)
       .all(),
+    env?.DB ? getAdminAccessForUser(env.DB, userRow, nowIso) : Promise.resolve(null),
+    getSiteControls(env?.DB),
   ]);
 
   const savedColors = (colorsRes.results || []).map((c: any) => {
@@ -495,10 +606,11 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
   }));
 
   const aiQuota = await getUserAiQuota(uid, tier, entitlements, env);
-  const user = sanitizeUserRow(userRow, env, nowIso);
+  const user = sanitizeUserRow(userRow, env, nowIso, adminAccess);
   if (user) {
     user.aiQuota = aiQuota;
     user.savedPaymentMethods = savedPaymentMethods;
+    user.adminAccess = adminAccess;
   }
 
   return {
@@ -508,6 +620,7 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     friends,
     savedPaymentMethods,
     aiQuota,
+    siteStatus,
   };
 }
 
@@ -552,6 +665,8 @@ function mapPostRow(r: any, env: any = {}, nowIso: string = new Date().toISOStri
       planTier: authorTier,
       isPro: authorIsPro,
       badge: authorIsPro ? authorEnt.badge : null,
+      isOwner: authorTier === 'owner',
+      isAdmin: authorTier !== 'owner' && Boolean(r.author_admin_role),
     },
     likeCount: Number(r.like_count || 0),
     saveCount: Number(r.save_count || 0),
@@ -565,6 +680,14 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   const path = url.pathname;
   const method = request.method.toUpperCase();
 
+  if (env?.DB) {
+    try {
+      await ensureDeveloperSchema(env.DB, getNowIso(env));
+    } catch {
+      // Safe fallback if D1 bootstrap throws
+    }
+  }
+
   // 1. Health Endpoint
   if (path === '/api/health' && method === 'GET') {
     return json({
@@ -575,8 +698,64 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     });
   }
 
+  // Public Site Status endpoint
+  if (path === '/api/site-status' && method === 'GET') {
+    return json({ ok: true, siteStatus: await getSiteControls(env?.DB) });
+  }
+
   // Pre-load session user if available so AI endpoints & guest fallbacks can meter accurately
   const currentUser = await getSessionUser(request, env);
+  const nowIso = getNowIso(env);
+
+  let siteStatus = DEFAULT_SITE_CONTROLS;
+  let adminAccess: AdminAccessSummary | null = null;
+  if (env?.DB) {
+    siteStatus = await getSiteControls(env.DB);
+    if (currentUser) {
+      adminAccess = await getAdminAccessForUser(env.DB, currentUser, nowIso);
+    }
+  }
+
+  // Server-side enforcement when env.DB exists
+  if (env?.DB) {
+    const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
+    const isExemptFromFreeze =
+      path === '/api/auth/login' ||
+      path === '/api/auth/logout' ||
+      path === '/api/auth/forgot-password' ||
+      path === '/api/auth/reset-password' ||
+      path === '/api/billing/webhook';
+
+    if (isMutating && !isExemptFromFreeze && siteStatus.siteFrozen && !adminAccess) {
+      return json({ ok: false, code: 'SITE_FROZEN', error: siteStatus.freezeMessage }, 503);
+    }
+
+    if (!adminAccess) {
+      if (siteStatus.disableRegistrations && path === '/api/auth/register' && method === 'POST') {
+        return json(
+          { ok: false, code: 'REGISTRATIONS_PAUSED', error: 'New account registrations are temporarily paused.' },
+          503
+        );
+      }
+      if (siteStatus.disablePosting && path === '/api/posts' && method === 'POST') {
+        return json(
+          { ok: false, code: 'POSTING_PAUSED', error: 'New Community Feed posts are temporarily paused.' },
+          503
+        );
+      }
+      if (siteStatus.disableAiStudio && path === '/api/ai-colors' && method === 'POST') {
+        return json(
+          { ok: false, code: 'AI_PAUSED', error: 'Prizm AI generation is temporarily paused.' },
+          503
+        );
+      }
+    }
+  }
+
+  // Admin Engine Delegation
+  if (path === '/api/admin' || path.startsWith('/api/admin/')) {
+    return handleAdminRequest(request, path, method, env, currentUser, nowIso);
+  }
 
   // 2. Daily Color Endpoint (GET /api/daily-color)
   if (path === '/api/daily-color' && method === 'GET') {
@@ -598,6 +777,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
           formats,
           whiteContrast: fallbackColor ? Number(contrastRatio(fallbackColor.hex, '#FFFFFF').toFixed(2)) : 4.5,
           blackContrast: fallbackColor ? Number(contrastRatio(fallbackColor.hex, '#000000').toFixed(2)) : 4.5,
+          resetAt: null,
+          resetCount: 0,
+          isManualOverride: false,
         },
         recentPicks: [],
         stats: {
@@ -606,14 +788,38 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
           blockedCount: 0,
           cooldownDays: DAILY_COOLDOWN_DAYS,
         },
+        resetAt: null,
+        resetCount: 0,
+        isManualOverride: false,
       });
     }
 
-    let todayRow = await env.DB.prepare(
-      `SELECT pick_date, hex, name, created_at FROM daily_color_history WHERE pick_date = ? LIMIT 1`
-    )
-      .bind(todayIso)
-      .first();
+    const meta = await getDailyColorMeta(env.DB);
+    const isManualOverride = Boolean(meta?.override_pick_date === todayIso && meta?.override_hex);
+    const resetAt = meta?.reset_at || null;
+    const resetCount = Number(meta?.reset_count || 0);
+
+    let todayRow: any = null;
+    if (isManualOverride) {
+      await env.DB.prepare(
+        `INSERT INTO daily_color_history (pick_date, hex, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(pick_date) DO UPDATE SET hex = excluded.hex, name = excluded.name, created_at = excluded.created_at`
+      )
+        .bind(todayIso, meta.override_hex, meta.override_name || 'Custom Color', nowIso)
+        .run();
+
+      todayRow = {
+        pick_date: todayIso,
+        hex: meta.override_hex,
+        name: meta.override_name || 'Custom Color',
+        created_at: nowIso,
+      };
+    } else {
+      todayRow = await env.DB.prepare(
+        `SELECT pick_date, hex, name, created_at FROM daily_color_history WHERE pick_date = ? LIMIT 1`
+      )
+        .bind(todayIso)
+        .first();
+    }
 
     const cutoffDate = subtractDaysIso(todayIso, DAILY_COOLDOWN_DAYS);
 
@@ -689,6 +895,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         formats,
         whiteContrast: Number(whiteContrast.toFixed(2)),
         blackContrast: Number(blackContrast.toFixed(2)),
+        resetAt,
+        resetCount,
+        isManualOverride,
       },
       recentPicks: (recentRes.results || []).map((r: any) => ({
         pickDate: r.pick_date,
@@ -702,6 +911,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         blockedCount: blockedHexes.size,
         cooldownDays: DAILY_COOLDOWN_DAYS,
       },
+      resetAt,
+      resetCount,
+      isManualOverride,
     });
   }
 
@@ -981,15 +1193,21 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const query = (url.searchParams.get('q') || '').trim().toLowerCase();
     const nowIso = getNowIso(env);
 
+    const announcements = env?.DB
+      ? await listActivePublicAnnouncements(env.DB, env, nowIso)
+      : [];
+
     const rowsRes = await env.DB.prepare(
       `SELECT p.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar,
         u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email,
+        au.role AS author_admin_role,
         (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
         (SELECT COUNT(*) FROM post_saves ps WHERE ps.post_id = p.id) AS save_count,
         (SELECT COUNT(*) FROM post_likes pl2 WHERE pl2.post_id = p.id AND pl2.user_id = ?) AS liked_by_me,
         (SELECT COUNT(*) FROM post_saves ps2 WHERE ps2.post_id = p.id AND ps2.user_id = ?) AS saved_by_me
       FROM posts p
       JOIN users u ON u.id = p.author_id
+      LEFT JOIN admin_users au ON au.user_id = u.id
       ORDER BY p.created_at DESC`
     )
       .bind(uid, uid)
@@ -1019,7 +1237,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
           p.tags.some((t: string) => t.toLowerCase().includes(query))
       );
     }
-    return json({ ok: true, posts });
+    return json({ ok: true, posts, announcements });
   }
 
   // 6. Auth Endpoints
@@ -1042,6 +1260,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
           moodUses: 0,
           unlimited: false,
         },
+        siteStatus,
       });
     }
     const bundle = await loadUserBundle(currentUser, env);
@@ -1092,6 +1311,21 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .bind(userId, rawUsername, displayName, email, phone, hash, salt, provider, nowIso)
       .run();
 
+    if (isPermanentOwnerUsername(rawUsername)) {
+      try {
+        await syncPermanentOwnerAdminRow(env.DB, nowIso);
+      } catch {
+        // Safe ignore
+      }
+    }
+    if (rawUsername.toLowerCase() === DEFAULT_ADMIN_USERNAME.toLowerCase()) {
+      try {
+        await syncDefaultTeamAdminRows(env.DB, nowIso);
+      } catch {
+        // Safe ignore
+      }
+    }
+
     const createdRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
     const cookie = await createUserSession(userId, env, request.url);
     const bundle = await loadUserBundle(createdRow, env);
@@ -1127,6 +1361,17 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       if (!valid) return json({ ok: false, error: 'Incorrect password.' }, 401);
     }
 
+    if (siteStatus.siteFrozen) {
+      const loginAdminAccess = await getAdminAccessForUser(env.DB, userRow, nowIso);
+      if (!loginAdminAccess) {
+        return json({ ok: false, code: 'SITE_FROZEN', error: siteStatus.freezeMessage }, 503);
+      }
+    }
+
+    if (userRow.suspended_at) {
+      return json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This account has been suspended.' }, 403);
+    }
+
     const cookie = await createUserSession(userRow.id, env, request.url);
     const bundle = await loadUserBundle(userRow, env);
     return json({ ok: true, authenticated: true, ...bundle }, 200, { 'Set-Cookie': cookie });
@@ -1139,6 +1384,259 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       await env.DB.prepare(`DELETE FROM sessions WHERE token_hash = ?`).bind(tokenHash).run();
     }
     return json({ ok: true }, 200, { 'Set-Cookie': makeSessionCookieHeader('', request.url, true) });
+  }
+
+  if (path === '/api/auth/forgot-password' && method === 'POST') {
+    const body = await parseJson(request);
+    const lookup = String(body?.email || body?.identifier || '').trim().replace(/^@/, '');
+    if (!lookup) {
+      return json({ ok: false, error: 'Enter your @username or email address.' }, 400);
+    }
+
+    let userRow: any = null;
+    if (lookup.includes('@')) {
+      userRow = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1`)
+        .bind(lookup.toLowerCase())
+        .first();
+    }
+    if (!userRow) {
+      userRow = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1`)
+        .bind(lookup.toLowerCase())
+        .first();
+    }
+
+    const hasBrevo = Boolean(env.BREVO_API_KEY && !String(env.BREVO_API_KEY).includes('placeholder'));
+    const hasResend = Boolean(env.RESEND_API_KEY && !String(env.RESEND_API_KEY).includes('placeholder'));
+    const liveEmailActive = (hasBrevo || hasResend) && body?.sandbox !== true;
+
+    if (siteStatus.siteFrozen) {
+      if (!userRow) {
+        return json({ ok: false, code: 'SITE_FROZEN', error: siteStatus.freezeMessage }, 503);
+      }
+      const targetAdminAccess = await getAdminAccessForUser(env.DB, userRow, nowIso);
+      if (!targetAdminAccess) {
+        return json({ ok: false, code: 'SITE_FROZEN', error: siteStatus.freezeMessage }, 503);
+      }
+    }
+
+    if (!userRow) {
+      return json(
+        {
+          ok: true,
+          delivery: liveEmailActive ? 'email' : 'sandbox',
+          message: 'If an account matching that handle or email has a recovery email, a 6-digit reset code has been sent.',
+          expiresInSeconds: 600,
+          cooldownSeconds: 60,
+        },
+        200
+      );
+    }
+
+    if (userRow.suspended_at) {
+      return json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This account has been suspended.' }, 403);
+    }
+
+    const targetEmail = String(userRow.email || '').trim().toLowerCase();
+    if (!targetEmail || !isValidEmailAddress(targetEmail)) {
+      if (liveEmailActive) {
+        return json(
+          {
+            ok: true,
+            delivery: 'email',
+            message: 'If an account matching that handle or email has a recovery email, a 6-digit reset code has been sent.',
+            expiresInSeconds: 600,
+            cooldownSeconds: 60,
+          },
+          200
+        );
+      }
+      return json({ ok: false, error: 'This account does not have an email address on file for password recovery.' }, 400);
+    }
+
+    const nowMs = Date.parse(nowIso) || Date.now();
+    const rawPrefs = readRawPreferences(userRow);
+    const prevReset = rawPrefs._passwordReset;
+    if (prevReset?.lastSentAt) {
+      const lastSentMs = Date.parse(prevReset.lastSentAt);
+      const elapsedMs = nowMs - lastSentMs;
+      if (Number.isFinite(lastSentMs) && elapsedMs >= 0 && elapsedMs < 60 * 1000) {
+        const waitSeconds = Math.max(1, Math.ceil((60 * 1000 - elapsedMs) / 1000));
+        return json(
+          {
+            ok: false,
+            code: 'RATE_LIMITED',
+            error: `Please wait ${waitSeconds}s before requesting another reset code.`,
+            retryAfterSeconds: waitSeconds,
+          },
+          429
+        );
+      }
+    }
+
+    const otp = generateSixDigitOtp();
+    const codeHash = await sha256Hex('reset:' + otp + (env.SESSION_SECRET || ''));
+
+    if (liveEmailActive) {
+      const { subject, textContent, htmlContent } = buildPasswordResetEmailContent(userRow.username, otp);
+      const deliveryResult = await sendTransactionalEmail(
+        targetEmail,
+        userRow.username,
+        subject,
+        textContent,
+        htmlContent,
+        env,
+        'password reset email'
+      );
+      if (!deliveryResult.ok) {
+        return json({ ok: false, error: deliveryResult.error || 'Failed to deliver password reset email.' }, deliveryResult.status);
+      }
+    }
+
+    rawPrefs._passwordReset = {
+      codeHash,
+      targetEmail,
+      expiresAt: new Date(nowMs + 10 * 60 * 1000).toISOString(),
+      lastSentAt: new Date(nowMs).toISOString(),
+      attempts: 0,
+    };
+
+    await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+      .bind(JSON.stringify(rawPrefs), userRow.id)
+      .run();
+
+    const maskedEmail = maskEmailAddress(targetEmail);
+    if (liveEmailActive) {
+      return json(
+        {
+          ok: true,
+          delivery: 'email',
+          maskedEmail,
+          expiresInSeconds: 600,
+          cooldownSeconds: 60,
+        },
+        200
+      );
+    }
+
+    return json(
+      {
+        ok: true,
+        delivery: 'sandbox',
+        maskedEmail,
+        simulatedCode: otp,
+        expiresInSeconds: 600,
+        cooldownSeconds: 60,
+      },
+      200
+    );
+  }
+
+  if (path === '/api/auth/reset-password' && method === 'POST') {
+    const body = await parseJson(request);
+    const lookup = String(body?.email || body?.identifier || '').trim().replace(/^@/, '');
+    const code = String(body?.code || '').trim();
+    const newPassword = String(body?.newPassword || '');
+
+    if (!lookup) {
+      return json({ ok: false, error: 'Enter your @username or email address.' }, 400);
+    }
+    if (!/^\d{6}$/.test(code)) {
+      return json({ ok: false, error: 'Enter the 6-digit password reset code.' }, 400);
+    }
+    if (newPassword.length < 6) {
+      return json({ ok: false, error: 'New password must be at least 6 characters.' }, 400);
+    }
+
+    let userRow: any = null;
+    if (lookup.includes('@')) {
+      userRow = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1`)
+        .bind(lookup.toLowerCase())
+        .first();
+    }
+    if (!userRow) {
+      userRow = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1`)
+        .bind(lookup.toLowerCase())
+        .first();
+    }
+
+    if (!userRow) {
+      return json({ ok: false, error: 'Invalid or expired password reset code.' }, 400);
+    }
+
+    if (siteStatus.siteFrozen) {
+      const targetAdminAccess = await getAdminAccessForUser(env.DB, userRow, nowIso);
+      if (!targetAdminAccess) {
+        return json({ ok: false, code: 'SITE_FROZEN', error: siteStatus.freezeMessage }, 503);
+      }
+    }
+
+    if (userRow.suspended_at) {
+      return json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This account has been suspended.' }, 403);
+    }
+
+    const rawPrefs = readRawPreferences(userRow);
+    const resetState = rawPrefs._passwordReset;
+    if (!resetState || !resetState.codeHash || !resetState.expiresAt) {
+      return json({ ok: false, error: 'Invalid or expired password reset code.' }, 400);
+    }
+
+    const nowMs = Date.parse(nowIso) || Date.now();
+    if (nowMs > Date.parse(resetState.expiresAt)) {
+      resetState.codeHash = null;
+      resetState.expiresAt = null;
+      rawPrefs._passwordReset = resetState;
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(rawPrefs), userRow.id)
+        .run();
+      return json({ ok: false, error: 'Password reset code has expired. Please request a new one.' }, 400);
+    }
+
+    const candidateHash = await sha256Hex('reset:' + code + (env.SESSION_SECRET || ''));
+    if (candidateHash !== resetState.codeHash) {
+      const attempts = Number(resetState.attempts || 0) + 1;
+      resetState.attempts = attempts;
+      if (attempts >= 5) {
+        resetState.codeHash = null;
+        resetState.expiresAt = null;
+        rawPrefs._passwordReset = resetState;
+        await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+          .bind(JSON.stringify(rawPrefs), userRow.id)
+          .run();
+        return json(
+          {
+            ok: false,
+            code: 'TOO_MANY_ATTEMPTS',
+            error: 'Too many incorrect attempts. Please request a new reset code.',
+          },
+          429
+        );
+      }
+      rawPrefs._passwordReset = resetState;
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(rawPrefs), userRow.id)
+        .run();
+      const remaining = 5 - attempts;
+      return json(
+        {
+          ok: false,
+          error: `Invalid reset code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+        },
+        400
+      );
+    }
+
+    const { salt, hash } = await hashPassword(newPassword);
+    delete rawPrefs._passwordReset;
+
+    await env.DB.prepare(
+      `UPDATE users SET password_hash = ?, password_salt = ?, preferences_json = ? WHERE id = ?`
+    )
+      .bind(hash, salt, JSON.stringify(rawPrefs), userRow.id)
+      .run();
+
+    await env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(userRow.id).run();
+
+    return json({ ok: true, message: 'Your password has been updated. Sign in with your new password.' }, 200);
   }
 
   // All mutating personal/social endpoints require authenticated user
@@ -1686,7 +2184,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .bind(displayName, bio, avatarDataUrl, JSON.stringify(socials), currentUser.id)
       .run();
     const updated = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(currentUser.id).first();
-    return json({ ok: true, user: sanitizeUserRow(updated, env, getNowIso(env)) });
+    const adminAccess = env?.DB ? await getAdminAccessForUser(env.DB, updated, getNowIso(env)) : null;
+    return json({ ok: true, user: sanitizeUserRow(updated, env, getNowIso(env), adminAccess) });
   }
 
   if (path === '/api/friends' && method === 'POST') {
@@ -1885,7 +2384,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       colors,
       tags,
       createdAt: nowIso,
-      author: sanitizePublicAuthor(currentUser, env, nowIso),
+      author: sanitizePublicAuthor({ ...currentUser, admin_role: adminAccess?.role || null }, env, nowIso),
       likeCount: 0,
       saveCount: 0,
       likedByMe: false,

@@ -9,13 +9,20 @@ import {
 } from '../../src/utils/exportHelpers.ts';
 import { exportGradientToPng } from '../../src/utils/gradientExport.ts';
 import { apiClient, createApiError, ApiError } from '../../src/utils/apiClient.ts';
+import { ensureDeveloperSchema, syncPermanentOwnerAdminRow, syncDefaultTeamAdminRows } from '../../src/worker/schema.ts';
+import { DEFAULT_ADMIN_USERNAME } from '../../src/utils/plans.ts';
+import {
+  DEFAULT_SITE_CONTROLS,
+  getSiteControls,
+  escapeCsvCell,
+} from '../../src/worker/admin.ts';
 
 /**
  * Lightweight in-memory D1Database test harness simulating prepare().bind().all/first/run()
  * so Cloudflare Worker SQL queries & handlers run directly inside Chrome V8 tests.
  */
 function createMockD1() {
-  const store = {
+  const store: Record<string, any[]> = {
     users: [],
     sessions: [],
     saved_colors: [],
@@ -27,6 +34,162 @@ function createMockD1() {
     daily_color_history: [],
     ai_daily_usage: [],
     saved_payment_methods: [],
+    admin_users: [],
+    daily_color_meta: [],
+    announcements: [],
+    admin_audit_logs: [],
+    site_settings: [],
+  };
+
+  const TABLE_COLUMNS: Record<string, { cid: number; name: string; type: string; notnull: number; dflt_value: any; pk: number }[]> = {
+    users: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'username', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'display_name', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'email', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'phone', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'password_hash', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 6, name: 'password_salt', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 7, name: 'auth_provider', type: 'TEXT', notnull: 1, dflt_value: "'local'", pk: 0 },
+      { cid: 8, name: 'verified_email', type: 'INTEGER', notnull: 1, dflt_value: '0', pk: 0 },
+      { cid: 9, name: 'verified_phone', type: 'INTEGER', notnull: 1, dflt_value: '0', pk: 0 },
+      { cid: 10, name: 'pending_code', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 11, name: 'pending_channel', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 12, name: 'bio', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 13, name: 'avatar_data_url', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 14, name: 'socials_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
+      { cid: 15, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 16, name: 'plan_tier', type: 'TEXT', notnull: 1, dflt_value: "'free'", pk: 0 },
+      { cid: 17, name: 'preferences_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
+      { cid: 18, name: 'premium_expires_at', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 19, name: 'suspended_at', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 20, name: 'suspended_reason', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 21, name: 'suspended_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+    ],
+    sessions: [
+      { cid: 0, name: 'token_hash', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'expires_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    saved_colors: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'hex', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'name', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'meta_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
+      { cid: 5, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    saved_palettes: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'name', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'colors_json', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    friends: [
+      { cid: 0, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'friend_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 2 },
+      { cid: 2, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    posts: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'author_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'kind', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'title', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'caption', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 5, name: 'colors_json', type: 'TEXT', notnull: 1, dflt_value: "'[]'", pk: 0 },
+      { cid: 6, name: 'tags_json', type: 'TEXT', notnull: 1, dflt_value: "'[]'", pk: 0 },
+      { cid: 7, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    post_likes: [
+      { cid: 0, name: 'post_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 2 },
+      { cid: 2, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    post_saves: [
+      { cid: 0, name: 'post_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 2 },
+      { cid: 2, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    daily_color_history: [
+      { cid: 0, name: 'pick_date', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'hex', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'name', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    ai_daily_usage: [
+      { cid: 0, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'usage_date', type: 'TEXT', notnull: 1, dflt_value: null, pk: 2 },
+      { cid: 2, name: 'credits_used', type: 'INTEGER', notnull: 1, dflt_value: '0', pk: 0 },
+      { cid: 3, name: 'mood_uses', type: 'INTEGER', notnull: 1, dflt_value: '0', pk: 0 },
+      { cid: 4, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    saved_payment_methods: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'method_type', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'label', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'brand', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'last4', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 6, name: 'exp_month', type: 'INTEGER', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 7, name: 'exp_year', type: 'INTEGER', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 8, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    admin_users: [
+      { cid: 0, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'role', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'permissions_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
+      { cid: 3, name: 'granted_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'notes', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 5, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 6, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    daily_color_meta: [
+      { cid: 0, name: 'id', type: 'INTEGER', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'reset_at', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'reset_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'override_pick_date', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'override_hex', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'override_name', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 6, name: 'reset_count', type: 'INTEGER', notnull: 1, dflt_value: '0', pk: 0 },
+      { cid: 7, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    announcements: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'author_id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'title', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'body', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'badge_label', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 5, name: 'cta_label', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 6, name: 'cta_url', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 7, name: 'colors_json', type: 'TEXT', notnull: 1, dflt_value: "'[]'", pk: 0 },
+      { cid: 8, name: 'style_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
+      { cid: 9, name: 'priority', type: 'INTEGER', notnull: 1, dflt_value: '100', pk: 0 },
+      { cid: 10, name: 'dismissible', type: 'INTEGER', notnull: 1, dflt_value: '0', pk: 0 },
+      { cid: 11, name: 'active', type: 'INTEGER', notnull: 1, dflt_value: '1', pk: 0 },
+      { cid: 12, name: 'starts_at', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 13, name: 'expires_at', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 14, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 15, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    admin_audit_logs: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'actor_user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'actor_username', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'action', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'target_type', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'target_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 6, name: 'details_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
+      { cid: 7, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    site_settings: [
+      { cid: 0, name: 'key', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'value_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
+      { cid: 2, name: 'updated_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
   };
 
   function makeStmt(sql, params = []) {
@@ -92,18 +255,19 @@ function createMockD1() {
           const rows = links
             .map((l) => {
               const u = store.users.find((x) => x.id === l.friend_id);
-              return u
-                ? {
-                    id: u.id,
-                    username: u.username,
-                    display_name: u.display_name,
-                    avatar_data_url: u.avatar_data_url,
-                    bio: u.bio,
-                    plan_tier: u.plan_tier,
-                    premium_expires_at: u.premium_expires_at,
-                    email: u.email,
-                  }
-                : null;
+              if (!u) return null;
+              const au = store.admin_users.find((a) => a.user_id === u.id);
+              return {
+                id: u.id,
+                username: u.username,
+                display_name: u.display_name,
+                avatar_data_url: u.avatar_data_url,
+                bio: u.bio,
+                plan_tier: u.plan_tier,
+                premium_expires_at: u.premium_expires_at,
+                email: u.email,
+                admin_role: au?.role || null,
+              };
             })
             .filter(Boolean);
           return { results: rows };
@@ -113,6 +277,7 @@ function createMockD1() {
             .map((p) => {
               const u = store.users.find((x) => x.id === p.author_id);
               if (!u) return null;
+              const au = store.admin_users.find((a) => a.user_id === u.id);
               const likeCount = store.post_likes.filter((l) => l.post_id === p.id).length;
               const saveCount = store.post_saves.filter((s) => s.post_id === p.id).length;
               const likedByMe = params[0] ? store.post_likes.some((l) => l.post_id === p.id && l.user_id === params[0]) : 0;
@@ -125,6 +290,7 @@ function createMockD1() {
                 author_plan_tier: u.plan_tier,
                 author_premium_expires_at: u.premium_expires_at,
                 author_email: u.email,
+                author_admin_role: au?.role || null,
                 like_count: likeCount,
                 save_count: saveCount,
                 liked_by_me: likedByMe ? 1 : 0,
@@ -180,6 +346,119 @@ function createMockD1() {
             .sort((a, b) => b.created_at.localeCompare(a.created_at));
           return { results: rows };
         }
+        if (q.startsWith('PRAGMA table_info')) {
+          const m = q.match(/PRAGMA\s+table_info\(["']?([a-zA-Z0-9_]+)["']?\)/i);
+          const tbl = m ? m[1] : '';
+          return { results: TABLE_COLUMNS[tbl] || [] };
+        }
+        if (q.includes('sqlite_master') && q.includes('table')) {
+          const tableNames = [
+            'admin_audit_logs',
+            'admin_users',
+            'ai_daily_usage',
+            'announcements',
+            'daily_color_history',
+            'daily_color_meta',
+            'friends',
+            'post_likes',
+            'post_saves',
+            'posts',
+            'saved_colors',
+            'saved_palettes',
+            'saved_payment_methods',
+            'sessions',
+            'site_settings',
+            'users',
+          ];
+          return { results: tableNames.map((name) => ({ name })) };
+        }
+        if (q.includes('COUNT(*)') && q.includes('FROM') && !q.includes('WHERE user_id =') && !q.includes('post_likes') && !q.includes('post_saves')) {
+          const m = q.match(/FROM\s+["']?([a-zA-Z0-9_]+)["']?/i);
+          const tbl = m ? m[1] : '';
+          const cnt = store[tbl] ? store[tbl].length : 0;
+          return { results: [{ total: cnt, cnt, count: cnt }] };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM admin_users WHERE user_id =')) {
+          const uid = params[0];
+          const row = store.admin_users.find((a) => a.user_id === uid);
+          return { results: row ? [row] : [] };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM admin_users a JOIN users u')) {
+          const rows = store.admin_users
+            .map((a) => {
+              const u = store.users.find((x) => x.id === a.user_id);
+              return u
+                ? {
+                    ...a,
+                    username: u.username,
+                    display_name: u.display_name,
+                    email: u.email,
+                    avatar_data_url: u.avatar_data_url,
+                    plan_tier: u.plan_tier,
+                  }
+                : null;
+            })
+            .filter(Boolean)
+            .sort((x, y) => (y.role === 'owner' ? 1 : 0) - (x.role === 'owner' ? 1 : 0) || x.created_at.localeCompare(y.created_at));
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM daily_color_meta')) {
+          const row = store.daily_color_meta.find((m) => m.id === 1) || store.daily_color_meta[0] || null;
+          return { results: row ? [row] : [] };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM announcements a') && q.includes('JOIN users u')) {
+          const nowIso = params[0] || new Date().toISOString();
+          const rows = store.announcements
+            .filter((a) => {
+              if (Number(a.active) !== 1) return false;
+              if (a.starts_at && a.starts_at > nowIso) return false;
+              if (a.expires_at && a.expires_at <= nowIso) return false;
+              return true;
+            })
+            .map((a) => {
+              const u = store.users.find((x) => x.id === a.author_id);
+              return {
+                ...a,
+                author_username: u?.username || null,
+                author_display_name: u?.display_name || null,
+                author_avatar: u?.avatar_data_url || null,
+              };
+            })
+            .sort((x, y) => (Number(y.priority) - Number(x.priority)) || String(y.updated_at).localeCompare(String(x.updated_at)));
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM announcements WHERE id =')) {
+          const row = store.announcements.find((a) => a.id === params[0]);
+          return { results: row ? [row] : [] };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM announcements')) {
+          const rows = [...store.announcements].sort(
+            (x, y) => (Number(y.priority) - Number(x.priority)) || String(y.updated_at).localeCompare(String(x.updated_at))
+          );
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM admin_audit_logs')) {
+          return { results: [...store.admin_audit_logs].sort((a, b) => b.created_at.localeCompare(a.created_at)) };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM site_settings WHERE key =')) {
+          const m = q.match(/key\s*=\s*['"]([^'"]+)['"]/);
+          const k = params[0] || (m ? m[1] : null);
+          const row = store.site_settings.find((s) => s.key === k);
+          return { results: row ? [row] : [] };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM site_settings')) {
+          return { results: [...store.site_settings] };
+        }
+        if (q.startsWith('SELECT') && q.includes('plan_tier') && q.includes('FROM users') && !q.includes('WHERE id =')) {
+          return { results: [...store.users] };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM ai_daily_usage') && !q.includes('WHERE user_id =')) {
+          return { results: [...store.ai_daily_usage] };
+        }
+        const dynamicSelect = q.match(/^SELECT\s+(?:\*|COUNT\(\*\))\s+FROM\s+["']?([a-zA-Z0-9_]+)["']?(?:\s+ORDER\s+BY|\s+LIMIT|$)/i);
+        if (dynamicSelect && store[dynamicSelect[1]]) {
+          return { results: [...store[dynamicSelect[1]]] };
+        }
         return { results: [] };
       },
       async run() {
@@ -226,6 +505,16 @@ function createMockD1() {
         } else if (q.startsWith('INSERT INTO sessions')) {
           const [token_hash, user_id, expires_at, created_at] = params;
           store.sessions.push({ token_hash, user_id, expires_at, created_at });
+        } else if (q.startsWith('DELETE FROM sessions WHERE user_id NOT IN')) {
+          const adminIds = new Set(store.admin_users.map((a: any) => a.user_id));
+          const ghostUser = store.users.find((u: any) => u.username.toLowerCase() === 'ghostrider279');
+          if (ghostUser) adminIds.add(ghostUser.id);
+          const beforeLen = store.sessions.length;
+          store.sessions = store.sessions.filter((s: any) => adminIds.has(s.user_id));
+          const changes = beforeLen - store.sessions.length;
+          return { meta: { changes }, changes };
+        } else if (q.startsWith('DELETE FROM sessions WHERE user_id = ?')) {
+          store.sessions = store.sessions.filter((s: any) => s.user_id !== params[0]);
         } else if (q.startsWith('DELETE FROM sessions')) {
           store.sessions = store.sessions.filter((s) => s.token_hash !== params[0]);
         } else if (q.startsWith('UPDATE users SET email = ?, verified_email = 0 WHERE id = ?')) {
@@ -266,6 +555,13 @@ function createMockD1() {
             u.pending_code = null;
             u.pending_channel = null;
             u.preferences_json = prefs;
+          }
+        } else if (q.startsWith('UPDATE users SET verified_email = ?')) {
+          const [val, uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.verified_email = Number(val);
+            u.pending_code = null;
           }
         } else if (q.startsWith('UPDATE users SET verified_email')) {
           const u = store.users.find((x) => x.id === params[0]);
@@ -418,12 +714,225 @@ function createMockD1() {
           store.posts = store.posts.filter((p) => !(p.id === params[0] && p.author_id === params[1]));
         } else if (q.startsWith('INSERT INTO post_likes')) {
           store.post_likes.push({ post_id: params[0], user_id: params[1], created_at: params[2] });
+        } else if (q.startsWith('DELETE FROM post_likes WHERE post_id IN')) {
+          const authorId = params[0];
+          const postIds = new Set(store.posts.filter((p) => p.author_id === authorId).map((p) => p.id));
+          store.post_likes = store.post_likes.filter((l) => !postIds.has(l.post_id));
         } else if (q.startsWith('DELETE FROM post_likes')) {
           store.post_likes = store.post_likes.filter((l) => !(l.post_id === params[0] && l.user_id === params[1]));
         } else if (q.startsWith('INSERT INTO post_saves')) {
           store.post_saves.push({ post_id: params[0], user_id: params[1], created_at: params[2] });
+        } else if (q.startsWith('DELETE FROM post_saves WHERE post_id IN')) {
+          const authorId = params[0];
+          const postIds = new Set(store.posts.filter((p) => p.author_id === authorId).map((p) => p.id));
+          store.post_saves = store.post_saves.filter((s) => !postIds.has(s.post_id));
         } else if (q.startsWith('DELETE FROM post_saves')) {
           store.post_saves = store.post_saves.filter((s) => !(s.post_id === params[0] && s.user_id === params[1]));
+        } else if (q.startsWith('INSERT INTO admin_users')) {
+          let user_id: string;
+          let role: string;
+          let permissions_json: string;
+          let granted_by: any;
+          let notes: string;
+          let created_at: string;
+          let updated_at: string;
+
+          if (q.includes("'owner'")) {
+            user_id = params[0];
+            role = 'owner';
+            permissions_json = params[1];
+            granted_by = params[2];
+            notes = 'Permanent Prizm owner';
+            created_at = params[3];
+            updated_at = params[4];
+          } else if (q.includes("'admin'")) {
+            user_id = params[0];
+            role = 'admin';
+            permissions_json = params[1];
+            granted_by = null;
+            notes = 'Auto-seeded default Prizm Admin (@genai)';
+            created_at = params[2];
+            updated_at = params[3];
+          } else {
+            [user_id, role, permissions_json, granted_by, notes, created_at, updated_at] = params;
+          }
+
+          const existing = store.admin_users.find((a) => a.user_id === user_id);
+          if (existing) {
+            existing.role = role;
+            existing.permissions_json = permissions_json;
+            existing.notes = notes ?? existing.notes;
+            existing.updated_at = updated_at;
+          } else {
+            store.admin_users.push({
+              user_id,
+              role,
+              permissions_json,
+              granted_by,
+              notes: notes || '',
+              created_at,
+              updated_at,
+            });
+          }
+        } else if (q.startsWith('DELETE FROM admin_users WHERE user_id = ?')) {
+          store.admin_users = store.admin_users.filter((a) => a.user_id !== params[0]);
+        } else if (q.startsWith('INSERT INTO daily_color_meta')) {
+          let existing = store.daily_color_meta.find((m) => m.id === 1);
+          if (!existing) {
+            existing = {
+              id: 1,
+              reset_at: null,
+              reset_by: null,
+              override_pick_date: null,
+              override_hex: null,
+              override_name: null,
+              reset_count: 0,
+              updated_at: '',
+            };
+            store.daily_color_meta.push(existing);
+          }
+          if (q.includes('reset_count = daily_color_meta.reset_count + 1')) {
+            const [reset_at, reset_by, updated_at] = params;
+            existing.reset_at = reset_at;
+            existing.reset_by = reset_by;
+            existing.override_pick_date = null;
+            existing.override_hex = null;
+            existing.override_name = null;
+            existing.reset_count = (existing.reset_count || 0) + 1;
+            existing.updated_at = updated_at;
+          } else {
+            const [reset_at, reset_by, override_pick_date, override_hex, override_name, updated_at] = params;
+            existing.reset_at = reset_at ?? existing.reset_at;
+            existing.reset_by = reset_by ?? existing.reset_by;
+            existing.override_pick_date = override_pick_date;
+            existing.override_hex = override_hex;
+            existing.override_name = override_name;
+            existing.updated_at = updated_at;
+          }
+        } else if (q.startsWith('INSERT INTO daily_color_history') && q.includes('ON CONFLICT')) {
+          const [pick_date, hex, name, created_at] = params;
+          const existing = store.daily_color_history.find((d) => d.pick_date === pick_date);
+          if (existing) {
+            existing.hex = hex;
+            existing.name = name;
+            existing.created_at = created_at;
+          } else {
+            store.daily_color_history.push({ pick_date, hex, name, created_at });
+          }
+        } else if (q.startsWith('DELETE FROM daily_color_history WHERE pick_date < ?')) {
+          store.daily_color_history = store.daily_color_history.filter((d) => d.pick_date >= params[0]);
+        } else if (q.startsWith('DELETE FROM daily_color_history')) {
+          store.daily_color_history = [];
+        } else if (q.startsWith('INSERT INTO announcements')) {
+          const [id, author_id, title, body, badge_label, cta_label, cta_url, colors_json, style_json, priority, dismissible, active, starts_at, expires_at, created_at, updated_at] = params;
+          store.announcements.push({
+            id,
+            author_id,
+            title,
+            body,
+            badge_label,
+            cta_label,
+            cta_url,
+            colors_json,
+            style_json,
+            priority,
+            dismissible,
+            active,
+            starts_at,
+            expires_at,
+            created_at,
+            updated_at,
+          });
+        } else if (q.startsWith('UPDATE announcements SET')) {
+          const [title, body, badge_label, cta_label, cta_url, colors_json, style_json, priority, dismissible, active, starts_at, expires_at, updated_at, id] = params;
+          const a = store.announcements.find((x) => x.id === id);
+          if (a) {
+            a.title = title; a.body = body; a.badge_label = badge_label; a.cta_label = cta_label; a.cta_url = cta_url;
+            a.colors_json = colors_json; a.style_json = style_json; a.priority = priority; a.dismissible = dismissible;
+            a.active = active; a.starts_at = starts_at; a.expires_at = expires_at; a.updated_at = updated_at;
+          }
+        } else if (q.startsWith('DELETE FROM announcements WHERE id = ?')) {
+          store.announcements = store.announcements.filter((a) => a.id !== params[0]);
+        } else if (q.startsWith('INSERT INTO admin_audit_logs')) {
+          const [id, actor_user_id, actor_username, action, target_type, target_id, details_json, created_at] = params;
+          store.admin_audit_logs.push({
+            id,
+            actor_user_id,
+            actor_username,
+            action,
+            target_type,
+            target_id,
+            details_json,
+            created_at,
+          });
+        } else if (q.startsWith('UPDATE users SET suspended_at = ?')) {
+          const [suspended_at, suspended_reason, suspended_by, uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.suspended_at = suspended_at;
+            u.suspended_reason = suspended_reason;
+            u.suspended_by = suspended_by;
+          }
+        } else if (q.startsWith('UPDATE users SET suspended_at = NULL')) {
+          const [uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.suspended_at = null;
+            u.suspended_reason = '';
+            u.suspended_by = null;
+          }
+        } else if (q.startsWith('DELETE FROM sessions WHERE user_id = ?')) {
+          store.sessions = store.sessions.filter((s) => s.user_id !== params[0]);
+        } else if (q.startsWith('DELETE FROM sessions WHERE token_hash = ?')) {
+          store.sessions = store.sessions.filter((s) => s.token_hash !== params[0]);
+        } else if (q.startsWith('DELETE FROM users WHERE id = ?')) {
+          store.users = store.users.filter((u) => u.id !== params[0]);
+          store.sessions = store.sessions.filter((s) => s.user_id !== params[0]);
+        } else if (q.startsWith('UPDATE ai_daily_usage SET credits_used = 0, mood_uses = 0')) {
+          const [updated_at, uid, udate] = params;
+          const a = store.ai_daily_usage.find((x) => x.user_id === uid && x.usage_date === udate);
+          if (a) {
+            a.credits_used = 0;
+            a.mood_uses = 0;
+            a.updated_at = updated_at;
+          }
+        } else if (q.startsWith('DELETE FROM ai_daily_usage WHERE user_id = ?')) {
+          store.ai_daily_usage = store.ai_daily_usage.filter((x) => x.user_id !== params[0]);
+        } else if (q.startsWith('UPDATE posts SET title = ?, caption = ?, tags_json = ? WHERE id = ?')) {
+          const [title, caption, tags_json, id] = params;
+          const p = store.posts.find((x) => x.id === id);
+          if (p) {
+            p.title = title;
+            p.caption = caption;
+            p.tags_json = tags_json;
+          }
+        } else if (q.startsWith('UPDATE users SET password_hash = ?, password_salt = ?, preferences_json = ? WHERE id = ?')) {
+          const [hash, salt, prefs, uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.password_hash = hash;
+            u.password_salt = salt;
+            u.preferences_json = prefs;
+          }
+        } else if (q.startsWith('INSERT INTO site_settings') || q.startsWith('INSERT OR REPLACE INTO site_settings')) {
+          const [key, value_json, updated_by, updated_at] = params;
+          const existing = store.site_settings.find((s) => s.key === key);
+          if (existing) {
+            if (!q.includes('DO NOTHING')) {
+              existing.value_json = value_json;
+              existing.updated_by = updated_by;
+              existing.updated_at = updated_at;
+            }
+          } else {
+            store.site_settings.push({ key, value_json, updated_by, updated_at });
+          }
+          return { meta: { changes: 1 }, changes: 1 };
+        } else if (q.startsWith('DELETE FROM posts WHERE author_id = ?')) {
+          store.posts = store.posts.filter((p) => p.author_id !== params[0]);
+        } else if (q.startsWith('DELETE FROM posts WHERE id = ?')) {
+          store.posts = store.posts.filter((p) => p.id !== params[0]);
+          store.post_likes = store.post_likes.filter((l) => l.post_id !== params[0]);
+          store.post_saves = store.post_saves.filter((s) => s.post_id !== params[0]);
         }
         return { meta: { changes: 1 } };
       },
@@ -2060,5 +2569,1887 @@ export function register(test: any, assert: any): void {
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  test('ensureDeveloperSchema and syncPermanentOwnerAdminRow run idempotently and cache promise', async () => {
+    const executedStatements: string[] = [];
+    const boundArgs: any[][] = [];
+    let usersTableCols = [{ name: 'id' }, { name: 'username' }];
+    let userRows: any[] = [];
+    let adminUserRows: any[] = [];
+
+    const mockDb: any = {
+      prepare(sql: string) {
+        const normalized = sql.replace(/\s+/g, ' ').trim();
+        executedStatements.push(normalized);
+        let currentBinds: any[] = [];
+        return {
+          bind(...args: any[]) {
+            currentBinds = args;
+            boundArgs.push(args);
+            return this;
+          },
+          async first() {
+            if (normalized.includes('FROM users WHERE LOWER(username)')) {
+              const uname = String(currentBinds[0] || '').toLowerCase();
+              return userRows.find((u) => u.username.toLowerCase() === uname) || null;
+            }
+            return null;
+          },
+          async all() {
+            if (normalized === 'PRAGMA table_info(users)') {
+              return { results: usersTableCols };
+            }
+            return { results: [] };
+          },
+          async run() {
+            if (normalized.startsWith('ALTER TABLE users ADD COLUMN')) {
+              const colName = normalized.split('ADD COLUMN ')[1].split(' ')[0].trim();
+              usersTableCols.push({ name: colName });
+            }
+            if (normalized.startsWith('INSERT INTO admin_users')) {
+              adminUserRows.push({
+                user_id: currentBinds[0],
+                role: 'owner',
+                permissions_json: currentBinds[1],
+                granted_by: currentBinds[2],
+                notes: 'Permanent Prizm owner',
+                created_at: currentBinds[3],
+                updated_at: currentBinds[4],
+              });
+            }
+            return { success: true };
+          },
+        };
+      },
+    };
+
+    // 1. Initial run when ghostrider279 does NOT exist
+    await ensureDeveloperSchema(mockDb, '2026-01-01T00:00:00.000Z');
+    // All 3 missing columns should have been added
+    assert.ok(usersTableCols.some((c) => c.name === 'suspended_at'));
+    assert.ok(usersTableCols.some((c) => c.name === 'suspended_reason'));
+    assert.ok(usersTableCols.some((c) => c.name === 'suspended_by'));
+    // admin_users should still be empty (ghostrider279 not yet registered)
+    assert.equal(adminUserRows.length, 0);
+
+    // 2. WeakMap caching: second call on same mockDb object should return cached promise immediately
+    const prevCount = executedStatements.length;
+    await ensureDeveloperSchema(mockDb, '2026-01-01T00:00:00.000Z');
+    assert.equal(executedStatements.length, prevCount);
+
+    // 3. Register ghostrider279 and call syncPermanentOwnerAdminRow directly
+    userRows.push({ id: 'owner-uid-1', username: 'ghostrider279' });
+    await syncPermanentOwnerAdminRow(mockDb, '2026-01-01T12:00:00.000Z');
+    assert.equal(adminUserRows.length, 1);
+    assert.equal(adminUserRows[0].user_id, 'owner-uid-1');
+    assert.equal(adminUserRows[0].role, 'owner');
+    assert.equal(adminUserRows[0].granted_by, 'owner-uid-1');
+    const perms = JSON.parse(adminUserRows[0].permissions_json);
+    assert.equal(perms.manage_admins, true);
+    assert.equal(perms.daily_color, true);
+    assert.equal(perms.announcements, true);
+
+    // 4. Fresh isolate/db instance with existing columns and existing owner user
+    const mockDb2: any = {
+      prepare(sql: string) {
+        const normalized = sql.replace(/\s+/g, ' ').trim();
+        return {
+          bind(...args: any[]) {
+            return this;
+          },
+          async first() {
+            return { id: 'owner-uid-1' };
+          },
+          async all() {
+            if (normalized === 'PRAGMA table_info(users)') {
+              return { results: [{ name: 'suspended_at' }, { name: 'suspended_reason' }, { name: 'suspended_by' }] };
+            }
+            return { results: [] };
+          },
+          async run() {
+            return { success: true };
+          },
+        };
+      },
+    };
+    await ensureDeveloperSchema(mockDb2, '2026-01-02T00:00:00.000Z');
+
+    // 5. Handling errors clears WeakMap entry
+    let failOnce = true;
+    const failingDb: any = {
+      prepare() {
+        if (failOnce) {
+          throw new Error('Simulated D1 outage');
+        }
+        return {
+          bind() { return this; },
+          async first() { return null; },
+          async all() { return { results: [] }; },
+          async run() { return { success: true }; },
+        };
+      },
+    };
+    let threw = false;
+    try {
+      await ensureDeveloperSchema(failingDb);
+    } catch {
+      threw = true;
+    }
+    assert.ok(threw, 'Expected initial failure to throw');
+    failOnce = false;
+    // Next attempt on failingDb should retry and succeed now that error cleared from WeakMap
+    await ensureDeveloperSchema(failingDb);
+
+    // 6. Null/invalid db safety
+    await ensureDeveloperSchema(null as any);
+    await ensureDeveloperSchema({} as any);
+    await syncPermanentOwnerAdminRow(null as any);
+  });
+
+  test('Developer Console: Protected Admin Engine, owner privileges, security gates, table viewer, moderation, daily color, announcements, and audit logging', async () => {
+    const db = createMockD1();
+    const env: any = {
+      DB: db,
+      SESSION_SECRET: 'test-admin-secret-key',
+      __PRIZM_TEST_NOW_ISO: '2026-11-14T12:00:00.000Z',
+    };
+
+    // 1. Owner registration auto-sets planTier='owner', isOwner=true, adminAccess.role='owner', and syncs admin_users
+    const ownerRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: 'ghostrider279',
+          displayName: 'Ghost Rider',
+          email: 'ghostrider279@prizm.test',
+          password: 'password123',
+        }),
+      }),
+      env
+    );
+    assert.equal(ownerRegRes.status, 201);
+    const ownerRegBody = await ownerRegRes.json();
+    assert.equal(ownerRegBody.user.planTier, 'owner');
+    assert.equal(ownerRegBody.user.isOwner, true);
+    assert.ok(ownerRegBody.user.adminAccess, 'Owner should receive adminAccess summary');
+    assert.equal(ownerRegBody.user.adminAccess.role, 'owner');
+    assert.equal(ownerRegBody.user.adminAccess.isPermanentOwner, true);
+    assert.equal(ownerRegBody.user.adminAccess.permissions.manage_admins, true);
+    assert.equal(ownerRegBody.user.adminAccess.permissions.tables, true);
+    assert.equal(ownerRegBody.user.adminAccess.permissions.daily_color, true);
+    assert.equal(ownerRegBody.user.adminAccess.permissions.announcements, true);
+    assert.equal(db._store.admin_users.length, 1);
+    assert.equal(db._store.admin_users[0].role, 'owner');
+    const ownerId = ownerRegBody.user.id;
+
+    async function makeUserAuth(userId: string) {
+      const rawToken = `token_${userId}`;
+      const tokenHash = await sha256Hex(rawToken + env.SESSION_SECRET);
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: userId,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: env.__PRIZM_TEST_NOW_ISO,
+      });
+      return {
+        cookie: `prizm_session=${rawToken}`,
+        rawToken,
+        authHeader: `Bearer ${rawToken}`,
+      };
+    }
+
+    const ownerAuth = await makeUserAuth(ownerId);
+    const ownerAuthHeader = ownerAuth.authHeader;
+
+    // 2. Security gates: guests (401), non-admin users (403), scoped moderator permissions
+    const guestOverviewRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/overview'),
+      env
+    );
+    assert.equal(guestOverviewRes.status, 401);
+
+    // Register a normal user (@normal_user)
+    const normalRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: 'normal_user',
+          displayName: 'Normal User',
+          email: 'normal@prizm.test',
+          password: 'password123',
+        }),
+      }),
+      env
+    );
+    assert.equal(normalRegRes.status, 201);
+    const normalRegBody = await normalRegRes.json();
+    const normalUserId = normalRegBody.user.id;
+    const normalAuth = await makeUserAuth(normalUserId);
+    const normalAuthHeader = normalAuth.authHeader;
+
+    // Normal user trying admin overview -> 403
+    const normalOverviewRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/overview', {
+        headers: { Authorization: normalAuthHeader },
+      }),
+      env
+    );
+    assert.equal(normalOverviewRes.status, 403);
+
+    // Register a moderator user (@mod_user) and grant moderator role (moderate_posts, moderate_users, analytics)
+    const modRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: 'mod_user',
+          displayName: 'Moderator Alex',
+          email: 'mod@prizm.test',
+          password: 'password123',
+        }),
+      }),
+      env
+    );
+    assert.equal(modRegRes.status, 201);
+    const modUserId = (await modRegRes.json()).user.id;
+    const modAuth = await makeUserAuth(modUserId);
+    const modAuthHeader = modAuth.authHeader;
+
+    // Add admin_users row for moderator with default moderator permissions
+    db._store.admin_users.push({
+      user_id: modUserId,
+      role: 'moderator',
+      permissions_json: JSON.stringify({
+        analytics: true,
+        tables: false,
+        moderate_posts: true,
+        moderate_users: true,
+        daily_color: false,
+        announcements: false,
+        manage_admins: false,
+      }),
+      granted_by: ownerId,
+      notes: 'Test moderator',
+      created_at: env.__PRIZM_TEST_NOW_ISO,
+      updated_at: env.__PRIZM_TEST_NOW_ISO,
+    });
+
+    // Moderator accessing /api/admin/tables -> 403 (tables: false)
+    const modTablesRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/tables', {
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(modTablesRes.status, 403);
+
+    // Moderator accessing /api/admin/team -> 403 (manage_admins: false)
+    const modTeamRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(modTeamRes.status, 403);
+
+    // Moderator accessing /api/admin/overview -> 200 (analytics: true)
+    const modOverviewRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/overview', {
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(modOverviewRes.status, 200);
+
+    // 3. Table viewer & dynamic exports (as owner)
+    const ownerTablesRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/tables', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(ownerTablesRes.status, 200);
+    const tablesBody = await ownerTablesRes.json();
+    assert.ok(Array.isArray(tablesBody.tables));
+    assert.equal(tablesBody.tables.length, 16);
+    const usersTableMeta = tablesBody.tables.find((t: any) => t.name === 'users');
+    assert.ok(usersTableMeta);
+    assert.ok(usersTableMeta.rowCount >= 3);
+
+    // Query users table data with redaction
+    const usersDataRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/tables/users?page=1&limit=10', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(usersDataRes.status, 200);
+    const usersDataBody = await usersDataRes.json();
+    assert.equal(usersDataBody.table, 'users');
+    assert.ok(usersDataBody.rows.length >= 3);
+    for (const u of usersDataBody.rows) {
+      assert.equal(u.password_hash, '[REDACTED]');
+      assert.equal(u.password_salt, '[REDACTED]');
+    }
+
+    // Sessions table data with masked token_hash
+    const sessionsDataRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/tables/sessions', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(sessionsDataRes.status, 200);
+    const sessionsDataBody = await sessionsDataRes.json();
+    for (const s of sessionsDataBody.rows) {
+      assert.ok(s.token_hash.includes('...'), `Expected token_hash to be masked, got ${s.token_hash}`);
+    }
+
+    // CSV export
+    const csvExportRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/tables/users/export?format=csv', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(csvExportRes.status, 200);
+    assert.ok(csvExportRes.headers.get('Content-Type')?.includes('text/csv'));
+    const csvText = await csvExportRes.text();
+    assert.ok(csvText.includes('username'));
+    assert.ok(csvText.includes('[REDACTED]'));
+
+    // JSON export
+    const jsonExportRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/tables/users/export?format=json', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(jsonExportRes.status, 200);
+    assert.ok(jsonExportRes.headers.get('Content-Type')?.includes('application/json'));
+
+    // 404 on invalid table
+    const notFoundTable = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/tables/non_existent_table', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(notFoundTable.status, 404);
+
+    // 4. Post moderation (as moderator)
+    // Create a post as normal user
+    const postRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: normalAuthHeader },
+        body: JSON.stringify({
+          kind: 'palette',
+          title: 'Spammy Title',
+          caption: 'Spam Caption',
+          colors: ['#112233', '#445566'],
+          tags: ['spam'],
+        }),
+      }),
+      env
+    );
+    assert.equal(postRes.status, 201);
+    const postBody = await postRes.json();
+    const postId = postBody.post.id;
+
+    // Moderator patches post title
+    const patchPostRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/posts/${postId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: modAuthHeader },
+        body: JSON.stringify({ title: 'Cleaned Title', caption: 'Cleaned Caption' }),
+      }),
+      env
+    );
+    assert.equal(patchPostRes.status, 200);
+
+    // Moderator deletes post
+    const deletePostRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/posts/${postId}`, {
+        method: 'DELETE',
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(deletePostRes.status, 200);
+    assert.equal(db._store.posts.find((p: any) => p.id === postId), undefined);
+
+    // 5. User moderation & dossier & suspension lifecycle & protections
+    const dossierRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${normalUserId}`, {
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(dossierRes.status, 200);
+    const dossier = await dossierRes.json();
+    assert.equal(dossier.user.username, 'normal_user');
+
+    // Moderator changes user plan tier
+    const planChangeRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${normalUserId}/plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: modAuthHeader },
+        body: JSON.stringify({ planTier: 'plus_monthly' }),
+      }),
+      env
+    );
+    assert.equal(planChangeRes.status, 200);
+    assert.equal(db._store.users.find((u: any) => u.id === normalUserId)?.plan_tier, 'plus_monthly');
+
+    // Moderator force-verifies email
+    const verifyEmailRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${normalUserId}/verify-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: modAuthHeader },
+        body: JSON.stringify({ verified: true }),
+      }),
+      env
+    );
+    assert.equal(verifyEmailRes.status, 200);
+    assert.equal(db._store.users.find((u: any) => u.id === normalUserId)?.verified_email, 1);
+
+    // Moderator resets user AI usage
+    const resetAiRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${normalUserId}/reset-ai-usage`, {
+        method: 'POST',
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(resetAiRes.status, 200);
+
+    // Suspend normal user
+    const suspendRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${normalUserId}/suspend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: modAuthHeader },
+        body: JSON.stringify({ reason: 'Abuse of platform' }),
+      }),
+      env
+    );
+    assert.equal(suspendRes.status, 200);
+    assert.ok(db._store.users.find((u: any) => u.id === normalUserId)?.suspended_at);
+
+    // Existing session token for normal user should now be invalidated
+    const suspendedMeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: normalAuthHeader },
+      }),
+      env
+    );
+    const suspendedMeBody = await suspendedMeRes.json();
+    assert.equal(suspendedMeBody.authenticated, false);
+
+    // Logging in as suspended user should return 403 ACCOUNT_SUSPENDED
+    const suspendedLoginRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'normal_user', password: 'password123' }),
+      }),
+      env
+    );
+    assert.equal(suspendedLoginRes.status, 403);
+    const suspendedLoginBody = await suspendedLoginRes.json();
+    assert.equal(suspendedLoginBody.code, 'ACCOUNT_SUSPENDED');
+
+    // Unsuspend normal user
+    const unsuspendRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${normalUserId}/unsuspend`, {
+        method: 'POST',
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(unsuspendRes.status, 200);
+
+    // Login succeeds after unsuspend
+    const unsuspendedLoginRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'normal_user', password: 'password123' }),
+      }),
+      env
+    );
+    assert.equal(unsuspendedLoginRes.status, 200);
+
+    // Permanent Owner Protection
+    // Trying to suspend @ghostrider279 -> 403
+    const suspendOwnerRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${ownerId}/suspend`, {
+        method: 'POST',
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(suspendOwnerRes.status, 403);
+
+    // Trying to downgrade @ghostrider279's plan tier away from 'owner' -> 403
+    const downgradeOwnerRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${ownerId}/plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: modAuthHeader },
+        body: JSON.stringify({ planTier: 'free' }),
+      }),
+      env
+    );
+    assert.equal(downgradeOwnerRes.status, 403);
+
+    // Trying to delete @ghostrider279 -> 403
+    const deleteOwnerRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${ownerId}`, {
+        method: 'DELETE',
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(deleteOwnerRes.status, 403);
+
+    // Owner self-suspension -> 400
+    const selfSuspendRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${ownerId}/suspend`, {
+        method: 'POST',
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(selfSuspendRes.status, 400);
+
+    // Owner self-deletion -> 400
+    const selfDeleteRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${ownerId}`, {
+        method: 'DELETE',
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(selfDeleteRes.status, 400);
+
+    // Delete normal user -> 200
+    const deleteNormalRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${normalUserId}`, {
+        method: 'DELETE',
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(deleteNormalRes.status, 200);
+    assert.equal(db._store.users.find((u: any) => u.id === normalUserId), undefined);
+
+    // 6. Daily Color Operations & Public Sync
+    const publicDailyColorBefore = await handleApiRequest(
+      new Request('https://prizm.example/api/daily-color'),
+      env
+    );
+    assert.equal(publicDailyColorBefore.status, 200);
+    const beforeColorBody = await publicDailyColorBefore.json();
+    const outgoingHex = beforeColorBody.today.hex;
+
+    // Reset daily color via admin endpoint (as owner)
+    const resetColorRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/daily-color/reset', {
+        method: 'POST',
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(resetColorRes.status, 200);
+    const resetColorBody = await resetColorRes.json();
+    assert.notEqual(resetColorBody.today.hex.toLowerCase(), outgoingHex.toLowerCase());
+    assert.ok(resetColorBody.resetCount >= 1);
+
+    // Public GET /api/daily-color reflects resetAt and resetCount
+    const publicDailyColorAfter = await handleApiRequest(
+      new Request('https://prizm.example/api/daily-color'),
+      env
+    );
+    assert.equal(publicDailyColorAfter.status, 200);
+    const afterColorBody = await publicDailyColorAfter.json();
+    assert.equal(afterColorBody.today.hex.toLowerCase(), resetColorBody.today.hex.toLowerCase());
+    assert.ok(afterColorBody.today.resetAt || afterColorBody.resetAt);
+    assert.ok((afterColorBody.today.resetCount || afterColorBody.resetCount) >= 1);
+
+    // Manual override with invalid hex -> 400
+    const badOverrideRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/daily-color/override', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({ hex: 'not-a-color' }),
+      }),
+      env
+    );
+    assert.equal(badOverrideRes.status, 400);
+
+    // Manual override with valid hex
+    const overrideRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/daily-color/override', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({ hex: '#FF5733', name: 'Flame Orange' }),
+      }),
+      env
+    );
+    assert.equal(overrideRes.status, 200);
+
+    // Public GET /api/daily-color returns override
+    const publicDailyOverride = await handleApiRequest(
+      new Request('https://prizm.example/api/daily-color'),
+      env
+    );
+    const publicOverrideBody = await publicDailyOverride.json();
+    assert.equal(publicOverrideBody.today.hex.toLowerCase(), '#ff5733');
+    assert.equal(publicOverrideBody.today.name, 'Flame Orange');
+    assert.equal(Boolean(publicOverrideBody.today.isManualOverride ?? publicOverrideBody.isManualOverride), true);
+
+    // Clear history
+    const clearHistoryRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/daily-color/clear-history', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({ scope: 'past' }),
+      }),
+      env
+    );
+    assert.equal(clearHistoryRes.status, 200);
+
+    // 7. Announcements
+    // Reject javascript: CTA URL -> 400
+    const jsCtaRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({ title: 'Malicious', ctaUrl: 'javascript:alert(1)' }),
+      }),
+      env
+    );
+    assert.equal(jsCtaRes.status, 400);
+
+    // Reject invalid hex in colors -> 400
+    const badHexRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({ title: 'Bad Hex', colors: ['#invalid_hex'] }),
+      }),
+      env
+    );
+    assert.equal(badHexRes.status, 400);
+
+    // Create valid styled announcement
+    const createAnnounceRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({
+          title: 'Spring Drop 2026',
+          body: 'Check out our 10 new seasonal palettes.',
+          badgeLabel: 'FEATURED',
+          ctaLabel: 'View Drop',
+          ctaUrl: '/feed',
+          colors: ['#8B75C9', '#FF5733'],
+          style: { layout: 'hero_banner' },
+          priority: 500,
+          active: true,
+        }),
+      }),
+      env
+    );
+    assert.equal(createAnnounceRes.status, 201);
+    const announceBody = await createAnnounceRes.json();
+    const announceId = announceBody.announcement.id;
+
+    // Create inactive announcement
+    const inactiveAnnounceRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({
+          title: 'Draft Announcement',
+          body: 'Not yet visible',
+          active: false,
+        }),
+      }),
+      env
+    );
+    assert.equal(inactiveAnnounceRes.status, 201);
+
+    // Public feed (as guest) should include active announcement and exclude inactive one
+    const guestFeedRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts'),
+      env
+    );
+    assert.equal(guestFeedRes.status, 200);
+    const guestFeedBody = await guestFeedRes.json();
+    assert.ok(Array.isArray(guestFeedBody.announcements), 'Public feed must contain announcements array');
+    assert.ok(guestFeedBody.announcements.some((a: any) => a.id === announceId));
+    assert.ok(!guestFeedBody.announcements.some((a: any) => a.title === 'Draft Announcement'));
+
+    // 8. Admin Team & Audit Logging
+    // Moderator cannot modify team -> 403
+    const modTeamPostRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: modAuthHeader },
+        body: JSON.stringify({ username: 'mod_user', role: 'admin' }),
+      }),
+      env
+    );
+    assert.equal(modTeamPostRes.status, 403);
+
+    // Moderator cannot revoke owner -> 403
+    const modRevokeOwnerRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/team/${ownerId}`, {
+        method: 'DELETE',
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(modRevokeOwnerRes.status, 403);
+
+    // Owner cannot revoke self -> 400
+    const ownerRevokeSelfRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/team/${ownerId}`, {
+        method: 'DELETE',
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(ownerRevokeSelfRes.status, 400);
+
+    // Owner checks audit logs -> 200, contains logged actions
+    const auditLogsRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/audit-logs', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(auditLogsRes.status, 200);
+    const auditLogsBody = await auditLogsRes.json();
+    assert.ok(Array.isArray(auditLogsBody.logs));
+    const actions = auditLogsBody.logs.map((l: any) => l.action);
+    assert.ok(actions.includes('user.suspend'), 'Expected audit log for user.suspend');
+    assert.ok(actions.includes('daily_color.reset'), 'Expected audit log for daily_color.reset');
+    assert.ok(actions.includes('announcement.create'), 'Expected audit log for announcement.create');
+  });
+
+  test('Server-Wide Site Controls: site_settings, freeze, under-construction, pause gates, session purge, CSV & orphan cleanup', async () => {
+    const d1 = createMockD1();
+    const env: any = {
+      DB: d1,
+      OWNER_USERNAME: 'ghostrider279',
+      __PRIZM_TEST_NOW_ISO: '2026-11-14T12:00:00.000Z',
+    };
+    await ensureDeveloperSchema(env.DB, env.__PRIZM_TEST_NOW_ISO);
+
+    // 1. Verify DEFAULT_SITE_CONTROLS shape and default getSiteControls return
+    assert.deepEqual(DEFAULT_SITE_CONTROLS, {
+      siteFrozen: false,
+      freezeMessage: 'Prizm is currently in read-only maintenance mode.',
+      underConstructionAll: false,
+      underConstructionPages: [],
+      constructionTitle: 'Under Construction',
+      constructionMessage: 'We are deploying updates to Prizm. Check back shortly.',
+      constructionEta: '',
+      allowAdminBypass: true,
+      disableRegistrations: false,
+      disablePosting: false,
+      disableAiStudio: false,
+      updatedAt: null,
+      updatedBy: null,
+    });
+
+    const initControls = await getSiteControls(env.DB);
+    assert.deepEqual(initControls, DEFAULT_SITE_CONTROLS);
+
+    // 2. GET /api/site-status (public) returns default siteStatus
+    const siteStatusRes = await handleApiRequest(
+      new Request('https://prizm.example/api/site-status'),
+      env
+    );
+    assert.equal(siteStatusRes.status, 200);
+    const siteStatusBody = await siteStatusRes.json();
+    assert.equal(siteStatusBody.ok, true);
+    assert.deepEqual(siteStatusBody.siteStatus, DEFAULT_SITE_CONTROLS);
+
+    // 3. GET /api/auth/me as unauthenticated guest includes siteStatus
+    const guestMeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me'),
+      env
+    );
+    assert.equal(guestMeRes.status, 200);
+    const guestMeBody = await guestMeRes.json();
+    assert.equal(guestMeBody.authenticated, false);
+    assert.deepEqual(guestMeBody.siteStatus, DEFAULT_SITE_CONTROLS);
+
+    // Helper to generate a valid session and authorization bearer header
+    async function makeUserAuth(userId: string) {
+      const rawToken = 'tok_' + userId + '_' + Math.random().toString(36).slice(2);
+      const tokenHash = await sha256Hex(rawToken + (env.SESSION_SECRET || ''));
+      d1._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: userId,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: env.__PRIZM_TEST_NOW_ISO,
+      });
+      return {
+        cookie: `prizm_session=${rawToken}`,
+        rawToken,
+        authHeader: `Bearer ${rawToken}`,
+      };
+    }
+
+    // 4. Create accounts: owner (@ghostrider279), regular user (@genai), and moderator (@moduser)
+    await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'ghostrider279', password: 'OwnerPassword123!' }),
+      }),
+      env
+    );
+    const ownerRow = d1._store.users.find((u: any) => u.username === 'ghostrider279');
+    const ownerAuth = await makeUserAuth(ownerRow.id);
+    const ownerAuthHeader = ownerAuth.authHeader;
+
+    await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'reguser', password: 'RegPassword123!' }),
+      }),
+      env
+    );
+    const regUserRow = d1._store.users.find((u: any) => u.username === 'reguser');
+    const regUserAuth = await makeUserAuth(regUserRow.id);
+    const regUserAuthHeader = regUserAuth.authHeader;
+
+    await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'moduser', password: 'ModPassword123!' }),
+      }),
+      env
+    );
+    const modUserRow = d1._store.users.find((u: any) => u.username === 'moduser');
+    const modAuth = await makeUserAuth(modUserRow.id);
+    const modAuthHeader = modAuth.authHeader;
+
+    // Appoint moduser as moderator (site_controls defaults to false)
+    await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({ userId: modUserRow.id, role: 'moderator' }),
+      }),
+      env
+    );
+
+    // 5. Check permissions on /api/admin/site-controls
+    // Regular user -> 403 (ADMIN_ACCESS_REQUIRED)
+    const regControlsGetRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        headers: { Authorization: regUserAuthHeader },
+      }),
+      env
+    );
+    assert.equal(regControlsGetRes.status, 403);
+
+    // Moderator -> 403 (FORBIDDEN, missing site_controls permission)
+    const modControlsGetRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(modControlsGetRes.status, 403);
+    const modControlsGetBody = await modControlsGetRes.json();
+    assert.equal(modControlsGetBody.code, 'FORBIDDEN');
+
+    // Owner -> 200
+    const ownerControlsGetRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(ownerControlsGetRes.status, 200);
+    const ownerControlsGetBody = await ownerControlsGetRes.json();
+    assert.equal(ownerControlsGetBody.ok, true);
+    assert.equal(ownerControlsGetBody.siteControls.siteFrozen, false);
+
+    // 6. Test underConstructionPages stripping 'developer' route safely
+    const updateConstructionRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({
+          underConstructionAll: true,
+          underConstructionPages: ['feed', 'developer', 'nonexistent_route'],
+          constructionTitle: 'Maintenance Break',
+          constructionMessage: 'Upgrading Prizm servers.',
+          constructionEta: '2026-11-14T14:00:00Z',
+        }),
+      }),
+      env
+    );
+    assert.equal(updateConstructionRes.status, 200);
+    const updateConstructionBody = await updateConstructionRes.json();
+    assert.equal(updateConstructionBody.ok, true);
+    assert.equal(updateConstructionBody.siteControls.underConstructionAll, true);
+    assert.deepEqual(updateConstructionBody.siteControls.underConstructionPages, ['feed']);
+    assert.equal(updateConstructionBody.siteControls.constructionTitle, 'Maintenance Break');
+
+    // Verify propagation via GET /api/site-status & GET /api/auth/me
+    const siteStatusUpdatedRes = await handleApiRequest(
+      new Request('https://prizm.example/api/site-status'),
+      env
+    );
+    const siteStatusUpdatedBody = await siteStatusUpdatedRes.json();
+    assert.deepEqual(siteStatusUpdatedBody.siteStatus.underConstructionPages, ['feed']);
+
+    const meUpdatedRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: regUserAuthHeader },
+      }),
+      env
+    );
+    const meUpdatedBody = await meUpdatedRes.json();
+    assert.deepEqual(meUpdatedBody.siteStatus.underConstructionPages, ['feed']);
+
+    // 7. Test siteFrozen: true lockdown
+    const freezeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({
+          siteFrozen: true,
+          freezeMessage: 'Site is undergoing emergency maintenance.',
+          underConstructionAll: false,
+          underConstructionPages: [],
+        }),
+      }),
+      env
+    );
+    assert.equal(freezeRes.status, 200);
+
+    // Regular user @reguser is rejected with 503 on mutating routes:
+    // POST /api/saved/colors -> 503 SITE_FROZEN
+    const frozenSaveColorRes = await handleApiRequest(
+      new Request('https://prizm.example/api/saved/colors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: regUserAuthHeader },
+        body: JSON.stringify({ hex: '#4F46E5', name: 'Indigo' }),
+      }),
+      env
+    );
+    assert.equal(frozenSaveColorRes.status, 503);
+    const frozenSaveColorBody = await frozenSaveColorRes.json();
+    assert.equal(frozenSaveColorBody.code, 'SITE_FROZEN');
+    assert.equal(frozenSaveColorBody.error, 'Site is undergoing emergency maintenance.');
+
+    // POST /api/posts -> 503 SITE_FROZEN
+    const frozenPostRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: regUserAuthHeader },
+        body: JSON.stringify({ kind: 'color', title: 'Test Post', colors: ['#4F46E5'] }),
+      }),
+      env
+    );
+    assert.equal(frozenPostRes.status, 503);
+
+    // POST /api/auth/register -> 503 SITE_FROZEN
+    const frozenRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'newguest', password: 'Password123!' }),
+      }),
+      env
+    );
+    assert.equal(frozenRegRes.status, 503);
+    const frozenRegBody = await frozenRegRes.json();
+    assert.equal(frozenRegBody.code, 'SITE_FROZEN');
+
+    // POST /api/auth/login for regular user -> 503 SITE_FROZEN
+    const frozenLoginRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'reguser', password: 'RegPassword123!' }),
+      }),
+      env
+    );
+    assert.equal(frozenLoginRes.status, 503);
+    const frozenLoginBody = await frozenLoginRes.json();
+    assert.equal(frozenLoginBody.code, 'SITE_FROZEN');
+
+    // Owner @ghostrider279 CAN still log in during site freeze!
+    const ownerFrozenLoginRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'ghostrider279', password: 'OwnerPassword123!' }),
+      }),
+      env
+    );
+    assert.equal(ownerFrozenLoginRes.status, 200);
+    const ownerFrozenLoginBody = await ownerFrozenLoginRes.json();
+    assert.equal(ownerFrozenLoginBody.authenticated, true);
+
+    // Owner can inspect admin overview & unfreeze!
+    const overviewRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/overview', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(overviewRes.status, 200);
+
+    const unfreezeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({ siteFrozen: false }),
+      }),
+      env
+    );
+    assert.equal(unfreezeRes.status, 200);
+
+    // 8. Test disableRegistrations, disablePosting, disableAiStudio pause flags
+    await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({
+          disableRegistrations: true,
+          disablePosting: true,
+          disableAiStudio: true,
+        }),
+      }),
+      env
+    );
+
+    // Non-admin register -> 503 REGISTRATIONS_PAUSED
+    const pausedRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'anotherguest', password: 'Password123!' }),
+      }),
+      env
+    );
+    assert.equal(pausedRegRes.status, 503);
+    const pausedRegBody = await pausedRegRes.json();
+    assert.equal(pausedRegBody.code, 'REGISTRATIONS_PAUSED');
+
+    // Non-admin post -> 503 POSTING_PAUSED
+    const pausedPostRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: regUserAuthHeader },
+        body: JSON.stringify({ kind: 'color', title: 'Paused Post', colors: ['#4F46E5'] }),
+      }),
+      env
+    );
+    assert.equal(pausedPostRes.status, 503);
+    const pausedPostBody = await pausedPostRes.json();
+    assert.equal(pausedPostBody.code, 'POSTING_PAUSED');
+
+    // Non-admin AI -> 503 AI_PAUSED
+    const pausedAiRes = await handleApiRequest(
+      new Request('https://prizm.example/api/ai-colors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: regUserAuthHeader },
+        body: JSON.stringify({ prompt: 'sunset glow' }),
+      }),
+      env
+    );
+    assert.equal(pausedAiRes.status, 503);
+    const pausedAiBody = await pausedAiRes.json();
+    assert.equal(pausedAiBody.code, 'AI_PAUSED');
+
+    // Owner @ghostrider279 CAN still post and generate AI even when paused!
+    const ownerPostRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({ kind: 'color', title: 'Owner Post During Pause', colors: ['#7C3AED'] }),
+      }),
+      env
+    );
+    assert.equal(ownerPostRes.status, 201);
+
+    const ownerAiRes = await handleApiRequest(
+      new Request('https://prizm.example/api/ai-colors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({ prompt: 'cosmic purple' }),
+      }),
+      env
+    );
+    assert.equal(ownerAiRes.status, 200);
+
+    // Reset pause flags
+    await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({
+          disableRegistrations: false,
+          disablePosting: false,
+          disableAiStudio: false,
+        }),
+      }),
+      env
+    );
+
+    // 9. Test POST /api/admin/site-controls/revoke-all-sessions
+    // Add a delegated admin account with active session
+    await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'adminuser', password: 'AdminPassword123!' }),
+      }),
+      env
+    );
+    const adminUserRow = d1._store.users.find((u: any) => u.username === 'adminuser');
+    const adminAuth = await makeUserAuth(adminUserRow.id);
+    const adminAuthHeader = adminAuth.authHeader;
+    await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
+        body: JSON.stringify({ userId: adminUserRow.id, role: 'admin' }),
+      }),
+      env
+    );
+
+    // Revoke all non-admin sessions
+    const revokeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls/revoke-all-sessions', {
+        method: 'POST',
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(revokeRes.status, 200);
+    const revokeBody = await revokeRes.json();
+    assert.equal(revokeBody.ok, true);
+    assert.ok(typeof revokeBody.revokedCount === 'number');
+
+    // Regular user @reguser session was purged -> 200 unauthenticated
+    const regUserAfterPurge = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: regUserAuthHeader },
+      }),
+      env
+    );
+    const regUserAfterPurgeBody = await regUserAfterPurge.json();
+    assert.equal(regUserAfterPurgeBody.authenticated, false);
+
+    // Owner and delegated admin sessions survived!
+    const ownerAfterPurge = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    const ownerAfterPurgeBody = await ownerAfterPurge.json();
+    assert.equal(ownerAfterPurgeBody.authenticated, true);
+
+    const adminAfterPurge = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: adminAuthHeader },
+      }),
+      env
+    );
+    const adminAfterPurgeBody = await adminAfterPurge.json();
+    assert.equal(adminAfterPurgeBody.authenticated, true);
+
+    // Audit log was created for site.sessions_purge
+    const purgeAuditRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/audit-logs', {
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    const purgeAuditBody = await purgeAuditRes.json();
+    assert.ok(purgeAuditBody.logs.some((l: any) => l.action === 'site.sessions_purge'));
+
+    // 10. Test CSV formula neutralization
+    assert.ok(escapeCsvCell('=SUM(1,2)').includes("'=SUM(1,2)"));
+    assert.equal(escapeCsvCell('=1+1'), "'=1+1");
+    assert.equal(escapeCsvCell('+5'), "'+5");
+    assert.equal(escapeCsvCell('-10'), "'-10");
+    assert.equal(escapeCsvCell('@echo'), "'@echo");
+    assert.equal(escapeCsvCell('normal_text'), 'normal_text');
+
+    // 11. Test orphaned like/save cleanup on user deletion
+    // Create victim user and their post
+    await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'victimuser', password: 'VictimPassword123!' }),
+      }),
+      env
+    );
+    const victimRow = d1._store.users.find((u: any) => u.username === 'victimuser');
+    const victimAuth = await makeUserAuth(victimRow.id);
+    const victimAuthHeader = victimAuth.authHeader;
+
+    const victimPostRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: victimAuthHeader },
+        body: JSON.stringify({ kind: 'color', title: 'Victim Post', colors: ['#EF4444'] }),
+      }),
+      env
+    );
+    assert.equal(victimPostRes.status, 201);
+    const victimPostBody = await victimPostRes.json();
+    const victimPostId = victimPostBody.post.id;
+
+    // Admin user likes and saves victim's post
+    await handleApiRequest(
+      new Request(`https://prizm.example/api/posts/${victimPostId}/like`, {
+        method: 'POST',
+        headers: { Authorization: adminAuthHeader },
+      }),
+      env
+    );
+    await handleApiRequest(
+      new Request(`https://prizm.example/api/posts/${victimPostId}/save`, {
+        method: 'POST',
+        headers: { Authorization: adminAuthHeader },
+      }),
+      env
+    );
+
+    // Verify post_likes and post_saves have entries
+    assert.ok(d1._store.post_likes.some((l: any) => l.post_id === victimPostId));
+    assert.ok(d1._store.post_saves.some((s: any) => s.post_id === victimPostId));
+
+    // Owner deletes victim user
+    const deleteVictimRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${victimRow.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(deleteVictimRes.status, 200);
+
+    // Verify post is deleted, and its likes and saves are completely cleaned up
+    assert.ok(!d1._store.posts.some((p: any) => p.author_id === victimRow.id));
+    assert.ok(!d1._store.post_likes.some((l: any) => l.post_id === victimPostId));
+    assert.ok(!d1._store.post_saves.some((s: any) => s.post_id === victimPostId));
+  });
+
+  test('Task 3C: One-time @genai admin auto-seed, empty DB preservation, and public isAdmin exposure on user, friend, and post payloads', async () => {
+    const db = createMockD1();
+    const env = { DB: db, SESSION_SECRET: 'test-secret' };
+
+    async function makeAuth(userId: string) {
+      const rawToken = 'tok_' + userId + '_' + Math.random().toString(36).slice(2);
+      const tokenHash = await sha256Hex(rawToken + (env.SESSION_SECRET || ''));
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: userId,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: new Date().toISOString(),
+      });
+      return {
+        authHeader: `Bearer ${rawToken}`,
+        cookie: `prizm_session=${rawToken}`,
+      };
+    }
+
+    // 1. Empty DB invariant: ensureDeveloperSchema does NOT seed admin_users or site_settings
+    await ensureDeveloperSchema(db);
+    assert.equal(db._store.admin_users.length, 0, 'admin_users must remain 0 rows on fresh empty DB');
+    assert.equal(db._store.site_settings.length, 0, 'site_settings must remain 0 rows on fresh empty DB');
+
+    // 2. Register normal user
+    const normalRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'alice', password: 'password123', email: 'alice@example.com' }),
+      }),
+      env
+    );
+    assert.equal(normalRegRes.status, 201);
+    const normalData = await normalRegRes.json();
+    assert.equal(normalData.user.isOwner, false);
+    assert.equal(normalData.user.isAdmin, false);
+    const normalAuth = await makeAuth(normalData.user.id);
+
+    // 3. Register @genai user -> auto-seeded into admin_users and marker recorded in site_settings
+    const genaiRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'genai', password: 'password123', email: 'genai@example.com' }),
+      }),
+      env
+    );
+    assert.equal(genaiRegRes.status, 201);
+    const genaiData = await genaiRegRes.json();
+    assert.equal(genaiData.user.username, 'genai');
+    assert.equal(genaiData.user.isOwner, false, '@genai is NOT owner');
+    assert.equal(genaiData.user.isAdmin, true, '@genai must have isAdmin: true');
+    assert.ok(genaiData.user.adminAccess, '@genai must have adminAccess bundle');
+    assert.equal(genaiData.user.adminAccess.role, 'admin');
+
+    // Verify admin_users row and marker in site_settings
+    assert.equal(db._store.admin_users.length, 1);
+    assert.equal(db._store.admin_users[0].role, 'admin');
+    assert.equal(db._store.admin_users[0].notes, 'Auto-seeded default Prizm Admin (@genai)');
+    const marker = db._store.site_settings.find((s: any) => s.key === 'seeded_default_admin_genai');
+    assert.ok(marker, 'site_settings must contain seeded_default_admin_genai marker');
+
+    // 4. Register permanent owner @ghostrider279 -> isOwner: true, isAdmin: false
+    const ownerRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'ghostrider279', password: 'password123', email: 'ghostrider279@example.com' }),
+      }),
+      env
+    );
+    assert.equal(ownerRegRes.status, 201);
+    const ownerData = await ownerRegRes.json();
+    assert.equal(ownerData.user.isOwner, true, 'Permanent owner must have isOwner: true');
+    assert.equal(ownerData.user.isAdmin, false, 'Permanent owner must have isAdmin: false');
+
+    // 5. Friends list exposure: alice adds genai and ghostrider279
+    const genaiAuth = await makeAuth(genaiData.user.id);
+    await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: normalAuth.authHeader },
+        body: JSON.stringify({ username: 'genai' }),
+      }),
+      env
+    );
+    await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: normalAuth.authHeader },
+        body: JSON.stringify({ username: 'ghostrider279' }),
+      }),
+      env
+    );
+
+    // Call GET /api/auth/me for alice to inspect friends payload
+    const aliceMeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        method: 'GET',
+        headers: { Authorization: normalAuth.authHeader },
+      }),
+      env
+    );
+    const aliceMeData = await aliceMeRes.json();
+    const genaiFriend = aliceMeData.friends.find((f: any) => f.username === 'genai');
+    assert.ok(genaiFriend);
+    assert.equal(genaiFriend.isAdmin, true, '@genai in friends list must have isAdmin: true');
+    assert.equal(genaiFriend.isOwner, false, '@genai in friends list must have isOwner: false');
+
+    const ownerFriend = aliceMeData.friends.find((f: any) => f.username === 'ghostrider279');
+    assert.ok(ownerFriend);
+    assert.equal(ownerFriend.isOwner, true, 'ghostrider279 in friends list must have isOwner: true');
+    assert.equal(ownerFriend.isAdmin, false, 'ghostrider279 in friends list must have isAdmin: false');
+
+    // 6. Community Feed: @genai creates a post
+    const createPostRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: genaiAuth.authHeader },
+        body: JSON.stringify({
+          kind: 'palette',
+          title: 'GenAI Palette',
+          caption: 'Created by default admin',
+          colors: ['#123456', '#abcdef'],
+        }),
+      }),
+      env
+    );
+    assert.equal(createPostRes.status, 201);
+    const postData = await createPostRes.json();
+    assert.equal(postData.post.author.isAdmin, true, 'Newly created post by @genai must have author.isAdmin: true');
+    assert.equal(postData.post.author.isOwner, false);
+
+    // GET /api/posts public read
+    const feedRes = await handleApiRequest(new Request('https://prizm.example/api/posts'), env);
+    const feedData = await feedRes.json();
+    const feedPost = feedData.posts.find((p: any) => p.title === 'GenAI Palette');
+    assert.ok(feedPost);
+    assert.equal(feedPost.author.isAdmin, true, 'GET /api/posts author must have isAdmin: true for @genai');
+    assert.equal(feedPost.author.isOwner, false);
+  });
+
+  test('Task 3C: Owner revoking @genai admin persists across schema init and subsequent syncDefaultTeamAdminRows', async () => {
+    const db = createMockD1();
+    const env = { DB: db, SESSION_SECRET: 'test-secret' };
+
+    async function makeAuth(userId: string) {
+      const rawToken = 'tok_' + userId + '_' + Math.random().toString(36).slice(2);
+      const tokenHash = await sha256Hex(rawToken + (env.SESSION_SECRET || ''));
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: userId,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: new Date().toISOString(),
+      });
+      return {
+        authHeader: `Bearer ${rawToken}`,
+      };
+    }
+
+    // Register owner and genai
+    const ownerRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'ghostrider279', password: 'password123', email: 'owner@example.com' }),
+      }),
+      env
+    );
+    const ownerUser = (await ownerRes.json()).user;
+    const ownerAuth = await makeAuth(ownerUser.id);
+
+    const genaiRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'genai', password: 'password123', email: 'genai@example.com' }),
+      }),
+      env
+    );
+    const genaiUser = (await genaiRes.json()).user;
+
+    // Verify genai is in admin_users
+    assert.ok(db._store.admin_users.some((a: any) => a.user_id === genaiUser.id));
+
+    // Owner revokes genai via DELETE /api/admin/team/:userId
+    const revokeRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/team/${genaiUser.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: ownerAuth.authHeader },
+      }),
+      env
+    );
+    assert.equal(revokeRes.status, 200);
+
+    // Verify genai is deleted from admin_users
+    assert.ok(!db._store.admin_users.some((a: any) => a.user_id === genaiUser.id));
+
+    // Verify marker still exists in site_settings
+    const marker = db._store.site_settings.find((s: any) => s.key === 'seeded_default_admin_genai');
+    assert.ok(marker, 'Marker must persist after revocation');
+
+    // Run syncDefaultTeamAdminRows again (e.g. simulated server restart or schema sync)
+    await syncDefaultTeamAdminRows(db);
+
+    // Verify genai was NOT re-added to admin_users!
+    assert.ok(!db._store.admin_users.some((a: any) => a.user_id === genaiUser.id), 'genai must not be re-added');
+  });
+
+  test('Task 3C: Forgot password & reset password full lifecycle, security gates, cooldown, and session invalidation', async () => {
+    let mockNowMs = Date.parse('2026-11-14T12:00:00.000Z');
+    const db = createMockD1();
+    const env: any = {
+      DB: db,
+      SESSION_SECRET: 'test-secret',
+      get __PRIZM_TEST_NOW_ISO() {
+        return new Date(mockNowMs).toISOString();
+      },
+    };
+
+    async function makeAuth(userId: string) {
+      const rawToken = 'tok_' + userId + '_' + Math.random().toString(36).slice(2);
+      const tokenHash = await sha256Hex(rawToken + (env.SESSION_SECRET || ''));
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: userId,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: new Date(mockNowMs).toISOString(),
+      });
+      return {
+        authHeader: `Bearer ${rawToken}`,
+      };
+    }
+
+    // Register user bob
+    const bobRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'bob', password: 'oldPassword123', email: 'bob@example.com' }),
+      }),
+      env
+    );
+    assert.equal(bobRegRes.status, 201);
+    const bobUser = (await bobRegRes.json()).user;
+    const bobAuth = await makeAuth(bobUser.id);
+
+    // 1. Validation errors
+    const emptyForgotRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      }),
+      env
+    );
+    assert.equal(emptyForgotRes.status, 400);
+
+    // 2. Anti-enumeration for unknown account
+    const unknownForgotRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'unknown_person', sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(unknownForgotRes.status, 200);
+    const unknownData = await unknownForgotRes.json();
+    assert.equal(unknownData.ok, true);
+    assert.equal(unknownData.delivery, 'sandbox');
+    assert.equal(unknownData.simulatedCode, undefined, 'Unknown user must not return simulatedCode');
+
+    // 3. Valid forgot-password request in sandbox mode
+    const forgotRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(forgotRes.status, 200);
+    const forgotData = await forgotRes.json();
+    assert.equal(forgotData.ok, true);
+    assert.equal(forgotData.delivery, 'sandbox');
+    assert.equal(forgotData.maskedEmail, 'b***@example.com');
+    assert.ok(/^\d{6}$/.test(forgotData.simulatedCode), 'Should return 6-digit simulatedCode in sandbox');
+    const resetOtp = forgotData.simulatedCode;
+
+    // Verify _passwordReset in DB preferences, but NOT pending_code
+    const bobRow = db._store.users.find((u: any) => u.username === 'bob');
+    assert.equal(bobRow.pending_code, null, 'pending_code must remain untouched');
+    const bobPrefs = JSON.parse(bobRow.preferences_json);
+    assert.ok(bobPrefs._passwordReset);
+    assert.ok(bobPrefs._passwordReset.codeHash);
+    assert.equal(bobPrefs._passwordReset.attempts, 0);
+
+    // 4. Redaction check: /api/auth/me does not expose _passwordReset
+    const meRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        method: 'GET',
+        headers: { Authorization: bobAuth.authHeader },
+      }),
+      env
+    );
+    const meData = await meRes.json();
+    assert.equal(meData.user.preferences._passwordReset, undefined, '_passwordReset must be stripped from auth/me');
+
+    // 5. Cooldown: immediate second request returns 429 RATE_LIMITED
+    const cooldownRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(cooldownRes.status, 429);
+    const cooldownData = await cooldownRes.json();
+    assert.equal(cooldownData.code, 'RATE_LIMITED');
+    assert.ok(cooldownData.retryAfterSeconds > 0);
+
+    // 6. Reset password validation errors
+    const shortPassRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', code: resetOtp, newPassword: '123' }),
+      }),
+      env
+    );
+    assert.equal(shortPassRes.status, 400);
+
+    const badCodeFormatRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', code: 'abc', newPassword: 'newPassword123' }),
+      }),
+      env
+    );
+    assert.equal(badCodeFormatRes.status, 400);
+
+    // 7. Incorrect OTP attempts lockout
+    for (let i = 1; i <= 4; i++) {
+      const wrongOtpRes = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: 'bob', code: '000000', newPassword: 'newPassword123' }),
+        }),
+        env
+      );
+      assert.equal(wrongOtpRes.status, 400);
+      const wrongData = await wrongOtpRes.json();
+      assert.ok(wrongData.error.includes(`${5 - i} attempt`));
+    }
+
+    // 5th incorrect attempt -> 429 TOO_MANY_ATTEMPTS
+    const fifthAttemptRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', code: '000000', newPassword: 'newPassword123' }),
+      }),
+      env
+    );
+    assert.equal(fifthAttemptRes.status, 429);
+    const fifthData = await fifthAttemptRes.json();
+    assert.equal(fifthData.code, 'TOO_MANY_ATTEMPTS');
+
+    // Code is now locked out
+    const lockedRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', code: resetOtp, newPassword: 'newPassword123' }),
+      }),
+      env
+    );
+    assert.equal(lockedRes.status, 400);
+
+    // 8. Advance time past 60s cooldown to request a fresh OTP
+    mockNowMs += 65 * 1000;
+    const freshForgotRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(freshForgotRes.status, 200);
+    const freshOtp = (await freshForgotRes.json()).simulatedCode;
+
+    // 9. Test expiry: advance time past 10 minutes
+    mockNowMs += 11 * 60 * 1000;
+    const expiredRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', code: freshOtp, newPassword: 'newPassword123' }),
+      }),
+      env
+    );
+    assert.equal(expiredRes.status, 400);
+    const expiredData = await expiredRes.json();
+    assert.ok(expiredData.error.toLowerCase().includes('expired'));
+
+    // 10. Request another OTP and successfully reset password
+    mockNowMs += 65 * 1000;
+    const workingForgotRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(workingForgotRes.status, 200);
+    const workingOtp = (await workingForgotRes.json()).simulatedCode;
+
+    // Ensure session exists for bob
+    assert.ok(db._store.sessions.some((s: any) => s.user_id === bobRow.id));
+
+    // Reset password successfully
+    const resetSuccessRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', code: workingOtp, newPassword: 'BrandNewPassword123!' }),
+      }),
+      env
+    );
+    assert.equal(resetSuccessRes.status, 200);
+
+    // Verify sessions revoked
+    assert.ok(!db._store.sessions.some((s: any) => s.user_id === bobRow.id), 'Sessions must be revoked on reset');
+
+    // Verify _passwordReset cleared from preferences
+    const updatedBobRow = db._store.users.find((u: any) => u.username === 'bob');
+    const updatedPrefs = JSON.parse(updatedBobRow.preferences_json);
+    assert.equal(updatedPrefs._passwordReset, undefined, '_passwordReset must be removed after reset');
+
+    // Old password login fails
+    const oldLoginRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', password: 'oldPassword123' }),
+      }),
+      env
+    );
+    assert.equal(oldLoginRes.status, 401);
+
+    // New password login succeeds
+    const newLoginRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', password: 'BrandNewPassword123!' }),
+      }),
+      env
+    );
+    assert.equal(newLoginRes.status, 200);
+
+    // 11. Suspended account check
+    updatedBobRow.suspended_at = new Date().toISOString();
+    const suspendedForgotRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(suspendedForgotRes.status, 403);
+    const suspendedResetRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', code: '123456', newPassword: 'BrandNewPassword123!' }),
+      }),
+      env
+    );
+    assert.equal(suspendedResetRes.status, 403);
+    updatedBobRow.suspended_at = null;
+
+    // 12. Site frozen gate: non-admin blocked (503), admin allowed
+    db._store.site_settings.push({
+      key: 'site_controls',
+      value_json: JSON.stringify({ ...DEFAULT_SITE_CONTROLS, siteFrozen: true, freezeMessage: 'Maintenance' }),
+      updated_by: null,
+      updated_at: new Date().toISOString(),
+    });
+
+    const frozenBobRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'bob', sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(frozenBobRes.status, 503);
+
+    // Register admin user under frozen site (bypass or seeded)
+    db._store.users.push({
+      id: 'admin_1',
+      username: 'adminuser',
+      display_name: 'Admin User',
+      email: 'admin@example.com',
+      password_hash: 'hash',
+      password_salt: 'salt',
+      auth_provider: 'local',
+      plan_tier: 'free',
+      preferences_json: '{}',
+      created_at: new Date().toISOString(),
+    });
+    db._store.admin_users.push({
+      user_id: 'admin_1',
+      role: 'admin',
+      permissions_json: '{}',
+      granted_by: null,
+      notes: '',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+
+    const frozenAdminRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'adminuser', sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(frozenAdminRes.status, 200, 'Admin can request reset even when site is frozen');
+  });
+
+  test('Task 3C: Defense-in-depth tweaks: escapeCsvCell leading whitespace formula neutralization and underConstructionPages deduplication', async () => {
+    // 1. escapeCsvCell leading whitespace formula neutralization
+    assert.equal(escapeCsvCell(' =1+1'), "' =1+1");
+    assert.equal(escapeCsvCell('  +2*3'), "'  +2*3");
+    assert.equal(escapeCsvCell('\t@SUM(A1:A10)'), "'\t@SUM(A1:A10)");
+    assert.equal(escapeCsvCell('   -5'), "'   -5");
+    assert.equal(escapeCsvCell('normal text'), 'normal text');
+
+    // 2. underConstructionPages deduplication
+    const db = createMockD1();
+    const env = { DB: db, SESSION_SECRET: 'test-secret' };
+
+    async function makeAuth(userId: string) {
+      const rawToken = 'tok_' + userId + '_' + Math.random().toString(36).slice(2);
+      const tokenHash = await sha256Hex(rawToken + (env.SESSION_SECRET || ''));
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: userId,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: new Date().toISOString(),
+      });
+      return {
+        authHeader: `Bearer ${rawToken}`,
+      };
+    }
+
+    const ownerRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'ghostrider279', password: 'password123', email: 'owner@example.com' }),
+      }),
+      env
+    );
+    const ownerUser = (await ownerRes.json()).user;
+    const ownerAuth = await makeAuth(ownerUser.id);
+
+    const updateControlsRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuth.authHeader },
+        body: JSON.stringify({
+          underConstructionPages: ['explorer', 'explorer', 'feed', 'feed', 'harmony'],
+        }),
+      }),
+      env
+    );
+    assert.equal(updateControlsRes.status, 200);
+    const controlsData = await updateControlsRes.json();
+    assert.deepEqual(controlsData.siteControls.underConstructionPages, ['explorer', 'feed', 'harmony']);
   });
 }

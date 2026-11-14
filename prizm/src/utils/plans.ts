@@ -1,4 +1,26 @@
-import type { BillingInterval, ExportFormat, PlanTier, TierGroup } from '../types/prizm.ts';
+import type {
+  AdminPermissionKey,
+  AdminPermissionsMap,
+  AdminRole,
+  BillingInterval,
+  ExportFormat,
+  PlanTier,
+  TierGroup,
+} from '../types/prizm.ts';
+
+export const PERMANENT_OWNER_USERNAME = 'ghostrider279';
+export const DEFAULT_ADMIN_USERNAME = 'genai';
+
+export const ADMIN_PERMISSION_KEYS: readonly AdminPermissionKey[] = [
+  'analytics',
+  'tables',
+  'moderate_posts',
+  'moderate_users',
+  'daily_color',
+  'announcements',
+  'manage_admins',
+  'site_controls',
+];
 
 const FREE_EXPORT_FORMATS = new Set(['png', 'css']);
 const PLUS_EXPORT_FORMATS = new Set(['scss', 'tailwind']);
@@ -346,6 +368,72 @@ function isExpired(expiresAt: string | null | undefined, nowIso: string): boolea
 }
 
 /**
+ * Return true if the given username resolves to the permanent platform owner (@ghostrider279).
+ * Strips whitespace and leading '@' before case-insensitive matching.
+ */
+export function isPermanentOwnerUsername(username?: unknown): boolean {
+  if (typeof username !== 'string') return false;
+  let trimmed = username.trim();
+  if (trimmed.startsWith('@')) {
+    trimmed = trimmed.slice(1).trim();
+  }
+  if (!trimmed) return false;
+  return trimmed.toLowerCase() === PERMANENT_OWNER_USERNAME;
+}
+
+/**
+ * Return the default permissions map for an administrative role.
+ */
+export function getDefaultAdminPermissions(role: AdminRole): AdminPermissionsMap {
+  switch (role) {
+    case 'owner':
+      return {
+        analytics: true,
+        tables: true,
+        moderate_posts: true,
+        moderate_users: true,
+        daily_color: true,
+        announcements: true,
+        manage_admins: true,
+        site_controls: true,
+      };
+    case 'admin':
+      return {
+        analytics: true,
+        tables: true,
+        moderate_posts: true,
+        moderate_users: true,
+        daily_color: true,
+        announcements: true,
+        manage_admins: false,
+        site_controls: true,
+      };
+    case 'moderator':
+      return {
+        analytics: true,
+        tables: false,
+        moderate_posts: true,
+        moderate_users: true,
+        daily_color: false,
+        announcements: false,
+        manage_admins: false,
+        site_controls: false,
+      };
+    default:
+      return {
+        analytics: false,
+        tables: false,
+        moderate_posts: false,
+        moderate_users: false,
+        daily_color: false,
+        announcements: false,
+        manage_admins: false,
+        site_controls: false,
+      };
+  }
+}
+
+/**
  * Return true if the tier is any active paid or owner tier (Plus, Pro, Legacy Premium, or Owner).
  */
 export function isPaidTier(tier?: unknown): boolean {
@@ -382,6 +470,8 @@ export function resolveEffectiveTier(
   nowIso: string = new Date().toISOString()
 ): PlanTier {
   if (!userRow || typeof userRow !== 'object' || Array.isArray(userRow)) return 'free';
+
+  if (isPermanentOwnerUsername(userRow.username)) return 'owner';
 
   if (userRow.plan_tier === 'owner') return 'owner';
 

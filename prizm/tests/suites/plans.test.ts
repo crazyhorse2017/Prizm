@@ -1,8 +1,13 @@
 import {
   PLAN_CATALOG,
+  PERMANENT_OWNER_USERNAME,
+  DEFAULT_ADMIN_USERNAME,
+  ADMIN_PERMISSION_KEYS,
   isPaidTier,
   isRecurringTier,
   getTierGroup,
+  isPermanentOwnerUsername,
+  getDefaultAdminPermissions,
   resolveEffectiveTier,
   getTierEntitlements,
   canUseExportFormat,
@@ -258,5 +263,144 @@ export function register(test: any, assert: any): void {
     assert.equal(canUseExportFormat('owner', 'unknown_fmt'), false);
     assert.equal(canUseExportFormat('free', ''), false);
     assert.equal(canUseExportFormat('owner', null as any), false);
+  });
+
+  test('isPermanentOwnerUsername identifies ghostrider279 across case, whitespace, leading @, and falsy values', () => {
+    assert.equal(PERMANENT_OWNER_USERNAME, 'ghostrider279');
+    assert.equal(isPermanentOwnerUsername('ghostrider279'), true);
+    assert.equal(isPermanentOwnerUsername('@ghostrider279'), true);
+    assert.equal(isPermanentOwnerUsername('@GhostRider279'), true);
+    assert.equal(isPermanentOwnerUsername('  ghostrider279 '), true);
+    assert.equal(isPermanentOwnerUsername('  @ghostrider279  '), true);
+    assert.equal(isPermanentOwnerUsername('  @GhostRider279  '), true);
+    assert.equal(isPermanentOwnerUsername('GHOSTRIDER279'), true);
+    assert.equal(isPermanentOwnerUsername('@GHOSTRIDER279'), true);
+
+    assert.equal(isPermanentOwnerUsername('genai'), false);
+    assert.equal(isPermanentOwnerUsername('ghostrider'), false);
+    assert.equal(isPermanentOwnerUsername('ghostrider2790'), false);
+    assert.equal(isPermanentOwnerUsername(null), false);
+    assert.equal(isPermanentOwnerUsername(undefined), false);
+    assert.equal(isPermanentOwnerUsername(''), false);
+    assert.equal(isPermanentOwnerUsername('   '), false);
+    assert.equal(isPermanentOwnerUsername('@'), false);
+    assert.equal(isPermanentOwnerUsername(12345), false);
+    assert.equal(isPermanentOwnerUsername({}), false);
+  });
+
+  test('resolveEffectiveTier grants permanent owner access to @ghostrider279 regardless of DB plan_tier, expiry, or empty env', () => {
+    const nowIso = '2026-11-13T12:00:00.000Z';
+
+    assert.equal(
+      resolveEffectiveTier({ username: 'GhostRider279', plan_tier: 'free' }, {}, nowIso),
+      'owner'
+    );
+    assert.equal(
+      resolveEffectiveTier(
+        { username: '@ghostrider279', plan_tier: 'free', premium_expires_at: '2020-01-01T00:00:00.000Z' },
+        {},
+        nowIso
+      ),
+      'owner'
+    );
+    assert.equal(
+      resolveEffectiveTier(
+        { username: '  ghostrider279  ', plan_tier: 'free', premium_expires_at: '2020-01-01T00:00:00.000Z' },
+        null,
+        nowIso
+      ),
+      'owner'
+    );
+    assert.equal(
+      resolveEffectiveTier(
+        { username: '@GhostRider279', plan_tier: 'plus_monthly', premium_expires_at: '2020-01-01T00:00:00.000Z' },
+        { OWNER_USERNAME: 'someone_else' },
+        nowIso
+      ),
+      'owner'
+    );
+  });
+
+  test('owner tier entitlements provide unlimited quotas and full export access with Owner badge', () => {
+    const owner = getTierEntitlements('owner');
+    assert.equal(owner.tier, 'owner');
+    assert.equal(owner.tierGroup, 'owner');
+    assert.equal(owner.badge, 'Owner');
+    assert.equal(owner.maxSavedPalettes, Infinity);
+    assert.equal(owner.maxSavedColors, Infinity);
+    assert.equal(owner.dailyAiCredits, Infinity);
+    assert.equal(owner.dailyFreeMoodUses, Infinity);
+    assert.equal(owner.unlimitedMoodUses, true);
+    assert.equal(owner.allowProExports, true);
+    assert.equal(owner.allowFullBundleExports, true);
+    assert.equal(owner.allowVault, true);
+    assert.equal(owner.unlimited, true);
+    assert.equal(canUseExportFormat('owner', 'bundle'), true);
+  });
+
+  test('getDefaultAdminPermissions and ADMIN_PERMISSION_KEYS enforce exact permission maps per role', () => {
+    assert.deepEqual(Array.from(ADMIN_PERMISSION_KEYS), [
+      'analytics',
+      'tables',
+      'moderate_posts',
+      'moderate_users',
+      'daily_color',
+      'announcements',
+      'manage_admins',
+      'site_controls',
+    ]);
+
+    const ownerPerms = getDefaultAdminPermissions('owner');
+    assert.deepEqual(ownerPerms, {
+      analytics: true,
+      tables: true,
+      moderate_posts: true,
+      moderate_users: true,
+      daily_color: true,
+      announcements: true,
+      manage_admins: true,
+      site_controls: true,
+    });
+
+    const adminPerms = getDefaultAdminPermissions('admin');
+    assert.deepEqual(adminPerms, {
+      analytics: true,
+      tables: true,
+      moderate_posts: true,
+      moderate_users: true,
+      daily_color: true,
+      announcements: true,
+      manage_admins: false,
+      site_controls: true,
+    });
+
+    const modPerms = getDefaultAdminPermissions('moderator');
+    assert.deepEqual(modPerms, {
+      analytics: true,
+      tables: false,
+      moderate_posts: true,
+      moderate_users: true,
+      daily_color: false,
+      announcements: false,
+      manage_admins: false,
+      site_controls: false,
+    });
+
+    // Unknown fallback returns all false
+    const fallbackPerms = getDefaultAdminPermissions('unknown' as any);
+    assert.deepEqual(fallbackPerms, {
+      analytics: false,
+      tables: false,
+      moderate_posts: false,
+      moderate_users: false,
+      daily_color: false,
+      announcements: false,
+      manage_admins: false,
+      site_controls: false,
+    });
+  });
+
+  test('DEFAULT_ADMIN_USERNAME constant is exported and set to genai', () => {
+    assert.equal(DEFAULT_ADMIN_USERNAME, 'genai');
   });
 }
