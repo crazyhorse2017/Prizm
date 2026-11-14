@@ -129,3 +129,36 @@ export function getDeterministicPreviewDailyColor<T = any>(
   const idx = (hash >>> 0) % catalog.length;
   return catalog[idx];
 }
+
+/**
+ * Format remaining time until the next 00:00:00 UTC rollover as 'HHh MMm SSs'.
+ */
+export function formatUtcCountdown(nowMs: number = Date.now()): string {
+  const safeMs = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const now = new Date(safeMs);
+  const nextMidnightUtc = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() + 1,
+    0,
+    0,
+    0,
+    0
+  );
+  const diffSecs = Math.max(0, Math.floor((nextMidnightUtc - safeMs) / 1000));
+  const hours = Math.floor(diffSecs / 3600);
+  const minutes = Math.floor((diffSecs % 3600) / 60);
+  const seconds = diffSecs % 60;
+  return `${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+}
+
+/**
+ * Format an ISO reset timestamp in UTC ('HH:MM UTC'), or return '' when invalid/empty.
+ */
+export function formatUtcResetTime(resetAt?: string | null): string {
+  if (typeof resetAt !== 'string' || !resetAt.trim()) return '';
+  const parsed = Date.parse(resetAt);
+  if (!Number.isFinite(parsed)) return '';
+  const d = new Date(parsed);
+  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
+}

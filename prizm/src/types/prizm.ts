@@ -325,6 +325,9 @@ export interface DailyColorResponse {
   recommendedTextColor: string;
   cooldownDays: number;
   deterministicPreview?: boolean;
+  resetAt?: string | null;
+  resetCount?: number;
+  isManualOverride?: boolean;
 }
 
 export interface StudioAiReply {

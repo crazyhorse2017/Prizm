@@ -501,7 +501,7 @@ def verify_source_modules():
     # Verify every navigate('...') page target & Sidebar route resolves inside App.tsx switch
     app_src = (src_dir / "App.tsx").read_text(encoding="utf-8")
     app_routes = set(re.findall(r"case\s+'([a-z-]+)'\s*:", app_src))
-    assert len(app_routes) == 19, f"Expected 19 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
+    assert len(app_routes) == 20, f"Expected 20 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
 
     for f in files:
         text = f.read_text(encoding="utf-8")
@@ -543,7 +543,7 @@ def verify_source_modules():
                     continue
                 assert tag in known_components, f"Unresolved JSX component <{tag}> in {rel_path}"
 
-    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 19 routes)")
+    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 20 routes)")
 
 
 if __name__ == "__main__":

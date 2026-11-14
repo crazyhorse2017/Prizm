@@ -64,6 +64,16 @@ async function requestJson<T = any>(url: string, options: RequestInit = {}): Pro
   };
 }
 
+function buildQueryString(params: Record<string, string | number | undefined | null> = {}): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      search.set(key, String(value));
+    }
+  }
+  return search.toString();
+}
+
 export const apiClient = {
   health: () => requestJson('/api/health', { method: 'GET' }),
   getDailyColor: () => requestJson('/api/daily-color', { method: 'GET' }),
@@ -113,4 +123,172 @@ export const apiClient = {
   deletePost: (id: string) => requestJson(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   aiColors: (payload: any) => requestJson('/api/ai-colors', { method: 'POST', body: JSON.stringify(payload) }),
   aiChat: (payload: any) => requestJson('/api/chat', { method: 'POST', body: JSON.stringify(payload) }),
+  getSiteStatus: () => requestJson('/api/site-status', { method: 'GET' }),
+  forgotPassword: (email: string) =>
+    requestJson('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: (payload: { email: string; code: string; newPassword: string }) =>
+    requestJson('/api/auth/reset-password', { method: 'POST', body: JSON.stringify(payload) }),
+  adminOverview: () => requestJson('/api/admin/overview', { method: 'GET' }),
+  adminTables: () => requestJson('/api/admin/tables', { method: 'GET' }),
+  adminQueryTable: (
+    table: string,
+    params: { page?: number; limit?: number; sort?: string; dir?: 'asc' | 'desc'; q?: string } = {}
+  ) => {
+    const qs = buildQueryString({
+      page: params.page,
+      limit: params.limit,
+      sort: params.sort,
+      dir: params.dir,
+      q: params.q,
+    });
+    return requestJson(`/api/admin/tables/${encodeURIComponent(table)}${qs ? `?${qs}` : ''}`, {
+      method: 'GET',
+    });
+  },
+  adminExportTable: async (
+    table: string,
+    params: { format?: 'csv' | 'json'; sort?: string; dir?: 'asc' | 'desc'; q?: string; limit?: number } = {}
+  ): Promise<{ ok: boolean; status: number; text: string; contentType: string; error: ApiError | null }> => {
+    const qs = buildQueryString({
+      format: params.format || 'csv',
+      sort: params.sort,
+      dir: params.dir,
+      q: params.q,
+      limit: params.limit,
+    });
+    const url = `/api/admin/tables/${encodeURIComponent(table)}/export${qs ? `?${qs}` : ''}`;
+    try {
+      const res = await fetch(url, { method: 'GET', credentials: 'include' });
+      const text = await res.text();
+      const contentType = res.headers.get('Content-Type') || '';
+      if (!res.ok) {
+        let payload: any = { error: `Export failed (${res.status})` };
+        try {
+          payload = JSON.parse(text);
+        } catch {
+          // Keep text fallback error payload
+        }
+        return {
+          ok: false,
+          status: res.status,
+          text: '',
+          contentType,
+          error: createApiError(res.status, payload),
+        };
+      }
+      return { ok: true, status: res.status, text, contentType, error: null };
+    } catch (err: any) {
+      return {
+        ok: false,
+        status: 0,
+        text: '',
+        contentType: '',
+        error: createApiError(0, { error: err?.message || 'Network error during export' }),
+      };
+    }
+  },
+  adminPosts: (params: { page?: number; limit?: number } = {}) => {
+    const qs = buildQueryString({ page: params.page, limit: params.limit });
+    return requestJson(`/api/admin/posts${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  },
+  adminUpdatePost: (id: string, payload: { title?: string; caption?: string; tags?: string[] }) =>
+    requestJson(`/api/admin/posts/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  adminDeletePost: (id: string) =>
+    requestJson(`/api/admin/posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminUsers: (params: { page?: number; limit?: number } = {}) => {
+    const qs = buildQueryString({ page: params.page, limit: params.limit });
+    return requestJson(`/api/admin/users${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  },
+  adminUserDetail: (id: string) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'GET' }),
+  adminSuspendUser: (id: string, reason: string = '') =>
+    requestJson(`/api/admin/users/${encodeURIComponent(id)}/suspend`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  adminUnsuspendUser: (id: string) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(id)}/unsuspend`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  adminRevokeUserSessions: (id: string, sessionId?: string) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(id)}/revoke-sessions`, {
+      method: 'POST',
+      body: JSON.stringify(sessionId ? { sessionId } : {}),
+    }),
+  adminUpdateUserPlan: (id: string, payload: { planTier: string; expiresAt?: string | null }) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(id)}/plan`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  adminVerifyUserEmail: (id: string, verified: boolean) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(id)}/verify-email`, {
+      method: 'POST',
+      body: JSON.stringify({ verified }),
+    }),
+  adminResetUserAiUsage: (id: string) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(id)}/reset-ai-usage`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  adminDeleteUser: (id: string) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminDailyColor: () => requestJson('/api/admin/daily-color', { method: 'GET' }),
+  adminResetDailyColor: () =>
+    requestJson('/api/admin/daily-color/reset', { method: 'POST', body: JSON.stringify({}) }),
+  adminOverrideDailyColor: (payload: { hex: string; name?: string }) =>
+    requestJson('/api/admin/daily-color/override', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  adminClearDailyColorHistory: (scope: 'past' | 'all' = 'past') =>
+    requestJson('/api/admin/daily-color/clear-history', {
+      method: 'POST',
+      body: JSON.stringify({ scope }),
+    }),
+  adminAnnouncements: () => requestJson('/api/admin/announcements', { method: 'GET' }),
+  adminCreateAnnouncement: (payload: any) =>
+    requestJson('/api/admin/announcements', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  adminUpdateAnnouncement: (id: string, payload: any) =>
+    requestJson(`/api/admin/announcements/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  adminDeleteAnnouncement: (id: string) =>
+    requestJson(`/api/admin/announcements/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminTeam: () => requestJson('/api/admin/team', { method: 'GET' }),
+  adminUpsertTeamMember: (payload: {
+    userId?: string;
+    username?: string;
+    role?: string;
+    permissions?: Record<string, boolean>;
+    notes?: string;
+  }) =>
+    requestJson('/api/admin/team', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  adminRemoveTeamMember: (userId: string) =>
+    requestJson(`/api/admin/team/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
+  adminAuditLogs: (params: { page?: number; limit?: number } = {}) => {
+    const qs = buildQueryString({ page: params.page, limit: params.limit });
+    return requestJson(`/api/admin/audit-logs${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  },
+  adminGetSiteControls: () => requestJson('/api/admin/site-controls', { method: 'GET' }),
+  adminUpdateSiteControls: (payload: any) =>
+    requestJson('/api/admin/site-controls', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  adminRevokeAllSessions: () =>
+    requestJson('/api/admin/site-controls/revoke-all-sessions', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
 };

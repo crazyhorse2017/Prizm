@@ -17,15 +17,18 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
+import { OwnerGemBadge } from '../components/ui/OwnerGemBadge.tsx';
+import { AdminShieldBadge } from '../components/ui/AdminShieldBadge.tsx';
 import {
   getTierGroup,
   isPaidTier,
   isRecurringTier,
 } from '../utils/plans.ts';
 import {
-  compressImageFileToDataUrl,
   generatePromptAvatarSvg,
+  readImageFileAsDataUrl,
 } from '../utils/avatarGenerator.ts';
+import { AvatarCropModal } from '../components/ui/AvatarCropModal.tsx';
 import { SocialBrandIcon } from '../components/ui/SocialBrandIcon.tsx';
 import type { FeedPost, FriendRecord } from '../types/prizm.ts';
 
@@ -64,6 +67,7 @@ export function ProfilePage() {
   const [avatarUrl, setAvatarUrl] = useState('');
   const [socials, setSocials] = useState({ instagram: '', dribbble: '', twitter: '', website: '' });
   const [avatarPrompt, setAvatarPrompt] = useState('Midnight Prism Quartz');
+  const [cropDraft, setCropDraft] = useState<{ imageSrc: string; fileName: string } | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
   // Email Verification Modal
@@ -171,12 +175,13 @@ export function ProfilePage() {
   };
 
   const handleUploadAvatar = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
     try {
-      const dataUrl = await compressImageFileToDataUrl(file, 256);
-      setAvatarUrl(dataUrl);
-      showToast('Resized image to 256×256 — click Save Profile to persist');
+      const dataUrl = await readImageFileAsDataUrl(file);
+      setCropDraft({ imageSrc: dataUrl, fileName: file.name });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not process image.';
       showToast(msg, 'error');
@@ -318,13 +323,19 @@ export function ProfilePage() {
   };
 
   const renderTierBadge = () => {
-    if (planTier === 'owner') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/40 text-xs font-bold">
-          <CrownBadge label="Owner" size={13} />
-          <span>Unlimited Free</span>
-        </span>
-      );
+    if (user.isOwner || planTier === 'owner') {
+      return <OwnerGemBadge size={18} />;
+    }
+    if (!user.isOwner && (user.isAdmin || user.adminAccess)) {
+      if (isPaidTier(planTier)) {
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/40 text-xs font-bold">
+            <AdminShieldBadge size={15} />
+            <CrownBadge label={entitlements.badge || 'Pro'} size={13} />
+          </span>
+        );
+      }
+      return <AdminShieldBadge size={17} />;
     }
     if (isPaidTier(planTier)) {
       return (
@@ -339,6 +350,10 @@ export function ProfilePage() {
       </span>
     );
   };
+
+  const isStaffUnlimited = Boolean(
+    !user.isOwner && planTier !== 'owner' && (user.isAdmin || user.adminAccess)
+  );
 
   return (
     <div className="prizm-page-enter space-y-6 pb-12 max-w-6xl">
@@ -381,8 +396,15 @@ export function ProfilePage() {
             <div className="flex-1 min-w-[200px] space-y-2">
               <div className="flex flex-wrap items-center gap-2 select-text">
                 <span className="text-base font-bold text-[var(--text)]">@{user.username}</span>
-                {isPaidTier(planTier) && (
-                  <CrownBadge label={entitlements.badge || 'Pro'} size={11} />
+                {user.isOwner || planTier === 'owner' ? (
+                  <OwnerGemBadge size={16} />
+                ) : (
+                  <>
+                    {(user.isAdmin || user.adminAccess) && <AdminShieldBadge size={15} />}
+                    {isPaidTier(planTier) && (
+                      <CrownBadge label={entitlements.badge || 'Pro'} size={11} />
+                    )}
+                  </>
                 )}
                 {user.verifiedEmail && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-[var(--success)] text-[10px] font-bold">
@@ -505,7 +527,14 @@ export function ProfilePage() {
           <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <div className="flex items-center justify-between prizm-ui-noselect">
               <h2 className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-                <Crown size={17} className="text-[var(--crown-gold)]" /> Subscription &amp; Plan Tier
+                {user.isOwner || planTier === 'owner' ? (
+                  <OwnerGemBadge size={17} />
+                ) : isStaffUnlimited ? (
+                  <AdminShieldBadge size={16} />
+                ) : (
+                  <Crown size={17} className="text-[var(--crown-gold)]" />
+                )}{' '}
+                Subscription &amp; Plan Tier
               </h2>
               {renderTierBadge()}
             </div>
@@ -563,7 +592,8 @@ export function ProfilePage() {
 
             {/* Tier Actions */}
             <div className="pt-1 space-y-2 prizm-ui-noselect">
-              {(planTier === 'free' || getTierGroup(planTier) === 'plus') && (
+              {!(user.isOwner || planTier === 'owner' || isStaffUnlimited) &&
+                (planTier === 'free' || getTierGroup(planTier) === 'plus') && (
                 <button
                   type="button"
                   onClick={() =>
@@ -642,10 +672,17 @@ export function ProfilePage() {
                 </div>
               )}
 
-              {planTier === 'owner' && (
-                <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/40 text-xs text-[var(--accent)] flex items-center gap-2">
-                  <ShieldCheck size={16} className="text-[var(--accent)] shrink-0" />
-                  <span className="font-semibold">Exclusive Owner Tier Active &mdash; Permanent unlimited features.</span>
+              {(user.isOwner || planTier === 'owner') && (
+                <div className="p-3 rounded-xl bg-[var(--owner-badge-soft)] border border-[var(--owner-badge)]/40 text-xs text-[var(--text)] flex items-center gap-2">
+                  <OwnerGemBadge size={16} className="shrink-0" />
+                  <span className="font-semibold">Permanent Unlimited Studio Access Active.</span>
+                </div>
+              )}
+
+              {isStaffUnlimited && (
+                <div className="p-3 rounded-xl bg-[var(--admin-badge-soft)] border border-[var(--admin-badge)]/40 text-xs text-[var(--text)] flex items-center gap-2">
+                  <AdminShieldBadge size={15} className="shrink-0" />
+                  <span className="font-semibold">Unlimited Studio Perks Active via Staff Role.</span>
                 </div>
               )}
             </div>
@@ -669,7 +706,7 @@ export function ProfilePage() {
                 <ShieldCheck size={22} className="mx-auto text-[var(--crown-gold)]" />
                 <div className="text-xs font-bold text-[var(--text)]">In-App Sandbox Vault Locked</div>
                 <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed max-w-sm mx-auto">
-                  Masked card metadata vault is available on Pro &amp; Owner tiers for fast 1-click test checkout.
+                  Masked card metadata vault is available on Plus &amp; Pro tiers for fast 1-click test checkout.
                 </p>
                 <button
                   type="button"
@@ -797,8 +834,17 @@ export function ProfilePage() {
                         <span className="text-xs font-bold text-[var(--text)] truncate">
                           {f.displayName || f.username}
                         </span>
-                        {f.isPro && (
-                          <CrownBadge label={f.badge || 'Pro'} size={10} className="shrink-0" />
+                        {f.isOwner || f.planTier === 'owner' ? (
+                          <OwnerGemBadge size={15} className="shrink-0" />
+                        ) : (
+                          <>
+                            {(f.isAdmin || Boolean(f.adminAccess)) && (
+                              <AdminShieldBadge size={14} className="shrink-0" />
+                            )}
+                            {f.isPro && (
+                              <CrownBadge label={f.badge || 'Pro'} size={10} className="shrink-0" />
+                            )}
+                          </>
                         )}
                       </div>
                       <div className="text-[11px] font-mono text-[var(--text-secondary)]">
@@ -1025,6 +1071,18 @@ export function ProfilePage() {
           </div>
         </div>
       )}
+
+      <AvatarCropModal
+        isOpen={Boolean(cropDraft)}
+        imageSrc={cropDraft?.imageSrc || ''}
+        fileName={cropDraft?.fileName}
+        onCancel={() => setCropDraft(null)}
+        onApply={(croppedDataUrl) => {
+          setAvatarUrl(croppedDataUrl);
+          setCropDraft(null);
+          showToast('Cropped rounded-square avatar ready — click Save Profile to persist');
+        }}
+      />
     </div>
   );
 }

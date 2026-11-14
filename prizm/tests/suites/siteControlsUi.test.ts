@@ -1,0 +1,294 @@
+import {
+  ROUTE_ALIASES,
+  normalizeRouteId,
+  isRouteUnderConstruction,
+  isSafeAnnouncementUrl,
+  DISMISSED_ANNOUNCEMENTS_KEY,
+  getAnnouncementDismissKey,
+  readDismissedAnnouncementMap,
+  markAnnouncementDismissed,
+  filterVisibleAnnouncements,
+  ANNOUNCEMENT_STYLE_PRESETS,
+  DEFAULT_SITE_STATUS,
+  CONSTRUCTION_ROUTE_OPTIONS,
+} from '../../src/utils/siteStateHelpers.ts';
+import { normalizeHex } from '../../src/utils/colorMath.ts';
+import type { AnnouncementRecord, SiteControlsState, UserProfile } from '../../src/types/prizm.ts';
+
+function createMockStorage(initial: Record<string, string> = {}) {
+  const store = new Map<string, string>(Object.entries(initial));
+  return {
+    getItem(key: string): string | null {
+      return store.get(key) ?? null;
+    },
+    setItem(key: string, value: string): void {
+      store.set(key, String(value));
+    },
+    removeItem(key: string): void {
+      store.delete(key);
+    },
+  };
+}
+
+function makeAdminUser(overrides: Partial<UserProfile> = {}): UserProfile {
+  return {
+    id: 'u_admin',
+    username: 'genai',
+    displayName: 'GenAI Admin',
+    email: 'admin@prizm.app',
+    phone: '',
+    authProvider: 'local',
+    verifiedEmail: true,
+    verifiedPhone: false,
+    bio: '',
+    avatarDataUrl: '',
+    socials: { instagram: '', dribbble: '', twitter: '', website: '' },
+    createdAt: '2026-01-01T00:00:00.000Z',
+    planTier: 'free',
+    premiumExpiresAt: null,
+    preferences: {},
+    entitlements: {
+      tierGroup: 'pro',
+      label: 'Admin Unlimited',
+      badge: 'Admin',
+      maxSavedPalettes: Infinity,
+      maxSavedColors: Infinity,
+      dailyAiCredits: Infinity,
+      dailyFreeMoodUses: Infinity,
+      unlimitedMoodUses: true,
+      allowProExports: true,
+      allowFullBundleExports: true,
+      allowVault: true,
+      unlimited: true,
+    },
+    isOwner: false,
+    isAdmin: true,
+    adminAccess: {
+      role: 'admin',
+      isPermanentOwner: false,
+      permissions: {
+        analytics: true,
+        tables: true,
+        moderate_posts: true,
+        moderate_users: true,
+        daily_color: true,
+        announcements: true,
+        manage_admins: false,
+        site_controls: true,
+      },
+    },
+    ...overrides,
+  };
+}
+
+function makeGuestUser(): UserProfile {
+  return {
+    id: 'u_guest',
+    username: 'regular_user',
+    displayName: 'Regular User',
+    email: 'user@prizm.app',
+    phone: '',
+    authProvider: 'local',
+    verifiedEmail: false,
+    verifiedPhone: false,
+    bio: '',
+    avatarDataUrl: '',
+    socials: { instagram: '', dribbble: '', twitter: '', website: '' },
+    createdAt: '2026-01-01T00:00:00.000Z',
+    planTier: 'free',
+    premiumExpiresAt: null,
+    preferences: {},
+    entitlements: {
+      tierGroup: 'free',
+      label: 'Free',
+      badge: 'Free',
+      maxSavedPalettes: 3,
+      maxSavedColors: 7,
+      dailyAiCredits: 300,
+      dailyFreeMoodUses: 3,
+      unlimitedMoodUses: false,
+      allowProExports: false,
+      allowFullBundleExports: false,
+      allowVault: false,
+      unlimited: false,
+    },
+    isOwner: false,
+    isAdmin: false,
+    adminAccess: null,
+  };
+}
+
+function makeAnnouncement(overrides: Partial<AnnouncementRecord> = {}): AnnouncementRecord {
+  return {
+    id: 'ann_1',
+    title: 'New Release',
+    body: 'Prizm V2 is live.',
+    badgeLabel: 'NEW',
+    ctaLabel: 'Explore',
+    ctaUrl: '/explorer',
+    colors: ['#8B75C9', '#65BFA5'],
+    style: { layout: 'hero_banner' },
+    priority: 100,
+    dismissible: true,
+    active: true,
+    startsAt: null,
+    expiresAt: null,
+    createdAt: '2026-11-14T00:00:00.000Z',
+    updatedAt: '2026-11-14T00:00:00.000Z',
+    author: null,
+    ...overrides,
+  };
+}
+
+export function register(test: any, assert: any): void {
+  test('ROUTE_ALIASES and normalizeRouteId map sidebar/app aliases to canonical RouteIds', () => {
+    assert.equal(ROUTE_ALIASES['saved'], 'saved-palettes');
+    assert.equal(ROUTE_ALIASES['gradient-generator'], 'gradients');
+    assert.equal(ROUTE_ALIASES['ai'], 'prizm-ai');
+    assert.equal(ROUTE_ALIASES['daily-color'], 'cotd');
+
+    assert.equal(normalizeRouteId('saved'), 'saved-palettes');
+    assert.equal(normalizeRouteId('saved-palettes'), 'saved-palettes');
+    assert.equal(normalizeRouteId('gradient-generator'), 'gradients');
+    assert.equal(normalizeRouteId('gradients'), 'gradients');
+    assert.equal(normalizeRouteId('ai'), 'prizm-ai');
+    assert.equal(normalizeRouteId('prizm-ai'), 'prizm-ai');
+    assert.equal(normalizeRouteId('daily-color'), 'cotd');
+    assert.equal(normalizeRouteId('cotd'), 'cotd');
+    assert.equal(normalizeRouteId('explorer'), 'explorer');
+    assert.equal(normalizeRouteId('developer'), 'developer');
+  });
+
+  test('isRouteUnderConstruction evaluates global construction, per-route aliases, admin bypass, and developer failsafe', () => {
+    const baseStatus: SiteControlsState = { ...DEFAULT_SITE_STATUS };
+    const admin = makeAdminUser();
+    const regular = makeGuestUser();
+
+    // Default clean state
+    assert.equal(isRouteUnderConstruction('explorer', baseStatus, null), false);
+    assert.equal(isRouteUnderConstruction('developer', baseStatus, admin), false);
+
+    // Per-route construction matches aliased frontend route IDs
+    const partialStatus: SiteControlsState = {
+      ...baseStatus,
+      underConstructionPages: ['saved-palettes', 'gradients', 'prizm-ai', 'cotd'],
+      allowAdminBypass: true,
+    };
+    assert.equal(isRouteUnderConstruction('saved', partialStatus, null), true);
+    assert.equal(isRouteUnderConstruction('saved-palettes', partialStatus, regular), true);
+    assert.equal(isRouteUnderConstruction('gradient-generator', partialStatus, null), true);
+    assert.equal(isRouteUnderConstruction('gradients', partialStatus, null), true);
+    assert.equal(isRouteUnderConstruction('ai', partialStatus, null), true);
+    assert.equal(isRouteUnderConstruction('prizm-ai', partialStatus, null), true);
+    assert.equal(isRouteUnderConstruction('daily-color', partialStatus, null), true);
+    assert.equal(isRouteUnderConstruction('cotd', partialStatus, null), true);
+    assert.equal(isRouteUnderConstruction('home', partialStatus, null), false);
+
+    // Admin bypass allows admin through when allowAdminBypass is true
+    assert.equal(isRouteUnderConstruction('saved', partialStatus, admin), false);
+    assert.equal(isRouteUnderConstruction('gradients', partialStatus, admin), false);
+
+    // Global underConstructionAll blocks guests & regular users, allows admin if bypass enabled
+    const globalBypassStatus: SiteControlsState = {
+      ...baseStatus,
+      underConstructionAll: true,
+      allowAdminBypass: true,
+    };
+    assert.equal(isRouteUnderConstruction('home', globalBypassStatus, null), true);
+    assert.equal(isRouteUnderConstruction('home', globalBypassStatus, regular), true);
+    assert.equal(isRouteUnderConstruction('home', globalBypassStatus, admin), false);
+
+    // When allowAdminBypass is false, admin is blocked on regular routes BUT NEVER on 'developer'
+    const noBypassStatus: SiteControlsState = {
+      ...baseStatus,
+      underConstructionAll: true,
+      allowAdminBypass: false,
+    };
+    assert.equal(isRouteUnderConstruction('home', noBypassStatus, admin), true);
+    assert.equal(isRouteUnderConstruction('explorer', noBypassStatus, admin), true);
+    assert.equal(isRouteUnderConstruction('developer', noBypassStatus, admin), false);
+    assert.equal(isRouteUnderConstruction('developer', noBypassStatus, regular), true);
+  });
+
+  test('isSafeAnnouncementUrl allows empty, relative, anchor, and http(s) URLs while rejecting unsafe schemes', () => {
+    assert.equal(isSafeAnnouncementUrl(''), true);
+    assert.equal(isSafeAnnouncementUrl('   '), true);
+    assert.equal(isSafeAnnouncementUrl('/explorer'), true);
+    assert.equal(isSafeAnnouncementUrl('/feed?filter=palettes'), true);
+    assert.equal(isSafeAnnouncementUrl('#top'), true);
+    assert.equal(isSafeAnnouncementUrl('https://prizm.example/changelog'), true);
+    assert.equal(isSafeAnnouncementUrl('http://localhost:8787/docs'), true);
+
+    assert.equal(isSafeAnnouncementUrl('//evil.example/phish'), false);
+    assert.equal(isSafeAnnouncementUrl('javascript:alert(1)'), false);
+    assert.equal(isSafeAnnouncementUrl('  JAVASCRIPT:alert(1)'), false);
+    assert.equal(isSafeAnnouncementUrl('data:text/html,<script>alert(1)</script>'), false);
+    assert.equal(isSafeAnnouncementUrl('vbscript:msgbox(1)'), false);
+    assert.equal(isSafeAnnouncementUrl('file:///etc/passwd'), false);
+    assert.equal(isSafeAnnouncementUrl('not a valid url'), false);
+  });
+
+  test('announcement dismissal persistence stores id->updatedAt map, keeps non-dismissible items visible, and re-shows edited items', () => {
+    assert.equal(DISMISSED_ANNOUNCEMENTS_KEY, 'prizm_dismissed_announcements_v1');
+    const storage = createMockStorage();
+
+    const a1 = makeAnnouncement({ id: 'ann_1', dismissible: true, updatedAt: '2026-11-14T10:00:00.000Z' });
+    const a2 = makeAnnouncement({ id: 'ann_2', dismissible: false, updatedAt: '2026-11-14T10:00:00.000Z' });
+
+    assert.equal(getAnnouncementDismissKey(a1), 'ann_1:2026-11-14T10:00:00.000Z');
+    assert.deepEqual(readDismissedAnnouncementMap(storage), {});
+
+    // Dismiss ann_1
+    const afterDismiss = markAnnouncementDismissed(a1.id, a1.updatedAt, storage);
+    assert.deepEqual(afterDismiss, { ann_1: '2026-11-14T10:00:00.000Z' });
+    assert.deepEqual(readDismissedAnnouncementMap(storage), { ann_1: '2026-11-14T10:00:00.000Z' });
+
+    // ann_1 hidden, ann_2 visible
+    const visible1 = filterVisibleAnnouncements([a1, a2], afterDismiss);
+    assert.deepEqual(visible1.map((x) => x.id), ['ann_2']);
+
+    // Even if someone manually puts a non-dismissible id into dismissedMap, it stays visible
+    const visibleForceNonDismissible = filterVisibleAnnouncements([a2], { ann_2: a2.updatedAt });
+    assert.deepEqual(visibleForceNonDismissible.map((x) => x.id), ['ann_2']);
+
+    // When ann_1 is edited (updatedAt changes), it re-appears cleanly
+    const a1Edited = makeAnnouncement({ id: 'ann_1', dismissible: true, updatedAt: '2026-11-14T12:30:00.000Z' });
+    const visibleAfterEdit = filterVisibleAnnouncements([a1Edited, a2], afterDismiss);
+    assert.deepEqual(visibleAfterEdit.map((x) => x.id), ['ann_1', 'ann_2']);
+
+    // Corrupt storage JSON safely falls back to {}
+    const brokenStorage = createMockStorage({ [DISMISSED_ANNOUNCEMENTS_KEY]: '{not-json' });
+    assert.deepEqual(readDismissedAnnouncementMap(brokenStorage), {});
+  });
+
+  test('ANNOUNCEMENT_STYLE_PRESETS contains 4 curated presets with valid hex strings and all 4 layouts', () => {
+    assert.equal(ANNOUNCEMENT_STYLE_PRESETS.length, 4);
+    assert.deepEqual(
+      ANNOUNCEMENT_STYLE_PRESETS.map((p) => p.name),
+      ['Editorial Violet', 'Oceanic Glass', 'Ember Alert', 'Mono Slate']
+    );
+    assert.deepEqual(
+      ANNOUNCEMENT_STYLE_PRESETS.map((p) => p.style.layout),
+      ['hero_banner', 'accent_card', 'alert_strip', 'changelog']
+    );
+
+    const colorKeys = ['surfaceBg', 'gradientEnd', 'borderColor', 'accentColor', 'textColor', 'mutedTextColor'] as const;
+    for (const preset of ANNOUNCEMENT_STYLE_PRESETS) {
+      for (const key of colorKeys) {
+        const hex = preset.style[key];
+        assert.ok(hex && normalizeHex(hex) === hex, `Expected valid uppercase hex for ${preset.name}.${key}, got ${hex}`);
+      }
+      assert.ok(Array.isArray(preset.colors) && preset.colors.length >= 2);
+      for (const c of preset.colors) {
+        assert.ok(normalizeHex(c) === c, `Expected valid uppercase hex in ${preset.name}.colors, got ${c}`);
+      }
+    }
+
+    // CONSTRUCTION_ROUTE_OPTIONS excludes 'developer'
+    assert.equal(
+      CONSTRUCTION_ROUTE_OPTIONS.some((r) => r.id === 'developer'),
+      false
+    );
+    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 19);
+  });
+}

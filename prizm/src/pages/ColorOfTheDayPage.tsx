@@ -4,6 +4,7 @@ import {
   Blend,
   Bookmark,
   Check,
+  Clock,
   Compass,
   Copy,
   Pipette,
@@ -17,6 +18,8 @@ import { COLOR_CATALOG } from '../data/colorCatalog.ts';
 import type { CatalogColor } from '../data/colorCatalog.ts';
 import {
   DAILY_COOLDOWN_DAYS,
+  formatUtcCountdown,
+  formatUtcResetTime,
   getDeterministicPreviewDailyColor,
 } from '../utils/dailyColor.ts';
 import {
@@ -34,6 +37,9 @@ interface DailyPickState {
   hex: string;
   name: string;
   catalog: Partial<CatalogColor> | null;
+  resetAt: string | null;
+  resetCount: number;
+  isManualOverride: boolean;
 }
 
 interface DailyHistoryItem {
@@ -101,6 +107,16 @@ export function ColorOfTheDayPage() {
   const [isOfflinePreview, setIsOfflinePreview] = useState(false);
   const [todayPick, setTodayPick] = useState<DailyPickState | null>(null);
   const [inspectedPick, setInspectedPick] = useState<DailyPickState | null>(null);
+  const [dailyMeta, setDailyMeta] = useState<{
+    resetAt: string | null;
+    resetCount: number;
+    isManualOverride: boolean;
+  }>({
+    resetAt: null,
+    resetCount: 0,
+    isManualOverride: false,
+  });
+  const [utcCountdown, setUtcCountdown] = useState<string>(() => formatUtcCountdown());
   const [recentHistory, setRecentHistory] = useState<DailyHistoryItem[]>([]);
   const [stats, setStats] = useState({
     totalCount: COLOR_CATALOG.length,
@@ -122,13 +138,22 @@ export function ColorOfTheDayPage() {
       if (!mountedRef.current || reqSeq !== fetchSeqRef.current) return;
       if (res.ok && res.data?.today?.hex) {
         const apiToday = res.data.today;
+        const resetAt: string | null = apiToday.resetAt ?? res.data.resetAt ?? null;
+        const resetCount = Number(apiToday.resetCount ?? res.data.resetCount ?? 0);
+        const isManualOverride = Boolean(
+          apiToday.isManualOverride ?? res.data.isManualOverride
+        );
         const pick: DailyPickState = {
           pickDate: apiToday.pickDate || apiToday.pick_date || todayUtcIso,
           hex: normalizeHex(apiToday.hex) || '#8B75C9',
           name: apiToday.name || 'Daily Color',
           catalog: apiToday.catalog || null,
+          resetAt,
+          resetCount,
+          isManualOverride,
         };
         setTodayPick(pick);
+        setDailyMeta({ resetAt, resetCount, isManualOverride });
         setInspectedPick(null);
         setRecentHistory(Array.isArray(res.data.recentPicks) ? res.data.recentPicks : []);
         setStats({
@@ -153,7 +178,11 @@ export function ColorOfTheDayPage() {
       hex: preview?.hex || '#8B75C9',
       name: preview?.name || 'Prizm Orchid',
       catalog: preview || null,
+      resetAt: null,
+      resetCount: 0,
+      isManualOverride: false,
     });
+    setDailyMeta({ resetAt: null, resetCount: 0, isManualOverride: false });
     setInspectedPick(null);
     setRecentHistory([]);
     setStats({
@@ -175,6 +204,14 @@ export function ColorOfTheDayPage() {
   }, [loadDailyColor]);
 
   useEffect(() => {
+    setUtcCountdown(formatUtcCountdown());
+    const interval = setInterval(() => {
+      setUtcCountdown(formatUtcCountdown());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
     if (!copiedKey) return undefined;
     const timer = setTimeout(() => setCopiedKey(''), 1500);
     return () => clearTimeout(timer);
@@ -184,6 +221,16 @@ export function ColorOfTheDayPage() {
   const isViewingArchive = Boolean(
     inspectedPick && todayPick && inspectedPick.pickDate !== todayPick.pickDate
   );
+  const hasResetOrOverride = Boolean(
+    !isViewingArchive &&
+      (dailyMeta.isManualOverride ||
+        Boolean(
+          dailyMeta.resetAt &&
+            todayPick?.pickDate &&
+            String(dailyMeta.resetAt).startsWith(todayPick.pickDate)
+        ))
+  );
+  const resetTimeLabel = formatUtcResetTime(dailyMeta.resetAt);
 
   const displayHex = normalizeHex(displayedPick?.hex || '') || '#8B75C9';
   const catalogMeta = useMemo(
@@ -242,6 +289,10 @@ export function ColorOfTheDayPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold font-mono bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
+            <Clock size={13} className="text-[var(--accent)]" />
+            <span>Next UTC draw in {utcCountdown}</span>
+          </span>
           {isOfflinePreview && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)] prizm-ui-noselect">
               <AlertCircle size={13} className="text-[var(--warning)]" />
@@ -285,6 +336,14 @@ export function ColorOfTheDayPage() {
               <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-black/15">
                 {isViewingArchive ? 'Archived Pick' : "Today's Draw"}
               </span>
+              {hasResetOrOverride && (
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold bg-black/25 backdrop-blur-xs">
+                  <Sparkles size={11} />
+                  {dailyMeta.isManualOverride
+                    ? 'Curated Override'
+                    : `Refreshed Pick${dailyMeta.resetCount > 0 ? ` · #${dailyMeta.resetCount}` : ''}${resetTimeLabel ? ` · ${resetTimeLabel}` : ''}`}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold prizm-ui-noselect">
@@ -509,6 +568,9 @@ export function ColorOfTheDayPage() {
                         hex: norm,
                         name: itemName,
                         catalog: null,
+                        resetAt: null,
+                        resetCount: 0,
+                        isManualOverride: false,
                       })
                     }
                     aria-label={`Inspect ${itemName} (${norm}) from ${itemDate}`}

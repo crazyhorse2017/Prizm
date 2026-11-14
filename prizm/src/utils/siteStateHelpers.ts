@@ -1,0 +1,281 @@
+import type {
+  AnnouncementLayout,
+  AnnouncementRecord,
+  AnnouncementStyleConfig,
+  RouteId,
+  SiteControlsState,
+  UserProfile,
+} from '../types/prizm.ts';
+
+export const DISMISSED_ANNOUNCEMENTS_KEY = 'prizm_dismissed_announcements_v1';
+
+export const ROUTE_ALIASES: Record<string, RouteId> = {
+  saved: 'saved-palettes',
+  'gradient-generator': 'gradients',
+  ai: 'prizm-ai',
+  'daily-color': 'cotd',
+};
+
+export const DEFAULT_SITE_STATUS: SiteControlsState = {
+  siteFrozen: false,
+  freezeMessage: '',
+  underConstructionAll: false,
+  underConstructionPages: [],
+  constructionTitle: 'Under Construction',
+  constructionMessage:
+    'This studio workspace is currently undergoing scheduled maintenance. Check back shortly.',
+  constructionEta: '',
+  allowAdminBypass: true,
+  disableRegistrations: false,
+  disablePosting: false,
+  disableAiStudio: false,
+  updatedAt: null,
+  updatedBy: null,
+};
+
+export interface ConstructionRouteOption {
+  id: RouteId;
+  label: string;
+  group: string;
+}
+
+export const CONSTRUCTION_ROUTE_OPTIONS: ConstructionRouteOption[] = [
+  { id: 'home', label: 'Home', group: 'Workspace' },
+  { id: 'feed', label: 'Community Feed', group: 'Workspace' },
+  { id: 'explorer', label: 'Color Explorer', group: 'Discover' },
+  { id: 'harmony', label: 'Color Harmony', group: 'Discover' },
+  { id: 'pairing', label: 'Smart Pairing', group: 'Discover' },
+  { id: 'theory', label: 'Color Theory', group: 'Discover' },
+  { id: 'catalog', label: 'Hex Catalog', group: 'Discover' },
+  { id: 'cotd', label: 'Color of the Day', group: 'Discover' },
+  { id: 'eyedropper', label: 'Image Eyedropper', group: 'Create' },
+  { id: 'quick-create', label: 'Quick Palette', group: 'Create' },
+  { id: 'palette-maker', label: 'Palette Maker', group: 'Create' },
+  { id: 'saved-palettes', label: 'Saved Palettes', group: 'Create' },
+  { id: 'gradients', label: 'Gradient Studio', group: 'Create' },
+  { id: 'contrast', label: 'Contrast Checker', group: 'Analyze & Export' },
+  { id: 'design-preview', label: 'Design Preview', group: 'Analyze & Export' },
+  { id: 'css-generator', label: 'CSS Generator', group: 'Analyze & Export' },
+  { id: 'prizm-ai', label: 'Prizm AI Studio', group: 'Analyze & Export' },
+  { id: 'profile', label: 'Profile', group: 'Account' },
+  { id: 'settings', label: 'Settings', group: 'Account' },
+];
+
+export interface AnnouncementStylePreset {
+  name: string;
+  description: string;
+  style: AnnouncementStyleConfig & {
+    layout: AnnouncementLayout;
+    surfaceBg: string;
+    gradientEnd: string;
+    borderColor: string;
+    accentColor: string;
+    textColor: string;
+    mutedTextColor: string;
+  };
+  colors: string[];
+}
+
+export const ANNOUNCEMENT_STYLE_PRESETS: AnnouncementStylePreset[] = [
+  {
+    name: 'Editorial Violet',
+    description: 'Studio banner gradient with soft violet glow and crisp contrast',
+    style: {
+      layout: 'hero_banner',
+      surfaceBg: '#19142B',
+      gradientEnd: '#2B1F4A',
+      borderColor: '#6D4AFF',
+      accentColor: '#9B82FF',
+      textColor: '#F7F5FF',
+      mutedTextColor: '#C9C0E8',
+      titleScale: 'lg',
+      showAuthor: true,
+    },
+    colors: ['#9B82FF', '#6D4AFF', '#19142B', '#E5DCFF'],
+  },
+  {
+    name: 'Oceanic Glass',
+    description: 'Deep teal accent card suited for feature launches and tools',
+    style: {
+      layout: 'accent_card',
+      surfaceBg: '#0E1F28',
+      gradientEnd: '#153442',
+      borderColor: '#2596BE',
+      accentColor: '#38BDF8',
+      textColor: '#F0F9FF',
+      mutedTextColor: '#94C5DB',
+      titleScale: 'md',
+      showAuthor: true,
+    },
+    colors: ['#38BDF8', '#2596BE', '#0E1F28', '#BAE6FD'],
+  },
+  {
+    name: 'Ember Alert',
+    description: 'High-visibility amber strip for maintenance windows and urgent notices',
+    style: {
+      layout: 'alert_strip',
+      surfaceBg: '#27170C',
+      gradientEnd: '#3B1F0E',
+      borderColor: '#F59E0B',
+      accentColor: '#FBBF24',
+      textColor: '#FFFBEB',
+      mutedTextColor: '#FDE68A',
+      titleScale: 'sm',
+      showAuthor: false,
+    },
+    colors: ['#FBBF24', '#F59E0B', '#27170C', '#FEF3C7'],
+  },
+  {
+    name: 'Mono Slate',
+    description: 'Minimalist graphite changelog block with neutral silver accents',
+    style: {
+      layout: 'changelog',
+      surfaceBg: '#141519',
+      gradientEnd: '#1E2026',
+      borderColor: '#3E424D',
+      accentColor: '#A1A8B8',
+      textColor: '#F4F5F7',
+      mutedTextColor: '#A1A8B8',
+      titleScale: 'md',
+      showAuthor: true,
+    },
+    colors: ['#A1A8B8', '#5B6270', '#141519', '#E5E7EB'],
+  },
+];
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/**
+ * Normalizes UI navigation route IDs (including sidebar aliases) to canonical RouteId strings.
+ */
+export function normalizeRouteId(route: string): string {
+  const normalized = String(route || '').trim().toLowerCase();
+  return ROUTE_ALIASES[normalized] || normalized;
+}
+
+/**
+ * Evaluates whether the target route should show the Under Construction view for the given user.
+ */
+export function isRouteUnderConstruction(
+  route: string,
+  siteStatus: SiteControlsState | null | undefined,
+  user: UserProfile | null | undefined
+): boolean {
+  if (!siteStatus) return false;
+
+  const canonical = normalizeRouteId(route);
+  const isAdmin = Boolean(user?.adminAccess);
+
+  // Admins always retain access to the Developer Console to recover site controls
+  if (canonical === 'developer' && isAdmin) {
+    return false;
+  }
+
+  if (isAdmin && siteStatus.allowAdminBypass) {
+    return false;
+  }
+
+  if (siteStatus.underConstructionAll) {
+    return true;
+  }
+
+  const lockedPages = Array.isArray(siteStatus.underConstructionPages)
+    ? siteStatus.underConstructionPages
+    : [];
+  return lockedPages.some((page) => normalizeRouteId(page) === canonical);
+}
+
+/**
+ * Validates announcement CTA URLs, permitting empty, relative paths, anchors, and http(s) URLs.
+ */
+export function isSafeAnnouncementUrl(url: string | null | undefined): boolean {
+  const trimmed = String(url ?? '').trim();
+  if (!trimmed) return true;
+  if (trimmed.startsWith('//')) return false;
+  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return false;
+
+  if (trimmed.startsWith('/') || trimmed.startsWith('#')) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function getAnnouncementDismissKey(
+  announcement: Pick<AnnouncementRecord, 'id' | 'updatedAt'>
+): string {
+  return `${announcement.id}:${announcement.updatedAt || ''}`;
+}
+
+function getDefaultStorage(): StorageLike | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return null;
+}
+
+export function readDismissedAnnouncementMap(storage?: StorageLike | null): Record<string, string> {
+  const target = storage === undefined ? getDefaultStorage() : storage;
+  if (!target) return {};
+  try {
+    const raw = target.getItem(DISMISSED_ANNOUNCEMENTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const result: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string') {
+        result[key] = value;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export function markAnnouncementDismissed(
+  id: string,
+  updatedAt: string,
+  storage?: StorageLike | null
+): Record<string, string> {
+  const target = storage === undefined ? getDefaultStorage() : storage;
+  const current = readDismissedAnnouncementMap(target);
+  const next: Record<string, string> = {
+    ...current,
+    [id]: String(updatedAt || ''),
+  };
+  if (target) {
+    try {
+      target.setItem(DISMISSED_ANNOUNCEMENTS_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore quota / storage write failures
+    }
+  }
+  return next;
+}
+
+export function filterVisibleAnnouncements(
+  announcements: AnnouncementRecord[],
+  dismissedMap: Record<string, string>
+): AnnouncementRecord[] {
+  const map = dismissedMap || {};
+  return (announcements || []).filter((item) => {
+    if (!item || !item.active) return false;
+    if (!item.dismissible) return true;
+    if (!Object.prototype.hasOwnProperty.call(map, item.id)) return true;
+    return map[item.id] !== String(item.updatedAt || '');
+  });
+}

@@ -5,6 +5,8 @@ import {
   getEligibleDailyCatalog,
   pickUniformRandomColor,
   getDeterministicPreviewDailyColor,
+  formatUtcCountdown,
+  formatUtcResetTime,
 } from '../../src/utils/dailyColor.ts';
 import {
   downsampleImagePixels,
@@ -213,5 +215,22 @@ export function register(test: any, assert: any): void {
     assert.equal(sparsePalette.length, 1);
     assert.equal(sparsePalette[0].hex, '#E0AF68');
     assert.equal(sparsePalette[0].share, 1);
+  });
+
+  test('test_formatUtcCountdown_and_resetTime: formats remaining time to next 00:00 UTC and parses reset timestamps', () => {
+    const midDayMs = Date.UTC(2026, 10, 14, 9, 24, 48, 0);
+    assert.equal(formatUtcCountdown(midDayMs), '14h 35m 12s');
+
+    const oneSecLeftMs = Date.UTC(2026, 10, 14, 23, 59, 59, 0);
+    assert.equal(formatUtcCountdown(oneSecLeftMs), '00h 00m 01s');
+
+    const halfSecAfterMidnightMs = Date.UTC(2026, 10, 15, 0, 0, 0, 500);
+    assert.equal(formatUtcCountdown(halfSecAfterMidnightMs), '23h 59m 59s');
+
+    assert.match(formatUtcCountdown(Number.NaN), /^\d{2}h \d{2}m \d{2}s$/);
+
+    assert.equal(formatUtcResetTime(null), '');
+    assert.equal(formatUtcResetTime('invalid-date'), '');
+    assert.equal(formatUtcResetTime('2026-11-14T08:05:30.000Z'), '08:05 UTC');
   });
 }

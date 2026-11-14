@@ -579,6 +579,7 @@ export function answerStudioAssistantMessage({
   history = [],
   allowProOutputs = true,
   planTier,
+  isAdmin = false,
 }: any = {}) {
   const prompt = String(message || '').trim();
   const lower = prompt.toLowerCase();
@@ -617,9 +618,10 @@ export function answerStudioAssistantMessage({
     const tokens = buildFullDesignSystemTokens(tokenColors);
     const freeCssFallback = `${tokens.lightCss}\n\n${tokens.darkCss}`;
     const formatAllowed =
-      typeof planTier === 'string' && planTier
-        ? canUseExportFormat(planTier, requestedProFormat)
-        : proAllowed;
+      Boolean(isAdmin) ||
+      (typeof planTier === 'string' && planTier
+        ? canUseExportFormat(planTier, requestedProFormat, { isAdmin: Boolean(isAdmin) })
+        : proAllowed);
 
     if (!formatAllowed) {
       return finalize({

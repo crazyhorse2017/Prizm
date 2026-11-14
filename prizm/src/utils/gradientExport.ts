@@ -5,7 +5,7 @@ import {
   normalizeGradientStops,
   sampleGradientStops,
 } from './colorMath.ts';
-import type { GradientConfig, GradientStop, GradientSpace } from '../types/prizm.ts';
+import type { GradientStop } from '../types/prizm.ts';
 
 const LUT_SIZE = 1024;
 const LUT_MAX_INDEX = LUT_SIZE - 1;

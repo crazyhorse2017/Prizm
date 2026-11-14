@@ -403,4 +403,80 @@ export function register(test: any, assert: any): void {
   test('DEFAULT_ADMIN_USERNAME constant is exported and set to genai', () => {
     assert.equal(DEFAULT_ADMIN_USERNAME, 'genai');
   });
+
+  test('Task 3D: Admin Unlimited Perks Parity in getTierEntitlements and canUseExportFormat', () => {
+    // 1. Free tier with isAdmin: true
+    const adminFree = getTierEntitlements('free', { isAdmin: true });
+    assert.equal(adminFree.tier, 'free');
+    assert.equal(adminFree.tierGroup, 'pro');
+    assert.equal(adminFree.label, 'Admin Unlimited');
+    assert.equal(adminFree.badge, 'Admin');
+    assert.equal(adminFree.maxSavedPalettes, Infinity);
+    assert.equal(adminFree.maxSavedColors, Infinity);
+    assert.equal(adminFree.dailyAiCredits, Infinity);
+    assert.equal(adminFree.dailyFreeMoodUses, Infinity);
+    assert.equal(adminFree.unlimitedMoodUses, true);
+    assert.equal(adminFree.allowProExports, true);
+    assert.equal(adminFree.allowFullBundleExports, true);
+    assert.equal(adminFree.allowVault, true);
+    assert.equal(adminFree.unlimited, true);
+
+    // 2. Paid tier with isAdmin: true preserves underlying plan tier and badge, but unlocks unlimited perks
+    const adminPlus = getTierEntitlements('plus_monthly', { isAdmin: true });
+    assert.equal(adminPlus.tier, 'plus_monthly');
+    assert.equal(adminPlus.tierGroup, 'plus');
+    assert.equal(adminPlus.label, 'Prizm Plus Monthly (Admin Unlimited)');
+    assert.equal(adminPlus.badge, 'Plus');
+    assert.equal(adminPlus.maxSavedPalettes, Infinity);
+    assert.equal(adminPlus.maxSavedColors, Infinity);
+    assert.equal(adminPlus.dailyAiCredits, Infinity);
+    assert.equal(adminPlus.dailyFreeMoodUses, Infinity);
+    assert.equal(adminPlus.unlimitedMoodUses, true);
+    assert.equal(adminPlus.allowProExports, true);
+    assert.equal(adminPlus.allowFullBundleExports, true);
+    assert.equal(adminPlus.allowVault, true);
+    assert.equal(adminPlus.unlimited, true);
+
+    // 3. Owner tier with isAdmin: true remains cleanly owner tier
+    const adminOwner = getTierEntitlements('owner', { isAdmin: true });
+    assert.equal(adminOwner.tier, 'owner');
+    assert.equal(adminOwner.tierGroup, 'owner');
+    assert.equal(adminOwner.label, 'Owner');
+    assert.equal(adminOwner.badge, 'Owner');
+    assert.equal(adminOwner.unlimited, true);
+
+    // 4. Non-admin or isAdmin: false retains standard free tier
+    const standardFree = getTierEntitlements('free', { isAdmin: false });
+    assert.equal(standardFree.tier, 'free');
+    assert.equal(standardFree.tierGroup, 'free');
+    assert.equal(standardFree.label, 'Free');
+    assert.equal(standardFree.badge, 'Free');
+    assert.equal(standardFree.unlimited, false);
+    assert.equal(standardFree.maxSavedPalettes, 3);
+    assert.equal(standardFree.maxSavedColors, 7);
+
+    // 5. canUseExportFormat unlocks all formats for free admin
+    const proFormats = ['scss', 'tailwind', 'json', 'txt', 'bundle'];
+    for (const fmt of proFormats) {
+      assert.equal(
+        canUseExportFormat('free', fmt, { isAdmin: true }),
+        true,
+        `Expected free admin to unlock format ${fmt}`
+      );
+      assert.equal(
+        canUseExportFormat('free', fmt),
+        false,
+        `Expected standard free to block format ${fmt}`
+      );
+      assert.equal(
+        canUseExportFormat('free', fmt, { isAdmin: false }),
+        false,
+        `Expected free with isAdmin: false to block format ${fmt}`
+      );
+    }
+
+    // Basic formats remain available to all
+    assert.equal(canUseExportFormat('free', 'png', { isAdmin: true }), true);
+    assert.equal(canUseExportFormat('free', 'css', { isAdmin: true }), true);
+  });
 }

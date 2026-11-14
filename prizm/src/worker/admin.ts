@@ -13,23 +13,17 @@ import type {
   AnnouncementRecord,
   AnnouncementStyleConfig,
   Env,
-  PlanTier,
   RouteId,
   SiteControlsState,
-  UserProfile,
 } from '../types/prizm.ts';
 import {
-  ensureDeveloperSchema,
   syncPermanentOwnerAdminRow,
 } from './schema.ts';
 import {
   ADMIN_PERMISSION_KEYS,
-  PERMANENT_OWNER_USERNAME,
   DEFAULT_ADMIN_USERNAME,
   PLAN_CATALOG,
   getDefaultAdminPermissions,
-  getTierEntitlements,
-  isPaidTier,
   isPermanentOwnerUsername,
   resolveEffectiveTier,
 } from '../utils/plans.ts';
@@ -916,6 +910,8 @@ export async function handleAdminRequest(
           email: targetUser.email,
           authProvider: targetUser.auth_provider,
           planTier: resolveEffectiveTier(targetUser, env, nowIso),
+          rawPlanTier: targetUser.plan_tier || 'free',
+          premiumExpiresAt: targetUser.premium_expires_at || null,
           verifiedEmail: Boolean(targetUser.verified_email),
           suspendedAt: targetUser.suspended_at,
           suspendedReason: targetUser.suspended_reason,
@@ -991,6 +987,12 @@ export async function handleAdminRequest(
       const adminRow = await env.DB.prepare(`SELECT role FROM admin_users WHERE user_id = ? LIMIT 1`)
         .bind(targetUserId)
         .first();
+      if (adminRow?.role === 'owner') {
+        return json(
+          { ok: false, error: 'Permanent owner and owner accounts cannot be suspended.' },
+          403
+        );
+      }
 
       if (adminRow && !checkPerm('manage_admins')) {
         return json(

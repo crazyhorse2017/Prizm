@@ -4,7 +4,6 @@ import type {
   OklchColor,
   LabColor,
   GradientStop,
-  CvdMode,
   GradientSpace,
 } from '../types/prizm.ts';
 

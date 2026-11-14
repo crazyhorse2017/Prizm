@@ -1,6 +1,5 @@
 import type {
   Env,
-  UserRow,
   UserProfile,
   AiQuotaState,
   PlanTier,
@@ -413,7 +412,6 @@ function sanitizeUserRow(
   const publicPreferences = stripInternalPreferences(preferences);
 
   const effectiveTier = resolveEffectiveTier(row, env, nowIso);
-  const entitlements = getTierEntitlements(effectiveTier);
   const isOwner = effectiveTier === 'owner';
 
   let resolvedAdminAccess = adminAccess;
@@ -430,6 +428,7 @@ function sanitizeUserRow(
   }
 
   const isAdmin = !isOwner && Boolean(resolvedAdminAccess);
+  const entitlements = getTierEntitlements(effectiveTier, { isAdmin });
 
   return {
     id: row.id,
@@ -456,11 +455,11 @@ function sanitizeUserRow(
 
 function sanitizePublicAuthor(row: any, env: any = {}, nowIso: string = new Date().toISOString()): Record<string, any> {
   const effectiveTier = resolveEffectiveTier(row, env, nowIso);
-  const entitlements = getTierEntitlements(effectiveTier);
-  const proActive = isPaidTier(effectiveTier);
   const isOwner = effectiveTier === 'owner';
   const hasAdminRole = Boolean(row.admin_role || row.author_admin_role || row.isAdmin);
   const isAdmin = !isOwner && hasAdminRole;
+  const entitlements = getTierEntitlements(effectiveTier, { isAdmin });
+  const proActive = isPaidTier(effectiveTier);
   return {
     id: row.id,
     username: row.username,
@@ -553,7 +552,6 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
   const uid = userRow.id;
   const nowIso = getNowIso(env);
   const tier = resolveEffectiveTier(userRow, env, nowIso);
-  const entitlements = getTierEntitlements(tier);
 
   const [colorsRes, palettesRes, friendsRes, pmRes, adminAccess, siteStatus] = await Promise.all([
     env.DB.prepare(`SELECT * FROM saved_colors WHERE user_id = ? ORDER BY created_at DESC`).bind(uid).all(),
@@ -605,6 +603,8 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     createdAt: m.created_at,
   }));
 
+  const isAdmin = tier !== 'owner' && Boolean(adminAccess);
+  const entitlements = getTierEntitlements(tier, { isAdmin });
   const aiQuota = await getUserAiQuota(uid, tier, entitlements, env);
   const user = sanitizeUserRow(userRow, env, nowIso, adminAccess);
   if (user) {
@@ -647,7 +647,9 @@ function mapPostRow(r: any, env: any = {}, nowIso: string = new Date().toISOStri
     env,
     nowIso
   );
-  const authorEnt = getTierEntitlements(authorTier);
+  const authorIsOwner = authorTier === 'owner';
+  const authorIsAdmin = !authorIsOwner && Boolean(r.author_admin_role);
+  const authorEnt = getTierEntitlements(authorTier, { isAdmin: authorIsAdmin });
   const authorIsPro = isPaidTier(authorTier);
   return {
     id: r.id,
@@ -665,8 +667,8 @@ function mapPostRow(r: any, env: any = {}, nowIso: string = new Date().toISOStri
       planTier: authorTier,
       isPro: authorIsPro,
       badge: authorIsPro ? authorEnt.badge : null,
-      isOwner: authorTier === 'owner',
-      isAdmin: authorTier !== 'owner' && Boolean(r.author_admin_role),
+      isOwner: authorIsOwner,
+      isAdmin: authorIsAdmin,
     },
     likeCount: Number(r.like_count || 0),
     saveCount: Number(r.save_count || 0),
@@ -796,8 +798,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
     const meta = await getDailyColorMeta(env.DB);
     const isManualOverride = Boolean(meta?.override_pick_date === todayIso && meta?.override_hex);
-    const resetAt = meta?.reset_at || null;
-    const resetCount = Number(meta?.reset_count || 0);
+    const resetToday = Boolean(meta?.reset_at && String(meta.reset_at).startsWith(todayIso));
+    const resetAt = resetToday ? meta.reset_at : null;
+    const resetCount = resetToday ? Number(meta?.reset_count || 0) : 0;
 
     let todayRow: any = null;
     if (isManualOverride) {
@@ -923,7 +926,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const nowIso = getNowIso(env);
     const usageDate = getUsageDate(env);
 
-    if (body?.mode === 'mood') {
+    if (body?.mode === 'mood' || body?.action === 'mood') {
       const prompt = body.prompt || 'Calm';
 
       if (!currentUser || !env?.DB) {
@@ -940,7 +943,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       }
 
       const tier = resolveEffectiveTier(currentUser, env, nowIso);
-      const entitlements = getTierEntitlements(tier);
+      const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
+      const entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
 
       await env.DB.prepare(
         `INSERT OR IGNORE INTO ai_daily_usage (user_id, usage_date, credits_used, mood_uses, updated_at) VALUES (?, ?, 0, 0, ?)`
@@ -1003,7 +1007,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     };
     if (currentUser && env?.DB) {
       const tier = resolveEffectiveTier(currentUser, env, nowIso);
-      const entitlements = getTierEntitlements(tier);
+      const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
+      const entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
       aiQuota = await getUserAiQuota(currentUser.id, tier, entitlements, env);
     }
     return json({ ok: true, ...harmonies, aiQuota });
@@ -1031,7 +1036,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
     if (currentUser && env?.DB) {
       tier = resolveEffectiveTier(currentUser, env, nowIso);
-      entitlements = getTierEntitlements(tier);
+      const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
+      entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
       allowProOutputs = Boolean(entitlements.allowProExports);
 
       if (!entitlements.unlimited) {
@@ -1073,6 +1079,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       history: body?.history || [],
       allowProOutputs,
       planTier: tier,
+      isAdmin: Boolean(currentUser && tier !== 'owner' && adminAccess),
     });
 
     return json({ ok: true, ...result, aiQuota });
@@ -2225,7 +2232,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
     const nowIso = getNowIso(env);
     const tier = resolveEffectiveTier(currentUser, env, nowIso);
-    const entitlements = getTierEntitlements(tier);
+    const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
+    const entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
 
     const existing = await env.DB.prepare(
       `SELECT id FROM saved_colors WHERE user_id = ? AND hex = ? LIMIT 1`
@@ -2289,7 +2297,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
     const nowIso = getNowIso(env);
     const tier = resolveEffectiveTier(currentUser, env, nowIso);
-    const entitlements = getTierEntitlements(tier);
+    const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
+    const entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
 
     if (!entitlements.unlimited) {
       const countRow = await env.DB.prepare(
@@ -2436,7 +2445,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
       const nowIso = getNowIso(env);
       const tier = resolveEffectiveTier(currentUser, env, nowIso);
-      const entitlements = getTierEntitlements(tier);
+      const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
+      const entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
 
       if (!entitlements.unlimited) {
         if (colors.length >= 2) {

@@ -168,6 +168,19 @@ class ChromeCdpSession:
             {"targetId": target["targetId"], "flatten": True},
         )
         self.session_id = attached["sessionId"]
+        try:
+            self._call_raw(
+                "Browser.setDownloadBehavior",
+                {"behavior": "allow", "downloadPath": self.user_data_dir},
+            )
+        except Exception:
+            try:
+                self.call(
+                    "Page.setDownloadBehavior",
+                    {"behavior": "allow", "downloadPath": self.user_data_dir},
+                )
+            except Exception:
+                pass
         self.call("Page.enable")
         self.call("Runtime.enable")
         self.set_viewport(width, height)

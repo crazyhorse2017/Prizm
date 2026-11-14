@@ -15,6 +15,7 @@ import {
   Sliders,
   Sparkles,
   Sun,
+  Terminal,
   User,
   Users,
   Wand2,
@@ -24,6 +25,8 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { PrizmLogo } from './ui/PrizmLogo.tsx';
 import { CrownBadge } from './ui/CrownBadge.tsx';
+import { OwnerGemBadge } from './ui/OwnerGemBadge.tsx';
+import { AdminShieldBadge } from './ui/AdminShieldBadge.tsx';
 import { PLAN_CATALOG, isPaidTier } from '../utils/plans.ts';
 
 export const NAV_GROUPS = [
@@ -87,7 +90,9 @@ export function Sidebar() {
   } = usePrizm();
 
   const resolvedPlan = PLAN_CATALOG[planTier] || PLAN_CATALOG.free;
-  const isPaidOrOwner = isPaidTier(planTier);
+  const isOwner = Boolean(user && (user.isOwner || resolvedPlan.id === 'owner'));
+  const isAdmin = Boolean(user && !isOwner && (user.isAdmin || user.adminAccess));
+  const isPaid = Boolean(user && !isOwner && isPaidTier(resolvedPlan.id));
 
   const NavBody = (
     <div className="flex flex-col h-full bg-[var(--surface)] border-r border-[var(--border)] prizm-ui-noselect">
@@ -152,6 +157,28 @@ export function Sidebar() {
             </div>
           </div>
         ))}
+        {user?.adminAccess ? (
+          <div>
+            <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] prizm-ui-noselect">
+              Developer
+            </div>
+            <div className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => navigate('developer')}
+                aria-current={currentPage === 'developer' ? 'page' : undefined}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors cursor-pointer prizm-ui-noselect ${
+                  currentPage === 'developer'
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
+                }`}
+              >
+                <Terminal size={16} className="shrink-0" />
+                <span className="truncate">Developer Console</span>
+              </button>
+            </div>
+          </div>
+        ) : null}
       </nav>
 
       {/* Active Color, Profile, Plan Upgrade & CSS Reference Footer */}
@@ -184,10 +211,10 @@ export function Sidebar() {
             <img
               src={user.avatarDataUrl}
               alt={user.username}
-              className="w-7 h-7 rounded-full object-cover border border-[var(--border)] shrink-0"
+              className="w-7 h-7 rounded-[20%] object-cover border border-[var(--border)] shrink-0"
             />
           ) : (
-            <div className="w-7 h-7 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">
+            <div className="w-7 h-7 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">
               {user ? user.username.slice(0, 1).toUpperCase() : <User size={14} />}
             </div>
           )}
@@ -196,9 +223,18 @@ export function Sidebar() {
               <span className="text-xs font-semibold text-[var(--text)] truncate">
                 {user ? user.displayName || user.username : 'Guest Mode'}
               </span>
-              {user && isPaidOrOwner && (
+              {isOwner ? (
+                <OwnerGemBadge size={15} className="shrink-0" />
+              ) : isAdmin ? (
+                <>
+                  <AdminShieldBadge size={14} className="shrink-0" />
+                  {isPaid && (
+                    <CrownBadge label={resolvedPlan.badge} size={10} className="shrink-0" />
+                  )}
+                </>
+              ) : isPaid ? (
                 <CrownBadge label={resolvedPlan.badge} size={10} className="shrink-0" />
-              )}
+              ) : null}
             </div>
             <div className="text-[11px] text-[var(--text-secondary)] truncate">
               {user ? `@${user.username}` : 'Sign in to save'}
@@ -206,7 +242,45 @@ export function Sidebar() {
           </div>
         </button>
 
-        {isPaidOrOwner ? (
+        {isOwner ? (
+          <button
+            type="button"
+            onClick={() => navigate('profile')}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--owner-badge)]/35 bg-[var(--background)] hover:border-[var(--owner-badge)] transition-colors cursor-pointer text-left prizm-ui-noselect"
+          >
+            <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
+              Studio Access
+            </span>
+            <OwnerGemBadge size={15} className="shrink-0" />
+          </button>
+        ) : isAdmin ? (
+          isPaid ? (
+            <button
+              type="button"
+              onClick={() => navigate('profile')}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--crown-gold)]/35 bg-[var(--background)] hover:border-[var(--crown-gold)] transition-colors cursor-pointer text-left prizm-ui-noselect"
+            >
+              <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
+                Plan Tier
+              </span>
+              <span className="inline-flex items-center gap-1.5 shrink-0">
+                <AdminShieldBadge size={14} />
+                <CrownBadge label={resolvedPlan.badge} size={11} />
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate('profile')}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--admin-badge)]/35 bg-[var(--background)] hover:border-[var(--admin-badge)] transition-colors cursor-pointer text-left prizm-ui-noselect"
+            >
+              <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
+                Studio Perks
+              </span>
+              <AdminShieldBadge size={14} className="shrink-0" />
+            </button>
+          )
+        ) : isPaid ? (
           <button
             type="button"
             onClick={() => navigate('profile')}

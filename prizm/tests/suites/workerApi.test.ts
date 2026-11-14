@@ -4452,4 +4452,250 @@ export function register(test: any, assert: any): void {
     const controlsData = await updateControlsRes.json();
     assert.deepEqual(controlsData.siteControls.underConstructionPages, ['explorer', 'feed', 'harmony']);
   });
+
+  test('Task 3D: Admin Unlimited Perks Parity across quotas, storage caps, AI Studio, and exports', async () => {
+    const db = createMockD1();
+    const env = { DB: db, SESSION_SECRET: 'test-secret' };
+
+    async function makeAuth(userId: string) {
+      const rawToken = 'tok_' + userId + '_' + Math.random().toString(36).slice(2);
+      const tokenHash = await sha256Hex(rawToken + (env.SESSION_SECRET || ''));
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: userId,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: new Date().toISOString(),
+      });
+      return {
+        authHeader: `Bearer ${rawToken}`,
+        cookie: `prizm_session=${rawToken}`,
+      };
+    }
+
+    // 1. Register @genai (auto-seeded admin, base plan_tier: 'free')
+    const genaiRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'genai', password: 'password123', email: 'genai@example.com' }),
+      }),
+      env
+    );
+    assert.equal(genaiRegRes.status, 201);
+    const genaiData = await genaiRegRes.json();
+    const genaiAuth = await makeAuth(genaiData.user.id);
+
+    // Verify @genai returned payload in register & login
+    assert.equal(genaiData.user.planTier, 'free', 'Stored tier must remain free');
+    assert.equal(genaiData.user.isOwner, false, 'Admin is NOT owner');
+    assert.equal(genaiData.user.isAdmin, true, 'Admin has isAdmin: true');
+    assert.equal(genaiData.user.entitlements.unlimited, true, 'Admin has unlimited: true');
+    assert.equal(genaiData.user.entitlements.allowVault, true, 'Admin has allowVault: true');
+    assert.equal(genaiData.user.entitlements.allowProExports, true, 'Admin has allowProExports: true');
+    assert.equal(genaiData.user.entitlements.allowFullBundleExports, true, 'Admin has allowFullBundleExports: true');
+    assert.equal(genaiData.aiQuota.unlimited, true, 'Admin aiQuota must be unlimited');
+
+    // 2. Call GET /api/auth/me for @genai
+    const genaiMeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: genaiAuth.authHeader },
+      }),
+      env
+    );
+    assert.equal(genaiMeRes.status, 200);
+    const genaiMe = await genaiMeRes.json();
+    assert.equal(genaiMe.user.planTier, 'free');
+    assert.equal(genaiMe.user.isOwner, false);
+    assert.equal(genaiMe.user.isAdmin, true);
+    assert.equal(genaiMe.user.entitlements.unlimited, true);
+    assert.equal(genaiMe.user.entitlements.allowVault, true);
+    assert.equal(genaiMe.user.entitlements.allowProExports, true);
+    assert.equal(genaiMe.user.entitlements.allowFullBundleExports, true);
+    assert.equal(genaiMe.aiQuota.unlimited, true);
+
+    // 3. Storage cap test: @genai saves 8 colors (Free cap is 7)
+    for (let i = 1; i <= 8; i++) {
+      const hex = `#${i.toString().padStart(6, '0')}`;
+      const saveColRes = await handleApiRequest(
+        new Request('https://prizm.example/api/saved/colors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: genaiAuth.authHeader },
+          body: JSON.stringify({ hex, name: `Color ${i}` }),
+        }),
+        env
+      );
+      assert.equal(saveColRes.status, 201, `Saving color ${i} should succeed for admin`);
+    }
+
+    // Storage cap test: @genai saves 4 palettes (Free cap is 3)
+    for (let i = 1; i <= 4; i++) {
+      const savePalRes = await handleApiRequest(
+        new Request('https://prizm.example/api/saved/palettes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: genaiAuth.authHeader },
+          body: JSON.stringify({ name: `Palette ${i}`, colors: ['#111111', '#222222', '#333333'] }),
+        }),
+        env
+      );
+      assert.equal(savePalRes.status, 201, `Saving palette ${i} should succeed for admin`);
+    }
+
+    // 4. AI Studio Mood & Chat parity for @genai
+    // Generate 4 mood palettes (Free cap is 3 daily)
+    for (let i = 1; i <= 4; i++) {
+      const moodRes = await handleApiRequest(
+        new Request('https://prizm.example/api/ai-colors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: genaiAuth.authHeader },
+          body: JSON.stringify({ mode: 'mood', prompt: `Mood Synth ${i}` }),
+        }),
+        env
+      );
+      assert.equal(moodRes.status, 200, `Mood generation ${i} should succeed`);
+      const moodData = await moodRes.json();
+      assert.equal(moodData.aiQuota.unlimited, true, 'aiQuota must stay unlimited');
+    }
+
+    // POST /api/chat with Tailwind v4, W3C JSON, and Bundle requests
+    const tailwindChatRes = await handleApiRequest(
+      new Request('https://prizm.example/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: genaiAuth.authHeader },
+        body: JSON.stringify({ message: 'Generate Tailwind v4 @theme design tokens for #3B82F6' }),
+      }),
+      env
+    );
+    assert.equal(tailwindChatRes.status, 200);
+    const tailwindData = await tailwindChatRes.json();
+    assert.equal(tailwindData.proLockedFormat, null, 'Tailwind format must NOT be pro-locked for admin');
+    assert.ok(tailwindData.cssSnippet && tailwindData.cssSnippet.includes('@theme'));
+
+    const jsonChatRes = await handleApiRequest(
+      new Request('https://prizm.example/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: genaiAuth.authHeader },
+        body: JSON.stringify({ message: 'Export W3C DTCG design tokens JSON for #10B981' }),
+      }),
+      env
+    );
+    assert.equal(jsonChatRes.status, 200);
+    const jsonData = await jsonChatRes.json();
+    assert.equal(jsonData.proLockedFormat, null, 'W3C JSON format must NOT be pro-locked for admin');
+    assert.ok(jsonData.cssSnippet && jsonData.cssSnippet.includes('$type'));
+
+    const bundleChatRes = await handleApiRequest(
+      new Request('https://prizm.example/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: genaiAuth.authHeader },
+        body: JSON.stringify({ message: 'Export full combined design token bundle for #6366F1' }),
+      }),
+      env
+    );
+    assert.equal(bundleChatRes.status, 200);
+    const bundleData = await bundleChatRes.json();
+    assert.equal(bundleData.proLockedFormat, null, 'Full bundle format must NOT be pro-locked for admin');
+
+    // 5. Test delegated moderator added via /api/admin/team
+    const ownerRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'ghostrider279', password: 'password123', email: 'owner@example.com' }),
+      }),
+      env
+    );
+    const ownerData = await ownerRegRes.json();
+    const ownerAuth = await makeAuth(ownerData.user.id);
+
+    const userRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'dave_mod', password: 'password123', email: 'dave@example.com' }),
+      }),
+      env
+    );
+    const userData = await userRegRes.json();
+    const userAuth = await makeAuth(userData.user.id);
+    assert.equal(userData.user.entitlements.unlimited, false);
+    assert.equal(userData.user.entitlements.maxSavedPalettes, 3);
+
+    // Promote dave_mod to moderator via /api/admin/team
+    const promoteRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuth.authHeader },
+        body: JSON.stringify({ userId: userData.user.id, role: 'moderator' }),
+      }),
+      env
+    );
+    assert.equal(promoteRes.status, 200);
+
+    // Inspect dave_mod's /api/auth/me: now has unlimited admin perks
+    const daveMeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: userAuth.authHeader },
+      }),
+      env
+    );
+    assert.equal(daveMeRes.status, 200);
+    const daveMe = await daveMeRes.json();
+    assert.equal(daveMe.user.isAdmin, true);
+    assert.equal(daveMe.user.isOwner, false);
+    assert.equal(daveMe.user.planTier, 'free');
+    assert.equal(daveMe.user.entitlements.unlimited, true);
+    assert.equal(daveMe.user.entitlements.allowVault, true);
+    assert.equal(daveMe.user.entitlements.allowProExports, true);
+    assert.equal(daveMe.user.entitlements.allowFullBundleExports, true);
+    assert.equal(daveMe.aiQuota.unlimited, true);
+
+    // dave_mod can save 4 palettes
+    for (let i = 1; i <= 4; i++) {
+      const savePalRes = await handleApiRequest(
+        new Request('https://prizm.example/api/saved/palettes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: userAuth.authHeader },
+          body: JSON.stringify({ name: `Dave Palette ${i}`, colors: ['#444444', '#555555'] }),
+        }),
+        env
+      );
+      assert.equal(savePalRes.status, 201);
+    }
+
+    // Owner revokes dave_mod via DELETE /api/admin/team/:id
+    const revokeRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/team/${userData.user.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: ownerAuth.authHeader },
+      }),
+      env
+    );
+    assert.equal(revokeRes.status, 200);
+
+    // dave_mod reverts back to free tier
+    const daveRevokedRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: userAuth.authHeader },
+      }),
+      env
+    );
+    const daveRevoked = await daveRevokedRes.json();
+    assert.equal(daveRevoked.user.isAdmin, false);
+    assert.equal(daveRevoked.user.entitlements.unlimited, false);
+    assert.equal(daveRevoked.user.entitlements.maxSavedPalettes, 3);
+    assert.equal(daveRevoked.aiQuota.unlimited, false);
+
+    // dave_mod trying to save a 5th palette now gets 403 STORAGE_LIMIT_REACHED
+    const blockedPalRes = await handleApiRequest(
+      new Request('https://prizm.example/api/saved/palettes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: userAuth.authHeader },
+        body: JSON.stringify({ name: 'Blocked Palette', colors: ['#666666', '#777777'] }),
+      }),
+      env
+    );
+    assert.equal(blockedPalRes.status, 403);
+    const blockedData = await blockedPalRes.json();
+    assert.equal(blockedData.code, 'STORAGE_LIMIT_REACHED');
+  });
 }

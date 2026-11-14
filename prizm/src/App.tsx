@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
-import { Menu } from 'lucide-react';
+import { AlertTriangle, Menu, Shield } from 'lucide-react';
 import { PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
+import { AnnouncementBanner } from './components/AnnouncementBanner.tsx';
+import { UnderConstructionView } from './components/ui/UnderConstructionView.tsx';
+import { isRouteUnderConstruction, normalizeRouteId } from './utils/siteStateHelpers.ts';
 import { PrizmLogo } from './components/ui/PrizmLogo.tsx';
 import { ToastContainer } from './components/ui/ToastContainer.tsx';
 import { ConfirmModal } from './components/ui/ConfirmModal.tsx';
@@ -32,6 +35,7 @@ import { SavedPalettesPage } from './pages/SavedPalettesPage.tsx';
 import { PrizmAiPage } from './pages/PrizmAiPage.tsx';
 import { ProfilePage } from './pages/ProfilePage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
+import { DeveloperPage } from './pages/DeveloperPage.tsx';
 
 function PageView() {
   const { currentPage } = usePrizm();
@@ -75,6 +79,8 @@ function PageView() {
       return <ProfilePage />;
     case 'settings':
       return <SettingsPage />;
+    case 'developer':
+      return <DeveloperPage />;
     default:
       return <HomePage />;
   }
@@ -100,18 +106,33 @@ const PAGE_TITLES: Record<string, string> = {
   ai: 'Prizm AI',
   profile: 'Profile',
   settings: 'Settings',
+  developer: 'Developer Console — Prizm',
 };
 
 function AppShell() {
   const {
     currentPage,
+    navigate,
     activeColor,
     openColorPicker,
     setActiveColor,
     setMobileDrawerOpen,
     settings,
     setSettings,
+    siteStatus,
+    user,
+    setAuthModal,
   } = usePrizm();
+
+  const underConstruction = isRouteUnderConstruction(currentPage, siteStatus, user);
+  const canonicalPage = normalizeRouteId(currentPage);
+  const isBypassActive =
+    Boolean(user?.adminAccess) &&
+    Boolean(siteStatus?.allowAdminBypass) &&
+    canonicalPage !== 'developer' &&
+    (Boolean(siteStatus?.underConstructionAll) ||
+      (Array.isArray(siteStatus?.underConstructionPages) &&
+        siteStatus.underConstructionPages.some((p) => normalizeRouteId(p) === canonicalPage)));
 
   useEffect(() => {
     document.title = PAGE_TITLES[currentPage] || 'Prizm';
@@ -162,7 +183,71 @@ function AppShell() {
 
         <main className="flex-1 min-w-0 px-4 sm:px-8 pt-6 sm:pt-8">
           <div className="max-w-7xl mx-auto">
-            <PageView />
+            {siteStatus?.siteFrozen ? (
+              <div className="mb-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[var(--text)]">
+                  <AlertTriangle size={16} className="text-[var(--danger)] shrink-0" />
+                  <span>
+                    <strong className="font-semibold">Site Freeze Active:</strong>{' '}
+                    {siteStatus.freezeMessage ||
+                      'Public mutations and standard sign-ins are temporarily paused.'}
+                  </span>
+                </div>
+                {user?.adminAccess ? (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-xs font-semibold text-[var(--accent)]">
+                      Admin Mode Active
+                    </span>
+                    {currentPage !== 'developer' ? (
+                      <button
+                        type="button"
+                        onClick={() => navigate('developer')}
+                        className="px-3 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+                      >
+                        Manage Controls
+                      </button>
+                    ) : null}
+                  </div>
+                ) : !user ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAuthModal({ open: true, reason: 'Sign in to access Prizm.' })
+                    }
+                    className="px-3 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer shrink-0"
+                  >
+                    Sign In
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {!underConstruction && isBypassActive ? (
+              <div className="mb-4 rounded-xl border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text)]">
+                <div className="flex items-center gap-2">
+                  <Shield size={14} className="text-[var(--warning)] shrink-0" />
+                  <span>
+                    <strong>Maintenance Preview Bypass Active:</strong> Visitors currently see the Under Construction screen on this page.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('developer')}
+                  className="text-[var(--accent)] font-semibold hover:underline cursor-pointer"
+                >
+                  Developer Console
+                </button>
+              </div>
+            ) : null}
+
+            {underConstruction ? (
+              <UnderConstructionView />
+            ) : (
+              <>
+                <AnnouncementBanner />
+                <PageView />
+              </>
+            )}
           </div>
         </main>
       </div>

@@ -3,6 +3,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 
 export interface CustomSliderProps {
   label?: string;
+  ariaLabel?: string;
   value: number;
   min?: number;
   max?: number;
@@ -11,11 +12,13 @@ export interface CustomSliderProps {
   onChange?: (val: number) => void;
   trackBackground?: string | null;
   showValue?: boolean;
+  disabled?: boolean;
   className?: string;
 }
 
 export function CustomSlider({
   label,
+  ariaLabel,
   value,
   min = 0,
   max = 100,
@@ -24,6 +27,7 @@ export function CustomSlider({
   onChange,
   trackBackground = null,
   showValue = true,
+  disabled = false,
   className = '',
 }: CustomSliderProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -32,6 +36,7 @@ export function CustomSlider({
 
   const commitFromClientX = useCallback(
     (clientX: number) => {
+      if (disabled) return;
       const el = trackRef.current;
       if (!el || !onChange) return;
       const rect = el.getBoundingClientRect();
@@ -42,10 +47,11 @@ export function CustomSlider({
       const fixed = Number(Math.min(max, Math.max(min, snapped)).toFixed(step < 1 ? 2 : 0));
       onChange(fixed);
     },
-    [min, max, step, onChange]
+    [disabled, min, max, step, onChange]
   );
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
     e.preventDefault();
     e.currentTarget.focus();
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -53,13 +59,14 @@ export function CustomSlider({
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
     if (e.buttons !== 1 && e.pointerType === 'mouse') return;
     if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) return;
     commitFromClientX(e.clientX);
   };
 
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (!onChange) return;
+    if (disabled || !onChange) return;
     let delta = 0;
     const bigStep = (max - min) >= 50 ? step * 5 : step * 2;
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = step;
@@ -97,15 +104,18 @@ export function CustomSlider({
       <div
         ref={trackRef}
         role="slider"
-        tabIndex={0}
-        aria-label={label || 'Slider control'}
+        tabIndex={disabled ? -1 : 0}
+        aria-label={ariaLabel || label || 'Slider control'}
+        aria-disabled={disabled || undefined}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={clamped}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onKeyDown={handleKeyDown}
-        className="relative h-7 flex items-center cursor-pointer touch-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
+        className={`group relative h-7 flex items-center touch-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect ${
+          disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+        }`}
       >
         <div
           className="w-full h-2.5 rounded-full overflow-hidden border border-[var(--border)] relative prizm-ui-noselect"
@@ -124,12 +134,44 @@ export function CustomSlider({
           )}
         </div>
         <div
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full border-2 border-white shadow-md pointer-events-none transition-[left] duration-75"
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex items-center justify-center w-5 h-5 pointer-events-none transition-[left] duration-75 motion-reduce:transition-none"
           style={{
             left: `${pct}%`,
-            backgroundColor: trackBackground ? '#0B0F19' : 'var(--accent)',
           }}
-        />
+        >
+          <svg
+            width={20}
+            height={20}
+            viewBox="0 0 36 36"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+            className={`transition-transform duration-150 motion-reduce:transition-none ${
+              disabled
+                ? ''
+                : 'group-hover:scale-110 group-focus-visible:scale-110 group-active:scale-95'
+            }`}
+            style={{
+              filter:
+                'drop-shadow(0 0 1.4px rgba(10, 14, 23, 0.88)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45))',
+            }}
+          >
+            <polygon
+              points="18,4 5,28 31,28"
+              stroke="#BBBCBD"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <path
+              d="M18 4V21.5M5 28L18 21.5M31 28L18 21.5"
+              stroke="#BBBCBD"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
       </div>
     </div>
   );

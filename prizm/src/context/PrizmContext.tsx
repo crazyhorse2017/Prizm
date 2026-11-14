@@ -3,16 +3,19 @@ import type { ReactNode } from 'react';
 import type {
   AccentPreset,
   AiQuotaState,
+  AnnouncementRecord,
   CookieConsentState,
   CvdMode,
   ExportFormat,
   PlanTier,
   SavedColorEntry,
   SavedPaymentMethod,
+  SiteControlsState,
   ThemeMode,
   UserProfile,
 } from '../types/prizm.ts';
 import { apiClient } from '../utils/apiClient.ts';
+import { DEFAULT_SITE_STATUS } from '../utils/siteStateHelpers.ts';
 import {
   generateHarmony,
   hslToRgb,
@@ -120,6 +123,12 @@ export interface PrizmContextValue {
   friends: any[];
   setFriends: React.Dispatch<React.SetStateAction<any[]>>;
   refreshSession: () => Promise<void>;
+  siteStatus: SiteControlsState;
+  setSiteStatus: React.Dispatch<React.SetStateAction<SiteControlsState>>;
+  refreshSiteStatus: () => Promise<void>;
+  announcements: AnnouncementRecord[];
+  setAnnouncements: React.Dispatch<React.SetStateAction<AnnouncementRecord[]>>;
+  refreshAnnouncements: () => Promise<void>;
   requireAuth: (reason?: string) => boolean;
   saveColorToAccount: (hexInput?: string, customName?: string) => Promise<boolean>;
   savePaletteToAccount: (colorsInput?: string[], name?: string) => Promise<boolean>;
@@ -184,6 +193,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const [friends, setFriends] = useState<any[]>([]);
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<SavedPaymentMethod[]>([]);
   const [aiQuota, setAiQuota] = useState<AiQuotaState>(DEFAULT_GUEST_AI_QUOTA);
+  const [siteStatus, setSiteStatus] = useState<SiteControlsState>(DEFAULT_SITE_STATUS);
+  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
 
   // Global UI Modals & Notifications
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -197,7 +208,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
 
   // Derive resolved plan tier & exact entitlements (with real Infinity quotas)
   const planTier: PlanTier = user?.planTier || 'free';
-  const entitlements = getTierEntitlements(planTier);
+  const isAdmin = Boolean(user && !user.isOwner && (user.isAdmin || user.adminAccess));
+  const entitlements = getTierEntitlements(planTier, { isAdmin });
 
   const openCheckoutModal = useCallback((reason: string = '') => {
     setCheckoutModal({ open: true, reason });
@@ -208,8 +220,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const canUseExport = useCallback(
-    (format: string | ExportFormat) => canUseExportFormat(planTier, format),
-    [planTier]
+    (format: string | ExportFormat) => canUseExportFormat(planTier, format, { isAdmin }),
+    [planTier, isAdmin]
   );
 
   const showToast = useCallback((message: string, type: string = 'info') => {
@@ -361,12 +373,37 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     }
   }, [settings]);
 
+  const refreshSiteStatus = useCallback(async () => {
+    try {
+      const res = await apiClient.getSiteStatus();
+      if (res.ok && res.data?.siteStatus) {
+        setSiteStatus({ ...DEFAULT_SITE_STATUS, ...res.data.siteStatus });
+      }
+    } catch {
+      // Keep current siteStatus if backend is unreachable
+    }
+  }, []);
+
+  const refreshAnnouncements = useCallback(async () => {
+    try {
+      const res = await apiClient.getPosts('all', '');
+      if (res.ok && Array.isArray(res.data?.announcements)) {
+        setAnnouncements(res.data.announcements);
+      }
+    } catch {
+      // Keep current announcements if backend is unreachable
+    }
+  }, []);
+
   const refreshSession = useCallback(async () => {
     try {
       const h = await apiClient.health();
       setBackendStatus({ checked: true, d1Bound: Boolean(h?.data?.d1Bound) });
       if (h?.data?.d1Bound) {
-        const me = await apiClient.getMe();
+        const [me] = await Promise.all([apiClient.getMe(), refreshAnnouncements()]);
+        if (me.data?.siteStatus) {
+          setSiteStatus({ ...DEFAULT_SITE_STATUS, ...me.data.siteStatus });
+        }
         if (me.ok && me.data?.authenticated && me.data?.user) {
           setUser(me.data.user);
           setSavedColors(me.data.savedColors || []);
@@ -394,7 +431,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     } catch {
       setBackendStatus({ checked: true, d1Bound: false });
     }
-  }, []);
+  }, [refreshAnnouncements]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || '');
@@ -723,6 +760,12 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     friends,
     setFriends,
     refreshSession,
+    siteStatus,
+    setSiteStatus,
+    refreshSiteStatus,
+    announcements,
+    setAnnouncements,
+    refreshAnnouncements,
     requireAuth,
     saveColorToAccount,
     savePaletteToAccount,

@@ -31,6 +31,8 @@ import type {
 import { PLAN_CATALOG, isPaidTier } from '../utils/plans.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
+import { OwnerGemBadge } from '../components/ui/OwnerGemBadge.tsx';
+import { AdminShieldBadge } from '../components/ui/AdminShieldBadge.tsx';
 
 const MOOD_CHIPS = [
   'Coastal Dusk Calm',
@@ -135,6 +137,7 @@ export function PrizmAiPage() {
     ? Infinity
     : Math.max(0, Number(effectiveQuota?.freeMoodUsesRemaining ?? 3));
   const dailyFreeMoodLimit = user ? Number(entitlements?.dailyFreeMoodUses ?? 3) : 3;
+  const hasAdminUnlimited = Boolean(user && !user.isOwner && (user.isAdmin || user.adminAccess));
 
   const allowProOutputs = Boolean(
     user && (entitlements?.allowProExports || canUseExport('tailwind'))
@@ -486,6 +489,7 @@ export function PrizmAiPage() {
           history: nextHistory,
           allowProOutputs,
           planTier,
+          isAdmin: hasAdminUnlimited,
         });
       }
 
@@ -508,6 +512,7 @@ export function PrizmAiPage() {
         history: nextHistory,
         allowProOutputs,
         planTier,
+        isAdmin: hasAdminUnlimited,
       });
       setMessages((prev) => [
         ...prev,
@@ -556,7 +561,16 @@ export function PrizmAiPage() {
       {/* Top Studio Quota & Tier Bar */}
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 prizm-ui-noselect">
         <div className="flex flex-wrap items-center gap-2.5">
-          {isProOrOwner ? (
+          {user?.isOwner || planTier === 'owner' ? (
+            <OwnerGemBadge size={16} />
+          ) : !user?.isOwner && (user?.isAdmin || user?.adminAccess) ? (
+            <span className="inline-flex items-center gap-1.5">
+              <AdminShieldBadge size={15} />
+              {isPaidTier(user?.planTier) && (
+                <CrownBadge label={planMeta.badge} size={13} />
+              )}
+            </span>
+          ) : isPaidTier(user?.planTier) ? (
             <CrownBadge label={planMeta.badge} size={13} />
           ) : (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
@@ -601,7 +615,7 @@ export function PrizmAiPage() {
             </button>
           )}
 
-          {!isProOrOwner && (
+          {!isProOrOwner && !isUnlimitedCredits && (
             <button
               type="button"
               onClick={() =>

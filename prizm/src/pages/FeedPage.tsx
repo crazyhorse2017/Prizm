@@ -17,6 +17,8 @@ import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
+import { OwnerGemBadge } from '../components/ui/OwnerGemBadge.tsx';
+import { AdminShieldBadge } from '../components/ui/AdminShieldBadge.tsx';
 import type { FeedPost } from '../types/prizm.ts';
 
 const FEED_FILTERS = [
@@ -343,12 +345,12 @@ export function FeedPage() {
           {posts.map((post) => (
             <article
               key={post.id}
-              className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col justify-between shadow-sm"
+              className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col justify-between shadow-sm"
             >
               <div>
                 {/* Swatch Strip */}
                 {Array.isArray(post.colors) && post.colors.length > 0 && (
-                  <div className="flex h-24 w-full border-b border-[var(--border)]">
+                  <div className="flex h-24 w-full border-b border-[var(--border)] rounded-t-[calc(1.5rem-1px)] overflow-hidden">
                     {post.colors.map((hex, i) => (
                       <button
                         key={`${hex}_${i}`}
@@ -375,10 +377,10 @@ export function FeedPage() {
                         <img
                           src={post.author.avatarDataUrl}
                           alt={post.author.username}
-                          className="w-8 h-8 rounded-full object-cover border border-[var(--border)] shrink-0"
+                          className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0"
                         />
                       ) : (
-                        <div className="w-8 h-8 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">
+                        <div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">
                           {(post.author?.username || 'U').slice(0, 1).toUpperCase()}
                         </div>
                       )}
@@ -387,8 +389,21 @@ export function FeedPage() {
                           <span className="text-xs font-bold text-[var(--text)] truncate">
                             {post.author?.displayName || post.author?.username}
                           </span>
-                          {post.author?.isPro && (
-                            <CrownBadge label={post.author?.badge || 'Pro'} size={10} className="shrink-0" />
+                          {post.author?.isOwner || post.author?.planTier === 'owner' ? (
+                            <OwnerGemBadge size={15} className="shrink-0" />
+                          ) : (
+                            <>
+                              {(post.author?.isAdmin || Boolean(post.author?.adminAccess)) && (
+                                <AdminShieldBadge size={14} className="shrink-0" />
+                              )}
+                              {post.author?.isPro && (
+                                <CrownBadge
+                                  label={post.author?.badge || 'Pro'}
+                                  size={10}
+                                  className="shrink-0"
+                                />
+                              )}
+                            </>
                           )}
                         </div>
                         <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate">
@@ -434,7 +449,7 @@ export function FeedPage() {
               </div>
 
               {/* Actions Footer */}
-              <div className="px-5 py-3 border-t border-[var(--border)] bg-[var(--background)]/40 flex flex-wrap items-center justify-between gap-2">
+              <div className="px-5 py-3 border-t border-[var(--border)] bg-[var(--background)]/40 rounded-b-[calc(1.5rem-1px)] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"

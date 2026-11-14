@@ -498,7 +498,10 @@ export function resolveEffectiveTier(
 /**
  * Return exact entitlement quotas for a resolved tier, safely falling back to 'free'.
  */
-export function getTierEntitlements(tier?: string | PlanTier): {
+export function getTierEntitlements(
+  tier?: string | PlanTier,
+  options?: { isAdmin?: boolean }
+): {
   tier: PlanTier;
   tierGroup: TierGroup;
   label: string;
@@ -517,6 +520,24 @@ export function getTierEntitlements(tier?: string | PlanTier): {
     typeof tier === 'string' && Object.prototype.hasOwnProperty.call(PLAN_CATALOG, tier)
       ? (PLAN_CATALOG as Record<string, PlanDefinition>)[tier]
       : PLAN_CATALOG.free;
+
+  if (options?.isAdmin === true && plan.id !== 'owner') {
+    return {
+      tier: plan.id,
+      tierGroup: plan.tierGroup === 'free' ? 'pro' : plan.tierGroup,
+      label: plan.id === 'free' ? 'Admin Unlimited' : `${plan.label} (Admin Unlimited)`,
+      badge: plan.id === 'free' ? 'Admin' : plan.badge,
+      maxSavedPalettes: Infinity,
+      maxSavedColors: Infinity,
+      dailyAiCredits: Infinity,
+      dailyFreeMoodUses: Infinity,
+      unlimitedMoodUses: true,
+      allowProExports: true,
+      allowFullBundleExports: true,
+      allowVault: true,
+      unlimited: true,
+    };
+  }
 
   return {
     tier: plan.id,
@@ -541,12 +562,16 @@ export function getTierEntitlements(tier?: string | PlanTier): {
  * Plus: png, css, scss, tailwind
  * Pro & Owner: png, css, scss, tailwind, json, txt, bundle
  */
-export function canUseExportFormat(tier: string | PlanTier, format: string | ExportFormat): boolean {
+export function canUseExportFormat(
+  tier: string | PlanTier,
+  format: string | ExportFormat,
+  options?: { isAdmin?: boolean }
+): boolean {
   const normalized = typeof format === 'string' ? format.trim().toLowerCase() : '';
   if (!normalized) return false;
   if (FREE_EXPORT_FORMATS.has(normalized)) return true;
 
-  const ent = getTierEntitlements(tier);
+  const ent = getTierEntitlements(tier, options);
   if (PLUS_EXPORT_FORMATS.has(normalized)) {
     return Boolean(ent.allowProExports);
   }
