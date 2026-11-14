@@ -39,7 +39,7 @@ export function register(test: any, assert: any): void {
     assert.equal(PLAN_CATALOG.plus_yearly.id, 'plus_yearly');
     assert.equal(PLAN_CATALOG.plus_yearly.tierGroup, 'plus');
     assert.equal(PLAN_CATALOG.plus_yearly.stripeProductId, 'prod_VchbcIrqfKw9DY');
-    assert.equal(PLAN_CATALOG.plus_yearly.stripePriceId, 'price_1UbSCSPLEC1hgHe1bdRisgqL');
+    assert.equal(PLAN_CATALOG.plus_yearly.stripePriceId, 'price_1UbVrXPLEC1hgHe1nEYCSVPe');
     assert.equal(PLAN_CATALOG.plus_yearly.priceCents, 4500);
     assert.equal(PLAN_CATALOG.plus_yearly.effectiveMonthlyCents, 375);
     assert.equal(PLAN_CATALOG.plus_yearly.baselineAnnualCents, 6000);

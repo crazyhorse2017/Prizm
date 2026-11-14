@@ -109,7 +109,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     label: 'Prizm Plus Yearly',
     badge: 'Plus',
     stripeProductId: 'prod_VchbcIrqfKw9DY',
-    stripePriceId: 'price_1UbSCSPLEC1hgHe1bdRisgqL',
+    stripePriceId: 'price_1UbVrXPLEC1hgHe1nEYCSVPe',
     stripeCouponId: null,
     priceCents: 4500,
     firstMonthPriceCents: 4500,
