@@ -1,5 +1,5 @@
 /**
- * Prizm Protected Admin Engine & Developer Console API
+ * Prizm Protected Admin Engine & Administrator Tools API
  * Server-enforced, D1-backed administration and moderation operations.
  */
 
@@ -12,6 +12,7 @@ import type {
   AnnouncementLayout,
   AnnouncementRecord,
   AnnouncementStyleConfig,
+  CustomBadgeId,
   Env,
   RouteId,
   SiteControlsState,
@@ -25,7 +26,8 @@ import {
   PLAN_CATALOG,
   getDefaultAdminPermissions,
   isPermanentOwnerUsername,
-  resolveEffectiveTier,
+  normalizeCustomBadge,
+  resolveUserIdentitySummary,
 } from '../utils/plans.ts';
 import { COLOR_CATALOG } from '../data/colorCatalog.ts';
 import {
@@ -45,6 +47,59 @@ async function parseJsonBody(request: Request): Promise<any> {
   } catch {
     return {};
   }
+}
+
+function parsePermissionsJson(rawJson: unknown, fallbackRole: AdminRole): AdminPermissionsMap {
+  const defaultPerms = getDefaultAdminPermissions(fallbackRole);
+  let parsedPerms: Record<string, any> = {};
+  try {
+    parsedPerms = JSON.parse(typeof rawJson === 'string' ? rawJson : '{}');
+  } catch {
+    parsedPerms = {};
+  }
+
+  const permissions: AdminPermissionsMap = { ...defaultPerms };
+  for (const key of ADMIN_PERMISSION_KEYS) {
+    if (typeof parsedPerms?.[key] === 'boolean') {
+      permissions[key] = parsedPerms[key];
+    }
+  }
+  return permissions;
+}
+
+function buildAdminAccessFromRow(row: any, isPermanentOwner: boolean = false): AdminAccessSummary | null {
+  if (isPermanentOwner) {
+    return {
+      role: 'owner',
+      permissions: getDefaultAdminPermissions('owner'),
+      isPermanentOwner: true,
+      customBadge: null,
+      customBadgeLabel: null,
+    };
+  }
+
+  const role: AdminRole | null =
+    row?.role === 'owner' || row?.role === 'admin' || row?.role === 'moderator'
+      ? row.role
+      : null;
+
+  if (!role) {
+    return null;
+  }
+
+  const permissions = parsePermissionsJson(row?.permissions_json, role);
+  const { customBadge, customBadgeLabel } = normalizeCustomBadge(
+    row?.custom_badge,
+    row?.custom_badge_label
+  );
+
+  return {
+    role,
+    permissions,
+    isPermanentOwner: false,
+    customBadge,
+    customBadgeLabel,
+  };
 }
 
 /**
@@ -72,6 +127,8 @@ export async function getAdminAccessForUser(
       role: 'owner',
       permissions: getDefaultAdminPermissions('owner'),
       isPermanentOwner: true,
+      customBadge: null,
+      customBadgeLabel: null,
     };
   }
 
@@ -88,31 +145,7 @@ export async function getAdminAccessForUser(
     return null;
   }
 
-  const role: AdminRole =
-    row.role === 'owner' || row.role === 'admin' || row.role === 'moderator'
-      ? row.role
-      : 'moderator';
-
-  const defaultPerms = getDefaultAdminPermissions(role);
-  let parsedPerms: Record<string, any> = {};
-  try {
-    parsedPerms = JSON.parse(row.permissions_json || '{}');
-  } catch {
-    parsedPerms = {};
-  }
-
-  const permissions: AdminPermissionsMap = { ...defaultPerms };
-  for (const key of ADMIN_PERMISSION_KEYS) {
-    if (typeof parsedPerms[key] === 'boolean') {
-      permissions[key] = parsedPerms[key];
-    }
-  }
-
-  return {
-    role,
-    permissions,
-    isPermanentOwner: false,
-  };
+  return buildAdminAccessFromRow(row, false);
 }
 
 /**
@@ -199,10 +232,19 @@ export function redactTableRow(
     }
   }
 
+  if (tableName === 'developer_purchases') {
+    for (const stripeCol of ['stripe_session_id', 'stripe_payment_intent_id'] as const) {
+      if (stripeCol in cloned && cloned[stripeCol]) {
+        const val = String(cloned[stripeCol]);
+        cloned[stripeCol] = val.length >= 12 ? `${val.slice(0, 6)}...${val.slice(-4)}` : '[REDACTED]';
+      }
+    }
+  }
+
   return cloned;
 }
 
-function mapAnnouncementRow(a: any): AnnouncementRecord {
+function mapAnnouncementRow(a: any, env?: Env, nowIso?: string): AnnouncementRecord {
   let colors: string[] = [];
   try {
     colors = JSON.parse(a.colors_json || '[]');
@@ -215,6 +257,22 @@ function mapAnnouncementRow(a: any): AnnouncementRecord {
   } catch {
     style = { layout: 'hero_banner' };
   }
+
+  const authorSummary = a.author_id
+    ? resolveUserIdentitySummary(
+        {
+          username: a.author_username || '',
+          email: a.author_email || '',
+          plan_tier: a.author_plan_tier || 'free',
+          premium_expires_at: a.author_premium_expires_at || null,
+          author_admin_role: a.author_admin_role || null,
+          author_custom_badge: a.author_custom_badge ?? null,
+          author_custom_badge_label: a.author_custom_badge_label ?? null,
+        },
+        env,
+        nowIso
+      )
+    : null;
 
   return {
     id: a.id,
@@ -232,15 +290,23 @@ function mapAnnouncementRow(a: any): AnnouncementRecord {
     expiresAt: a.expires_at || null,
     createdAt: a.created_at,
     updatedAt: a.updated_at,
-    author: a.author_id
-      ? {
-          id: a.author_id,
-          username: a.author_username || '',
-          displayName: a.author_display_name || '',
-          avatarDataUrl: a.author_avatar || '',
-          isOwner: isPermanentOwnerUsername(a.author_username),
-        }
-      : null,
+    author:
+      a.author_id && authorSummary
+        ? {
+            id: a.author_id,
+            username: a.author_username || '',
+            displayName: a.author_display_name || '',
+            avatarDataUrl: a.author_avatar || '',
+            isOwner: authorSummary.isOwner,
+            isAdmin: authorSummary.isAdmin,
+            isModerator: authorSummary.isModerator,
+            isPro: authorSummary.isPro,
+            badge: authorSummary.badge,
+            customBadge: authorSummary.customBadge,
+            customBadgeLabel: authorSummary.customBadgeLabel,
+            effectivePlanLabel: authorSummary.effectivePlanLabel,
+          }
+        : null,
   };
 }
 
@@ -258,12 +324,21 @@ export async function listActivePublicAnnouncements(
 
   const rows = await db
     .prepare(
-      `SELECT a.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar FROM announcements a LEFT JOIN users u ON u.id = a.author_id WHERE a.active = 1 AND (a.starts_at IS NULL OR a.starts_at <= ?) AND (a.expires_at IS NULL OR a.expires_at > ?) ORDER BY a.priority DESC, a.updated_at DESC`
+      `SELECT a.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar, u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email, au.role AS author_admin_role, au.custom_badge AS author_custom_badge, au.custom_badge_label AS author_custom_badge_label FROM announcements a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE a.active = 1 AND (a.starts_at IS NULL OR a.starts_at <= ?) AND (a.expires_at IS NULL OR a.expires_at > ?) ORDER BY a.priority DESC, a.updated_at DESC`
     )
     .bind(nowIso, nowIso)
     .all();
 
-  return (rows.results || []).map(mapAnnouncementRow);
+  return (rows.results || []).map((row: any) => mapAnnouncementRow(row, env, nowIso));
+}
+
+async function fetchAnnouncementWithAuthorById(db: any, id: string): Promise<any> {
+  return db
+    .prepare(
+      `SELECT a.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar, u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email, au.role AS author_admin_role, au.custom_badge AS author_custom_badge, au.custom_badge_label AS author_custom_badge_label FROM announcements a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE a.id = ? LIMIT 1`
+    )
+    .bind(id)
+    .first();
 }
 
 /**
@@ -336,7 +411,6 @@ export const ALLOWED_CONSTRUCTION_ROUTES: readonly RouteId[] = [
   'explorer',
   'harmony',
   'pairing',
-  'theory',
   'catalog',
   'cotd',
   'eyedropper',
@@ -510,7 +584,9 @@ export async function handleAdminRequest(
       recentUsersRes,
       recentPostsRes,
     ] = await Promise.all([
-      env.DB.prepare(`SELECT plan_tier, premium_expires_at, username, email, verified_email, suspended_at FROM users`).all(),
+      env.DB.prepare(
+        `SELECT u.id, u.plan_tier, u.premium_expires_at, u.username, u.email, u.verified_email, u.suspended_at, au.role AS admin_role FROM users u LEFT JOIN admin_users au ON au.user_id = u.id`
+      ).all(),
       env.DB.prepare(`SELECT COUNT(*) AS cnt FROM sessions WHERE expires_at > ?`).bind(nowIso).first(),
       env.DB.prepare(`SELECT kind, COUNT(*) AS cnt FROM posts GROUP BY kind`).all(),
       env.DB.prepare(`SELECT COUNT(*) AS cnt FROM post_likes`).first(),
@@ -531,15 +607,17 @@ export async function handleAdminRequest(
     const allUsers = usersRes.results || [];
     let verifiedCount = 0;
     let suspendedCount = 0;
-    const tierCounts = { free: 0, plus: 0, pro: 0, owner: 0 };
+    const tierCounts = { free: 0, plus: 0, pro: 0, owner: 0, admin: 0, moderator: 0 };
 
     for (const u of allUsers) {
       if (Number(u.verified_email) === 1) verifiedCount++;
       if (u.suspended_at) suspendedCount++;
-      const effTier = resolveEffectiveTier(u, env, nowIso);
-      if (effTier === 'owner') tierCounts.owner++;
-      else if (effTier.startsWith('pro') || effTier.startsWith('premium')) tierCounts.pro++;
-      else if (effTier.startsWith('plus')) tierCounts.plus++;
+      const summary = resolveUserIdentitySummary(u, env, nowIso);
+      if (summary.isOwner) tierCounts.owner++;
+      else if (summary.isAdmin) tierCounts.admin++;
+      else if (summary.isModerator) tierCounts.moderator++;
+      else if (summary.effectiveTier.startsWith('pro') || summary.effectiveTier.startsWith('premium')) tierCounts.pro++;
+      else if (summary.effectiveTier.startsWith('plus')) tierCounts.plus++;
       else tierCounts.free++;
     }
 
@@ -835,19 +913,50 @@ export async function handleAdminRequest(
 
     const [rowsRes, countRes] = await Promise.all([
       env.DB.prepare(
-        `SELECT id, username, display_name, email, phone, auth_provider, plan_tier, premium_expires_at, verified_email, suspended_at, suspended_reason, created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?`
+        `SELECT u.id, u.username, u.display_name, u.email, u.phone, u.auth_provider, u.plan_tier, u.premium_expires_at, u.verified_email, u.suspended_at, u.suspended_reason, u.created_at, au.role AS admin_role, au.permissions_json AS admin_permissions_json, au.custom_badge, au.custom_badge_label FROM users u LEFT JOIN admin_users au ON au.user_id = u.id ORDER BY u.created_at DESC LIMIT ? OFFSET ?`
       )
         .bind(limit, offset)
         .all(),
       env.DB.prepare(`SELECT COUNT(*) AS total FROM users`).first(),
     ]);
 
-    const users = (rowsRes.results || []).map((u: any) => ({
-      ...u,
-      isOwner: isPermanentOwnerUsername(u.username) || u.plan_tier === 'owner',
-      isSuspended: Boolean(u.suspended_at),
-      verifiedEmail: Boolean(u.verified_email),
-    }));
+    const users = (rowsRes.results || []).map((u: any) => {
+      const summary = resolveUserIdentitySummary(u, env, nowIso);
+      const rowAdminAccess = summary.isOwner
+        ? buildAdminAccessFromRow(
+            { role: 'owner', custom_badge: u.custom_badge, custom_badge_label: u.custom_badge_label },
+            true
+          )
+        : u.admin_role
+          ? buildAdminAccessFromRow(
+              {
+                role: u.admin_role,
+                permissions_json: u.admin_permissions_json,
+                custom_badge: u.custom_badge,
+                custom_badge_label: u.custom_badge_label,
+              },
+              false
+            )
+          : null;
+
+      return {
+        ...u,
+        planTier: summary.effectiveTier,
+        rawPlanTier: u.plan_tier || 'free',
+        effectivePlanLabel: summary.effectivePlanLabel,
+        entitlements: summary.entitlements,
+        isOwner: summary.isOwner,
+        isAdmin: summary.isAdmin,
+        isModerator: summary.isModerator,
+        isPro: summary.isPro,
+        badge: summary.badge,
+        customBadge: summary.customBadge,
+        customBadgeLabel: summary.customBadgeLabel,
+        adminAccess: rowAdminAccess,
+        isSuspended: Boolean(u.suspended_at),
+        verifiedEmail: Boolean(u.verified_email),
+      };
+    });
 
     return json({
       ok: true,
@@ -879,27 +988,54 @@ export async function handleAdminRequest(
 
     // Detailed dossier: GET /api/admin/users/:id
     if (!subAction && method === 'GET') {
-      const [sessionsRes, postsRes, savedColorsRes, savedPalettesRes, aiRes, auditRes] =
-        await Promise.all([
-          env.DB.prepare(`SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = ? AND expires_at > ?`)
-            .bind(targetUserId, nowIso)
-            .first(),
-          env.DB.prepare(`SELECT * FROM posts WHERE author_id = ? ORDER BY created_at DESC LIMIT 10`)
-            .bind(targetUserId)
-            .all(),
-          env.DB.prepare(`SELECT COUNT(*) AS cnt FROM saved_colors WHERE user_id = ?`)
-            .bind(targetUserId)
-            .first(),
-          env.DB.prepare(`SELECT COUNT(*) AS cnt FROM saved_palettes WHERE user_id = ?`)
-            .bind(targetUserId)
-            .first(),
-          env.DB.prepare(`SELECT * FROM ai_daily_usage WHERE user_id = ? AND usage_date = ? LIMIT 1`)
-            .bind(targetUserId, nowIso.slice(0, 10))
-            .first(),
-          env.DB.prepare(`SELECT * FROM admin_audit_logs WHERE target_id = ? ORDER BY created_at DESC LIMIT 10`)
-            .bind(targetUserId)
-            .all(),
-        ]);
+      const [
+        sessionsRes,
+        postsRes,
+        savedColorsRes,
+        savedPalettesRes,
+        aiRes,
+        auditRes,
+        targetAdminAccess,
+        portalPurchasesRes,
+      ] = await Promise.all([
+        env.DB.prepare(`SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = ? AND expires_at > ?`)
+          .bind(targetUserId, nowIso)
+          .first(),
+        env.DB.prepare(`SELECT * FROM posts WHERE author_id = ? ORDER BY created_at DESC LIMIT 10`)
+          .bind(targetUserId)
+          .all(),
+        env.DB.prepare(`SELECT COUNT(*) AS cnt FROM saved_colors WHERE user_id = ?`)
+          .bind(targetUserId)
+          .first(),
+        env.DB.prepare(`SELECT COUNT(*) AS cnt FROM saved_palettes WHERE user_id = ?`)
+          .bind(targetUserId)
+          .first(),
+        env.DB.prepare(`SELECT * FROM ai_daily_usage WHERE user_id = ? AND usage_date = ? LIMIT 1`)
+          .bind(targetUserId, nowIso.slice(0, 10))
+          .first(),
+        env.DB.prepare(`SELECT * FROM admin_audit_logs WHERE target_id = ? ORDER BY created_at DESC LIMIT 10`)
+          .bind(targetUserId)
+          .all(),
+        getAdminAccessForUser(env.DB, targetUser, nowIso),
+        env.DB.prepare(
+          `SELECT id, item_id, price_cents, stripe_session_id, status, created_at
+           FROM developer_purchases
+           WHERE user_id = ? AND status = 'paid'
+           ORDER BY created_at DESC`
+        )
+          .bind(targetUserId)
+          .all(),
+      ]);
+
+      const targetSummary = resolveUserIdentitySummary(targetUser, env, nowIso, {
+        adminRole: targetAdminAccess?.role || null,
+        customBadge: targetAdminAccess?.customBadge ?? null,
+        customBadgeLabel: targetAdminAccess?.customBadgeLabel ?? null,
+      });
+
+      const paidPortalItems = (portalPurchasesRes?.results || []).map((row: any) =>
+        redactTableRow('developer_purchases', row)
+      );
 
       return json({
         ok: true,
@@ -909,14 +1045,23 @@ export async function handleAdminRequest(
           displayName: targetUser.display_name,
           email: targetUser.email,
           authProvider: targetUser.auth_provider,
-          planTier: resolveEffectiveTier(targetUser, env, nowIso),
+          planTier: targetSummary.effectiveTier,
           rawPlanTier: targetUser.plan_tier || 'free',
+          effectivePlanLabel: targetSummary.effectivePlanLabel,
+          entitlements: targetSummary.entitlements,
           premiumExpiresAt: targetUser.premium_expires_at || null,
           verifiedEmail: Boolean(targetUser.verified_email),
           suspendedAt: targetUser.suspended_at,
           suspendedReason: targetUser.suspended_reason,
           createdAt: targetUser.created_at,
-          isOwner: isPermanentOwnerUsername(targetUser.username) || targetUser.plan_tier === 'owner',
+          isOwner: targetSummary.isOwner,
+          isAdmin: targetSummary.isAdmin,
+          isModerator: targetSummary.isModerator,
+          isPro: targetSummary.isPro,
+          badge: targetSummary.badge,
+          customBadge: targetSummary.customBadge,
+          customBadgeLabel: targetSummary.customBadgeLabel,
+          adminAccess: targetAdminAccess,
         },
         activeSessions: Number(sessionsRes?.cnt || 0),
         recentPosts: postsRes.results || [],
@@ -924,6 +1069,8 @@ export async function handleAdminRequest(
         savedPaletteCount: Number(savedPalettesRes?.cnt || 0),
         aiUsage: aiRes || null,
         auditLogs: auditRes.results || [],
+        purchasedPortalCount: paidPortalItems.length,
+        purchasedPortalItems: paidPortalItems,
       });
     }
 
@@ -950,11 +1097,14 @@ export async function handleAdminRequest(
         env.DB.prepare(`DELETE FROM saved_colors WHERE user_id = ?`).bind(targetUserId).run(),
         env.DB.prepare(`DELETE FROM saved_palettes WHERE user_id = ?`).bind(targetUserId).run(),
         env.DB.prepare(`DELETE FROM friends WHERE user_id = ? OR friend_id = ?`).bind(targetUserId, targetUserId).run(),
+        env.DB.prepare(`DELETE FROM friend_requests WHERE sender_id = ? OR recipient_id = ?`).bind(targetUserId, targetUserId).run(),
         env.DB.prepare(`DELETE FROM post_likes WHERE user_id = ?`).bind(targetUserId).run(),
         env.DB.prepare(`DELETE FROM post_saves WHERE user_id = ?`).bind(targetUserId).run(),
         env.DB.prepare(`DELETE FROM posts WHERE author_id = ?`).bind(targetUserId).run(),
         env.DB.prepare(`DELETE FROM ai_daily_usage WHERE user_id = ?`).bind(targetUserId).run(),
         env.DB.prepare(`DELETE FROM saved_payment_methods WHERE user_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM developer_purchases WHERE user_id = ?`).bind(targetUserId).run(),
+        env.DB.prepare(`DELETE FROM developer_ide_drafts WHERE user_id = ?`).bind(targetUserId).run(),
         env.DB.prepare(`DELETE FROM admin_users WHERE user_id = ?`).bind(targetUserId).run(),
         env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(targetUserId).run(),
       ]);
@@ -1344,9 +1494,9 @@ export async function handleAdminRequest(
       return json({ ok: false, code: 'FORBIDDEN', error: 'Missing announcements permission.' }, 403);
     }
     const rows = await env.DB.prepare(
-      `SELECT * FROM announcements ORDER BY priority DESC, updated_at DESC`
+      `SELECT a.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar, u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email, au.role AS author_admin_role, au.custom_badge AS author_custom_badge, au.custom_badge_label AS author_custom_badge_label FROM announcements a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN admin_users au ON au.user_id = u.id ORDER BY a.priority DESC, a.updated_at DESC`
     ).all();
-    return json({ ok: true, announcements: (rows.results || []).map(mapAnnouncementRow) });
+    return json({ ok: true, announcements: (rows.results || []).map((row: any) => mapAnnouncementRow(row, env, nowIso)) });
   }
 
   if (path === '/api/admin/announcements' && method === 'POST') {
@@ -1440,8 +1590,8 @@ export async function handleAdminRequest(
       nowIso
     );
 
-    const created = await env.DB.prepare(`SELECT * FROM announcements WHERE id = ? LIMIT 1`).bind(id).first();
-    return json({ ok: true, announcement: mapAnnouncementRow(created) }, 201);
+    const created = await fetchAnnouncementWithAuthorById(env.DB, id);
+    return json({ ok: true, announcement: mapAnnouncementRow(created, env, nowIso) }, 201);
   }
 
   const announceMatch = path.match(/^\/api\/admin\/announcements\/([a-zA-Z0-9_-]+)$/);
@@ -1545,8 +1695,8 @@ export async function handleAdminRequest(
         nowIso
       );
 
-      const updated = await env.DB.prepare(`SELECT * FROM announcements WHERE id = ? LIMIT 1`).bind(annId).first();
-      return json({ ok: true, announcement: mapAnnouncementRow(updated) });
+      const updated = await fetchAnnouncementWithAuthorById(env.DB, annId);
+      return json({ ok: true, announcement: mapAnnouncementRow(updated, env, nowIso) });
     }
 
     if (method === 'DELETE') {
@@ -1569,36 +1719,65 @@ export async function handleAdminRequest(
   // ==========================================
   // Team Management (manage_admins)
   // ==========================================
-  if (path === '/api/admin/team' && method === 'GET') {
+  const isTeamCollectionPath = path === '/api/admin/team' || path === '/api/admin/admins';
+
+  if (isTeamCollectionPath && method === 'GET') {
     if (!checkPerm('manage_admins')) {
       return json({ ok: false, code: 'FORBIDDEN', error: 'Missing manage_admins permission.' }, 403);
     }
 
     const rows = await env.DB.prepare(
-      `SELECT a.*, u.username, u.display_name, u.email, u.avatar_data_url, u.plan_tier FROM admin_users a JOIN users u ON u.id = a.user_id ORDER BY a.role = 'owner' DESC, a.created_at ASC`
+      `SELECT a.*, u.username, u.display_name, u.email, u.avatar_data_url, u.plan_tier, u.premium_expires_at FROM admin_users a JOIN users u ON u.id = a.user_id ORDER BY a.role = 'owner' DESC, a.created_at ASC`
     ).all();
 
-    const team = (rows.results || []).map((r: any) => ({
-      userId: r.user_id,
-      username: r.username,
-      displayName: r.display_name,
-      email: r.email,
-      avatarDataUrl: r.avatar_data_url,
-      planTier: r.plan_tier,
-      role: r.role,
-      permissions: JSON.parse(r.permissions_json || '{}'),
-      isPermanentOwner: isPermanentOwnerUsername(r.username),
-      notes: r.notes,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
-    }));
+    const team = (rows.results || []).map((r: any) => {
+      const permanentOwner = isPermanentOwnerUsername(r.username);
+      const memberAccess = buildAdminAccessFromRow(r, permanentOwner);
+      const summary = resolveUserIdentitySummary(r, env, nowIso, {
+        adminRole: memberAccess?.role || null,
+        customBadge: memberAccess?.customBadge ?? null,
+        customBadgeLabel: memberAccess?.customBadgeLabel ?? null,
+      });
+
+      return {
+        userId: r.user_id,
+        username: r.username,
+        displayName: r.display_name,
+        email: r.email,
+        avatarDataUrl: r.avatar_data_url,
+        planTier: summary.effectiveTier,
+        rawPlanTier: r.plan_tier || 'free',
+        effectivePlanLabel: summary.effectivePlanLabel,
+        entitlements: summary.entitlements,
+        role: memberAccess?.role || null,
+        permissions: memberAccess?.permissions || getDefaultAdminPermissions(r.role),
+        isPermanentOwner: permanentOwner,
+        isOwner: summary.isOwner,
+        isAdmin: summary.isAdmin,
+        isModerator: summary.isModerator,
+        isPro: summary.isPro,
+        badge: summary.badge,
+        customBadge: summary.customBadge,
+        customBadgeLabel: summary.customBadgeLabel,
+        adminAccess: memberAccess,
+        notes: r.notes,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      };
+    });
 
     return json({ ok: true, team });
   }
 
-  if (path === '/api/admin/team' && method === 'POST') {
+  if (isTeamCollectionPath && method === 'POST') {
     if (!checkPerm('manage_admins')) {
       return json({ ok: false, code: 'FORBIDDEN', error: 'Missing manage_admins permission.' }, 403);
+    }
+    if (adminAccess.role !== 'owner') {
+      return json(
+        { ok: false, code: 'FORBIDDEN', error: 'Only owners can promote, demote, or assign custom badges.' },
+        403
+      );
     }
     const body = await parseJsonBody(request);
 
@@ -1622,17 +1801,49 @@ export async function handleAdminRequest(
       return json({ ok: false, error: 'Cannot modify permanent owner admin row.' }, 403);
     }
 
-    const role: AdminRole = body?.role === 'admin' ? 'admin' : 'moderator';
     if (body?.role === 'owner') {
       return json({ ok: false, error: 'Cannot assign owner role.' }, 403);
     }
-
-    if (adminAccess.role !== 'owner' && body?.permissions?.manage_admins) {
-      return json({ ok: false, error: 'Only owners can grant manage_admins permission.' }, 403);
+    if (body?.role !== undefined && body?.role !== 'admin' && body?.role !== 'moderator') {
+      return json({ ok: false, error: 'Role must be admin or moderator.' }, 400);
     }
 
-    const defaultPerms = getDefaultAdminPermissions(role);
-    const permissions: AdminPermissionsMap = { ...defaultPerms };
+    const existingAdminRow = await env.DB.prepare(`SELECT * FROM admin_users WHERE user_id = ? LIMIT 1`)
+      .bind(targetUser.id)
+      .first();
+
+    const existingRole: AdminRole | null =
+      existingAdminRow?.role === 'admin' || existingAdminRow?.role === 'moderator'
+        ? existingAdminRow.role
+        : null;
+    const role: AdminRole =
+      body?.role === 'admin' || body?.role === 'moderator'
+        ? body.role
+        : existingRole || 'moderator';
+    const roleChanged = Boolean(existingAdminRow && body?.role !== undefined && body.role !== existingRole);
+
+    let customBadge: CustomBadgeId = null;
+    let customBadgeLabel: string | null = null;
+    const hasBadgeField = Boolean(body && typeof body === 'object' && 'customBadge' in body);
+    const hasLabelField = Boolean(body && typeof body === 'object' && 'customBadgeLabel' in body);
+
+    if (hasBadgeField) {
+      if (body.customBadge !== null && body.customBadge !== '' && body.customBadge !== 'maggie_rose') {
+        return json({ ok: false, error: 'Unsupported custom badge.' }, 400);
+      }
+      ({ customBadge, customBadgeLabel } = normalizeCustomBadge(body.customBadge, body?.customBadgeLabel));
+    } else if (existingAdminRow?.custom_badge === 'maggie_rose') {
+      ({ customBadge, customBadgeLabel } = normalizeCustomBadge(
+        'maggie_rose',
+        hasLabelField ? body?.customBadgeLabel : existingAdminRow.custom_badge_label
+      ));
+    }
+
+    const basePermissions: AdminPermissionsMap =
+      existingAdminRow && !roleChanged
+        ? parsePermissionsJson(existingAdminRow.permissions_json, role)
+        : getDefaultAdminPermissions(role);
+    const permissions: AdminPermissionsMap = { ...basePermissions };
     if (body?.permissions && typeof body.permissions === 'object') {
       for (const key of ADMIN_PERMISSION_KEYS) {
         if (typeof body.permissions[key] === 'boolean') {
@@ -1640,14 +1851,18 @@ export async function handleAdminRequest(
         }
       }
     }
-    if (adminAccess.role !== 'owner') {
-      permissions.manage_admins = false;
-    }
 
-    const notes = typeof body?.notes === 'string' ? body.notes.trim() : '';
+    const hasNotesField = Boolean(body && typeof body === 'object' && 'notes' in body);
+    const notes = hasNotesField
+      ? typeof body.notes === 'string'
+        ? body.notes.trim()
+        : ''
+      : typeof existingAdminRow?.notes === 'string'
+        ? existingAdminRow.notes
+        : '';
 
     await env.DB.prepare(
-      `INSERT INTO admin_users (user_id, role, permissions_json, granted_by, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET role = excluded.role, permissions_json = excluded.permissions_json, notes = excluded.notes, updated_at = excluded.updated_at`
+      `INSERT INTO admin_users (user_id, role, permissions_json, granted_by, notes, custom_badge, custom_badge_label, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET role = excluded.role, permissions_json = excluded.permissions_json, notes = excluded.notes, custom_badge = excluded.custom_badge, custom_badge_label = excluded.custom_badge_label, updated_at = excluded.updated_at`
     )
       .bind(
         targetUser.id,
@@ -1655,6 +1870,8 @@ export async function handleAdminRequest(
         JSON.stringify(permissions),
         currentUser.id,
         notes,
+        customBadge,
+        customBadgeLabel,
         nowIso,
         nowIso
       )
@@ -1666,26 +1883,48 @@ export async function handleAdminRequest(
       'admin.grant',
       'admin_user',
       targetUser.id,
-      { role, permissions, notes, username: targetUser.username },
+      { role, permissions, notes, customBadge, customBadgeLabel, username: targetUser.username },
       nowIso
     );
+
+    const summary = resolveUserIdentitySummary(targetUser, env, nowIso, {
+      adminRole: role,
+      customBadge,
+      customBadgeLabel,
+    });
 
     return json({
       ok: true,
       admin: {
         userId: targetUser.id,
         username: targetUser.username,
+        planTier: summary.effectiveTier,
+        effectivePlanLabel: summary.effectivePlanLabel,
+        entitlements: summary.entitlements,
         role,
         permissions,
         notes,
+        isOwner: summary.isOwner,
+        isAdmin: summary.isAdmin,
+        isModerator: summary.isModerator,
+        isPro: summary.isPro,
+        badge: summary.badge,
+        customBadge: summary.customBadge,
+        customBadgeLabel: summary.customBadgeLabel,
       },
     });
   }
 
-  const teamMemberMatch = path.match(/^\/api\/admin\/team\/([a-zA-Z0-9_-]+)$/);
+  const teamMemberMatch = path.match(/^\/api\/admin\/(?:team|admins)\/([a-zA-Z0-9_-]+)$/);
   if (teamMemberMatch && method === 'DELETE') {
     if (!checkPerm('manage_admins')) {
       return json({ ok: false, code: 'FORBIDDEN', error: 'Missing manage_admins permission.' }, 403);
+    }
+    if (adminAccess.role !== 'owner') {
+      return json(
+        { ok: false, code: 'FORBIDDEN', error: 'Only owners can revoke administrative privileges.' },
+        403
+      );
     }
     const targetUserId = teamMemberMatch[1];
 
@@ -1711,20 +1950,6 @@ export async function handleAdminRequest(
 
     if (adminRow.role === 'owner') {
       return json({ ok: false, error: 'Cannot revoke owner role.' }, 403);
-    }
-
-    if (adminAccess.role !== 'owner') {
-      try {
-        const perms = JSON.parse(adminRow.permissions_json || '{}');
-        if (perms.manage_admins) {
-          return json(
-            { ok: false, error: 'Cannot revoke an administrator with manage_admins permission.' },
-            403
-          );
-        }
-      } catch {
-        // ignore
-      }
     }
 
     await env.DB.prepare(`DELETE FROM admin_users WHERE user_id = ?`).bind(targetUserId).run();

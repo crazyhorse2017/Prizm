@@ -1,5 +1,6 @@
 import {
   KEYBOARD_SHORTCUTS,
+  NAV_SHORTCUT_PAGES,
   isEditableTarget,
   resolveKeyboardShortcut,
 } from '../../src/utils/keyboardShortcuts.ts';
@@ -16,8 +17,19 @@ export function register(test: any, assert: any): void {
     for (const item of KEYBOARD_SHORTCUTS) {
       assert.ok(item.id && item.keys && item.description);
       assert.ok(!ids.has(item.id), `Duplicate shortcut ID: ${item.id}`);
+      assert.equal(
+        item.description.toLowerCase().includes('theory'),
+        false,
+        `Shortcut description must not reference removed Color Theory: ${item.description}`
+      );
       ids.add(item.id);
     }
+
+    assert.equal(
+      Object.values(NAV_SHORTCUT_PAGES).includes('theory'),
+      false,
+      'NAV_SHORTCUT_PAGES must not include removed theory route'
+    );
   });
 
   test('isEditableTarget and resolveKeyboardShortcut protect typing and modal focus', () => {
@@ -49,6 +61,10 @@ export function register(test: any, assert: any): void {
     const divTarget = { tagName: 'DIV', isContentEditable: false };
     assert.equal(resolveKeyboardShortcut({ key: '1', target: divTarget }, false)?.pageId, 'home');
     assert.equal(resolveKeyboardShortcut({ key: '2', target: divTarget }, false)?.pageId, 'explorer');
+    assert.deepEqual(resolveKeyboardShortcut({ key: '5', target: divTarget }, false), {
+      action: 'NAVIGATE',
+      pageId: 'catalog',
+    });
     assert.equal(resolveKeyboardShortcut({ key: ',', target: divTarget }, false)?.pageId, 'settings');
     assert.equal(resolveKeyboardShortcut({ key: '?', shiftKey: true, target: divTarget }, false)?.action, 'OPEN_SHORTCUTS');
     assert.equal(resolveKeyboardShortcut({ key: 'C', target: divTarget }, false)?.action, 'COPY_HEX');

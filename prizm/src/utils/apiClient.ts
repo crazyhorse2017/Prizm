@@ -1,3 +1,12 @@
+import type {
+  PortalCatalogResponse,
+  PortalCheckoutResponse,
+  PortalDraftResponse,
+  PortalIdeDraftMode,
+  PortalItemSourceResponse,
+  PortalVerifySessionResponse,
+} from '../types/prizm.ts';
+
 export class ApiError extends Error {
   status: number;
   code: string | null;
@@ -105,6 +114,14 @@ export const apiClient = {
   cancelBilling: () => requestJson('/api/billing/cancel', { method: 'POST' }),
   deletePaymentMethod: (id: string) =>
     requestJson(`/api/billing/payment-methods/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  sendFriendRequest: (username: string) =>
+    requestJson('/api/friends', { method: 'POST', body: JSON.stringify({ username }) }),
+  acceptFriendRequest: (requestId: string) =>
+    requestJson(`/api/friends/requests/${encodeURIComponent(requestId)}/accept`, { method: 'POST' }),
+  denyFriendRequest: (requestId: string) =>
+    requestJson(`/api/friends/requests/${encodeURIComponent(requestId)}/deny`, { method: 'POST' }),
+  cancelFriendRequest: (requestId: string) =>
+    requestJson(`/api/friends/requests/${encodeURIComponent(requestId)}`, { method: 'DELETE' }),
   addFriend: (username: string) => requestJson('/api/friends', { method: 'POST', body: JSON.stringify({ username }) }),
   removeFriend: (id: string) => requestJson(`/api/friends/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   saveColor: (payload: any) => requestJson('/api/saved/colors', { method: 'POST', body: JSON.stringify(payload) }),
@@ -269,6 +286,8 @@ export const apiClient = {
     role?: string;
     permissions?: Record<string, boolean>;
     notes?: string;
+    customBadge?: string | null;
+    customBadgeLabel?: string | null;
   }) =>
     requestJson('/api/admin/team', {
       method: 'POST',
@@ -290,5 +309,39 @@ export const apiClient = {
     requestJson('/api/admin/site-controls/revoke-all-sessions', {
       method: 'POST',
       body: JSON.stringify({}),
+    }),
+  getPortalCatalog: (): Promise<ApiResponse<PortalCatalogResponse>> =>
+    requestJson<PortalCatalogResponse>('/api/portal/catalog', { method: 'GET' }),
+  getPortalItemSource: (itemId: string): Promise<ApiResponse<PortalItemSourceResponse>> =>
+    requestJson<PortalItemSourceResponse>(`/api/portal/items/${encodeURIComponent(itemId)}/source`, {
+      method: 'GET',
+    }),
+  createPortalCheckout: (
+    itemId: string,
+    options: { sandbox?: boolean } = {}
+  ): Promise<ApiResponse<PortalCheckoutResponse>> =>
+    requestJson<PortalCheckoutResponse>('/api/portal/checkout', {
+      method: 'POST',
+      body: JSON.stringify({ itemId, ...options }),
+    }),
+  verifyPortalSession: (sessionId: string): Promise<ApiResponse<PortalVerifySessionResponse>> =>
+    requestJson<PortalVerifySessionResponse>('/api/portal/verify-session', {
+      method: 'POST',
+      body: JSON.stringify({ sessionId }),
+    }),
+  getPortalDraft: (itemId?: string): Promise<ApiResponse<PortalDraftResponse>> => {
+    const qs = itemId ? buildQueryString({ itemId }) : '';
+    return requestJson<PortalDraftResponse>(`/api/portal/draft${qs ? `?${qs}` : ''}`, {
+      method: 'GET',
+    });
+  },
+  savePortalDraft: (payload: {
+    itemId?: string;
+    mode: PortalIdeDraftMode;
+    files: Record<string, string>;
+  }): Promise<ApiResponse<PortalDraftResponse>> =>
+    requestJson<PortalDraftResponse>('/api/portal/draft', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
     }),
 };

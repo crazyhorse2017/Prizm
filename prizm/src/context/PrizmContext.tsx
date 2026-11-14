@@ -1,12 +1,16 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type {
   AccentPreset,
+  AdminRole,
   AiQuotaState,
   AnnouncementRecord,
+  AuthSessionBundle,
   CookieConsentState,
   CvdMode,
   ExportFormat,
+  FriendRecord,
+  FriendRequestsBundle,
   PlanTier,
   SavedColorEntry,
   SavedPaymentMethod,
@@ -15,7 +19,12 @@ import type {
   UserProfile,
 } from '../types/prizm.ts';
 import { apiClient } from '../utils/apiClient.ts';
-import { DEFAULT_SITE_STATUS } from '../utils/siteStateHelpers.ts';
+import {
+  DEFAULT_ACTIVE_COLOR,
+  DEFAULT_ACTIVE_PALETTE,
+  DEFAULT_SITE_STATUS,
+  resolveNextSessionPreferences,
+} from '../utils/siteStateHelpers.ts';
 import {
   generateHarmony,
   hslToRgb,
@@ -27,6 +36,7 @@ import {
   adjustContrastColor,
 } from '../utils/colorMath.ts';
 import {
+  clearGuestStateStorage,
   readGuestStateIfAllowed,
   persistGuestStateIfAllowed,
   getCookieConsent,
@@ -78,9 +88,50 @@ export interface MixerModalState {
   initialColors: any;
 }
 
+export function isDeveloperPortalRoute(
+  pathname: string = typeof window !== 'undefined' ? window.location.pathname : ''
+): boolean {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return normalized === '/developer-portal';
+}
+
+const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
+  'home',
+  'explorer',
+  'harmony',
+  'pairing',
+  'catalog',
+  'daily-color',
+  'quick-create',
+  'palette-maker',
+  'gradient-generator',
+  'eyedropper',
+  'contrast',
+  'design-preview',
+  'css-generator',
+  'feed',
+  'saved',
+  'ai',
+  'profile',
+  'settings',
+  'developer',
+]);
+
+export function resolveStudioTargetPage(pageId: string | null | undefined): string {
+  const trimmed = String(pageId || '').trim().toLowerCase();
+  if (!trimmed || trimmed === 'theory') return 'home';
+  return VALID_STUDIO_PAGES.has(trimmed) ? trimmed : 'home';
+}
+
 export interface ModalReasonState {
   open: boolean;
   reason: string;
+  initialMode?: 'login' | 'register';
+}
+
+export interface CheckoutModalState extends ModalReasonState {
+  initialTier?: PlanTier;
+  returnPath?: '/' | '/developer-portal';
 }
 
 export interface PrizmContextValue {
@@ -99,6 +150,9 @@ export interface PrizmContextValue {
   user: UserProfile | null;
   setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>;
   planTier: PlanTier;
+  isAdmin: boolean;
+  isModerator: boolean;
+  adminRole: AdminRole | null;
   entitlements: ReturnType<typeof getTierEntitlements>;
   aiQuota: AiQuotaState;
   setAiQuota: React.Dispatch<React.SetStateAction<AiQuotaState>>;
@@ -106,8 +160,11 @@ export interface PrizmContextValue {
   setSavedPaymentMethods: React.Dispatch<React.SetStateAction<SavedPaymentMethod[]>>;
   deletePaymentMethod: (id: string) => Promise<boolean>;
   canUseExport: (format: string | ExportFormat) => boolean;
-  checkoutModal: ModalReasonState;
-  openCheckoutModal: (reason?: string) => void;
+  checkoutModal: CheckoutModalState;
+  openCheckoutModal: (
+    reason?: string,
+    options?: { initialTier?: PlanTier; returnPath?: '/' | '/developer-portal' }
+  ) => void;
   closeCheckoutModal: () => void;
   cookieConsent: CookieConsentState;
   cookieBannerOpen: boolean;
@@ -120,8 +177,20 @@ export interface PrizmContextValue {
   setSavedColors: React.Dispatch<React.SetStateAction<SavedColorEntry[]>>;
   savedPalettes: any[];
   setSavedPalettes: React.Dispatch<React.SetStateAction<any[]>>;
-  friends: any[];
-  setFriends: React.Dispatch<React.SetStateAction<any[]>>;
+  friends: FriendRecord[];
+  setFriends: React.Dispatch<React.SetStateAction<FriendRecord[]>>;
+  friendRequests: FriendRequestsBundle;
+  setFriendRequests: React.Dispatch<React.SetStateAction<FriendRequestsBundle>>;
+  sendFriendRequest: (username: string) => Promise<{ ok: boolean; status: number; data: any }>;
+  acceptFriendRequest: (requestId: string) => Promise<{ ok: boolean; status: number; data: any }>;
+  denyFriendRequest: (requestId: string) => Promise<{ ok: boolean; status: number; data: any }>;
+  cancelFriendRequest: (requestId: string) => Promise<{ ok: boolean; status: number; data: any }>;
+  removeFriend: (friendId: string) => Promise<{ ok: boolean; status: number; data: any }>;
+  applyAuthSessionBundle: (
+    bundle: Partial<AuthSessionBundle> | null | undefined,
+    opts?: { previousUserId?: string | null; forceReset?: boolean }
+  ) => void;
+  logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
   siteStatus: SiteControlsState;
   setSiteStatus: React.Dispatch<React.SetStateAction<SiteControlsState>>;
@@ -166,17 +235,19 @@ const DEFAULT_GUEST_AI_QUOTA: AiQuotaState = Object.freeze({
 export function PrizmProvider({ children }: { children: ReactNode }) {
   const initialGuest = readGuestStateIfAllowed(null, DEFAULT_GUEST_STATE);
 
-  const [currentPage, setCurrentPage] = useState<string>('home');
+  const [currentPage, setCurrentPage] = useState<string>(() => {
+    if (typeof window === 'undefined' || isDeveloperPortalRoute()) {
+      return 'home';
+    }
+    const pageParam = new URLSearchParams(window.location.search || '').get('page');
+    return resolveStudioTargetPage(pageParam);
+  });
   const [activeColor, setActiveColorState] = useState<string>(initialGuest.activeColor);
   const [activePalette, setActivePaletteState] = useState<string[]>(initialGuest.activePalette);
-  const [settings, setSettingsState] = useState<WorkspaceSettings>({
-    theme: (initialGuest.theme as ThemeMode) || 'dark',
-    accent: (initialGuest.accent as AccentPreset) || 'purple',
-    highContrast: Boolean(initialGuest.highContrast),
-    cvdMode: (initialGuest.cvdMode as CvdMode) || 'normal',
-    cvdAssist: typeof initialGuest.cvdAssist === 'boolean' ? initialGuest.cvdAssist : true,
-    cvdSimulateScreen: Boolean(initialGuest.cvdSimulateScreen),
-  });
+  const [settings, setSettingsState] = useState<WorkspaceSettings>(() =>
+    resolveNextSessionPreferences(initialGuest)
+  );
+  const previousUserIdRef = useRef<string | null>(null);
 
   // Cookie Consent State
   const [cookieConsent, setCookieConsent] = useState<CookieConsentState>(() => getCookieConsent());
@@ -190,7 +261,11 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [savedColors, setSavedColors] = useState<SavedColorEntry[]>([]);
   const [savedPalettes, setSavedPalettes] = useState<any[]>([]);
-  const [friends, setFriends] = useState<any[]>([]);
+  const [friends, setFriends] = useState<FriendRecord[]>([]);
+  const [friendRequests, setFriendRequests] = useState<FriendRequestsBundle>({
+    incoming: [],
+    outgoing: [],
+  });
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<SavedPaymentMethod[]>([]);
   const [aiQuota, setAiQuota] = useState<AiQuotaState>(DEFAULT_GUEST_AI_QUOTA);
   const [siteStatus, setSiteStatus] = useState<SiteControlsState>(DEFAULT_SITE_STATUS);
@@ -202,26 +277,50 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const [pickerState, setPickerState] = useState<PickerModalState | null>(null);
   const [mixerState, setMixerState] = useState<MixerModalState>({ open: false, initialColors: null });
   const [authModal, setAuthModal] = useState<ModalReasonState>({ open: false, reason: '' });
-  const [checkoutModal, setCheckoutModal] = useState<ModalReasonState>({ open: false, reason: '' });
+  const [checkoutModal, setCheckoutModal] = useState<CheckoutModalState>({ open: false, reason: '' });
   const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
+  const [isPortalRoute, setIsPortalRoute] = useState<boolean>(() => isDeveloperPortalRoute());
+
+  useEffect(() => {
+    const syncPortalRoute = () => setIsPortalRoute(isDeveloperPortalRoute());
+    window.addEventListener('popstate', syncPortalRoute);
+    return () => window.removeEventListener('popstate', syncPortalRoute);
+  }, []);
 
   // Derive resolved plan tier & exact entitlements (with real Infinity quotas)
   const planTier: PlanTier = user?.planTier || 'free';
-  const isAdmin = Boolean(user && !user.isOwner && (user.isAdmin || user.adminAccess));
-  const entitlements = getTierEntitlements(planTier, { isAdmin });
+  const adminRole: AdminRole | null = user?.isOwner
+    ? 'owner'
+    : (user?.adminAccess?.role ?? (user?.isModerator ? 'moderator' : user?.isAdmin ? 'admin' : null));
+  const isModerator = Boolean(user && !user.isOwner && adminRole === 'moderator');
+  const isAdmin = Boolean(
+    user && !user.isOwner && !isModerator && (user.isAdmin || adminRole === 'admin')
+  );
+  const entitlements = getTierEntitlements(planTier, { isAdmin, adminRole });
 
-  const openCheckoutModal = useCallback((reason: string = '') => {
-    setCheckoutModal({ open: true, reason });
-  }, []);
+  const openCheckoutModal = useCallback(
+    (
+      reason: string = '',
+      options?: { initialTier?: PlanTier; returnPath?: '/' | '/developer-portal' }
+    ) => {
+      setCheckoutModal({
+        open: true,
+        reason,
+        initialTier: options?.initialTier,
+        returnPath: options?.returnPath,
+      });
+    },
+    []
+  );
 
   const closeCheckoutModal = useCallback(() => {
     setCheckoutModal({ open: false, reason: '' });
   }, []);
 
   const canUseExport = useCallback(
-    (format: string | ExportFormat) => canUseExportFormat(planTier, format, { isAdmin }),
-    [planTier, isAdmin]
+    (format: string | ExportFormat) => canUseExportFormat(planTier, format, { isAdmin, adminRole }),
+    [planTier, isAdmin, adminRole]
   );
 
   const showToast = useCallback((message: string, type: string = 'info') => {
@@ -255,19 +354,21 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     const consent = acceptAllCookiesUtil();
     setCookieConsent(consent);
     setCookieBannerOpen(false);
-    // Immediately persist current session state
-    persistGuestStateIfAllowed({
-      activeColor,
-      activePalette,
-      theme: settings.theme,
-      accent: settings.accent,
-      highContrast: settings.highContrast,
-      cvdMode: settings.cvdMode,
-      cvdAssist: settings.cvdAssist,
-      cvdSimulateScreen: settings.cvdSimulateScreen,
-    });
+    // Persist current session state ONLY in unauthenticated Guest Mode
+    if (!user) {
+      persistGuestStateIfAllowed({
+        activeColor,
+        activePalette,
+        theme: settings.theme,
+        accent: settings.accent,
+        highContrast: settings.highContrast,
+        cvdMode: settings.cvdMode,
+        cvdAssist: settings.cvdAssist,
+        cvdSimulateScreen: settings.cvdSimulateScreen,
+      });
+    }
     return consent;
-  }, [activeColor, activePalette, settings]);
+  }, [user, activeColor, activePalette, settings]);
 
   const declineCookies = useCallback(() => {
     const consent = declineCookiesUtil();
@@ -281,7 +382,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       const consent = saveCustomCookiesUtil(options);
       setCookieConsent(consent);
       setCookieBannerOpen(false);
-      if (consent.preferences) {
+      if (consent.preferences && !user) {
         persistGuestStateIfAllowed({
           activeColor,
           activePalette,
@@ -295,7 +396,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       }
       return consent;
     },
-    [activeColor, activePalette, settings]
+    [user, activeColor, activePalette, settings]
   );
 
   const reopenCookieBanner = useCallback(() => {
@@ -309,8 +410,9 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     setCookieBannerOpen(false);
   }, []);
 
-  // Persist guest state locally when allowed by cookie consent
+  // Persist guest state locally ONLY in unauthenticated Guest Mode when allowed by cookie consent
   useEffect(() => {
+    if (!backendStatus.checked || user) return;
     persistGuestStateIfAllowed({
       activeColor,
       activePalette,
@@ -321,11 +423,17 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       cvdAssist: settings.cvdAssist,
       cvdSimulateScreen: settings.cvdSimulateScreen,
     });
-  }, [activeColor, activePalette, settings]);
+  }, [backendStatus.checked, user, activeColor, activePalette, settings]);
 
   // Handle active accent dynamic CSS custom properties (with High Contrast AAA polarity enforcement)
   useEffect(() => {
     const html = document.documentElement;
+    if (isPortalRoute) {
+      html.style.removeProperty('--accent');
+      html.style.removeProperty('--accent-contrast');
+      html.style.removeProperty('--accent-soft');
+      return;
+    }
     if (settings.accent === 'active') {
       const norm = normalizeHex(activeColor) || '#8B75C9';
       let appliedAccent = norm;
@@ -346,11 +454,20 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       html.style.removeProperty('--accent-contrast');
       html.style.removeProperty('--accent-soft');
     }
-  }, [settings.accent, activeColor, settings.highContrast, settings.theme]);
+  }, [isPortalRoute, settings.accent, activeColor, settings.highContrast, settings.theme]);
 
   // Sync HTML theme, accent, high-contrast, and CVD attributes
   useEffect(() => {
     const html = document.documentElement;
+    if (isPortalRoute) {
+      html.classList.remove('dark');
+      html.setAttribute('data-theme', 'light');
+      html.removeAttribute('data-accent');
+      html.setAttribute('data-high-contrast', 'false');
+      html.removeAttribute('data-cvd-mode');
+      html.removeAttribute('data-cvd-assist');
+      return;
+    }
     if (settings.theme === 'dark') {
       html.classList.add('dark');
     } else {
@@ -371,7 +488,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     } else {
       html.removeAttribute('data-cvd-assist');
     }
-  }, [settings]);
+  }, [isPortalRoute, settings]);
 
   const refreshSiteStatus = useCallback(async () => {
     try {
@@ -395,48 +512,133 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const applyAuthSessionBundle = useCallback(
+    (
+      bundle: Partial<AuthSessionBundle> | null | undefined,
+      opts?: { previousUserId?: string | null; forceReset?: boolean }
+    ) => {
+      const prevUserId =
+        opts && opts.previousUserId !== undefined
+          ? opts.previousUserId
+          : previousUserIdRef.current;
+
+      const isAuthenticated = Boolean(
+        bundle && bundle.user && bundle.authenticated !== false
+      );
+      const nextUser = isAuthenticated ? bundle!.user! : null;
+      const nextUserId = nextUser?.id ?? null;
+
+      if (bundle?.siteStatus) {
+        setSiteStatus({ ...DEFAULT_SITE_STATUS, ...bundle.siteStatus });
+      }
+
+      if (!nextUser) {
+        const wasAuthenticated = Boolean(prevUserId) || Boolean(opts?.forceReset);
+        previousUserIdRef.current = null;
+        setUser(null);
+        setSavedColors([]);
+        setSavedPalettes([]);
+        setFriends([]);
+        setFriendRequests({ incoming: [], outgoing: [] });
+        setSavedPaymentMethods([]);
+        setAiQuota(DEFAULT_GUEST_AI_QUOTA);
+
+        if (wasAuthenticated) {
+          clearGuestStateStorage();
+          setActiveColorState(DEFAULT_ACTIVE_COLOR);
+          setActivePaletteState([...DEFAULT_ACTIVE_PALETTE]);
+          setSettingsState(resolveNextSessionPreferences(null));
+        }
+        return;
+      }
+
+      const isAccountTransition = nextUserId !== prevUserId || Boolean(opts?.forceReset);
+      previousUserIdRef.current = nextUserId;
+
+      if (isAccountTransition) {
+        clearGuestStateStorage();
+        setActiveColorState(DEFAULT_ACTIVE_COLOR);
+        setActivePaletteState([...DEFAULT_ACTIVE_PALETTE]);
+      }
+
+      setUser(nextUser);
+      setSavedColors(Array.isArray(bundle?.savedColors) ? bundle!.savedColors! : []);
+      setSavedPalettes(Array.isArray(bundle?.savedPalettes) ? bundle!.savedPalettes! : []);
+      setFriends(Array.isArray(bundle?.friends) ? bundle!.friends! : []);
+      setFriendRequests({
+        incoming: Array.isArray(bundle?.friendRequests?.incoming)
+          ? bundle!.friendRequests!.incoming
+          : [],
+        outgoing: Array.isArray(bundle?.friendRequests?.outgoing)
+          ? bundle!.friendRequests!.outgoing
+          : [],
+      });
+      setSavedPaymentMethods(
+        bundle?.savedPaymentMethods || nextUser.savedPaymentMethods || []
+      );
+      if (bundle?.aiQuota) {
+        setAiQuota(bundle.aiQuota);
+      } else if (isAccountTransition) {
+        setAiQuota(DEFAULT_GUEST_AI_QUOTA);
+      }
+      setSettingsState(resolveNextSessionPreferences(nextUser.preferences ?? null));
+    },
+    []
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await apiClient.logout();
+    } finally {
+      applyAuthSessionBundle(null, { forceReset: true });
+    }
+  }, [applyAuthSessionBundle]);
+
   const refreshSession = useCallback(async () => {
     try {
       const h = await apiClient.health();
       setBackendStatus({ checked: true, d1Bound: Boolean(h?.data?.d1Bound) });
       if (h?.data?.d1Bound) {
         const [me] = await Promise.all([apiClient.getMe(), refreshAnnouncements()]);
-        if (me.data?.siteStatus) {
-          setSiteStatus({ ...DEFAULT_SITE_STATUS, ...me.data.siteStatus });
-        }
         if (me.ok && me.data?.authenticated && me.data?.user) {
-          setUser(me.data.user);
-          setSavedColors(me.data.savedColors || []);
-          setSavedPalettes(me.data.savedPalettes || []);
-          setFriends(me.data.friends || []);
-          setSavedPaymentMethods(me.data.savedPaymentMethods || me.data.user.savedPaymentMethods || []);
-          if (me.data.aiQuota) {
-            setAiQuota(me.data.aiQuota);
-          }
-          if (me.data.user.preferences) {
-            setSettingsState((prev) => ({
-              ...prev,
-              ...me.data.user.preferences,
-            }));
-          }
+          applyAuthSessionBundle(me.data);
         } else {
-          setUser(null);
-          setSavedColors([]);
-          setSavedPalettes([]);
-          setFriends([]);
-          setSavedPaymentMethods([]);
-          setAiQuota(DEFAULT_GUEST_AI_QUOTA);
+          applyAuthSessionBundle({
+            authenticated: false,
+            user: null,
+            siteStatus: me.data?.siteStatus,
+          });
         }
       }
     } catch {
       setBackendStatus({ checked: true, d1Bound: false });
     }
-  }, [refreshAnnouncements]);
+  }, [applyAuthSessionBundle, refreshAnnouncements]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || '');
+
+    if (!isDeveloperPortalRoute() && params.has('page')) {
+      const targetPage = resolveStudioTargetPage(params.get('page'));
+      setCurrentPage(targetPage);
+      params.delete('page');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
+      window.history?.replaceState?.({}, '', nextUrl);
+    }
+
     const checkoutState = params.get('checkout');
     const sessionId = params.get('session_id');
+    const portalItemId = params.get('item');
+
+    // Standalone /developer-portal handles its own portal & Pro checkout redirects cleanly
+    if (
+      (checkoutState === 'success' || checkoutState === 'canceled') &&
+      (isDeveloperPortalRoute() || portalItemId)
+    ) {
+      refreshSession();
+      return;
+    }
 
     if (checkoutState === 'success' && sessionId) {
       params.delete('checkout');
@@ -451,7 +653,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
         if (res.ok) {
           showToast('Stripe payment verified — your Prizm upgrade and Gold Crown are now active!', 'success');
         } else {
-          showToast(res.data?.error || 'Could not verify Stripe Checkout session.', 'error');
+          showToast(res.error?.message || 'Could not verify Stripe Checkout session.', 'error');
         }
       })();
       return;
@@ -482,7 +684,13 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const navigate = useCallback((pageId: string) => {
-    setCurrentPage(pageId);
+    const target = resolveStudioTargetPage(pageId);
+    if (isDeveloperPortalRoute()) {
+      const nextHref = target !== 'home' ? `/?page=${encodeURIComponent(target)}` : '/';
+      window.location.assign(nextHref);
+      return;
+    }
+    setCurrentPage(target);
     setMobileDrawerOpen(false);
     window.scrollTo?.({ top: 0, behavior: 'smooth' });
   }, []);
@@ -535,8 +743,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       const res = await apiClient.saveColor({ hex, name: customName || hex });
       if (!res.ok) {
         if (res.code === 'STORAGE_LIMIT_REACHED' || res.data?.code === 'STORAGE_LIMIT_REACHED') {
-          showToast(res.data?.error || 'Storage limit reached. Upgrade to Pro for 50 colors!', 'warning');
-          openCheckoutModal('Storage limit reached. Upgrade to Pro for up to 50 saved colors.');
+          showToast(res.data?.error || 'Storage limit reached. Upgrade to Pro for 200 colors!', 'warning');
+          openCheckoutModal('Storage limit reached. Upgrade to Pro for up to 200 saved colors.');
         } else {
           showToast(res.data?.error || 'Could not save color.', 'error');
         }
@@ -563,8 +771,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       const res = await apiClient.savePalette({ name, colors: clean });
       if (!res.ok) {
         if (res.code === 'STORAGE_LIMIT_REACHED' || res.data?.code === 'STORAGE_LIMIT_REACHED') {
-          showToast(res.data?.error || 'Storage limit reached. Upgrade to Pro for 15 palettes!', 'warning');
-          openCheckoutModal('Storage limit reached. Upgrade to Pro for up to 15 saved palettes.');
+          showToast(res.data?.error || 'Storage limit reached. Upgrade to Pro for 50 palettes!', 'warning');
+          openCheckoutModal('Storage limit reached. Upgrade to Pro for up to 50 saved palettes.');
         } else {
           showToast(res.data?.error || 'Could not save palette.', 'error');
         }
@@ -589,6 +797,46 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       return false;
     },
     [showToast]
+  );
+
+  const syncFriendResponse = useCallback((res: { ok: boolean; status: number; data: any }) => {
+    if (res.ok && res.data) {
+      if (Array.isArray(res.data.friends)) {
+        setFriends(res.data.friends);
+      }
+      if (res.data.friendRequests) {
+        setFriendRequests({
+          incoming: Array.isArray(res.data.friendRequests.incoming) ? res.data.friendRequests.incoming : [],
+          outgoing: Array.isArray(res.data.friendRequests.outgoing) ? res.data.friendRequests.outgoing : [],
+        });
+      }
+    }
+    return res;
+  }, []);
+
+  const sendFriendRequest = useCallback(
+    async (username: string) => syncFriendResponse(await apiClient.sendFriendRequest(username)),
+    [syncFriendResponse]
+  );
+
+  const acceptFriendRequest = useCallback(
+    async (requestId: string) => syncFriendResponse(await apiClient.acceptFriendRequest(requestId)),
+    [syncFriendResponse]
+  );
+
+  const denyFriendRequest = useCallback(
+    async (requestId: string) => syncFriendResponse(await apiClient.denyFriendRequest(requestId)),
+    [syncFriendResponse]
+  );
+
+  const cancelFriendRequest = useCallback(
+    async (requestId: string) => syncFriendResponse(await apiClient.cancelFriendRequest(requestId)),
+    [syncFriendResponse]
+  );
+
+  const removeFriend = useCallback(
+    async (friendId: string) => syncFriendResponse(await apiClient.removeFriend(friendId)),
+    [syncFriendResponse]
   );
 
   // StrictMode-safe toggleTheme
@@ -622,6 +870,10 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     const onKeyDown = (e: KeyboardEvent) => {
       const cmd = resolveKeyboardShortcut(e, isAnyOverlayOpen);
       if (!cmd) return;
+
+      if (isPortalRoute && cmd.action !== 'CLOSE_OVERLAY') {
+        return;
+      }
 
       switch (cmd.action) {
         case 'CLOSE_OVERLAY':
@@ -708,6 +960,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     closeCheckoutModal,
     randomizeActiveColor,
     toggleTheme,
+    isPortalRoute,
   ]);
 
   const applyHarmonyToPalette = useCallback(
@@ -736,6 +989,9 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     user,
     setUser,
     planTier,
+    isAdmin,
+    isModerator,
+    adminRole,
     entitlements,
     aiQuota,
     setAiQuota,
@@ -759,6 +1015,15 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     setSavedPalettes,
     friends,
     setFriends,
+    friendRequests,
+    setFriendRequests,
+    sendFriendRequest,
+    acceptFriendRequest,
+    denyFriendRequest,
+    cancelFriendRequest,
+    removeFriend,
+    applyAuthSessionBundle,
+    logout,
     refreshSession,
     siteStatus,
     setSiteStatus,

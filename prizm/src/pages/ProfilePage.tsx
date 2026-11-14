@@ -17,10 +17,10 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
-import { OwnerGemBadge } from '../components/ui/OwnerGemBadge.tsx';
-import { AdminShieldBadge } from '../components/ui/AdminShieldBadge.tsx';
+import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import {
   getTierGroup,
+  hasProAccess,
   isPaidTier,
   isRecurringTier,
 } from '../utils/plans.ts';
@@ -30,7 +30,43 @@ import {
 } from '../utils/avatarGenerator.ts';
 import { AvatarCropModal } from '../components/ui/AvatarCropModal.tsx';
 import { SocialBrandIcon } from '../components/ui/SocialBrandIcon.tsx';
-import type { FeedPost, FriendRecord } from '../types/prizm.ts';
+import type { FeedPost, FriendRecord, FriendRequestRecord } from '../types/prizm.ts';
+
+function PeerAvatar({ peer }: { peer: { username: string; avatarDataUrl?: string } }) {
+  if (peer.avatarDataUrl) {
+    return (
+      <img
+        src={peer.avatarDataUrl}
+        alt={peer.username}
+        className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0"
+      />
+    );
+  }
+  return (
+    <div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">
+      {(peer.username || '?').slice(0, 1).toUpperCase()}
+    </div>
+  );
+}
+
+function FriendPeerInfo({ peer }: { peer: FriendRecord | FriendRequestRecord }) {
+  return (
+    <div className="flex items-center gap-2.5 min-w-0">
+      <PeerAvatar peer={peer} />
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-xs font-bold text-[var(--text)] truncate">
+            {peer.displayName || peer.username}
+          </span>
+          <UserIdentityBadges user={peer} size={14} crownSize={10} />
+        </div>
+        <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate">
+          @{peer.username}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface VerifyModalState {
   step: 'email' | 'code';
@@ -47,11 +83,19 @@ export function ProfilePage() {
     user,
     setUser,
     planTier,
+    isAdmin,
+    isModerator,
     entitlements,
     savedPaymentMethods,
     deletePaymentMethod,
     friends,
-    setFriends,
+    friendRequests,
+    sendFriendRequest,
+    acceptFriendRequest,
+    denyFriendRequest,
+    cancelFriendRequest,
+    removeFriend,
+    logout,
     refreshSession,
     requireAuth,
     openConfirm,
@@ -72,12 +116,15 @@ export function ProfilePage() {
 
   // Email Verification Modal
   const [verifyModal, setVerifyModal] = useState<VerifyModalState | null>(null);
+  const [verifyModalGeneration, setVerifyModalGeneration] = useState(0);
   const [verifyInput, setVerifyInput] = useState('');
   const [cooldownSecs, setCooldownSecs] = useState(0);
 
   // Friends State
   const [friendHandle, setFriendHandle] = useState('');
   const [friendError, setFriendError] = useState('');
+  const [sendingRequest, setSendingRequest] = useState(false);
+  const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
 
   // Personal Posts Showcase
   const [myPosts, setMyPosts] = useState<FeedPost[]>([]);
@@ -90,7 +137,31 @@ export function ProfilePage() {
   const [deletingPmId, setDeletingPmId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) return;
+    setVerifyModal(null);
+    setVerifyInput('');
+    setCooldownSecs(0);
+    setFriendHandle('');
+    setFriendError('');
+    setSendingRequest(false);
+    setBusyRequestId(null);
+    setCancellingSub(false);
+    setCancellingLoading(false);
+    setDeletingPmId(null);
+    setCropDraft(null);
+    setAvatarPrompt('');
+    setMyPosts([]);
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user) {
+      setDisplayName('');
+      setBio('');
+      setAvatarUrl('');
+      setSocials({ instagram: '', dribbble: '', twitter: '', website: '' });
+      setAvatarPrompt('');
+      setMyPosts([]);
+      return;
+    }
     setDisplayName(user.displayName || user.username || '');
     setBio(user.bio || '');
     setAvatarUrl(user.avatarDataUrl || '');
@@ -194,11 +265,19 @@ export function ProfilePage() {
     showToast('Generated vector prism avatar — click Save Profile to persist');
   };
 
+  const closeEmailVerificationModal = () => {
+    setVerifyModal(null);
+    setVerifyInput('');
+    setCooldownSecs(0);
+  };
+
   const openEmailVerificationModal = () => {
     setVerifyInput('');
+    setCooldownSecs(0);
+    setVerifyModalGeneration((prev) => prev + 1);
     setVerifyModal({
       step: 'email',
-      email: user.email || '',
+      email: '',
       delivery: null,
       simulatedCode: undefined,
       sending: false,
@@ -229,6 +308,7 @@ export function ProfilePage() {
       }
 
       setVerifyInput('');
+      setVerifyModalGeneration((prev) => prev + 1);
       if (res.data?.delivery === 'email') {
         setCooldownSecs(Number(res.data?.cooldownSeconds || 60));
         showToast(`Verification code sent to ${res.data.email || targetEmail}`, 'success');
@@ -277,8 +357,7 @@ export function ProfilePage() {
         );
         return;
       }
-      setVerifyModal(null);
-      setCooldownSecs(0);
+      closeEmailVerificationModal();
       await refreshSession();
       showToast('Email verified successfully', 'success');
     } catch {
@@ -288,59 +367,147 @@ export function ProfilePage() {
     }
   };
 
-  const handleAddFriend = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSendFriendRequest = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFriendError('');
-    const res = await apiClient.addFriend(friendHandle.trim());
-    if (!res.ok) {
-      setFriendError(res.data?.error || 'Unable to add friend.');
+    const handle = friendHandle.trim();
+    if (!handle) {
+      setFriendError('Enter a @username to connect.');
       return;
     }
-    setFriends(res.data.friends || []);
-    setFriendHandle('');
-    showToast('Friend connected', 'success');
+    setSendingRequest(true);
+    try {
+      const res = await sendFriendRequest(handle);
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 409) {
+          await refreshSession();
+        }
+        setFriendError(res.data?.error || 'Unable to send friend request.');
+        return;
+      }
+      setFriendHandle('');
+      if (res.data?.alreadyMutual) {
+        showToast('Friend request accepted — you are now mutual friends!', 'success');
+      } else if (res.data?.duplicate) {
+        showToast('Friend request is already pending.', 'info');
+      } else {
+        showToast('Friend request sent', 'success');
+      }
+    } finally {
+      setSendingRequest(false);
+    }
+  };
+
+  const handleAcceptRequest = async (req: FriendRequestRecord) => {
+    if (busyRequestId) return;
+    setFriendError('');
+    setBusyRequestId(req.id);
+    try {
+      const res = await acceptFriendRequest(req.id);
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 409) {
+          await refreshSession();
+        }
+        showToast(res.data?.error || 'Could not accept friend request.', 'error');
+        return;
+      }
+      showToast('Friend request accepted — you are now mutual friends!', 'success');
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
+  const handleDenyRequest = async (req: FriendRequestRecord) => {
+    if (busyRequestId) return;
+    setFriendError('');
+    setBusyRequestId(req.id);
+    try {
+      const res = await denyFriendRequest(req.id);
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 409) {
+          await refreshSession();
+        }
+        showToast(res.data?.error || 'Could not decline friend request.', 'error');
+        return;
+      }
+      showToast(`Declined request from @${req.username}`);
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
+  const handleCancelRequest = async (req: FriendRequestRecord) => {
+    if (busyRequestId) return;
+    setFriendError('');
+    setBusyRequestId(req.id);
+    try {
+      const res = await cancelFriendRequest(req.id);
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 409) {
+          await refreshSession();
+        }
+        showToast(res.data?.error || 'Could not cancel friend request.', 'error');
+        return;
+      }
+      showToast(`Canceled request to @${req.username}`);
+    } finally {
+      setBusyRequestId(null);
+    }
   };
 
   const handleRemoveFriend = async (friend: FriendRecord) => {
+    if (busyRequestId) return;
     const ok = await openConfirm({
       title: 'Remove Friend?',
-      message: `Remove @${friend.username} from your friends list?`,
+      message: `Remove @${friend.username} from your mutual friends list?`,
       confirmLabel: 'Remove',
       destructive: true,
     });
     if (!ok) return;
-    const res = await apiClient.removeFriend(friend.id);
-    if (res.ok) {
-      setFriends(res.data.friends || []);
-      showToast(`Removed @${friend.username}`);
+    setBusyRequestId(friend.id);
+    try {
+      const res = await removeFriend(friend.id);
+      if (res.ok) {
+        showToast(`Removed @${friend.username}`);
+      } else {
+        if (res.status === 404 || res.status === 409) {
+          await refreshSession();
+        }
+        showToast(res.data?.error || 'Could not remove friend.', 'error');
+      }
+    } finally {
+      setBusyRequestId(null);
     }
   };
 
   const handleLogout = async () => {
-    await apiClient.logout();
-    await refreshSession();
+    await logout();
     showToast('Signed out');
   };
 
+  const isOwner = Boolean(user.isOwner || planTier === 'owner');
+  const isMaggie = Boolean(!isOwner && user.customBadge === 'maggie_rose');
+  const isStaff = Boolean(!isOwner && (isAdmin || isModerator || isMaggie));
+  const hasPro = hasProAccess(entitlements);
+
   const renderTierBadge = () => {
-    if (user.isOwner || planTier === 'owner') {
-      return <OwnerGemBadge size={18} />;
+    if (isOwner || isMaggie) {
+      return <UserIdentityBadges user={user} size={18} showCrown={false} />;
     }
-    if (!user.isOwner && (user.isAdmin || user.adminAccess)) {
-      if (isPaidTier(planTier)) {
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/40 text-xs font-bold">
-            <AdminShieldBadge size={15} />
-            <CrownBadge label={entitlements.badge || 'Pro'} size={13} />
-          </span>
-        );
-      }
-      return <AdminShieldBadge size={17} />;
+    if (isModerator) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--moderator-badge-soft)] text-[var(--text)] border border-[var(--moderator-badge)]/40 text-xs font-bold">
+          <UserIdentityBadges user={user} size={15} crownSize={12} />
+        </span>
+      );
+    }
+    if (isAdmin) {
+      return <UserIdentityBadges user={user} size={17} showCrown={false} />;
     }
     if (isPaidTier(planTier)) {
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/40 text-xs font-bold">
-          <CrownBadge label={entitlements.badge || 'Pro'} size={13} />
+          <UserIdentityBadges user={user} size={15} crownSize={13} />
         </span>
       );
     }
@@ -350,10 +517,6 @@ export function ProfilePage() {
       </span>
     );
   };
-
-  const isStaffUnlimited = Boolean(
-    !user.isOwner && planTier !== 'owner' && (user.isAdmin || user.adminAccess)
-  );
 
   return (
     <div className="prizm-page-enter space-y-6 pb-12 max-w-6xl">
@@ -378,6 +541,7 @@ export function ProfilePage() {
         {/* Left Column: Profile Form + Avatar Studio (7 cols) */}
         <form
           onSubmit={handleSaveProfile}
+          autoComplete="off"
           className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5"
         >
           <div className="flex flex-wrap items-center gap-4">
@@ -385,10 +549,10 @@ export function ProfilePage() {
               <img
                 src={avatarUrl}
                 alt={user.username}
-                className="w-20 h-20 rounded-2xl object-cover border border-[var(--border)] shrink-0 shadow-md"
+                className="w-20 h-20 rounded-[20%] object-cover border border-[var(--border)] shrink-0 shadow-md"
               />
             ) : (
-              <div className="w-20 h-20 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-2xl font-extrabold shrink-0">
+              <div className="w-20 h-20 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-2xl font-extrabold shrink-0">
                 {user.username.slice(0, 1).toUpperCase()}
               </div>
             )}
@@ -396,16 +560,7 @@ export function ProfilePage() {
             <div className="flex-1 min-w-[200px] space-y-2">
               <div className="flex flex-wrap items-center gap-2 select-text">
                 <span className="text-base font-bold text-[var(--text)]">@{user.username}</span>
-                {user.isOwner || planTier === 'owner' ? (
-                  <OwnerGemBadge size={16} />
-                ) : (
-                  <>
-                    {(user.isAdmin || user.adminAccess) && <AdminShieldBadge size={15} />}
-                    {isPaidTier(planTier) && (
-                      <CrownBadge label={entitlements.badge || 'Pro'} size={11} />
-                    )}
-                  </>
-                )}
+                <UserIdentityBadges user={user} size={16} crownSize={11} />
                 {user.verifiedEmail && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-[var(--success)] text-[10px] font-bold">
                     <CheckCircle2 size={11} /> Email Verified
@@ -438,6 +593,7 @@ export function ProfilePage() {
             <div className="flex gap-2">
               <input
                 type="text"
+                autoComplete="off"
                 value={avatarPrompt}
                 onChange={(e) => setAvatarPrompt(e.target.value)}
                 placeholder="Describe avatar vibe (e.g. Emerald Dusk)..."
@@ -460,6 +616,7 @@ export function ProfilePage() {
               </label>
               <input
                 type="text"
+                autoComplete="off"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 maxLength={48}
@@ -497,6 +654,7 @@ export function ProfilePage() {
                   </label>
                   <input
                     type="text"
+                    autoComplete="off"
                     value={socials[s.key]}
                     onChange={(e) =>
                       setSocials((prev) => ({ ...prev, [s.key]: e.target.value }))
@@ -527,10 +685,8 @@ export function ProfilePage() {
           <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <div className="flex items-center justify-between prizm-ui-noselect">
               <h2 className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-                {user.isOwner || planTier === 'owner' ? (
-                  <OwnerGemBadge size={17} />
-                ) : isStaffUnlimited ? (
-                  <AdminShieldBadge size={16} />
+                {isOwner || isStaff ? (
+                  <UserIdentityBadges user={user} size={17} showCrown={false} />
                 ) : (
                   <Crown size={17} className="text-[var(--crown-gold)]" />
                 )}{' '}
@@ -592,7 +748,7 @@ export function ProfilePage() {
 
             {/* Tier Actions */}
             <div className="pt-1 space-y-2 prizm-ui-noselect">
-              {!(user.isOwner || planTier === 'owner' || isStaffUnlimited) &&
+              {!(isOwner || isStaff || hasPro) &&
                 (planTier === 'free' || getTierGroup(planTier) === 'plus') && (
                 <button
                   type="button"
@@ -672,17 +828,26 @@ export function ProfilePage() {
                 </div>
               )}
 
-              {(user.isOwner || planTier === 'owner') && (
+              {isOwner && (
                 <div className="p-3 rounded-xl bg-[var(--owner-badge-soft)] border border-[var(--owner-badge)]/40 text-xs text-[var(--text)] flex items-center gap-2">
-                  <OwnerGemBadge size={16} className="shrink-0" />
+                  <UserIdentityBadges user={user} size={16} showCrown={false} />
                   <span className="font-semibold">Permanent Unlimited Studio Access Active.</span>
                 </div>
               )}
 
-              {isStaffUnlimited && (
+              {(isAdmin || (isMaggie && !isModerator)) && (
                 <div className="p-3 rounded-xl bg-[var(--admin-badge-soft)] border border-[var(--admin-badge)]/40 text-xs text-[var(--text)] flex items-center gap-2">
-                  <AdminShieldBadge size={15} className="shrink-0" />
+                  <UserIdentityBadges user={user} size={15} showCrown={false} />
                   <span className="font-semibold">Unlimited Studio Perks Active via Staff Role.</span>
+                </div>
+              )}
+
+              {isModerator && (
+                <div className="p-3 rounded-xl bg-[var(--moderator-badge-soft)] border border-[var(--moderator-badge)]/40 text-xs text-[var(--text)] flex items-center gap-2">
+                  <UserIdentityBadges user={user} size={15} crownSize={12} />
+                  <span className="font-semibold">
+                    Pro Studio Perks Active via Moderator Role (3,000 credits/day, 50 palettes, 200 colors).
+                  </span>
                 </div>
               )}
             </div>
@@ -795,67 +960,122 @@ export function ProfilePage() {
             )}
           </section>
 
-          {/* @username Friends */}
+          {/* @username Mutual Friends & Requests */}
           <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <h2 className="text-base font-bold text-[var(--text)] flex items-center gap-2 prizm-ui-noselect">
               <UserPlus size={16} className="text-[var(--accent)]" /> Friends ({friends.length})
             </h2>
-            <form onSubmit={handleAddFriend} className="flex gap-2 prizm-ui-noselect">
+            <form
+              key={`friend-form-${user.id}`}
+              onSubmit={handleSendFriendRequest}
+              autoComplete="off"
+              className="flex flex-wrap sm:flex-nowrap gap-2 prizm-ui-noselect"
+            >
               <input
                 type="text"
+                autoComplete="off"
                 value={friendHandle}
                 onChange={(e) => setFriendHandle(e.target.value)}
-                placeholder="Add real @username..."
-                className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"
+                placeholder="Enter @username..."
+                className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"
               />
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                disabled={sendingRequest}
+                className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-60"
                 style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
               >
-                Add
+                {sendingRequest ? 'Sending...' : 'Send Friend Request'}
               </button>
             </form>
             {friendError && <div className="text-xs prizm-status-danger">{friendError}</div>}
 
+            {(friendRequests?.incoming?.length || 0) > 0 && (
+              <div className="space-y-2 pt-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                  Incoming Friend Requests ({friendRequests.incoming.length})
+                </div>
+                <div className="space-y-2">
+                  {friendRequests.incoming.map((req) => (
+                    <div
+                      key={req.id}
+                      className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] select-text"
+                    >
+                      <FriendPeerInfo peer={req} />
+                      <div className="flex items-center gap-1.5 shrink-0 prizm-ui-noselect">
+                        <button
+                          type="button"
+                          disabled={busyRequestId === req.id}
+                          onClick={() => handleAcceptRequest(req)}
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                          style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                        >
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyRequestId === req.id}
+                          onClick={() => handleDenyRequest(req)}
+                          className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-60"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(friendRequests?.outgoing?.length || 0) > 0 && (
+              <div className="space-y-2 pt-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                  Sent Requests ({friendRequests.outgoing.length})
+                </div>
+                <div className="space-y-2">
+                  {friendRequests.outgoing.map((req) => (
+                    <div
+                      key={req.id}
+                      className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] select-text"
+                    >
+                      <FriendPeerInfo peer={req} />
+                      <div className="flex items-center gap-2 shrink-0 prizm-ui-noselect">
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--panel)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text-secondary)]">
+                          Pending
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busyRequestId === req.id}
+                          onClick={() => handleCancelRequest(req)}
+                          className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-60"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {friends.length === 0 ? (
               <p className="text-xs text-[var(--text-secondary)] prizm-ui-noselect">
-                No friends added yet. Enter the exact <code className="font-mono">@username</code> of another registered account to connect.
+                No mutual friends yet. Send a friend request using another registered account&apos;s exact <code className="font-mono">@username</code>.
               </p>
             ) : (
               <div className="space-y-2">
                 {friends.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] select-text"
+                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] select-text"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-xs font-bold text-[var(--text)] truncate">
-                          {f.displayName || f.username}
-                        </span>
-                        {f.isOwner || f.planTier === 'owner' ? (
-                          <OwnerGemBadge size={15} className="shrink-0" />
-                        ) : (
-                          <>
-                            {(f.isAdmin || Boolean(f.adminAccess)) && (
-                              <AdminShieldBadge size={14} className="shrink-0" />
-                            )}
-                            {f.isPro && (
-                              <CrownBadge label={f.badge || 'Pro'} size={10} className="shrink-0" />
-                            )}
-                          </>
-                        )}
-                      </div>
-                      <div className="text-[11px] font-mono text-[var(--text-secondary)]">
-                        @{f.username}
-                      </div>
-                    </div>
+                    <FriendPeerInfo peer={f} />
                     <button
                       type="button"
+                      disabled={busyRequestId === f.id}
                       onClick={() => handleRemoveFriend(f)}
                       aria-label={`Remove ${f.username}`}
-                      className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-prizm-status-danger cursor-pointer prizm-ui-noselect"
+                      className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-prizm-status-danger cursor-pointer disabled:opacity-60 prizm-ui-noselect"
                     >
                       <Trash2 size={13} />
                     </button>
@@ -921,7 +1141,7 @@ export function ProfilePage() {
           className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm prizm-ui-noselect"
           role="dialog"
           aria-modal="true"
-          onClick={() => setVerifyModal(null)}
+          onClick={closeEmailVerificationModal}
         >
           <div
             className="w-full max-w-sm rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-6 space-y-4 prizm-modal-enter"
@@ -934,7 +1154,7 @@ export function ProfilePage() {
               </div>
               <button
                 type="button"
-                onClick={() => setVerifyModal(null)}
+                onClick={closeEmailVerificationModal}
                 aria-label="Close email verification dialog"
                 className="p-1 text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
               >
@@ -944,10 +1164,12 @@ export function ProfilePage() {
 
             {verifyModal.step === 'email' ? (
               <form
+                key={`verify-email-${verifyModalGeneration}`}
                 onSubmit={(e) => {
                   e.preventDefault();
                   requestEmailVerificationCode();
                 }}
+                autoComplete="off"
                 className="space-y-3"
               >
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -955,6 +1177,7 @@ export function ProfilePage() {
                 </p>
                 <input
                   type="email"
+                  autoComplete="off"
                   value={verifyModal.email}
                   onChange={(e) =>
                     setVerifyModal((prev) =>
@@ -980,11 +1203,13 @@ export function ProfilePage() {
                 <div className="text-center pt-0.5">
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      setVerifyInput('');
+                      setVerifyModalGeneration((prev) => prev + 1);
                       setVerifyModal((prev) =>
                         prev ? { ...prev, step: 'code', error: '' } : null
-                      )
-                    }
+                      );
+                    }}
                     className="text-[11px] text-[var(--accent)] hover:underline cursor-pointer"
                   >
                     Already have a code? Enter code
@@ -1002,11 +1227,22 @@ export function ProfilePage() {
                   </span>
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      setVerifyInput('');
+                      setVerifyModalGeneration((prev) => prev + 1);
                       setVerifyModal((prev) =>
-                        prev ? { ...prev, step: 'email', error: '' } : null
-                      )
-                    }
+                        prev
+                          ? {
+                              ...prev,
+                              step: 'email',
+                              email: '',
+                              delivery: null,
+                              simulatedCode: undefined,
+                              error: '',
+                            }
+                          : null
+                      );
+                    }}
                     className="text-[var(--accent)] hover:underline shrink-0 cursor-pointer"
                   >
                     Change
@@ -1024,11 +1260,16 @@ export function ProfilePage() {
                   </div>
                 )}
 
-                <form onSubmit={submitVerification} className="space-y-3">
+                <form
+                  key={`verify-code-${verifyModalGeneration}`}
+                  onSubmit={submitVerification}
+                  autoComplete="off"
+                  className="space-y-3"
+                >
                   <input
                     type="text"
                     inputMode="numeric"
-                    autoComplete="one-time-code"
+                    autoComplete="off"
                     value={verifyInput}
                     onChange={(e) => {
                       setVerifyInput(e.target.value.replace(/\D/g, '').slice(0, 6));

@@ -16,9 +16,7 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
-import { CrownBadge } from '../components/ui/CrownBadge.tsx';
-import { OwnerGemBadge } from '../components/ui/OwnerGemBadge.tsx';
-import { AdminShieldBadge } from '../components/ui/AdminShieldBadge.tsx';
+import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import type { FeedPost } from '../types/prizm.ts';
 
 const FEED_FILTERS = [
@@ -389,21 +387,8 @@ export function FeedPage() {
                           <span className="text-xs font-bold text-[var(--text)] truncate">
                             {post.author?.displayName || post.author?.username}
                           </span>
-                          {post.author?.isOwner || post.author?.planTier === 'owner' ? (
-                            <OwnerGemBadge size={15} className="shrink-0" />
-                          ) : (
-                            <>
-                              {(post.author?.isAdmin || Boolean(post.author?.adminAccess)) && (
-                                <AdminShieldBadge size={14} className="shrink-0" />
-                              )}
-                              {post.author?.isPro && (
-                                <CrownBadge
-                                  label={post.author?.badge || 'Pro'}
-                                  size={10}
-                                  className="shrink-0"
-                                />
-                              )}
-                            </>
+                          {post.author && (
+                            <UserIdentityBadges user={post.author} size={14} crownSize={10} />
                           )}
                         </div>
                         <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate">

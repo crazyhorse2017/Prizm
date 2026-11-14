@@ -8,9 +8,14 @@ import {
   shouldShowCookieBanner,
   persistGuestStateIfAllowed,
   readGuestStateIfAllowed,
+  clearGuestStateStorage,
   COOKIE_CONSENT_KEY,
   GUEST_STORAGE_KEY,
   DEFAULT_GUEST_STATE,
+  PORTAL_IDE_DRAFT_KEY_PREFIX,
+  isEssentialAccountStorageKey,
+  persistPortalIdeDraft,
+  readPortalIdeDraft,
 } from '../../src/utils/cookieConsent.ts';
 
 function createMockStorage(initial = {}) {
@@ -190,5 +195,64 @@ export function register(test: any, assert: any): void {
     assert.equal(shouldShowCookieBanner(storage), true);
     const consent2 = getCookieConsent(storage);
     assert.equal(consent2.decided, false);
+  });
+
+  test('clearGuestStateStorage wipes prizm_v1_guest_state without removing cookie consent or unrelated keys', () => {
+    const storage = createMockStorage({
+      [COOKIE_CONSENT_KEY]: JSON.stringify({ decided: true, preferences: true, analytics: true }),
+      [GUEST_STORAGE_KEY]: JSON.stringify({ activeColor: '#E58B72', accent: 'coral' }),
+      prizm_dismissed_announcements_v1: JSON.stringify({ ann_1: '2026-11-14' }),
+    });
+
+    clearGuestStateStorage(storage);
+
+    assert.equal(storage.has(GUEST_STORAGE_KEY), false);
+    assert.equal(storage.has(COOKIE_CONSENT_KEY), true);
+    assert.equal(storage.has('prizm_dismissed_announcements_v1'), true);
+    assert.equal(readGuestStateIfAllowed(storage).accent, 'purple');
+  });
+
+  test('prizm_portal_ide_draft_ keys are consent-exempt essential account workspace state', () => {
+    assert.equal(PORTAL_IDE_DRAFT_KEY_PREFIX, 'prizm_portal_ide_draft_');
+    assert.equal(isEssentialAccountStorageKey('prizm_portal_ide_draft_u1'), true);
+    assert.equal(isEssentialAccountStorageKey('prizm_portal_ide_draft___scratch__'), true);
+    assert.equal(isEssentialAccountStorageKey(GUEST_STORAGE_KEY), false);
+
+    const storage = createMockStorage({
+      [GUEST_STORAGE_KEY]: JSON.stringify({ activeColor: '#EF4444', accent: 'coral' }),
+      prizm_last_view: 'mixer',
+      prizm_portal_ide_draft_u1: JSON.stringify({
+        mode: 'web',
+        files: { 'index.html': '<h1>Saved</h1>', 'styles.css': '', 'app.js': '' },
+      }),
+    });
+
+    // Declining optional cookies purges guest keys, but MUST keep prizm_portal_ide_draft_u1 intact
+    declineCookies(storage);
+    assert.equal(storage.has(GUEST_STORAGE_KEY), false);
+    assert.equal(storage.has('prizm_last_view'), false);
+    assert.equal(storage.has('prizm_portal_ide_draft_u1'), true);
+
+    // Custom cookie settings with preferences=false also preserves IDE draft and still allows IDE autosave
+    saveCustomCookies({ preferences: false, analytics: false }, storage);
+    assert.equal(storage.has('prizm_portal_ide_draft_u1'), true);
+    assert.equal(persistGuestStateIfAllowed({ activeColor: '#123456' }, storage), false);
+
+    const saved = persistPortalIdeDraft(
+      'u1',
+      {
+        mode: 'stylesheet',
+        files: {
+          'tokens.css': ':root { --prizm-accent: #8B75C9; }',
+          'tokens.scss': '$prizm-accent: #8B75C9;',
+          'tailwind.css': '@theme { --color-prizm-accent: #8B75C9; }',
+        },
+      },
+      storage
+    );
+    assert.equal(saved, true);
+    const readBack = readPortalIdeDraft('u1', storage);
+    assert.equal(readBack?.mode, 'stylesheet');
+    assert.equal(readBack?.files?.['tokens.css'], ':root { --prizm-accent: #8B75C9; }');
   });
 }

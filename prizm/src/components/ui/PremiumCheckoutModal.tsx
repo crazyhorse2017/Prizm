@@ -51,7 +51,19 @@ function formatDollars(cents: number): string {
   return Number.isInteger(dollars) ? `$${dollars}` : `$${dollars.toFixed(2)}`;
 }
 
-export function PremiumCheckoutModal() {
+export interface PremiumCheckoutModalProps {
+  initialTier?: PlanTier;
+  returnPath?: '/' | '/developer-portal';
+}
+
+function getIntervalFromTier(tier?: PlanTier): IntervalTab {
+  if (!tier) return 'month';
+  if (tier.endsWith('_yearly')) return 'year';
+  if (tier.endsWith('_lifetime')) return 'one_time';
+  return 'month';
+}
+
+export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
   const {
     checkoutModal,
     closeCheckoutModal,
@@ -62,9 +74,20 @@ export function PremiumCheckoutModal() {
     showToast,
   } = usePrizm();
 
-  const [interval, setIntervalTab] = useState<IntervalTab>('month');
+  const resolvedInitialTier = props.initialTier ?? checkoutModal?.initialTier;
+  const resolvedReturnPath = props.returnPath ?? checkoutModal?.returnPath ?? '/';
+
+  const [interval, setIntervalTab] = useState<IntervalTab>(() =>
+    getIntervalFromTier(resolvedInitialTier)
+  );
   const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
   const [error, setError] = useState<string>('');
+
+  useEffect(() => {
+    if (checkoutModal?.open && resolvedInitialTier) {
+      setIntervalTab(getIntervalFromTier(resolvedInitialTier));
+    }
+  }, [checkoutModal?.open, resolvedInitialTier]);
 
   const handleClose = () => {
     setLoadingPlan(null);
@@ -106,7 +129,10 @@ export function PremiumCheckoutModal() {
     setLoadingPlan(targetPlanId);
 
     try {
-      const res = await apiClient.checkoutBilling({ planId: targetPlanId });
+      const res = await apiClient.checkoutBilling({
+        planId: targetPlanId,
+        returnPath: resolvedReturnPath,
+      });
       if (!res.ok) {
         setError(res.data?.error || 'Could not start Stripe Checkout session.');
         return;
@@ -373,6 +399,21 @@ export function PremiumCheckoutModal() {
                 <li className="flex items-center gap-2">
                   <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
                   <span><strong className="text-[var(--text)]">All Exports</strong>: SCSS, Tailwind v4, W3C JSON, .txt &amp; Full Bundle</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
+                  <span>
+                    Unlocks all{' '}
+                    <a
+                      href="/developer-portal"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="font-semibold text-[var(--accent)] underline decoration-[var(--accent)]/70 underline-offset-2 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-sm"
+                    >
+                      Developer Tools
+                    </a>
+                  </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />

@@ -1,11 +1,11 @@
 import {
   ArrowUpRight,
-  BookOpen,
   Bookmark,
   Bot,
   Code2,
   Compass,
   Contrast,
+  ExternalLink,
   Home,
   Keyboard,
   Layers,
@@ -25,9 +25,8 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { PrizmLogo } from './ui/PrizmLogo.tsx';
 import { CrownBadge } from './ui/CrownBadge.tsx';
-import { OwnerGemBadge } from './ui/OwnerGemBadge.tsx';
-import { AdminShieldBadge } from './ui/AdminShieldBadge.tsx';
-import { PLAN_CATALOG, isPaidTier } from '../utils/plans.ts';
+import { UserIdentityBadges } from './ui/UserIdentityBadges.tsx';
+import { isPaidTier, hasProAccess } from '../utils/plans.ts';
 
 export const NAV_GROUPS = [
   {
@@ -37,7 +36,6 @@ export const NAV_GROUPS = [
       { id: 'explorer', label: 'Color Explorer', icon: Compass },
       { id: 'harmony', label: 'Color Harmony', icon: Layers },
       { id: 'pairing', label: 'Color Pairing', icon: Palette },
-      { id: 'theory', label: 'Color Theory', icon: BookOpen },
       { id: 'catalog', label: 'Color Catalog', icon: Sparkles },
     ],
   },
@@ -82,17 +80,23 @@ export function Sidebar() {
     openColorPicker,
     setActiveColor,
     user,
+    friendRequests,
     planTier,
+    isAdmin,
+    isModerator,
+    entitlements,
     openCheckoutModal,
     setShortcutsOpen,
     mobileDrawerOpen,
     setMobileDrawerOpen,
   } = usePrizm();
 
-  const resolvedPlan = PLAN_CATALOG[planTier] || PLAN_CATALOG.free;
-  const isOwner = Boolean(user && (user.isOwner || resolvedPlan.id === 'owner'));
-  const isAdmin = Boolean(user && !isOwner && (user.isAdmin || user.adminAccess));
-  const isPaid = Boolean(user && !isOwner && isPaidTier(resolvedPlan.id));
+  const isOwner = Boolean(user && (user.isOwner || planTier === 'owner'));
+  const isMaggie = Boolean(user && !isOwner && user.customBadge === 'maggie_rose');
+  const isStaff = isAdmin || isModerator || isMaggie;
+  const isPaid = Boolean(user && !isOwner && isPaidTier(planTier));
+  const hasPro = hasProAccess(entitlements);
+  const incomingFriendRequestsCount = user ? (friendRequests?.incoming?.length || 0) : 0;
 
   const NavBody = (
     <div className="flex flex-col h-full bg-[var(--surface)] border-r border-[var(--border)] prizm-ui-noselect">
@@ -151,6 +155,14 @@ export function Sidebar() {
                   >
                     <Icon size={16} className="shrink-0" />
                     <span className="truncate">{item.label}</span>
+                    {item.id === 'profile' && incomingFriendRequestsCount > 0 ? (
+                      <span
+                        className="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums shrink-0"
+                        aria-label={`${incomingFriendRequestsCount} pending friend request${incomingFriendRequestsCount === 1 ? '' : 's'}`}
+                      >
+                        {incomingFriendRequestsCount > 99 ? '99+' : incomingFriendRequestsCount}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -160,7 +172,7 @@ export function Sidebar() {
         {user?.adminAccess ? (
           <div>
             <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] prizm-ui-noselect">
-              Developer
+              Administration
             </div>
             <div className="space-y-0.5">
               <button
@@ -174,7 +186,7 @@ export function Sidebar() {
                 }`}
               >
                 <Terminal size={16} className="shrink-0" />
-                <span className="truncate">Developer Console</span>
+                <span className="truncate">Administrator Tools</span>
               </button>
             </div>
           </div>
@@ -223,18 +235,7 @@ export function Sidebar() {
               <span className="text-xs font-semibold text-[var(--text)] truncate">
                 {user ? user.displayName || user.username : 'Guest Mode'}
               </span>
-              {isOwner ? (
-                <OwnerGemBadge size={15} className="shrink-0" />
-              ) : isAdmin ? (
-                <>
-                  <AdminShieldBadge size={14} className="shrink-0" />
-                  {isPaid && (
-                    <CrownBadge label={resolvedPlan.badge} size={10} className="shrink-0" />
-                  )}
-                </>
-              ) : isPaid ? (
-                <CrownBadge label={resolvedPlan.badge} size={10} className="shrink-0" />
-              ) : null}
+              {user && <UserIdentityBadges user={user} size={14} crownSize={10} />}
             </div>
             <div className="text-[11px] text-[var(--text-secondary)] truncate">
               {user ? `@${user.username}` : 'Sign in to save'}
@@ -251,51 +252,46 @@ export function Sidebar() {
             <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
               Studio Access
             </span>
-            <OwnerGemBadge size={15} className="shrink-0" />
+            <UserIdentityBadges user={user} size={15} showCrown={false} />
           </button>
-        ) : isAdmin ? (
-          isPaid ? (
-            <button
-              type="button"
-              onClick={() => navigate('profile')}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--crown-gold)]/35 bg-[var(--background)] hover:border-[var(--crown-gold)] transition-colors cursor-pointer text-left prizm-ui-noselect"
-            >
-              <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
-                Plan Tier
-              </span>
-              <span className="inline-flex items-center gap-1.5 shrink-0">
-                <AdminShieldBadge size={14} />
-                <CrownBadge label={resolvedPlan.badge} size={11} />
-              </span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => navigate('profile')}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--admin-badge)]/35 bg-[var(--background)] hover:border-[var(--admin-badge)] transition-colors cursor-pointer text-left prizm-ui-noselect"
-            >
-              <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
-                Studio Perks
-              </span>
-              <AdminShieldBadge size={14} className="shrink-0" />
-            </button>
-          )
-        ) : isPaid ? (
+        ) : isStaff ? (
+          <button
+            type="button"
+            onClick={() => navigate('profile')}
+            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border bg-[var(--background)] transition-colors cursor-pointer text-left prizm-ui-noselect ${
+              isMaggie
+                ? 'border-[#EC4899]/35 hover:border-[#EC4899]'
+                : isModerator
+                  ? 'border-[var(--moderator-badge)]/35 hover:border-[var(--moderator-badge)]'
+                  : 'border-[var(--admin-badge)]/35 hover:border-[var(--admin-badge)]'
+            }`}
+            title={`Active tier: ${user?.effectivePlanLabel || entitlements.label}`}
+          >
+            <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
+              {isPaid ? 'Plan Tier' : 'Studio Perks'}
+            </span>
+            <UserIdentityBadges user={user} size={14} crownSize={11} />
+          </button>
+        ) : isPaid || hasPro ? (
           <button
             type="button"
             onClick={() => navigate('profile')}
             className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--crown-gold)]/35 bg-[var(--background)] hover:border-[var(--crown-gold)] transition-colors cursor-pointer text-left prizm-ui-noselect"
-            title={`Active tier: ${resolvedPlan.label}`}
+            title={`Active tier: ${user?.effectivePlanLabel || entitlements.label}`}
           >
             <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
               Plan Tier
             </span>
-            <CrownBadge label={resolvedPlan.badge} size={12} />
+            <UserIdentityBadges user={user} size={14} crownSize={12} />
           </button>
         ) : (
           <button
             type="button"
-            onClick={() => openCheckoutModal('Upgrade to unlock unlimited mood synth, 1,000 daily AI credits, 50 saved colors, and full export bundles.')}
+            onClick={() =>
+              openCheckoutModal(
+                'Upgrade to unlock Plus (1,000 daily AI credits) or Pro (3,000 daily AI credits, 50 palettes, 200 colors, unlimited moods, and full export bundles).'
+              )
+            }
             className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--crown-gold)]/40 bg-[var(--crown-gold-soft)] hover:border-[var(--crown-gold)] transition-colors cursor-pointer text-left prizm-ui-noselect"
           >
             <span className="text-xs font-semibold text-[var(--text)] truncate">
@@ -304,6 +300,19 @@ export function Sidebar() {
             <CrownBadge label="Pro" size={12} />
           </button>
         )}
+
+        <a
+          href="/developer-portal"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-[11px] font-semibold text-[var(--text)] hover:text-[var(--accent)] hover:bg-[var(--panel)] transition-colors prizm-ui-noselect"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <Code2 size={13} className="shrink-0 text-[var(--accent)]" />
+            <span className="truncate">Developer Portal</span>
+          </span>
+          <ExternalLink size={13} className="shrink-0 opacity-80" />
+        </a>
 
         <a
           href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value"

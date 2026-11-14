@@ -28,11 +28,10 @@ import type {
   BaseSuggestionResult,
   MoodSynthesisResult,
 } from '../utils/prizmIntelligence.ts';
-import { PLAN_CATALOG, isPaidTier } from '../utils/plans.ts';
+import { hasProAccess, resolveIdentityBadges } from '../utils/plans.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
-import { OwnerGemBadge } from '../components/ui/OwnerGemBadge.tsx';
-import { AdminShieldBadge } from '../components/ui/AdminShieldBadge.tsx';
+import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 
 const MOOD_CHIPS = [
   'Coastal Dusk Calm',
@@ -88,6 +87,8 @@ export function PrizmAiPage() {
   const {
     user,
     planTier,
+    isAdmin,
+    adminRole,
     entitlements,
     aiQuota,
     setAiQuota,
@@ -137,19 +138,20 @@ export function PrizmAiPage() {
     ? Infinity
     : Math.max(0, Number(effectiveQuota?.freeMoodUsesRemaining ?? 3));
   const dailyFreeMoodLimit = user ? Number(entitlements?.dailyFreeMoodUses ?? 3) : 3;
-  const hasAdminUnlimited = Boolean(user && !user.isOwner && (user.isAdmin || user.adminAccess));
+  const hasAdminUnlimited = Boolean(user && !user.isOwner && isAdmin);
 
   const allowProOutputs = Boolean(
     user && (entitlements?.allowProExports || canUseExport('tailwind'))
   );
-  const planMeta = PLAN_CATALOG[planTier] || PLAN_CATALOG.free;
-  const isProOrOwner = Boolean(user) && isPaidTier(planTier);
+  const isProOrOwner = Boolean(user) && hasProAccess(entitlements);
+  const identityBadgeState = resolveIdentityBadges(user);
 
   // Hero: Multi-turn Studio Assistant Chat
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const [chatQuotaError, setChatQuotaError] = useState('');
   const [copiedMsgIdx, setCopiedMsgIdx] = useState<number | null>(null);
+  const [copiedSwatchKey, setCopiedSwatchKey] = useState<string | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
   const [messages, setMessages] = useState<ChatMessageItem[]>(() => [
@@ -192,6 +194,12 @@ export function PrizmAiPage() {
     const timer = setTimeout(() => setCopiedMsgIdx(null), 1500);
     return () => clearTimeout(timer);
   }, [copiedMsgIdx]);
+
+  useEffect(() => {
+    if (copiedSwatchKey === null) return undefined;
+    const timer = setTimeout(() => setCopiedSwatchKey(null), 1500);
+    return () => clearTimeout(timer);
+  }, [copiedSwatchKey]);
 
   const engineeringQuickPrompts = useMemo(
     () => [
@@ -439,10 +447,10 @@ export function PrizmAiPage() {
         if (res.status === 402 || res.code === 'AI_QUOTA_EXCEEDED' || res.data?.code === 'AI_QUOTA_EXCEEDED') {
           const errMsg =
             res.data?.error ||
-            'Daily AI credit quota exceeded for today. Credits reset at 00:00 UTC, or upgrade to Pro for 1,000 daily credits.';
+            'Daily AI credit quota exceeded for today. Credits reset at 00:00 UTC, or upgrade to Pro for 3,000 daily credits.';
           setChatQuotaError(errMsg);
           showToast(errMsg, 'warning');
-          openCheckoutModal('Daily AI credit quota exceeded. Upgrade to Pro for 1,000 daily credits.');
+          openCheckoutModal('Daily AI credit quota exceeded. Upgrade to Pro for 3,000 daily credits.');
           setMessages((prev) => [
             ...prev,
             {
@@ -490,6 +498,7 @@ export function PrizmAiPage() {
           allowProOutputs,
           planTier,
           isAdmin: hasAdminUnlimited,
+          adminRole,
         });
       }
 
@@ -513,6 +522,7 @@ export function PrizmAiPage() {
         allowProOutputs,
         planTier,
         isAdmin: hasAdminUnlimited,
+        adminRole,
       });
       setMessages((prev) => [
         ...prev,
@@ -561,17 +571,8 @@ export function PrizmAiPage() {
       {/* Top Studio Quota & Tier Bar */}
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 prizm-ui-noselect">
         <div className="flex flex-wrap items-center gap-2.5">
-          {user?.isOwner || planTier === 'owner' ? (
-            <OwnerGemBadge size={16} />
-          ) : !user?.isOwner && (user?.isAdmin || user?.adminAccess) ? (
-            <span className="inline-flex items-center gap-1.5">
-              <AdminShieldBadge size={15} />
-              {isPaidTier(user?.planTier) && (
-                <CrownBadge label={planMeta.badge} size={13} />
-              )}
-            </span>
-          ) : isPaidTier(user?.planTier) ? (
-            <CrownBadge label={planMeta.badge} size={13} />
+          {identityBadgeState.crest || identityBadgeState.showCrown ? (
+            <UserIdentityBadges user={user} size={15} crownSize={13} />
           ) : (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
               {user ? 'Free Tier' : 'Guest RAM Preview'}
@@ -620,7 +621,7 @@ export function PrizmAiPage() {
               type="button"
               onClick={() =>
                 openCheckoutModal(
-                  'Unlock 1,000 daily AI credits and unlimited Mood & Theme generation with Prizm Pro.'
+                  'Unlock 3,000 daily AI credits and unlimited Mood & Theme generation with Prizm Pro.'
                 )
               }
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] hover:border-[var(--crown-gold)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
@@ -698,7 +699,7 @@ export function PrizmAiPage() {
                   type="button"
                   onClick={() =>
                     openCheckoutModal(
-                      'Daily AI credit quota exceeded. Upgrade to Prizm Pro for 1,000 daily credits and unlimited moods.'
+                      'Daily AI credit quota exceeded. Upgrade to Prizm Pro for 3,000 daily credits and unlimited moods.'
                     )
                   }
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/50 text-xs font-semibold text-[var(--text)] hover:border-[var(--crown-gold)] cursor-pointer prizm-ui-noselect"
@@ -785,13 +786,13 @@ export function PrizmAiPage() {
                         type="button"
                         onClick={() =>
                           openCheckoutModal(
-                            'Daily AI credit quota exceeded. Upgrade to Prizm Pro for 1,000 daily credits and unlimited moods.'
+                            'Daily AI credit quota exceeded. Upgrade to Prizm Pro for 3,000 daily credits and unlimited moods.'
                           )
                         }
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--crown-gold-soft)] border border-[var(--crown-gold)]/50 text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
                       >
                         <CrownBadge label="Pro" size={12} />
-                        <span>Upgrade to Pro (1,000 credits/day)</span>
+                        <span>Upgrade to Pro (3,000 credits/day)</span>
                       </button>
                     </div>
                   )}
@@ -838,18 +839,18 @@ export function PrizmAiPage() {
                     </div>
                   )}
 
-                  {/* Interactive Swatch Chips */}
-                  {Array.isArray(m.swatches) && m.swatches.length > 0 && (
-                    <div className="space-y-2 pt-1">
-                      <div
-                        role="group"
-                        aria-label="Assistant suggested color swatches"
-                        className="flex flex-wrap items-center gap-2"
-                      >
-                        {m.swatches.map((hex, sIdx) => (
+                  {/* Interactive Swatch Chips (single-swatch card vs multi-swatch palette actions) */}
+                  {Array.isArray(m.swatches) && m.swatches.length === 1 && (
+                    <div className="pt-1">
+                      {m.swatches.map((hex) => {
+                        const swatchKey = `${idx}_0`;
+                        const isCopied = copiedSwatchKey === swatchKey;
+                        return (
                           <div
-                            key={`${hex}_${sIdx}`}
-                            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"
+                            key={`${hex}_single`}
+                            role="group"
+                            aria-label={`Color swatch ${hex}`}
+                            className="inline-flex flex-wrap items-center gap-2.5 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]"
                           >
                             <button
                               type="button"
@@ -859,60 +860,146 @@ export function PrizmAiPage() {
                               }}
                               title={`Set ${hex} as active color`}
                               aria-label={`Apply swatch ${hex} as active color`}
-                              className="w-6 h-6 rounded-md border border-white/15 cursor-pointer shrink-0 prizm-ui-noselect"
+                              className="w-8 h-8 rounded-lg border border-[var(--border)] cursor-pointer shrink-0 prizm-ui-noselect"
                               style={{ backgroundColor: hex }}
                             />
-                            <code className="font-mono text-[11px] text-[var(--text)] select-text">
+                            <code className="font-mono text-xs font-semibold text-[var(--text)] select-text">
                               {hex}
                             </code>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveColor(hex);
-                                navigate('explorer');
-                              }}
-                              title={`Explore ${hex}`}
-                              aria-label={`Explore ${hex}`}
-                              className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer prizm-ui-noselect"
-                            >
-                              <Compass size={12} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => saveColorToAccount(hex, hex)}
-                              title={`Save ${hex}`}
-                              aria-label={`Save ${hex}`}
-                              className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer prizm-ui-noselect"
-                            >
-                              <Bookmark size={12} />
-                            </button>
+                            <div className="flex items-center gap-1 prizm-ui-noselect">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await copyTextToClipboard(hex);
+                                  setCopiedSwatchKey(swatchKey);
+                                  showToast(`Copied ${hex}`);
+                                }}
+                                title={`Copy ${hex}`}
+                                aria-label={`Copy ${hex}`}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] hover:border-[var(--accent)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                              >
+                                {isCopied ? <Check size={12} className="text-[var(--accent)]" /> : <Copy size={12} />}
+                                <span>{isCopied ? 'Copied' : 'Copy'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveColor(hex);
+                                  navigate('explorer');
+                                }}
+                                title={`Inspect ${hex} in Color Explorer`}
+                                aria-label={`Inspect ${hex}`}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] hover:border-[var(--accent)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                              >
+                                <Compass size={12} />
+                                <span>Inspect</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => saveColorToAccount(hex, hex)}
+                                title={`Save ${hex}`}
+                                aria-label={`Save ${hex}`}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] hover:border-[var(--accent)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                              >
+                                <Bookmark size={12} />
+                                <span>Save</span>
+                              </button>
+                            </div>
                           </div>
-                        ))}
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {Array.isArray(m.swatches) && m.swatches.length >= 2 && (
+                    <div className="space-y-2 pt-1">
+                      <div
+                        role="group"
+                        aria-label="Assistant suggested color swatches"
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        {m.swatches.map((hex, sIdx) => {
+                          const swatchKey = `${idx}_${sIdx}`;
+                          const isCopied = copiedSwatchKey === swatchKey;
+                          return (
+                            <div
+                              key={`${hex}_${sIdx}`}
+                              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveColor(hex);
+                                  showToast(`Active color -> ${hex}`);
+                                }}
+                                title={`Set ${hex} as active color`}
+                                aria-label={`Apply swatch ${hex} as active color`}
+                                className="w-6 h-6 rounded-md border border-[var(--border)] cursor-pointer shrink-0 prizm-ui-noselect"
+                                style={{ backgroundColor: hex }}
+                              />
+                              <code className="font-mono text-[11px] text-[var(--text)] select-text">
+                                {hex}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await copyTextToClipboard(hex);
+                                  setCopiedSwatchKey(swatchKey);
+                                  showToast(`Copied ${hex}`);
+                                }}
+                                title={`Copy ${hex}`}
+                                aria-label={`Copy ${hex}`}
+                                className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer prizm-ui-noselect"
+                              >
+                                {isCopied ? <Check size={12} className="text-[var(--accent)]" /> : <Copy size={12} />}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveColor(hex);
+                                  navigate('explorer');
+                                }}
+                                title={`Explore ${hex}`}
+                                aria-label={`Explore ${hex}`}
+                                className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer prizm-ui-noselect"
+                              >
+                                <Compass size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => saveColorToAccount(hex, hex)}
+                                title={`Save ${hex}`}
+                                aria-label={`Save ${hex}`}
+                                className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer prizm-ui-noselect"
+                              >
+                                <Bookmark size={12} />
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
 
-                      {m.swatches.length >= 2 && (
-                        <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActivePalette((m.swatches || []).slice(0, 5));
-                              navigate('palette-maker');
-                            }}
-                            className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
-                          >
-                            Load in Palette Maker &rarr;
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              savePaletteToAccount((m.swatches || []).slice(0, 5), 'AI Assistant Palette')
-                            }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
-                          >
-                            <Bookmark size={11} /> Save Palette
-                          </button>
-                        </div>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActivePalette((m.swatches || []).slice(0, 5));
+                            navigate('palette-maker');
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
+                        >
+                          Load in Palette Maker &rarr;
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            savePaletteToAccount((m.swatches || []).slice(0, 5), 'AI Assistant Palette')
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
+                        >
+                          <Bookmark size={11} /> Save Palette
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1092,7 +1179,7 @@ export function PrizmAiPage() {
                   type="button"
                   onClick={() =>
                     openCheckoutModal(
-                      'Unlock unlimited Mood & Theme palette generation and 1,000 daily AI credits with Prizm Pro.'
+                      'Unlock unlimited Mood & Theme palette generation and 3,000 daily AI credits with Prizm Pro.'
                     )
                   }
                   className="inline-flex items-center gap-1 font-semibold text-[var(--crown-gold)] hover:underline cursor-pointer prizm-ui-noselect"

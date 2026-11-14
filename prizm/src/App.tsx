@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Menu, Shield } from 'lucide-react';
-import { PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
+import { isDeveloperPortalRoute, PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { AnnouncementBanner } from './components/AnnouncementBanner.tsx';
 import { UnderConstructionView } from './components/ui/UnderConstructionView.tsx';
@@ -20,7 +20,6 @@ import { HomePage } from './pages/HomePage.tsx';
 import { ColorExplorerPage } from './pages/ColorExplorerPage.tsx';
 import { ColorHarmonyPage } from './pages/ColorHarmonyPage.tsx';
 import { ColorPairingPage } from './pages/ColorPairingPage.tsx';
-import { ColorTheoryPage } from './pages/ColorTheoryPage.tsx';
 import { ColorCatalogPage } from './pages/ColorCatalogPage.tsx';
 import { ColorOfTheDayPage } from './pages/ColorOfTheDayPage.tsx';
 import { QuickCreatePage } from './pages/QuickCreatePage.tsx';
@@ -36,6 +35,7 @@ import { PrizmAiPage } from './pages/PrizmAiPage.tsx';
 import { ProfilePage } from './pages/ProfilePage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { DeveloperPage } from './pages/DeveloperPage.tsx';
+import { DeveloperPortalPage } from './pages/developer-portal/DeveloperPortalPage.tsx';
 
 function PageView() {
   const { currentPage } = usePrizm();
@@ -49,8 +49,6 @@ function PageView() {
       return <ColorHarmonyPage />;
     case 'pairing':
       return <ColorPairingPage />;
-    case 'theory':
-      return <ColorTheoryPage />;
     case 'catalog':
       return <ColorCatalogPage />;
     case 'daily-color':
@@ -91,7 +89,6 @@ const PAGE_TITLES: Record<string, string> = {
   explorer: 'Color Explorer',
   harmony: 'Color Harmony',
   pairing: 'Color Pairing',
-  theory: 'Color Theory',
   catalog: 'Color Catalog',
   'daily-color': 'Color of the Day',
   'quick-create': 'Quick Create',
@@ -106,7 +103,7 @@ const PAGE_TITLES: Record<string, string> = {
   ai: 'Prizm AI',
   profile: 'Profile',
   settings: 'Settings',
-  developer: 'Developer Console — Prizm',
+  developer: 'Administrator Tools — Prizm',
 };
 
 function AppShell() {
@@ -235,7 +232,7 @@ function AppShell() {
                   onClick={() => navigate('developer')}
                   className="text-[var(--accent)] font-semibold hover:underline cursor-pointer"
                 >
-                  Developer Console
+                  Administrator Tools
                 </button>
               </div>
             ) : null}
@@ -285,10 +282,33 @@ function AppShell() {
   );
 }
 
+function PortalShell() {
+  return (
+    <>
+      <DeveloperPortalPage />
+      <AuthPromptModal />
+      <PremiumCheckoutModal />
+      <ConfirmModal />
+      <CookieConsentBanner />
+      <ToastContainer />
+    </>
+  );
+}
+
 export default function App() {
+  const [isPortalRoute, setIsPortalRoute] = useState<boolean>(() => isDeveloperPortalRoute());
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setIsPortalRoute(isDeveloperPortalRoute());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   return (
     <PrizmProvider>
-      <AppShell />
+      {isPortalRoute ? <PortalShell /> : <AppShell />}
     </PrizmProvider>
   );
 }

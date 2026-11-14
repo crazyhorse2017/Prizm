@@ -11,18 +11,13 @@ export function AuthPromptModal() {
     setAuthModal,
     backendStatus,
     siteStatus,
-    setSiteStatus,
-    setUser,
-    setSavedColors,
-    setSavedPalettes,
-    setFriends,
-    setAiQuota,
-    setSavedPaymentMethods,
+    applyAuthSessionBundle,
     showToast,
     navigate,
   } = usePrizm();
 
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
+  const [openGeneration, setOpenGeneration] = useState<number>(0);
   const [identifier, setIdentifier] = useState<string>('');
   const [username, setUsername] = useState<string>('');
   const [displayName, setDisplayName] = useState<string>('');
@@ -44,6 +39,41 @@ export function AuthPromptModal() {
   const [error, setError] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
+  const isOpen = Boolean(authModal?.open);
+
+  const resetFormState = (nextMode?: 'login' | 'register' | 'forgot') => {
+    setIdentifier('');
+    setUsername('');
+    setDisplayName('');
+    setEmail('');
+    setPassword('');
+    setShowPassword(false);
+    setForgotStep('request');
+    setForgotIdentifier('');
+    setResetCode('');
+    setNewPassword('');
+    setShowNewPassword(false);
+    setSimulatedResetCode('');
+    setResetInfo('');
+    setResendCooldown(0);
+    setProviderPending(null);
+    setProviderHandle('');
+    setError('');
+    setSubmitting(false);
+    if (nextMode) {
+      setMode(nextMode);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      setOpenGeneration((prev) => prev + 1);
+      resetFormState(authModal.initialMode || 'login');
+    } else {
+      resetFormState('login');
+    }
+  }, [isOpen, authModal.initialMode]);
+
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = window.setInterval(() => {
@@ -52,30 +82,20 @@ export function AuthPromptModal() {
     return () => window.clearInterval(timer);
   }, [resendCooldown]);
 
-  if (!authModal?.open) return null;
+  if (!isOpen) return null;
 
   const close = () => {
-    setError('');
-    setProviderPending(null);
-    setShowPassword(false);
-    setShowNewPassword(false);
+    resetFormState('login');
     setAuthModal({ open: false, reason: '' });
   };
 
+  const switchMode = (nextMode: 'login' | 'register' | 'forgot') => {
+    setOpenGeneration((prev) => prev + 1);
+    resetFormState(nextMode);
+  };
+
   const applyBundle = (data: any, welcomeMsg: string) => {
-    setUser(data.user);
-    setSavedColors(data.savedColors || []);
-    setSavedPalettes(data.savedPalettes || []);
-    setFriends(data.friends || []);
-    if (data?.siteStatus) {
-      setSiteStatus(data.siteStatus);
-    }
-    if (data?.aiQuota) {
-      setAiQuota(data.aiQuota);
-    }
-    if (data?.savedPaymentMethods || data?.user?.savedPaymentMethods) {
-      setSavedPaymentMethods(data.savedPaymentMethods || data.user.savedPaymentMethods);
-    }
+    applyAuthSessionBundle(data);
     showToast(welcomeMsg, 'success');
     close();
   };
@@ -175,15 +195,7 @@ export function AuthPromptModal() {
         return;
       }
       showToast(res.data?.message || 'Password updated. You can now sign in.', 'success');
-      setIdentifier(forgotIdentifier.trim());
-      setPassword('');
-      setResetCode('');
-      setNewPassword('');
-      setSimulatedResetCode('');
-      setResetInfo('');
-      setForgotStep('request');
-      setShowNewPassword(false);
-      setMode('login');
+      switchMode('login');
     } finally {
       setSubmitting(false);
     }
@@ -287,12 +299,18 @@ export function AuthPromptModal() {
         )}
 
         {providerPending ? (
-          <form onSubmit={handleProviderContinue} className="mt-4 space-y-3">
+          <form
+            key={`provider-${providerPending}-${openGeneration}`}
+            onSubmit={handleProviderContinue}
+            autoComplete="off"
+            className="mt-4 space-y-3"
+          >
             <div className="text-xs font-medium text-[var(--text-secondary)]">
               Local {providerPending.charAt(0).toUpperCase() + providerPending.slice(1)} handle setup
             </div>
             <input
               type="text"
+              autoComplete="off"
               value={providerHandle}
               onChange={(e) => setProviderHandle(e.target.value)}
               placeholder="@username (existing or new)"
@@ -305,7 +323,9 @@ export function AuthPromptModal() {
                 type="button"
                 onClick={() => {
                   setProviderPending(null);
+                  setProviderHandle('');
                   setError('');
+                  setOpenGeneration((prev) => prev + 1);
                 }}
                 className="flex-1 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm text-[var(--text)] cursor-pointer"
               >
@@ -325,24 +345,24 @@ export function AuthPromptModal() {
           <div className="mt-4 space-y-3">
             <button
               type="button"
-              onClick={() => {
-                setMode('login');
-                setForgotStep('request');
-                setShowPassword(false);
-                setShowNewPassword(false);
-                setError('');
-              }}
+              onClick={() => switchMode('login')}
               className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
             >
               <ArrowLeft size={13} />
               <span>Back to Sign In</span>
             </button>
 
-            <form onSubmit={handleForgotSubmit} className="space-y-3">
+            <form
+              key={`forgot-${forgotStep}-${openGeneration}`}
+              onSubmit={handleForgotSubmit}
+              autoComplete="off"
+              className="space-y-3"
+            >
               {forgotStep === 'request' ? (
                 <>
                   <input
                     type="text"
+                    autoComplete="off"
                     value={forgotIdentifier}
                     onChange={(e) => setForgotIdentifier(e.target.value)}
                     placeholder="Email or @username"
@@ -391,6 +411,7 @@ export function AuthPromptModal() {
                   <input
                     type="text"
                     inputMode="numeric"
+                    autoComplete="off"
                     maxLength={6}
                     value={resetCode}
                     onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -402,6 +423,7 @@ export function AuthPromptModal() {
                   <div className="relative">
                     <input
                       type={showNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="New Password (min 6 characters)"
@@ -425,7 +447,14 @@ export function AuthPromptModal() {
                       type="button"
                       onClick={() => {
                         setForgotStep('request');
+                        setForgotIdentifier('');
+                        setResetCode('');
+                        setNewPassword('');
+                        setSimulatedResetCode('');
+                        setResetInfo('');
+                        setShowNewPassword(false);
                         setError('');
+                        setOpenGeneration((prev) => prev + 1);
                       }}
                       className="text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
                     >
@@ -460,12 +489,7 @@ export function AuthPromptModal() {
             <div className="mt-4 grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--background)] border border-[var(--border)]">
               <button
                 type="button"
-                onClick={() => {
-                  setMode('login');
-                  setShowPassword(false);
-                  setShowNewPassword(false);
-                  setError('');
-                }}
+                onClick={() => switchMode('login')}
                 className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   mode === 'login'
                     ? 'bg-[var(--panel)] text-[var(--text)] shadow-sm'
@@ -476,12 +500,7 @@ export function AuthPromptModal() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setMode('register');
-                  setShowPassword(false);
-                  setShowNewPassword(false);
-                  setError('');
-                }}
+                onClick={() => switchMode('register')}
                 className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   mode === 'register'
                     ? 'bg-[var(--panel)] text-[var(--text)] shadow-sm'
@@ -498,10 +517,16 @@ export function AuthPromptModal() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+            <form
+              key={`${mode}-${openGeneration}`}
+              onSubmit={handleSubmit}
+              autoComplete="off"
+              className="mt-4 space-y-3"
+            >
               {mode === 'login' ? (
                 <input
                   type="text"
+                  autoComplete="off"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="Username, email, or phone"
@@ -512,6 +537,7 @@ export function AuthPromptModal() {
                 <>
                   <input
                     type="text"
+                    autoComplete="off"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="Choose @username (3–24 chars)"
@@ -521,6 +547,7 @@ export function AuthPromptModal() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input
                       type="text"
+                      autoComplete="off"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Display name (optional)"
@@ -528,6 +555,7 @@ export function AuthPromptModal() {
                     />
                     <input
                       type="email"
+                      autoComplete="off"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="Email (optional)"
@@ -540,6 +568,7 @@ export function AuthPromptModal() {
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={mode === 'login' ? 'Password' : 'Password (min 6 characters)'}
@@ -561,14 +590,7 @@ export function AuthPromptModal() {
                 <div className="flex justify-end">
                   <button
                     type="button"
-                    onClick={() => {
-                      setMode('forgot');
-                      setForgotStep('request');
-                      setForgotIdentifier(identifier.trim());
-                      setShowPassword(false);
-                      setShowNewPassword(false);
-                      setError('');
-                    }}
+                    onClick={() => switchMode('forgot')}
                     className="text-xs text-[var(--accent)] hover:underline cursor-pointer"
                   >
                     Forgot password?
@@ -603,8 +625,9 @@ export function AuthPromptModal() {
                     type="button"
                     disabled={!backendStatus.d1Bound}
                     onClick={() => {
-                      setError('');
+                      resetFormState();
                       setProviderPending(p.id);
+                      setOpenGeneration((prev) => prev + 1);
                     }}
                     className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] disabled:opacity-50 cursor-pointer transition-colors"
                   >

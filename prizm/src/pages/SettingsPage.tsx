@@ -16,9 +16,10 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { KEYBOARD_SHORTCUTS } from '../utils/keyboardShortcuts.ts';
-import type { CookieConsentState, CvdMode, WorkspaceSettings } from '../types/prizm.ts';
+import { DEFAULT_SITE_SETTINGS } from '../utils/siteStateHelpers.ts';
+import type { AccentPreset, CookieConsentState, CvdMode } from '../types/prizm.ts';
 
-const ACCENT_PRESETS = [
+const ACCENT_PRESETS: Array<{ id: AccentPreset; label: string; hex: string; isDefault: boolean }> = [
   { id: 'purple', label: 'Orchid Purple', hex: '#8B75C9', isDefault: true },
   { id: 'gold', label: 'Prizm Gold', hex: '#E0AF68', isDefault: false },
   { id: 'coral', label: 'Coral Spark', hex: '#E58B72', isDefault: false },
@@ -33,15 +34,6 @@ const CVD_MODES: { id: CvdMode; label: string; detail: string }[] = [
   { id: 'tritanopia', label: 'Tritanopia', detail: 'Blue-cone deficiency (S-cone)' },
   { id: 'achromatopsia', label: 'Achromatopsia', detail: 'Monochrome luminance + stroke patterns' },
 ];
-
-const DEFAULT_SETTINGS: WorkspaceSettings = {
-  theme: 'dark',
-  accent: 'purple',
-  highContrast: false,
-  cvdMode: 'normal',
-  cvdAssist: true,
-  cvdSimulateScreen: false,
-};
 
 function getCookieConsentSummary(cookieConsent: CookieConsentState | null | undefined) {
   if (!cookieConsent?.decided) {
@@ -138,7 +130,7 @@ export function SettingsPage() {
       destructive: false,
     });
     if (!ok) return;
-    setSettings({ ...DEFAULT_SETTINGS });
+    setSettings({ ...DEFAULT_SITE_SETTINGS });
     showToast('Workspace theme & accessibility restored to defaults', 'success');
   };
 

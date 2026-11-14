@@ -34,13 +34,18 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { AnnouncementBanner } from '../components/AnnouncementBanner.tsx';
-import { AdminShieldBadge } from '../components/ui/AdminShieldBadge.tsx';
 import { CustomSelect } from '../components/ui/CustomSelect.tsx';
-import { OwnerGemBadge } from '../components/ui/OwnerGemBadge.tsx';
+import { MaggieRoseBadge } from '../components/ui/MaggieRoseBadge.tsx';
+import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { normalizeHex } from '../utils/colorMath.ts';
 import { downloadTextFile } from '../utils/exportHelpers.ts';
-import { ADMIN_PERMISSION_KEYS, getDefaultAdminPermissions } from '../utils/plans.ts';
+import {
+  ADMIN_PERMISSION_KEYS,
+  getDefaultAdminPermissions,
+  getEffectivePlanLabel,
+  isPaidTier,
+} from '../utils/plans.ts';
 import {
   ANNOUNCEMENT_STYLE_PRESETS,
   CONSTRUCTION_ROUTE_OPTIONS,
@@ -87,7 +92,12 @@ function hasPerm(user: UserProfile | null, key: AdminPermissionKey): boolean {
 
 const DEV_TABS: TabDefinition[] = [
   { id: 'overview', label: 'Overview', icon: Activity, allowed: (u) => hasPerm(u, 'analytics') },
-  { id: 'tables', label: 'Database', icon: Database, allowed: (u) => hasPerm(u, 'tables') },
+  {
+    id: 'tables',
+    label: 'Database',
+    icon: Database,
+    allowed: (u) => u?.adminAccess?.role !== 'moderator' && hasPerm(u, 'tables'),
+  },
   { id: 'posts', label: 'Posts', icon: FileText, allowed: (u) => hasPerm(u, 'moderate_posts') },
   { id: 'users', label: 'Users', icon: Users, allowed: (u) => hasPerm(u, 'moderate_users') },
   { id: 'daily_color', label: 'Daily Color', icon: Sun, allowed: (u) => hasPerm(u, 'daily_color') },
@@ -95,14 +105,19 @@ const DEV_TABS: TabDefinition[] = [
     id: 'announcements',
     label: 'Announcements',
     icon: Megaphone,
-    allowed: (u) => hasPerm(u, 'announcements'),
+    allowed: (u) => u?.adminAccess?.role !== 'moderator' && hasPerm(u, 'announcements'),
   },
-  { id: 'team', label: 'Team', icon: ShieldCheck, allowed: (u) => hasPerm(u, 'manage_admins') },
+  {
+    id: 'team',
+    label: 'Team',
+    icon: ShieldCheck,
+    allowed: (u) => u?.adminAccess?.role !== 'moderator' && hasPerm(u, 'manage_admins'),
+  },
   {
     id: 'site_controls',
     label: 'Site Controls',
     icon: Wrench,
-    allowed: (u) => hasPerm(u, 'site_controls'),
+    allowed: (u) => u?.adminAccess?.role !== 'moderator' && hasPerm(u, 'site_controls'),
   },
   {
     id: 'audit_logs',
@@ -236,7 +251,9 @@ export function DeveloperPage() {
   } = usePrizm();
 
   const availableTabs = DEV_TABS.filter((tab) => tab.allowed(user));
-  const [activeTab, setActiveTab] = useState<DevTabId>('overview');
+  const [activeTab, setActiveTab] = useState<DevTabId>(
+    () => DEV_TABS.find((tab) => tab.allowed(user))?.id || 'overview'
+  );
 
   useEffect(() => {
     if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === activeTab)) {
@@ -316,6 +333,8 @@ export function DeveloperPage() {
     getDefaultAdminPermissions('admin')
   );
   const [teamNotesDraft, setTeamNotesDraft] = useState<string>('');
+  const [teamCustomBadge, setTeamCustomBadge] = useState<'maggie_rose' | null>(null);
+  const [teamCustomBadgeLabel, setTeamCustomBadgeLabel] = useState<string>('Maggie');
 
   // Site Controls state
   const [controlsDraft, setControlsDraft] = useState<SiteControlsState>(
@@ -559,6 +578,8 @@ export function DeveloperPage() {
 
   useEffect(() => {
     if (!user?.adminAccess || !backendStatus.d1Bound) return;
+    const activeTabDef = DEV_TABS.find((t) => t.id === activeTab);
+    if (!activeTabDef || !activeTabDef.allowed(user)) return;
     if (activeTab === 'overview') loadOverview();
     else if (activeTab === 'tables') loadTablesMeta();
     else if (activeTab === 'posts') loadPosts(postsPage);
@@ -582,7 +603,7 @@ export function DeveloperPage() {
     loadTeam,
     loadUsers,
     postsPage,
-    user?.adminAccess,
+    user,
     usersPage,
   ]);
 
@@ -599,11 +620,11 @@ export function DeveloperPage() {
           <div className="mx-auto w-12 h-12 rounded-2xl bg-[var(--danger)]/12 border border-[var(--danger)]/30 text-[var(--danger)] flex items-center justify-center">
             <Lock size={20} />
           </div>
-          <h1 className="text-xl font-bold text-[var(--text)]">Developer Console Restricted</h1>
+          <h1 className="text-xl font-bold text-[var(--text)]">Administrator Tools Restricted</h1>
           <p className="text-sm text-[var(--text-secondary)]">
             {!user
               ? 'Sign in with an authorized administrator or owner account to access Prizm studio operations.'
-              : 'Your account does not have administrator permissions to open the Developer Console.'}
+              : 'Your account does not have administrator permissions to open Administrator Tools.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
             {!user ? (
@@ -660,8 +681,8 @@ export function DeveloperPage() {
     if (usersFilter === 'verified' && !u.verifiedEmail) return false;
     if (usersFilter === 'suspended' && !u.isSuspended) return false;
     if (usersFilter === 'paid') {
-      const tier = String(u.plan_tier || 'free');
-      if (!tier.startsWith('plus') && !tier.startsWith('pro') && !tier.startsWith('premium')) {
+      const effectiveTier = String(u.planTier || u.plan_tier || 'free');
+      if (!isPaidTier(effectiveTier)) {
         return false;
       }
     }
@@ -984,18 +1005,27 @@ export function DeveloperPage() {
       showToast('Enter an existing @username to add to the admin team.', 'error');
       return;
     }
+    const customBadgePayload = isConsoleOwner
+      ? {
+          customBadge: teamCustomBadge,
+          customBadgeLabel:
+            teamCustomBadge === 'maggie_rose' ? teamCustomBadgeLabel.trim() || 'Maggie' : null,
+        }
+      : {};
     const payload = teamEditingUserId
       ? {
           userId: teamEditingUserId,
           role: teamRoleDraft,
           permissions: teamPermsDraft,
           notes: teamNotesDraft.trim(),
+          ...customBadgePayload,
         }
       : {
           username: teamUsernameInput.trim().replace(/^@/, ''),
           role: teamRoleDraft,
           permissions: teamPermsDraft,
           notes: teamNotesDraft.trim(),
+          ...customBadgePayload,
         };
     const res = await apiClient.adminUpsertTeamMember(payload);
     if (!res.ok) {
@@ -1006,6 +1036,8 @@ export function DeveloperPage() {
     setTeamEditingUserId(null);
     setTeamUsernameInput('');
     setTeamNotesDraft('');
+    setTeamCustomBadge(null);
+    setTeamCustomBadgeLabel('Maggie');
     loadTeam();
     refreshSession();
   };
@@ -1013,7 +1045,7 @@ export function DeveloperPage() {
   const handleRevokeTeamMember = async (member: any) => {
     const ok = await openConfirm({
       title: `Revoke admin access for @${member.username}?`,
-      message: 'This user will immediately lose Developer Console access.',
+      message: 'This user will immediately lose Administrator Tools access.',
       confirmLabel: 'Revoke Access',
       destructive: true,
     });
@@ -1094,6 +1126,14 @@ export function DeveloperPage() {
       displayName: user.displayName,
       avatarDataUrl: user.avatarDataUrl,
       isOwner: Boolean(user.isOwner),
+      isAdmin: Boolean(user.isAdmin),
+      isModerator: Boolean(user.isModerator || user.adminAccess?.role === 'moderator'),
+      isPro: Boolean(user.isPro),
+      badge: user.badge ?? null,
+      customBadge: user.customBadge ?? null,
+      customBadgeLabel: user.customBadgeLabel ?? null,
+      effectivePlanLabel: user.effectivePlanLabel,
+      planTier: user.planTier,
     },
   };
 
@@ -1111,9 +1151,9 @@ export function DeveloperPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-bold text-[var(--text)] tracking-tight">
-                  Developer Console
+                  Administrator Tools
                 </h1>
-                {isConsoleOwner ? <OwnerGemBadge size={14} /> : <AdminShieldBadge size={14} />}
+                <UserIdentityBadges user={user} size={14} crownSize={11} />
               </div>
               <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
                 Signed in as @{user.username} &middot; role: {user.adminAccess.role}
@@ -1168,10 +1208,14 @@ export function DeveloperPage() {
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1">
                   <div className="text-xs text-[var(--text-secondary)]">Total Accounts</div>
                   <div className="text-2xl font-bold text-[var(--text)]">{overviewData.users?.total ?? 0}</div>
-                  <div className="text-xs text-[var(--text-secondary)]">
+                  <div className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     {overviewData.users?.verified ?? 0} verified &middot;{' '}
                     {overviewData.users?.suspended ?? 0} suspended &middot; Free:{' '}
-                    {overviewData.users?.tierCounts?.free ?? 0} &middot; Owner:{' '}
+                    {overviewData.users?.tierCounts?.free ?? 0} &middot; Plus:{' '}
+                    {overviewData.users?.tierCounts?.plus ?? 0} &middot; Pro:{' '}
+                    {overviewData.users?.tierCounts?.pro ?? 0} &middot; Moderators:{' '}
+                    {overviewData.users?.tierCounts?.moderator ?? 0} &middot; Admins:{' '}
+                    {overviewData.users?.tierCounts?.admin ?? 0} &middot; Owner:{' '}
                     {overviewData.users?.tierCounts?.owner ?? 0}
                   </div>
                 </div>
@@ -1781,7 +1825,7 @@ export function DeveloperPage() {
                           <span className="text-xs font-semibold text-[var(--text)] truncate">
                             {u.display_name || u.username}
                           </span>
-                          {u.isOwner ? <OwnerGemBadge size={12} /> : null}
+                          <UserIdentityBadges user={u} size={13} crownSize={10} />
                           {u.isSuspended ? (
                             <span className="px-1.5 py-0.5 rounded bg-[var(--danger)]/15 text-[var(--danger)] text-[10px] font-semibold">
                               Suspended
@@ -1789,8 +1833,15 @@ export function DeveloperPage() {
                           ) : null}
                         </div>
                         <div className="text-[11px] text-[var(--text-secondary)] truncate">
-                          @{u.username} &middot; {u.plan_tier} &middot;{' '}
-                          {u.verifiedEmail ? 'verified' : 'unverified'}
+                          @{u.username} &middot;{' '}
+                          {u.effectivePlanLabel ||
+                            getEffectivePlanLabel(u.plan_tier || u.planTier, {
+                              isOwner: u.isOwner,
+                              isAdmin: u.isAdmin,
+                              isModerator: u.isModerator,
+                              adminRole: u.adminRole || u.admin_role,
+                            })}{' '}
+                          &middot; {u.verifiedEmail ? 'verified' : 'unverified'}
                         </div>
                       </div>
                     </div>
@@ -1850,10 +1901,23 @@ export function DeveloperPage() {
                         <h3 className="text-sm font-bold text-[var(--text)]">
                           {selectedUserDossier.user.displayName || selectedUserDossier.user.username}
                         </h3>
-                        {selectedUserDossier.user.isOwner ? <OwnerGemBadge size={13} /> : null}
+                        <UserIdentityBadges user={selectedUserDossier.user} size={14} crownSize={10} />
                       </div>
                       <div className="text-xs text-[var(--text-secondary)]">
-                        @{selectedUserDossier.user.username} &middot; {selectedUserDossier.user.email || 'No email'}
+                        @{selectedUserDossier.user.username} &middot;{' '}
+                        {selectedUserDossier.user.effectivePlanLabel ||
+                          getEffectivePlanLabel(
+                            selectedUserDossier.user.planTier || selectedUserDossier.user.plan_tier,
+                            {
+                              isOwner: selectedUserDossier.user.isOwner,
+                              isAdmin: selectedUserDossier.user.isAdmin,
+                              isModerator: selectedUserDossier.user.isModerator,
+                              adminRole:
+                                selectedUserDossier.user.adminRole ||
+                                selectedUserDossier.user.adminAccess?.role,
+                            }
+                          )}{' '}
+                        &middot; {selectedUserDossier.user.email || 'No email'}
                       </div>
                     </div>
                   </div>
@@ -1867,7 +1931,7 @@ export function DeveloperPage() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                   <div className="p-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
                     <div className="text-sm font-bold text-[var(--text)]">
                       {selectedUserDossier.savedColorCount ?? 0}
@@ -1886,7 +1950,40 @@ export function DeveloperPage() {
                     </div>
                     <div className="text-[11px] text-[var(--text-secondary)]">AI Credits Today</div>
                   </div>
+                  <div className="p-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
+                    <div className="text-sm font-bold text-[var(--text)]">
+                      {selectedUserDossier.purchasedPortalCount ?? 0}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-secondary)]">Portal Purchases</div>
+                  </div>
                 </div>
+
+                {Array.isArray(selectedUserDossier.purchasedPortalItems) &&
+                  selectedUserDossier.purchasedPortalItems.length > 0 && (
+                    <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] space-y-1.5">
+                      <div className="text-xs font-semibold text-[var(--text)]">
+                        Purchased Portal Items (
+                        {selectedUserDossier.purchasedPortalCount ??
+                          selectedUserDossier.purchasedPortalItems.length}
+                        )
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedUserDossier.purchasedPortalItems.map((item: any, idx: number) => (
+                          <span
+                            key={item.id || `${item.item_id || item.itemId || idx}`}
+                            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[11px] font-mono text-[var(--text)]"
+                          >
+                            <span>{item.item_id || item.itemId || item.id}</span>
+                            {typeof item.price_cents === 'number' && (
+                              <span className="text-[var(--text-secondary)]">
+                                ${(item.price_cents / 100).toFixed(2)}
+                              </span>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                 {/* Plan Tier Update */}
                 {!selectedUserDossier.user.isOwner && (
@@ -2591,14 +2688,20 @@ export function DeveloperPage() {
                             <span className="text-xs font-semibold text-[var(--text)] truncate">
                               {member.displayName || member.username}
                             </span>
-                            {member.isPermanentOwner || member.role === 'owner' ? (
-                              <OwnerGemBadge size={12} />
-                            ) : (
-                              <AdminShieldBadge size={12} />
-                            )}
+                            <UserIdentityBadges
+                              user={{
+                                ...member,
+                                isOwner: Boolean(member.isPermanentOwner || member.role === 'owner'),
+                                isAdmin: member.role === 'admin',
+                                isModerator: member.role === 'moderator',
+                              }}
+                              size={13}
+                              crownSize={10}
+                            />
                           </div>
                           <div className="text-[11px] text-[var(--text-secondary)] truncate">
                             @{member.username} &middot; {member.role}
+                            {member.effectivePlanLabel ? ` · ${member.effectivePlanLabel}` : ''}
                           </div>
                         </div>
                       </div>
@@ -2618,6 +2721,10 @@ export function DeveloperPage() {
                                 ...(member.permissions || {}),
                               });
                               setTeamNotesDraft(member.notes || '');
+                              setTeamCustomBadge(
+                                member.customBadge === 'maggie_rose' ? 'maggie_rose' : null
+                              );
+                              setTeamCustomBadgeLabel(member.customBadgeLabel || 'Maggie');
                             }}
                             className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--text)] cursor-pointer"
                           >
@@ -2654,6 +2761,8 @@ export function DeveloperPage() {
                     setTeamEditingUserId(null);
                     setTeamUsernameInput('');
                     setTeamNotesDraft('');
+                    setTeamCustomBadge(null);
+                    setTeamCustomBadgeLabel('Maggie');
                   }}
                   className="text-xs text-[var(--accent)] hover:underline cursor-pointer"
                 >
@@ -2734,6 +2843,43 @@ export function DeveloperPage() {
                 })}
               </div>
             </div>
+
+            {isConsoleOwner && (
+              <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] space-y-2">
+                <label className="flex items-center justify-between gap-2 text-xs text-[var(--text)] cursor-pointer">
+                  <span className="inline-flex items-center gap-2 font-medium">
+                    <input
+                      type="checkbox"
+                      checked={teamCustomBadge === 'maggie_rose'}
+                      onChange={(e) => {
+                        setTeamCustomBadge(e.target.checked ? 'maggie_rose' : null);
+                        if (e.target.checked && !teamCustomBadgeLabel.trim()) {
+                          setTeamCustomBadgeLabel('Maggie');
+                        }
+                      }}
+                    />
+                    <span>Assign Maggie Rose Crest</span>
+                  </span>
+                  <MaggieRoseBadge size={15} label={teamCustomBadgeLabel || 'Maggie'} />
+                </label>
+
+                {teamCustomBadge === 'maggie_rose' && (
+                  <div>
+                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                      Custom Rose Tooltip Label
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={24}
+                      value={teamCustomBadgeLabel}
+                      onChange={(e) => setTeamCustomBadgeLabel(e.target.value)}
+                      placeholder="Maggie"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             <div>
               <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Internal Notes</label>
@@ -2926,7 +3072,7 @@ export function DeveloperPage() {
                       Per-Page Construction Locks ({controlsDraft.underConstructionPages.length} selected)
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)]">
-                      Developer Console stays unlocked for administrators as a permanent failsafe.
+                      Administrator Tools stays unlocked for administrators as a permanent failsafe.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

@@ -3,6 +3,7 @@ import type { CookieConsentState } from '../types/prizm.ts';
 
 export const COOKIE_CONSENT_KEY = 'prizm_cookie_consent';
 export const GUEST_STORAGE_KEY = 'prizm_v1_guest_state';
+export const PORTAL_IDE_DRAFT_KEY_PREFIX = 'prizm_portal_ide_draft_';
 
 export interface GuestState {
   activeColor: string;
@@ -38,6 +39,70 @@ function getStorage(customStorage: any): Storage | null {
   return null;
 }
 
+/**
+ * Checks whether a localStorage key stores essential consent or signed-in workspace draft state
+ * that must be preserved when optional cookie preferences are declined.
+ */
+export function isEssentialAccountStorageKey(key: string | null | undefined): boolean {
+  if (!key) return false;
+  return key === COOKIE_CONSENT_KEY || key.startsWith(PORTAL_IDE_DRAFT_KEY_PREFIX);
+}
+
+/**
+ * Builds the consent-exempt localStorage key for an account's portal IDE draft.
+ */
+export function getPortalIdeDraftStorageKey(userScope: string = '__scratch__'): string {
+  const safeScope = String(userScope || '__scratch__').trim() || '__scratch__';
+  return `${PORTAL_IDE_DRAFT_KEY_PREFIX}${safeScope}`;
+}
+
+/**
+ * Persists a Developer Portal IDE draft directly without requiring optional preference cookies.
+ */
+export function persistPortalIdeDraft(
+  userScope: string,
+  draft: Record<string, any>,
+  customStorage: any = null
+): boolean {
+  const store = getStorage(customStorage);
+  if (!store || !draft || typeof draft !== 'object') return false;
+  try {
+    store.setItem(getPortalIdeDraftStorageKey(userScope), JSON.stringify(draft));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Reads a persisted Developer Portal IDE draft regardless of optional cookie consent flags.
+ */
+export function readPortalIdeDraft(userScope: string, customStorage: any = null): any | null {
+  const store = getStorage(customStorage);
+  if (!store) return null;
+  try {
+    const raw = store.getItem(getPortalIdeDraftStorageKey(userScope));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Clears a specific user's local Developer Portal IDE draft key.
+ */
+export function clearPortalIdeDraft(userScope: string, customStorage: any = null): void {
+  const store = getStorage(customStorage);
+  if (!store) return;
+  try {
+    store.removeItem(getPortalIdeDraftStorageKey(userScope));
+  } catch {
+    // ignore storage removal errors
+  }
+}
+
 function removeAllGuestKeys(store: any): void {
   if (!store) return;
   try {
@@ -46,7 +111,7 @@ function removeAllGuestKeys(store: any): void {
       const keys: string[] = [];
       for (let i = 0; i < store.length; i++) {
         const k = store.key(i);
-        if (k && k.startsWith('prizm_') && k !== COOKIE_CONSENT_KEY) {
+        if (k && k.startsWith('prizm_') && !isEssentialAccountStorageKey(k)) {
           keys.push(k);
         }
       }
@@ -148,6 +213,16 @@ export function resetCookieBanner(customStorage: any = null): CookieConsentState
 }
 
 export const reopenCookieBanner = resetCookieBanner;
+
+export function clearGuestStateStorage(customStorage: any = null): void {
+  const store = getStorage(customStorage);
+  if (!store) return;
+  try {
+    store.removeItem(GUEST_STORAGE_KEY);
+  } catch {
+    // ignore storage access errors
+  }
+}
 
 export function persistGuestStateIfAllowed(state: any, customStorage: any = null): boolean {
   const store = getStorage(customStorage);

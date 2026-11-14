@@ -21,13 +21,14 @@ import {
  * Lightweight in-memory D1Database test harness simulating prepare().bind().all/first/run()
  * so Cloudflare Worker SQL queries & handlers run directly inside Chrome V8 tests.
  */
-function createMockD1() {
+export function createMockD1() {
   const store: Record<string, any[]> = {
     users: [],
     sessions: [],
     saved_colors: [],
     saved_palettes: [],
     friends: [],
+    friend_requests: [],
     posts: [],
     post_likes: [],
     post_saves: [],
@@ -39,6 +40,8 @@ function createMockD1() {
     announcements: [],
     admin_audit_logs: [],
     site_settings: [],
+    developer_purchases: [],
+    developer_ide_drafts: [],
   };
 
   const TABLE_COLUMNS: Record<string, { cid: number; name: string; type: string; notnull: number; dflt_value: any; pk: number }[]> = {
@@ -143,8 +146,10 @@ function createMockD1() {
       { cid: 2, name: 'permissions_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
       { cid: 3, name: 'granted_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
       { cid: 4, name: 'notes', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
-      { cid: 5, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
-      { cid: 6, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'custom_badge', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 6, name: 'custom_badge_label', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 7, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 8, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
     ],
     daily_color_meta: [
       { cid: 0, name: 'id', type: 'INTEGER', notnull: 1, dflt_value: null, pk: 1 },
@@ -189,6 +194,32 @@ function createMockD1() {
       { cid: 1, name: 'value_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
       { cid: 2, name: 'updated_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
       { cid: 3, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    friend_requests: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'sender_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'recipient_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'status', type: 'TEXT', notnull: 1, dflt_value: "'pending'", pk: 0 },
+      { cid: 4, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'responded_at', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+    ],
+    developer_purchases: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'item_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'price_cents', type: 'INTEGER', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'stripe_session_id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'stripe_payment_intent_id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 6, name: 'status', type: 'TEXT', notnull: 1, dflt_value: "'paid'", pk: 0 },
+      { cid: 7, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    developer_ide_drafts: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'item_id', type: 'TEXT', notnull: 1, dflt_value: "'__scratch__'", pk: 0 },
+      { cid: 3, name: 'mode', type: 'TEXT', notnull: 1, dflt_value: "'web'", pk: 0 },
+      { cid: 4, name: 'files_json', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
     ],
   };
 
@@ -251,7 +282,12 @@ function createMockD1() {
         }
         if (q.startsWith('SELECT') && q.includes('FROM friends f JOIN users u')) {
           const uid = params[0];
-          const links = store.friends.filter((f) => f.user_id === uid);
+          const requireReciprocal = q.includes('EXISTS (SELECT 1 FROM friends f2');
+          const links = store.friends.filter((f) => {
+            if (f.user_id !== uid) return false;
+            if (!requireReciprocal) return true;
+            return store.friends.some((f2) => f2.user_id === f.friend_id && f2.friend_id === f.user_id);
+          });
           const rows = links
             .map((l) => {
               const u = store.users.find((x) => x.id === l.friend_id);
@@ -267,10 +303,76 @@ function createMockD1() {
                 premium_expires_at: u.premium_expires_at,
                 email: u.email,
                 admin_role: au?.role || null,
+                custom_badge: au?.custom_badge ?? null,
+                custom_badge_label: au?.custom_badge_label ?? null,
               };
             })
             .filter(Boolean);
           return { results: rows };
+        }
+        if (q.startsWith('SELECT 1 AS linked FROM friends f1')) {
+          const [u1, u2] = params;
+          const hasForward = store.friends.some((f) => f.user_id === u1 && f.friend_id === u2);
+          const hasReverse = store.friends.some((f) => f.user_id === u2 && f.friend_id === u1);
+          return { results: hasForward && hasReverse ? [{ linked: 1 }] : [] };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM friend_requests fr JOIN users u')) {
+          const uid = params[0];
+          const isIncoming = q.includes('fr.recipient_id = ?');
+          const matches = store.friend_requests
+            .filter((fr) =>
+              isIncoming
+                ? fr.recipient_id === uid && fr.status === 'pending'
+                : fr.sender_id === uid && fr.status === 'pending'
+            )
+            .sort((a, b) => b.created_at.localeCompare(a.created_at));
+          const rows = matches
+            .map((fr) => {
+              const peerId = isIncoming ? fr.sender_id : fr.recipient_id;
+              const u = store.users.find((x) => x.id === peerId);
+              if (!u) return null;
+              const au = store.admin_users.find((a) => a.user_id === u.id);
+              return {
+                req_id: fr.id,
+                sender_id: fr.sender_id,
+                recipient_id: fr.recipient_id,
+                status: fr.status,
+                created_at: fr.created_at,
+                responded_at: fr.responded_at ?? null,
+                peer_id: u.id,
+                username: u.username,
+                display_name: u.display_name,
+                avatar_data_url: u.avatar_data_url,
+                bio: u.bio,
+                plan_tier: u.plan_tier,
+                premium_expires_at: u.premium_expires_at,
+                email: u.email,
+                admin_role: au?.role || null,
+                custom_badge: au?.custom_badge ?? null,
+                custom_badge_label: au?.custom_badge_label ?? null,
+              };
+            })
+            .filter(Boolean);
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM friend_requests WHERE sender_id = ? AND recipient_id = ? AND status =')) {
+          const [senderId, recipientId] = params;
+          return {
+            results: store.friend_requests.filter(
+              (fr) => fr.sender_id === senderId && fr.recipient_id === recipientId && fr.status === 'pending'
+            ),
+          };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM friend_requests WHERE sender_id = ? AND recipient_id = ?')) {
+          const [senderId, recipientId] = params;
+          return {
+            results: store.friend_requests.filter(
+              (fr) => fr.sender_id === senderId && fr.recipient_id === recipientId
+            ),
+          };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM friend_requests WHERE id =')) {
+          return { results: store.friend_requests.filter((fr) => fr.id === params[0]) };
         }
         if (q.startsWith('SELECT') && q.includes('FROM posts p JOIN users u')) {
           const rows = store.posts
@@ -291,6 +393,8 @@ function createMockD1() {
                 author_premium_expires_at: u.premium_expires_at,
                 author_email: u.email,
                 author_admin_role: au?.role || null,
+                author_custom_badge: au?.custom_badge ?? null,
+                author_custom_badge_label: au?.custom_badge_label ?? null,
                 like_count: likeCount,
                 save_count: saveCount,
                 liked_by_me: likedByMe ? 1 : 0,
@@ -359,6 +463,9 @@ function createMockD1() {
             'announcements',
             'daily_color_history',
             'daily_color_meta',
+            'developer_ide_drafts',
+            'developer_purchases',
+            'friend_requests',
             'friends',
             'post_likes',
             'post_saves',
@@ -395,6 +502,7 @@ function createMockD1() {
                     email: u.email,
                     avatar_data_url: u.avatar_data_url,
                     plan_tier: u.plan_tier,
+                    premium_expires_at: u.premium_expires_at ?? null,
                   }
                 : null;
             })
@@ -406,35 +514,43 @@ function createMockD1() {
           const row = store.daily_color_meta.find((m) => m.id === 1) || store.daily_color_meta[0] || null;
           return { results: row ? [row] : [] };
         }
-        if (q.startsWith('SELECT') && q.includes('FROM announcements a') && q.includes('JOIN users u')) {
-          const nowIso = params[0] || new Date().toISOString();
-          const rows = store.announcements
-            .filter((a) => {
-              if (Number(a.active) !== 1) return false;
-              if (a.starts_at && a.starts_at > nowIso) return false;
-              if (a.expires_at && a.expires_at <= nowIso) return false;
-              return true;
-            })
-            .map((a) => {
-              const u = store.users.find((x) => x.id === a.author_id);
-              return {
-                ...a,
-                author_username: u?.username || null,
-                author_display_name: u?.display_name || null,
-                author_avatar: u?.avatar_data_url || null,
-              };
-            })
-            .sort((x, y) => (Number(y.priority) - Number(x.priority)) || String(y.updated_at).localeCompare(String(x.updated_at)));
-          return { results: rows };
-        }
-        if (q.startsWith('SELECT') && q.includes('FROM announcements WHERE id =')) {
-          const row = store.announcements.find((a) => a.id === params[0]);
-          return { results: row ? [row] : [] };
-        }
         if (q.startsWith('SELECT') && q.includes('FROM announcements')) {
-          const rows = [...store.announcements].sort(
-            (x, y) => (Number(y.priority) - Number(x.priority)) || String(y.updated_at).localeCompare(String(x.updated_at))
-          );
+          const enrichAnnouncement = (a: any) => {
+            const u = store.users.find((x) => x.id === a.author_id);
+            const au = u ? store.admin_users.find((adm) => adm.user_id === u.id) : null;
+            return {
+              ...a,
+              author_username: u?.username || null,
+              author_display_name: u?.display_name || null,
+              author_avatar: u?.avatar_data_url || null,
+              author_plan_tier: u?.plan_tier || 'free',
+              author_premium_expires_at: u?.premium_expires_at ?? null,
+              author_email: u?.email || null,
+              author_admin_role: au?.role || null,
+              author_custom_badge: au?.custom_badge ?? null,
+              author_custom_badge_label: au?.custom_badge_label ?? null,
+            };
+          };
+          if (q.includes('WHERE a.active = 1')) {
+            const nowIso = params[0] || new Date().toISOString();
+            const rows = store.announcements
+              .filter((a) => {
+                if (Number(a.active) !== 1) return false;
+                if (a.starts_at && a.starts_at > nowIso) return false;
+                if (a.expires_at && a.expires_at <= nowIso) return false;
+                return true;
+              })
+              .map(enrichAnnouncement)
+              .sort((x, y) => (Number(y.priority) - Number(x.priority)) || String(y.updated_at).localeCompare(String(x.updated_at)));
+            return { results: rows };
+          }
+          if (q.includes('WHERE a.id =') || q.includes('WHERE id =')) {
+            const row = store.announcements.find((a) => a.id === params[0]);
+            return { results: row ? [enrichAnnouncement(row)] : [] };
+          }
+          const rows = store.announcements
+            .map(enrichAnnouncement)
+            .sort((x, y) => (Number(y.priority) - Number(x.priority)) || String(y.updated_at).localeCompare(String(x.updated_at)));
           return { results: rows };
         }
         if (q.startsWith('SELECT') && q.includes('FROM admin_audit_logs')) {
@@ -449,8 +565,70 @@ function createMockD1() {
         if (q.startsWith('SELECT') && q.includes('FROM site_settings')) {
           return { results: [...store.site_settings] };
         }
-        if (q.startsWith('SELECT') && q.includes('plan_tier') && q.includes('FROM users') && !q.includes('WHERE id =')) {
-          return { results: [...store.users] };
+        if (q.startsWith('SELECT') && q.includes('plan_tier') && q.includes('FROM users') && !q.includes('WHERE id =') && !q.includes('WHERE u.id =')) {
+          let rows = store.users.map((u) => {
+            const au = store.admin_users.find((a) => a.user_id === u.id);
+            return {
+              ...u,
+              admin_role: au?.role || null,
+              custom_badge: au?.custom_badge ?? null,
+              custom_badge_label: au?.custom_badge_label ?? null,
+            };
+          });
+          if (q.includes('created_at DESC')) {
+            rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+          }
+          if (q.includes('LIMIT ? OFFSET ?') && params.length >= 2) {
+            const limit = Number(params[0] || 50);
+            const offset = Number(params[1] || 0);
+            rows = rows.slice(offset, offset + limit);
+          } else if (q.includes('LIMIT 5')) {
+            rows = rows.slice(0, 5);
+          }
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM developer_purchases')) {
+          let rows = [...store.developer_purchases];
+          if (q.includes('WHERE user_id = ? AND item_id = ?')) {
+            rows = rows.filter((r) => r.user_id === params[0] && r.item_id === params[1]);
+          } else if (q.includes('WHERE stripe_session_id = ? OR')) {
+            const sid = params[0];
+            const pi = params[1];
+            rows = rows.filter(
+              (r) =>
+                (sid != null && r.stripe_session_id === sid) ||
+                (pi != null && r.stripe_payment_intent_id != null && r.stripe_payment_intent_id === pi)
+            );
+          } else if (q.includes('WHERE user_id = ?')) {
+            rows = rows.filter((r) => r.user_id === params[0]);
+          } else if (q.includes('WHERE stripe_payment_intent_id = ?')) {
+            rows = rows.filter((r) => r.stripe_payment_intent_id === params[0]);
+          } else if (q.includes('WHERE stripe_session_id = ?')) {
+            rows = rows.filter((r) => r.stripe_session_id === params[0]);
+          }
+          if (q.includes("status = 'paid'")) {
+            rows = rows.filter((r) => r.status === 'paid');
+          }
+          if (q.includes('created_at DESC')) {
+            rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+          }
+          if (q.includes('LIMIT 1')) {
+            rows = rows.slice(0, 1);
+          }
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM developer_ide_drafts')) {
+          let rows = [...store.developer_ide_drafts];
+          if (q.includes('WHERE user_id = ? AND item_id = ?')) {
+            rows = rows.filter((r) => r.user_id === params[0] && r.item_id === params[1]);
+          } else if (q.includes('WHERE user_id = ?')) {
+            rows = rows.filter((r) => r.user_id === params[0]);
+          }
+          rows.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+          if (q.includes('LIMIT 1')) {
+            rows = rows.slice(0, 1);
+          }
+          return { results: rows };
         }
         if (q.startsWith('SELECT') && q.includes('FROM ai_daily_usage') && !q.includes('WHERE user_id =')) {
           return { results: [...store.ai_daily_usage] };
@@ -677,13 +855,154 @@ function createMockD1() {
         } else if (q.startsWith('DELETE FROM saved_payment_methods WHERE id = ? AND user_id = ?')) {
           const [id, user_id] = params;
           store.saved_payment_methods = store.saved_payment_methods.filter((pm) => !(pm.id === id && pm.user_id === user_id));
+        } else if (q.startsWith('INSERT OR IGNORE INTO friends') && q.includes('SELECT') && q.includes('FROM friend_requests')) {
+          let fr: any = null;
+          const created_at = params[0];
+          if (q.includes('WHERE id = ? AND recipient_id = ? AND status =')) {
+            const [, reqId, recipientId] = params;
+            fr = store.friend_requests.find(
+              (x) => x.id === reqId && x.recipient_id === recipientId && x.status === 'pending'
+            );
+          } else if (q.includes('WHERE id = ? AND sender_id = ? AND recipient_id = ? AND status =')) {
+            const [, reqId, senderId, recipientId] = params;
+            fr = store.friend_requests.find(
+              (x) =>
+                x.id === reqId &&
+                x.sender_id === senderId &&
+                x.recipient_id === recipientId &&
+                x.status === 'pending'
+            );
+          }
+          if (!fr) {
+            return { meta: { changes: 0 } };
+          }
+          const selectRecipientFirst = q.includes('SELECT recipient_id, sender_id');
+          const user_id = selectRecipientFirst ? fr.recipient_id : fr.sender_id;
+          const friend_id = selectRecipientFirst ? fr.sender_id : fr.recipient_id;
+          if (!store.friends.some((f) => f.user_id === user_id && f.friend_id === friend_id)) {
+            store.friends.push({ user_id, friend_id, created_at });
+            return { meta: { changes: 1 } };
+          }
+          return { meta: { changes: 0 } };
         } else if (q.startsWith('INSERT OR IGNORE INTO friends')) {
           const [user_id, friend_id, created_at] = params;
           if (!store.friends.some((f) => f.user_id === user_id && f.friend_id === friend_id)) {
             store.friends.push({ user_id, friend_id, created_at });
+            return { meta: { changes: 1 } };
           }
+          return { meta: { changes: 0 } };
+        } else if (q.startsWith('DELETE FROM friends WHERE NOT EXISTS')) {
+          const pairs = new Set(store.friends.map((f) => `${f.user_id}::${f.friend_id}`));
+          store.friends = store.friends.filter((f) => pairs.has(`${f.friend_id}::${f.user_id}`));
+        } else if (q.startsWith('DELETE FROM friends WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)')) {
+          const [u1, f1, u2, f2] = params;
+          store.friends = store.friends.filter(
+            (f) => !((f.user_id === u1 && f.friend_id === f1) || (f.user_id === u2 && f.friend_id === f2))
+          );
+        } else if (q.startsWith('DELETE FROM friends WHERE user_id = ? OR friend_id = ?')) {
+          const [u1, u2] = params;
+          store.friends = store.friends.filter((f) => f.user_id !== u1 && f.friend_id !== u2);
         } else if (q.startsWith('DELETE FROM friends')) {
           store.friends = store.friends.filter((f) => !(f.user_id === params[0] && f.friend_id === params[1]));
+        } else if (q.startsWith('INSERT OR IGNORE INTO friend_requests') && q.includes('SELECT')) {
+          const pairs = new Set(store.friends.map((f) => `${f.user_id}::${f.friend_id}`));
+          for (const f of store.friends) {
+            if (!pairs.has(`${f.friend_id}::${f.user_id}`)) {
+              const dup = store.friend_requests.some(
+                (fr) => fr.sender_id === f.user_id && fr.recipient_id === f.friend_id
+              );
+              if (!dup) {
+                store.friend_requests.push({
+                  id: `fr_mig_${f.user_id}_${f.friend_id}`,
+                  sender_id: f.user_id,
+                  recipient_id: f.friend_id,
+                  status: 'pending',
+                  created_at: f.created_at,
+                  responded_at: null,
+                });
+              }
+            }
+          }
+        } else if (q.startsWith('INSERT INTO friend_requests')) {
+          const [id, sender_id, recipient_id, created_at] = params;
+          const existing = store.friend_requests.find(
+            (fr) => fr.sender_id === sender_id && fr.recipient_id === recipient_id
+          );
+          if (existing) {
+            if (q.includes('ON CONFLICT')) {
+              existing.status = 'pending';
+              existing.responded_at = null;
+              existing.created_at = created_at;
+            }
+          } else {
+            store.friend_requests.push({
+              id,
+              sender_id,
+              recipient_id,
+              status: 'pending',
+              created_at,
+              responded_at: null,
+            });
+          }
+        } else if (q.startsWith("UPDATE friend_requests SET status = 'accepted'")) {
+          const responded_at = params[0];
+          const id = params[1];
+          let fr: any = null;
+          if (q.includes('WHERE id = ? AND recipient_id = ? AND status =')) {
+            const recipientId = params[2];
+            fr = store.friend_requests.find(
+              (x) => x.id === id && x.recipient_id === recipientId && x.status === 'pending'
+            );
+          } else if (q.includes('WHERE id = ? AND sender_id = ? AND recipient_id = ? AND status =')) {
+            const senderId = params[2];
+            const recipientId = params[3];
+            fr = store.friend_requests.find(
+              (x) =>
+                x.id === id &&
+                x.sender_id === senderId &&
+                x.recipient_id === recipientId &&
+                x.status === 'pending'
+            );
+          } else {
+            fr = store.friend_requests.find((x) => x.id === id);
+          }
+          if (fr) {
+            fr.status = 'accepted';
+            fr.responded_at = responded_at;
+            return { meta: { changes: 1 } };
+          }
+          return { meta: { changes: 0 } };
+        } else if (q.startsWith("UPDATE friend_requests SET status = 'declined'")) {
+          const responded_at = params[0];
+          const id = params[1];
+          const fr = q.includes('WHERE id = ? AND recipient_id = ? AND status =')
+            ? store.friend_requests.find(
+                (x) => x.id === id && x.recipient_id === params[2] && x.status === 'pending'
+              )
+            : store.friend_requests.find((x) => x.id === id);
+          if (fr) {
+            fr.status = 'declined';
+            fr.responded_at = responded_at;
+            return { meta: { changes: 1 } };
+          }
+          return { meta: { changes: 0 } };
+        } else if (q.startsWith('DELETE FROM friend_requests WHERE id = ? AND sender_id = ?')) {
+          const [id, sender_id] = params;
+          const beforeLen = store.friend_requests.length;
+          store.friend_requests = store.friend_requests.filter(
+            (fr) => !(fr.id === id && fr.sender_id === sender_id && fr.status === 'pending')
+          );
+          return { meta: { changes: beforeLen - store.friend_requests.length } };
+        } else if (q.startsWith('DELETE FROM friend_requests WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)')) {
+          const [s1, r1, s2, r2] = params;
+          store.friend_requests = store.friend_requests.filter(
+            (fr) => !((fr.sender_id === s1 && fr.recipient_id === r1) || (fr.sender_id === s2 && fr.recipient_id === r2))
+          );
+        } else if (q.startsWith('DELETE FROM friend_requests WHERE sender_id = ? OR recipient_id = ?')) {
+          const [u1, u2] = params;
+          store.friend_requests = store.friend_requests.filter(
+            (fr) => fr.sender_id !== u1 && fr.recipient_id !== u2
+          );
         } else if (q.startsWith('INSERT OR REPLACE INTO saved_colors')) {
           const [id, user_id, hex, name, meta_json, created_at] = params;
           store.saved_colors = store.saved_colors.filter((c) => !(c.user_id === user_id && c.hex === hex));
@@ -734,6 +1053,8 @@ function createMockD1() {
           let permissions_json: string;
           let granted_by: any;
           let notes: string;
+          let custom_badge: any = undefined;
+          let custom_badge_label: any = undefined;
           let created_at: string;
           let updated_at: string;
 
@@ -753,6 +1074,8 @@ function createMockD1() {
             notes = 'Auto-seeded default Prizm Admin (@genai)';
             created_at = params[2];
             updated_at = params[3];
+          } else if (q.includes('custom_badge')) {
+            [user_id, role, permissions_json, granted_by, notes, custom_badge, custom_badge_label, created_at, updated_at] = params;
           } else {
             [user_id, role, permissions_json, granted_by, notes, created_at, updated_at] = params;
           }
@@ -762,6 +1085,8 @@ function createMockD1() {
             existing.role = role;
             existing.permissions_json = permissions_json;
             existing.notes = notes ?? existing.notes;
+            if (custom_badge !== undefined) existing.custom_badge = custom_badge ?? null;
+            if (custom_badge_label !== undefined) existing.custom_badge_label = custom_badge_label ?? null;
             existing.updated_at = updated_at;
           } else {
             store.admin_users.push({
@@ -770,6 +1095,8 @@ function createMockD1() {
               permissions_json,
               granted_by,
               notes: notes || '',
+              custom_badge: custom_badge ?? null,
+              custom_badge_label: custom_badge_label ?? null,
               created_at,
               updated_at,
             });
@@ -933,6 +1260,72 @@ function createMockD1() {
           store.posts = store.posts.filter((p) => p.id !== params[0]);
           store.post_likes = store.post_likes.filter((l) => l.post_id !== params[0]);
           store.post_saves = store.post_saves.filter((s) => s.post_id !== params[0]);
+        } else if (q.startsWith('INSERT INTO developer_purchases')) {
+          const [id, user_id, item_id, price_cents, stripe_session_id, stripe_payment_intent_id, created_at] = params;
+          const existing = store.developer_purchases.find(
+            (r) => r.user_id === user_id && r.item_id === item_id
+          );
+          if (existing) {
+            existing.price_cents = price_cents;
+            existing.stripe_session_id = stripe_session_id ?? existing.stripe_session_id;
+            existing.stripe_payment_intent_id =
+              stripe_payment_intent_id ?? existing.stripe_payment_intent_id;
+            existing.status = 'paid';
+          } else {
+            store.developer_purchases.push({
+              id,
+              user_id,
+              item_id,
+              price_cents,
+              stripe_session_id: stripe_session_id ?? null,
+              stripe_payment_intent_id: stripe_payment_intent_id ?? null,
+              status: 'paid',
+              created_at,
+            });
+          }
+        } else if (q.startsWith("UPDATE developer_purchases SET status = 'refunded' WHERE stripe_payment_intent_id = ?")) {
+          const paymentIntentId = params[0];
+          let changes = 0;
+          for (const row of store.developer_purchases) {
+            if (row.stripe_payment_intent_id === paymentIntentId) {
+              row.status = 'refunded';
+              changes += 1;
+            }
+          }
+          return { meta: { changes } };
+        } else if (q.startsWith('DELETE FROM developer_purchases WHERE user_id = ?')) {
+          const before = store.developer_purchases.length;
+          store.developer_purchases = store.developer_purchases.filter((r) => r.user_id !== params[0]);
+          return { meta: { changes: before - store.developer_purchases.length } };
+        } else if (q.startsWith('INSERT INTO developer_ide_drafts')) {
+          const [id, user_id, item_id, mode, files_json, updated_at] = params;
+          const existing = store.developer_ide_drafts.find(
+            (r) => r.user_id === user_id && r.item_id === item_id
+          );
+          if (existing) {
+            existing.mode = mode;
+            existing.files_json = files_json;
+            existing.updated_at = updated_at;
+          } else {
+            store.developer_ide_drafts.push({
+              id,
+              user_id,
+              item_id,
+              mode,
+              files_json,
+              updated_at,
+            });
+          }
+        } else if (q.startsWith('DELETE FROM developer_ide_drafts WHERE user_id = ? AND item_id = ?')) {
+          const before = store.developer_ide_drafts.length;
+          store.developer_ide_drafts = store.developer_ide_drafts.filter(
+            (r) => !(r.user_id === params[0] && r.item_id === params[1])
+          );
+          return { meta: { changes: before - store.developer_ide_drafts.length } };
+        } else if (q.startsWith('DELETE FROM developer_ide_drafts WHERE user_id = ?')) {
+          const before = store.developer_ide_drafts.length;
+          store.developer_ide_drafts = store.developer_ide_drafts.filter((r) => r.user_id !== params[0]);
+          return { meta: { changes: before - store.developer_ide_drafts.length } };
         }
         return { meta: { changes: 1 } };
       },
@@ -942,6 +1335,13 @@ function createMockD1() {
   return {
     prepare(sql) {
       return makeStmt(sql);
+    },
+    async batch(stmts: any[]) {
+      const out = [];
+      for (const stmt of stmts) {
+        out.push(await stmt.run());
+      }
+      return out;
     },
     _store: store,
   };
@@ -2007,17 +2407,43 @@ export function register(test: any, assert: any): void {
       assert.equal(sentParams.get('subscription_data[metadata][userId]'), buyerBody.user.id);
       assert.equal(sentParams.get('subscription_data[metadata][planId]'), 'plus_monthly');
 
-      // 1b. sandbox: true bypasses Stripe redirect even when STRIPE_SECRET_KEY is configured
+      assert.equal(sentParams.get('success_url'), 'https://prizm.example/?checkout=success&session_id={CHECKOUT_SESSION_ID}');
+      assert.equal(sentParams.get('cancel_url'), 'https://prizm.example/?checkout=canceled');
+
+      // 1b. sandbox: true NEVER bypasses Stripe redirect when STRIPE_SECRET_KEY is configured, and returnPath is strictly allowlisted
       const sandboxOverrideRes = await handleApiRequest(
         new Request('https://prizm.example/api/billing/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: viewerAuth },
-          body: JSON.stringify({ planId: 'plus_monthly', sandbox: true }),
+          body: JSON.stringify({ planId: 'plus_monthly', sandbox: true, returnPath: '/developer-portal' }),
         }),
         env
       );
       assert.equal(sandboxOverrideRes.status, 200);
-      assert.equal((await sandboxOverrideRes.json()).mode, 'sandbox');
+      assert.equal((await sandboxOverrideRes.json()).mode, 'stripe_redirect');
+      const devPortalParams = new URLSearchParams(stripeCalls[stripeCalls.length - 1].body);
+      assert.equal(
+        devPortalParams.get('success_url'),
+        'https://prizm.example/developer-portal?checkout=success&session_id={CHECKOUT_SESSION_ID}'
+      );
+      assert.equal(devPortalParams.get('cancel_url'), 'https://prizm.example/developer-portal?checkout=canceled');
+
+      const invalidReturnPathRes = await handleApiRequest(
+        new Request('https://prizm.example/api/billing/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: viewerAuth },
+          body: JSON.stringify({ planId: 'plus_monthly', returnPath: 'https://evil.example/phish' }),
+        }),
+        env
+      );
+      assert.equal(invalidReturnPathRes.status, 200);
+      const invalidReturnParams = new URLSearchParams(stripeCalls[stripeCalls.length - 1].body);
+      assert.equal(
+        invalidReturnParams.get('success_url'),
+        'https://prizm.example/?checkout=success&session_id={CHECKOUT_SESSION_ID}'
+      );
+      assert.equal(invalidReturnParams.get('cancel_url'), 'https://prizm.example/?checkout=canceled');
+
       // Reset viewer back to free
       const viewerRow = db._store.users.find((u: any) => u.id === viewerBody.user.id);
       viewerRow.plan_tier = 'free';
@@ -2132,7 +2558,7 @@ export function register(test: any, assert: any): void {
       assert.equal(feedPosts[0].author.isPro, true);
       assert.equal(feedPosts[0].author.badge, 'Pro');
 
-      const addFriendRes = await handleApiRequest(
+      const sendFriendReqRes = await handleApiRequest(
         new Request('https://prizm.example/api/friends', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: viewerAuth },
@@ -2140,8 +2566,25 @@ export function register(test: any, assert: any): void {
         }),
         env
       );
-      assert.equal(addFriendRes.status, 201);
-      const addedFriends = (await addFriendRes.json()).friends;
+      assert.equal(sendFriendReqRes.status, 201);
+      const sendReqBody = await sendFriendReqRes.json();
+      assert.equal(sendReqBody.status, 'pending');
+      assert.equal(sendReqBody.friends.length, 0, 'friends must remain empty until recipient accepts');
+      assert.equal(sendReqBody.friendRequests.outgoing.length, 1);
+
+      const acceptFriendRes = await handleApiRequest(
+        new Request(`https://prizm.example/api/friends/requests/${sendReqBody.requestId}/accept`, {
+          method: 'POST',
+          headers: { Authorization: buyerAuth },
+        }),
+        env
+      );
+      assert.equal(acceptFriendRes.status, 200);
+
+      const viewerAfterAccept = await (
+        await handleApiRequest(new Request('https://prizm.example/api/auth/me', { headers: { Authorization: viewerAuth } }), env)
+      ).json();
+      const addedFriends = viewerAfterAccept.friends;
       assert.equal(addedFriends[0].username, 'gold_buyer');
       assert.equal(addedFriends[0].isPro, true);
       assert.equal(addedFriends[0].badge, 'Pro');
@@ -2874,7 +3317,7 @@ export function register(test: any, assert: any): void {
     assert.equal(ownerTablesRes.status, 200);
     const tablesBody = await ownerTablesRes.json();
     assert.ok(Array.isArray(tablesBody.tables));
-    assert.equal(tablesBody.tables.length, 16);
+    assert.equal(tablesBody.tables.length, 19);
     const usersTableMeta = tablesBody.tables.find((t: any) => t.name === 'users');
     assert.ok(usersTableMeta);
     assert.ok(usersTableMeta.rowCount >= 3);
@@ -3488,14 +3931,14 @@ export function register(test: any, assert: any): void {
     assert.equal(ownerControlsGetBody.ok, true);
     assert.equal(ownerControlsGetBody.siteControls.siteFrozen, false);
 
-    // 6. Test underConstructionPages stripping 'developer' route safely
+    // 6. Test underConstructionPages stripping 'developer' and removed 'theory' route safely
     const updateConstructionRes = await handleApiRequest(
       new Request('https://prizm.example/api/admin/site-controls', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: ownerAuthHeader },
         body: JSON.stringify({
           underConstructionAll: true,
-          underConstructionPages: ['feed', 'developer', 'nonexistent_route'],
+          underConstructionPages: ['feed', 'developer', 'theory', 'nonexistent_route'],
           constructionTitle: 'Maintenance Break',
           constructionMessage: 'Upgrading Prizm servers.',
           constructionEta: '2026-11-14T14:00:00Z',
@@ -3936,9 +4379,10 @@ export function register(test: any, assert: any): void {
     assert.equal(ownerData.user.isOwner, true, 'Permanent owner must have isOwner: true');
     assert.equal(ownerData.user.isAdmin, false, 'Permanent owner must have isAdmin: false');
 
-    // 5. Friends list exposure: alice adds genai and ghostrider279
+    // 5. Friends list exposure: alice sends mutual friend requests to genai and ghostrider279, who accept
     const genaiAuth = await makeAuth(genaiData.user.id);
-    await handleApiRequest(
+    const ownerAuth = await makeAuth(ownerData.user.id);
+    const reqGenaiRes = await handleApiRequest(
       new Request('https://prizm.example/api/friends', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: normalAuth.authHeader },
@@ -3946,13 +4390,44 @@ export function register(test: any, assert: any): void {
       }),
       env
     );
-    await handleApiRequest(
+    assert.equal(reqGenaiRes.status, 201);
+    const reqGenaiBody = await reqGenaiRes.json();
+    assert.equal(reqGenaiBody.friends.length, 0, 'friends must stay empty until @genai accepts');
+
+    const reqOwnerRes = await handleApiRequest(
       new Request('https://prizm.example/api/friends', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: normalAuth.authHeader },
         body: JSON.stringify({ username: 'ghostrider279' }),
       }),
       env
+    );
+    assert.equal(reqOwnerRes.status, 201);
+    const reqOwnerBody = await reqOwnerRes.json();
+
+    assert.equal(
+      (
+        await handleApiRequest(
+          new Request(`https://prizm.example/api/friends/requests/${reqGenaiBody.requestId}/accept`, {
+            method: 'POST',
+            headers: { Authorization: genaiAuth.authHeader },
+          }),
+          env
+        )
+      ).status,
+      200
+    );
+    assert.equal(
+      (
+        await handleApiRequest(
+          new Request(`https://prizm.example/api/friends/requests/${reqOwnerBody.requestId}/accept`, {
+            method: 'POST',
+            headers: { Authorization: ownerAuth.authHeader },
+          }),
+          env
+        )
+      ).status,
+      200
     );
 
     // Call GET /api/auth/me for alice to inspect friends payload
@@ -4631,7 +5106,7 @@ export function register(test: any, assert: any): void {
     );
     assert.equal(promoteRes.status, 200);
 
-    // Inspect dave_mod's /api/auth/me: now has unlimited admin perks
+    // Inspect dave_mod's /api/auth/me: now has Moderator Free Pro perks (NOT Admin Unlimited)
     const daveMeRes = await handleApiRequest(
       new Request('https://prizm.example/api/auth/me', {
         headers: { Authorization: userAuth.authHeader },
@@ -4640,14 +5115,66 @@ export function register(test: any, assert: any): void {
     );
     assert.equal(daveMeRes.status, 200);
     const daveMe = await daveMeRes.json();
-    assert.equal(daveMe.user.isAdmin, true);
+    assert.equal(daveMe.user.isAdmin, false);
     assert.equal(daveMe.user.isOwner, false);
+    assert.equal(daveMe.user.isModerator, true);
     assert.equal(daveMe.user.planTier, 'free');
-    assert.equal(daveMe.user.entitlements.unlimited, true);
+    assert.equal(daveMe.user.effectivePlanLabel, 'Moderator Pro');
+    assert.equal(daveMe.user.entitlements.tierGroup, 'pro');
+    assert.equal(daveMe.user.entitlements.label, 'Moderator Pro');
+    assert.equal(daveMe.user.entitlements.badge, 'Pro');
+    assert.equal(daveMe.user.entitlements.maxSavedPalettes, 50);
+    assert.equal(daveMe.user.entitlements.maxSavedColors, 200);
+    assert.equal(daveMe.user.entitlements.dailyAiCredits, 3000);
+    assert.equal(daveMe.user.entitlements.unlimitedMoodUses, true);
+    assert.equal(daveMe.user.entitlements.unlimited, false);
     assert.equal(daveMe.user.entitlements.allowVault, true);
     assert.equal(daveMe.user.entitlements.allowProExports, true);
     assert.equal(daveMe.user.entitlements.allowFullBundleExports, true);
-    assert.equal(daveMe.aiQuota.unlimited, true);
+    assert.equal(daveMe.user.entitlements.allowDeveloperPortal, true);
+    assert.equal(daveMe.user.adminAccess.role, 'moderator');
+    assert.equal(daveMe.user.adminAccess.permissions.daily_color, true);
+    assert.equal(daveMe.aiQuota.unlimited, false);
+    assert.equal(daveMe.aiQuota.dailyLimit, 3000);
+
+    // dave_mod unlocks Pro AI Studio export formats via /api/chat
+    const daveChatRes = await handleApiRequest(
+      new Request('https://prizm.example/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: userAuth.authHeader },
+        body: JSON.stringify({
+          message: 'Export Tailwind v4 @theme tokens',
+          activeColor: '#8B75C9',
+          activePalette: ['#8B75C9', '#4A6FA5'],
+        }),
+      }),
+      env
+    );
+    assert.equal(daveChatRes.status, 200);
+    const daveChatBody = await daveChatRes.json();
+    assert.equal(daveChatBody.proLockedFormat, null);
+    assert.ok(daveChatBody.cssSnippet && daveChatBody.cssSnippet.includes('@theme'));
+
+    // dave_mod is denied restricted admin routes (tables, site-controls, announcements, POST team)
+    for (const [forbiddenPath, forbiddenMethod, forbiddenBody] of [
+      ['/api/admin/tables', 'GET', undefined],
+      ['/api/admin/site-controls', 'GET', undefined],
+      ['/api/admin/announcements', 'GET', undefined],
+      ['/api/admin/team', 'POST', JSON.stringify({ userId: userData.user.id, role: 'admin' })],
+    ] as const) {
+      const modDeniedRes = await handleApiRequest(
+        new Request(`https://prizm.example${forbiddenPath}`, {
+          method: forbiddenMethod,
+          headers: {
+            Authorization: userAuth.authHeader,
+            ...(forbiddenBody ? { 'Content-Type': 'application/json' } : {}),
+          },
+          body: forbiddenBody,
+        }),
+        env
+      );
+      assert.equal(modDeniedRes.status, 403, `Expected moderator 403 for ${forbiddenMethod} ${forbiddenPath}`);
+    }
 
     // dave_mod can save 4 palettes
     for (let i = 1; i <= 4; i++) {
@@ -4681,7 +5208,9 @@ export function register(test: any, assert: any): void {
     );
     const daveRevoked = await daveRevokedRes.json();
     assert.equal(daveRevoked.user.isAdmin, false);
+    assert.equal(daveRevoked.user.isModerator, false);
     assert.equal(daveRevoked.user.entitlements.unlimited, false);
+    assert.equal(daveRevoked.user.entitlements.allowDeveloperPortal, false);
     assert.equal(daveRevoked.user.entitlements.maxSavedPalettes, 3);
     assert.equal(daveRevoked.aiQuota.unlimited, false);
 
@@ -4697,5 +5226,1088 @@ export function register(test: any, assert: any): void {
     assert.equal(blockedPalRes.status, 403);
     const blockedData = await blockedPalRes.json();
     assert.equal(blockedData.code, 'STORAGE_LIMIT_REACHED');
+  });
+
+  test('Task 3: Overview tierCounts, Role Labels, Announcements Author, Maggie Rose Badge, and AI 3,000 Quota Error', async () => {
+    const db = createMockD1();
+    const env = { DB: db, SESSION_SECRET: 'test-secret', __PRIZM_TEST_NOW_ISO: '2026-11-14T12:00:00.000Z' };
+
+    async function makeAuth(userId: string) {
+      const rawToken = 'tok_' + userId + '_' + Math.random().toString(36).slice(2);
+      const tokenHash = await sha256Hex(rawToken + (env.SESSION_SECRET || ''));
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: userId,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: '2026-11-14T12:00:00.000Z',
+      });
+      return `Bearer ${rawToken}`;
+    }
+
+    async function registerUser(username: string, email: string) {
+      const res = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password: 'Password123!', email }),
+        }),
+        env
+      );
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      return { user: data.user, auth: await makeAuth(data.user.id) };
+    }
+
+    const owner = await registerUser('ghostrider279', 'owner@prizm.test');
+    const admin = await registerUser('genai', 'genai@prizm.test');
+    const maggie = await registerUser('maggie', 'maggie@prizm.test');
+    const plusUser = await registerUser('plus_user', 'plus@prizm.test');
+    const proUser = await registerUser('pro_user', 'pro@prizm.test');
+    const freeUser = await registerUser('free_user', 'free@prizm.test');
+
+    // Give plusUser plus_monthly and proUser pro_monthly
+    db._store.users.find((u: any) => u.id === plusUser.user.id).plan_tier = 'plus_monthly';
+    db._store.users.find((u: any) => u.id === proUser.user.id).plan_tier = 'pro_monthly';
+
+    // Non-owner admin @genai cannot promote or assign customBadge
+    const genaiPromoteRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: admin.auth },
+        body: JSON.stringify({ userId: maggie.user.id, role: 'moderator', customBadge: 'maggie_rose' }),
+      }),
+      env
+    );
+    assert.equal(genaiPromoteRes.status, 403);
+
+    // Owner cannot assign unknown customBadge
+    const badBadgeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ userId: maggie.user.id, role: 'moderator', customBadge: 'not_a_badge' }),
+      }),
+      env
+    );
+    assert.equal(badBadgeRes.status, 400);
+
+    // Owner promotes @maggie to moderator with customBadge: 'maggie_rose' (default label -> 'Maggie')
+    const maggiePromoteRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ userId: maggie.user.id, role: 'moderator', customBadge: 'maggie_rose' }),
+      }),
+      env
+    );
+    assert.equal(maggiePromoteRes.status, 200);
+    const maggiePromotedBody = await maggiePromoteRes.json();
+    assert.equal(maggiePromotedBody.admin.customBadge, 'maggie_rose');
+    assert.equal(maggiePromotedBody.admin.customBadgeLabel, 'Maggie');
+
+    // Update label with leading/trailing spaces & > 24 chars -> trimmed and truncated to 24 chars
+    const maggieLongLabelRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          userId: maggie.user.id,
+          role: 'moderator',
+          customBadge: 'maggie_rose',
+          customBadgeLabel: '   Maggie Rose Special VIP Label   ',
+        }),
+      }),
+      env
+    );
+    assert.equal(maggieLongLabelRes.status, 200);
+    const expectedTruncatedLabel = 'Maggie Rose Special VIP';
+    assert.equal((await maggieLongLabelRes.json()).admin.customBadgeLabel, expectedTruncatedLabel);
+
+    // Set clean label back to 'Maggie Rose'
+    await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          userId: maggie.user.id,
+          role: 'moderator',
+          customBadge: 'maggie_rose',
+          customBadgeLabel: '  Maggie Rose  ',
+        }),
+      }),
+      env
+    );
+
+    // 1. Overview mutually-exclusive tierCounts: @ghostrider279 -> owner, @genai -> admin, @maggie -> moderator
+    const overviewRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/overview', {
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(overviewRes.status, 200);
+    const overview = await overviewRes.json();
+    assert.deepEqual(overview.stats.users.tierCounts, {
+      free: 1,
+      plus: 1,
+      pro: 1,
+      owner: 1,
+      admin: 1,
+      moderator: 1,
+    });
+    const tc = overview.stats.users.tierCounts;
+    assert.equal(tc.free + tc.plus + tc.pro + tc.owner + tc.admin + tc.moderator, overview.stats.users.total);
+
+    // 2. /api/admin/users, /api/admin/users/:id, and /api/admin/team expose role labels, entitlements, customBadge
+    const usersListRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/users', {
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(usersListRes.status, 200);
+    const usersList = (await usersListRes.json()).users;
+    const byUname = Object.fromEntries(usersList.map((u: any) => [u.username, u]));
+
+    assert.equal(byUname.ghostrider279.effectivePlanLabel, 'Owner');
+    assert.equal(byUname.ghostrider279.isOwner, true);
+    assert.equal(byUname.ghostrider279.isAdmin, false);
+    assert.equal(byUname.ghostrider279.isModerator, false);
+    assert.equal(byUname.ghostrider279.entitlements.allowDeveloperPortal, true);
+
+    assert.equal(byUname.genai.effectivePlanLabel, 'Admin Unlimited');
+    assert.equal(byUname.genai.isOwner, false);
+    assert.equal(byUname.genai.isAdmin, true);
+    assert.equal(byUname.genai.isModerator, false);
+    assert.equal(byUname.genai.isPro, true);
+    assert.equal(byUname.genai.badge, 'Admin');
+    assert.equal(byUname.genai.entitlements.unlimited, true);
+    assert.equal(byUname.genai.entitlements.allowDeveloperPortal, true);
+
+    assert.equal(byUname.maggie.effectivePlanLabel, 'Moderator Pro');
+    assert.equal(byUname.maggie.isOwner, false);
+    assert.equal(byUname.maggie.isAdmin, false);
+    assert.equal(byUname.maggie.isModerator, true);
+    assert.equal(byUname.maggie.isPro, true);
+    assert.equal(byUname.maggie.badge, 'Pro');
+    assert.equal(byUname.maggie.customBadge, 'maggie_rose');
+    assert.equal(byUname.maggie.customBadgeLabel, 'Maggie Rose');
+    assert.equal(byUname.maggie.entitlements.maxSavedPalettes, 50);
+    assert.equal(byUname.maggie.entitlements.allowDeveloperPortal, true);
+
+    assert.equal(byUname.plus_user.effectivePlanLabel, 'Plus');
+    assert.equal(byUname.plus_user.isPro, true);
+    assert.equal(byUname.plus_user.badge, 'Plus');
+    assert.equal(byUname.plus_user.entitlements.allowDeveloperPortal, false);
+
+    assert.equal(byUname.pro_user.effectivePlanLabel, 'Pro');
+    assert.equal(byUname.pro_user.isPro, true);
+    assert.equal(byUname.pro_user.entitlements.allowDeveloperPortal, true);
+
+    assert.equal(byUname.free_user.effectivePlanLabel, 'Free');
+    assert.equal(byUname.free_user.isPro, false);
+    assert.equal(byUname.free_user.badge, null);
+
+    // Dossier /api/admin/users/:id
+    const maggieDossierRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${maggie.user.id}`, {
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(maggieDossierRes.status, 200);
+    const maggieDossier = (await maggieDossierRes.json()).user;
+    assert.equal(maggieDossier.effectivePlanLabel, 'Moderator Pro');
+    assert.equal(maggieDossier.isModerator, true);
+    assert.equal(maggieDossier.isAdmin, false);
+    assert.equal(maggieDossier.customBadge, 'maggie_rose');
+    assert.equal(maggieDossier.customBadgeLabel, 'Maggie Rose');
+
+    // /api/admin/team and /api/admin/admins alias
+    const teamRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(teamRes.status, 200);
+    const teamList = (await teamRes.json()).team;
+    const teamMaggie = teamList.find((t: any) => t.userId === maggie.user.id);
+    assert.equal(teamMaggie.effectivePlanLabel, 'Moderator Pro');
+    assert.equal(teamMaggie.customBadge, 'maggie_rose');
+    assert.equal(teamMaggie.customBadgeLabel, 'Maggie Rose');
+    assert.equal(teamMaggie.isModerator, true);
+
+    // 3. Propagate Maggie Rose customBadge across /api/auth/me, posts, friends, and active announcements
+    const maggieMe = await (
+      await handleApiRequest(new Request('https://prizm.example/api/auth/me', { headers: { Authorization: maggie.auth } }), env)
+    ).json();
+    assert.equal(maggieMe.user.customBadge, 'maggie_rose');
+    assert.equal(maggieMe.user.customBadgeLabel, 'Maggie Rose');
+    assert.equal(maggieMe.user.isModerator, true);
+
+    const postRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: maggie.auth },
+        body: JSON.stringify({ kind: 'palette', title: 'Rose Quartz', colors: ['#F4C2C2', '#8B75C9'] }),
+      }),
+      env
+    );
+    assert.equal(postRes.status, 201);
+    const postAuthor = (await postRes.json()).post.author;
+    assert.equal(postAuthor.isModerator, true);
+    assert.equal(postAuthor.isAdmin, false);
+    assert.equal(postAuthor.badge, 'Pro');
+    assert.equal(postAuthor.customBadge, 'maggie_rose');
+    assert.equal(postAuthor.customBadgeLabel, 'Maggie Rose');
+
+    // Owner publishes active announcement -> listActivePublicAnnouncements exposes full author fields
+    const annRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          title: 'Developer Portal Live',
+          body: 'Explore new API keys and Pro tools.',
+          active: true,
+          priority: 5,
+        }),
+      }),
+      env
+    );
+    assert.equal(annRes.status, 201);
+    const annCreated = (await annRes.json()).announcement;
+    assert.equal(annCreated.author.username, 'ghostrider279');
+    assert.equal(annCreated.author.isOwner, true);
+    assert.equal(annCreated.author.effectivePlanLabel, 'Owner');
+
+    // PATCH /api/admin/announcements/:id and GET /api/admin/announcements also return joined author fields
+    const annPatchRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/announcements/${annCreated.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ body: 'Explore updated Developer Portal and Pro tools.' }),
+      }),
+      env
+    );
+    assert.equal(annPatchRes.status, 200);
+    const annPatched = (await annPatchRes.json()).announcement;
+    assert.equal(annPatched.author.username, 'ghostrider279');
+    assert.equal(annPatched.author.isOwner, true);
+    assert.equal(annPatched.author.effectivePlanLabel, 'Owner');
+
+    const annListRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/announcements', { headers: { Authorization: owner.auth } }),
+      env
+    );
+    assert.equal(annListRes.status, 200);
+    const annListed = (await annListRes.json()).announcements[0];
+    assert.equal(annListed.author.username, 'ghostrider279');
+    assert.equal(annListed.author.isOwner, true);
+    assert.equal(annListed.author.effectivePlanLabel, 'Owner');
+
+    // Friend + Feed check (mutual request -> accept)
+    const addFriendRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: freeUser.auth },
+        body: JSON.stringify({ username: 'maggie' }),
+      }),
+      env
+    );
+    assert.equal(addFriendRes.status, 201);
+    const addFriendBody = await addFriendRes.json();
+    assert.equal(addFriendBody.friends.length, 0, 'friends must stay empty until @maggie accepts');
+    const maggieAcceptRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${addFriendBody.requestId}/accept`, {
+        method: 'POST',
+        headers: { Authorization: maggie.auth },
+      }),
+      env
+    );
+    assert.equal(maggieAcceptRes.status, 200);
+    const freeMe = await (
+      await handleApiRequest(new Request('https://prizm.example/api/auth/me', { headers: { Authorization: freeUser.auth } }), env)
+    ).json();
+    const maggieFriend = freeMe.friends.find((f: any) => f.id === maggie.user.id);
+    assert.equal(maggieFriend.isModerator, true);
+    assert.equal(maggieFriend.customBadge, 'maggie_rose');
+    assert.equal(maggieFriend.customBadgeLabel, 'Maggie Rose');
+
+    const feedBody = await (await handleApiRequest(new Request('https://prizm.example/api/posts'), env)).json();
+    assert.equal(feedBody.posts[0].author.customBadge, 'maggie_rose');
+    assert.equal(feedBody.posts[0].author.customBadgeLabel, 'Maggie Rose');
+    assert.equal(feedBody.announcements[0].author.isOwner, true);
+    assert.equal(feedBody.announcements[0].author.badge, 'Owner');
+    assert.equal(feedBody.announcements[0].author.effectivePlanLabel, 'Owner');
+
+    // Clear Maggie Rose customBadge -> resets cleanly to null
+    const clearRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ userId: maggie.user.id, role: 'moderator', customBadge: null }),
+      }),
+      env
+    );
+    assert.equal(clearRes.status, 200);
+    const clearedTeamBody = await (
+      await handleApiRequest(new Request('https://prizm.example/api/admin/team', { headers: { Authorization: owner.auth } }), env)
+    ).json();
+    const clearedMaggie = clearedTeamBody.team.find((t: any) => t.userId === maggie.user.id);
+    assert.equal(clearedMaggie.customBadge, null);
+    assert.equal(clearedMaggie.customBadgeLabel, null);
+
+    // 3b. Partial POST /api/admin/team & /api/admin/admins preserves existing admin role, custom permissions, and notes
+    const seniorPromoteRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/admins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          userId: maggie.user.id,
+          role: 'admin',
+          permissions: { daily_color: false, tables: true },
+          notes: 'Senior admin lead',
+        }),
+      }),
+      env
+    );
+    assert.equal(seniorPromoteRes.status, 200);
+    const seniorBadgeOnlyRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/admins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          userId: maggie.user.id,
+          customBadge: 'maggie_rose',
+          customBadgeLabel: 'Maggie Lead',
+        }),
+      }),
+      env
+    );
+    assert.equal(seniorBadgeOnlyRes.status, 200);
+    const seniorBadgeBody = await seniorBadgeOnlyRes.json();
+    assert.equal(seniorBadgeBody.admin.role, 'admin', 'Partial badge update must preserve existing admin role');
+    assert.equal(seniorBadgeBody.admin.permissions.daily_color, false, 'Must preserve custom permission overrides');
+    assert.equal(seniorBadgeBody.admin.notes, 'Senior admin lead', 'Must preserve existing notes when omitted');
+    assert.equal(seniorBadgeBody.admin.customBadge, 'maggie_rose');
+    assert.equal(seniorBadgeBody.admin.customBadgeLabel, 'Maggie Lead');
+
+    const adminsGetRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/admins', { headers: { Authorization: owner.auth } }),
+      env
+    );
+    assert.equal(adminsGetRes.status, 200);
+    const adminsMember = (await adminsGetRes.json()).team.find((t: any) => t.userId === maggie.user.id);
+    assert.equal(adminsMember.role, 'admin');
+    assert.equal(adminsMember.customBadge, 'maggie_rose');
+    assert.equal(adminsMember.effectivePlanLabel, 'Admin Unlimited');
+
+    const adminsDeleteRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/admins/${maggie.user.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(adminsDeleteRes.status, 200);
+
+    // 4. Exhausted Free user /api/chat error mentions 3,000 daily credits
+    db._store.ai_daily_usage.push({
+      user_id: freeUser.user.id,
+      usage_date: '2026-11-14',
+      credits_used: 300,
+      mood_uses: 0,
+      updated_at: '2026-11-14T12:00:00.000Z',
+    });
+    const chatLimitRes = await handleApiRequest(
+      new Request('https://prizm.example/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: freeUser.auth },
+        body: JSON.stringify({ message: 'Hello Prizm' }),
+      }),
+      env
+    );
+    assert.equal(chatLimitRes.status, 402);
+    const chatLimitBody = await chatLimitRes.json();
+    assert.ok(chatLimitBody.error.includes('3,000 daily credits'), `Expected 3,000 daily credits in error, got: ${chatLimitBody.error}`);
+  });
+
+  test('Task 5: Mutual Friend Requests (pending, accept, deny/decline, cancel, auto-accept, 403/404/409, reciprocal unfriend, admin delete cleanup)', async () => {
+    const db = createMockD1();
+    const env = {
+      DB: db,
+      SESSION_SECRET: 'test-secret-task5',
+      OWNER_USERNAME: 'ghostrider279',
+      __PRIZM_TEST_NOW_ISO: '2026-11-14T15:00:00.000Z',
+    };
+
+    const registerAndAuth = async (username: string, email: string) => {
+      const regRes = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, displayName: username, email, password: 'password123' }),
+        }),
+        env
+      );
+      assert.equal(regRes.status, 201);
+      const regBody = await regRes.json();
+      const rawToken = `tok_${username}_${Math.random().toString(36).slice(2)}`;
+      const tokenHash = await sha256Hex(rawToken + env.SESSION_SECRET);
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: regBody.user.id,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: env.__PRIZM_TEST_NOW_ISO,
+      });
+      return { user: regBody.user, auth: `Bearer ${rawToken}` };
+    };
+
+    const owner = await registerAndAuth('ghostrider279', 'owner@example.com');
+    const alice = await registerAndAuth('alice_req', 'alice_req@example.com');
+    const bob = await registerAndAuth('bob_req', 'bob_req@example.com');
+    const carol = await registerAndAuth('carol_req', 'carol_req@example.com');
+
+    // Grant Maggie Rose moderator crest on Bob so peer badge identity propagation is verified in requests & friends
+    await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          userId: bob.user.id,
+          role: 'moderator',
+          customBadge: 'maggie_rose',
+          customBadgeLabel: 'Rose Mod',
+        }),
+      }),
+      env
+    );
+
+    // 1. Self 400 and missing user 404
+    const selfRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: '@alice_req' }),
+      }),
+      env
+    );
+    assert.equal(selfRes.status, 400);
+
+    const selfByIdRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ targetUserId: alice.user.id }),
+      }),
+      env
+    );
+    assert.equal(selfByIdRes.status, 400);
+
+    const missingUserRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'ghost_nonexistent' }),
+      }),
+      env
+    );
+    assert.equal(missingUserRes.status, 404);
+
+    // 2. Pending request: Alice -> Bob (friends must stay empty until Bob accepts!)
+    const sendRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: '@bob_req' }),
+      }),
+      env
+    );
+    assert.equal(sendRes.status, 201);
+    const sendBody = await sendRes.json();
+    assert.equal(sendBody.status, 'pending');
+    assert.ok(sendBody.requestId);
+    assert.equal(sendBody.friends.length, 0, 'Sender friends must stay empty before accept');
+    assert.equal(sendBody.friendRequests.outgoing.length, 1);
+    assert.equal(sendBody.friendRequests.outgoing[0].username, 'bob_req');
+    assert.equal(sendBody.friendRequests.outgoing[0].customBadge, 'maggie_rose');
+    assert.equal(sendBody.friendRequests.outgoing[0].customBadgeLabel, 'Rose Mod');
+    assert.equal(sendBody.friendRequests.outgoing[0].isModerator, true);
+    assert.equal(db._store.friends.length, 0, 'friends table must have 0 rows for pending request');
+
+    // Duplicate request returns pending + duplicate: true without creating a second row
+    const dupRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'bob_req' }),
+      }),
+      env
+    );
+    assert.equal(dupRes.ok, true);
+    const dupBody = await dupRes.json();
+    assert.equal(dupBody.status, 'pending');
+    assert.equal(dupBody.duplicate, true);
+    assert.equal(db._store.friend_requests.length, 1);
+
+    // Bob's /api/auth/me exposes incoming request with Alice identity fields
+    const bobMeBefore = await (
+      await handleApiRequest(new Request('https://prizm.example/api/auth/me', { headers: { Authorization: bob.auth } }), env)
+    ).json();
+    assert.equal(bobMeBefore.friends.length, 0);
+    assert.equal(bobMeBefore.friendRequests.incoming.length, 1);
+    assert.equal(bobMeBefore.friendRequests.incoming[0].id, sendBody.requestId);
+    assert.equal(bobMeBefore.friendRequests.incoming[0].senderId, alice.user.id);
+    assert.equal(bobMeBefore.friendRequests.incoming[0].recipientId, bob.user.id);
+    assert.equal(bobMeBefore.friendRequests.incoming[0].username, 'alice_req');
+    assert.equal(bobMeBefore.friendRequests.incoming[0].effectivePlanLabel, 'Free');
+
+    // 3. AuthZ checks: non-recipient (sender Alice & 3rd party Carol) get 403 on accept/deny; missing gets 404
+    const aliceSelfAccept = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${sendBody.requestId}/accept`, {
+        method: 'POST',
+        headers: { Authorization: alice.auth },
+      }),
+      env
+    );
+    assert.equal(aliceSelfAccept.status, 403);
+
+    const carolAccept = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${sendBody.requestId}/accept`, {
+        method: 'POST',
+        headers: { Authorization: carol.auth },
+      }),
+      env
+    );
+    assert.equal(carolAccept.status, 403);
+
+    const carolDeny = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${sendBody.requestId}/deny`, {
+        method: 'POST',
+        headers: { Authorization: carol.auth },
+      }),
+      env
+    );
+    assert.equal(carolDeny.status, 403);
+
+    const missingAccept = await handleApiRequest(
+      new Request('https://prizm.example/api/friends/requests/fr_missing/accept', {
+        method: 'POST',
+        headers: { Authorization: bob.auth },
+      }),
+      env
+    );
+    assert.equal(missingAccept.status, 404);
+
+    // Non-sender cannot cancel request
+    const bobCancel = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${sendBody.requestId}`, {
+        method: 'DELETE',
+        headers: { Authorization: bob.auth },
+      }),
+      env
+    );
+    assert.equal(bobCancel.status, 403);
+
+    // 4. Decline (/decline) removes from pending without friending, and sender can re-send afterwards
+    const declineRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${sendBody.requestId}/decline`, {
+        method: 'POST',
+        headers: { Authorization: bob.auth },
+      }),
+      env
+    );
+    assert.equal(declineRes.status, 200);
+    const declineBody = await declineRes.json();
+    assert.equal(declineBody.friends.length, 0);
+    assert.equal(declineBody.friendRequests.incoming.length, 0);
+    assert.equal(db._store.friends.length, 0);
+
+    // Accepting an already-declined request returns 409
+    const acceptAfterDecline = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${sendBody.requestId}/accept`, {
+        method: 'POST',
+        headers: { Authorization: bob.auth },
+      }),
+      env
+    );
+    assert.equal(acceptAfterDecline.status, 409);
+
+    // Alice re-sends to Bob -> upserts back to pending, then cancels outgoing
+    const resendRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ targetUserId: bob.user.id }),
+      }),
+      env
+    );
+    assert.equal(resendRes.status, 201);
+    const resendBody = await resendRes.json();
+    assert.equal(resendBody.status, 'pending');
+    assert.equal(resendBody.friendRequests.outgoing.length, 1);
+
+    const cancelRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${resendBody.requestId}`, {
+        method: 'DELETE',
+        headers: { Authorization: alice.auth },
+      }),
+      env
+    );
+    assert.equal(cancelRes.status, 200);
+    const cancelBody = await cancelRes.json();
+    assert.equal(cancelBody.friendRequests.outgoing.length, 0);
+    assert.equal(db._store.friend_requests.length, 0);
+
+    // 5. Alice sends again and Bob accepts -> mutual (A,B) + (B,A) created
+    const sendAgainRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'bob_req' }),
+      }),
+      env
+    );
+    assert.equal(sendAgainRes.status, 201);
+    const req2Id = (await sendAgainRes.json()).requestId;
+
+    const acceptRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${req2Id}/accept`, {
+        method: 'POST',
+        headers: { Authorization: bob.auth },
+      }),
+      env
+    );
+    assert.equal(acceptRes.status, 200);
+    const acceptBody = await acceptRes.json();
+    assert.equal(acceptBody.friends.length, 1);
+    assert.equal(acceptBody.friends[0].username, 'alice_req');
+    assert.equal(acceptBody.friendRequests.incoming.length, 0);
+    assert.equal(db._store.friends.length, 2, 'Both (A,B) and (B,A) must exist after accept');
+
+    const aliceMeFriends = await (
+      await handleApiRequest(new Request('https://prizm.example/api/auth/me', { headers: { Authorization: alice.auth } }), env)
+    ).json();
+    assert.equal(aliceMeFriends.friends.length, 1);
+    assert.equal(aliceMeFriends.friends[0].username, 'bob_req');
+    assert.equal(aliceMeFriends.friends[0].isModerator, true);
+    assert.equal(aliceMeFriends.friends[0].customBadge, 'maggie_rose');
+
+    // Sending request to existing mutual friend returns 409 ALREADY_FRIENDS
+    const alreadyFriendsRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'bob_req' }),
+      }),
+      env
+    );
+    assert.equal(alreadyFriendsRes.status, 409);
+    assert.equal((await alreadyFriendsRes.json()).code, 'ALREADY_FRIENDS');
+
+    // 6. Auto-accept when reverse pending request already exists (Carol -> Alice, then Alice -> Carol)
+    const carolReqRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: carol.auth },
+        body: JSON.stringify({ username: 'alice_req' }),
+      }),
+      env
+    );
+    assert.equal(carolReqRes.status, 201);
+
+    const autoAcceptRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'carol_req' }),
+      }),
+      env
+    );
+    assert.equal(autoAcceptRes.status, 200);
+    const autoAcceptBody = await autoAcceptRes.json();
+    assert.equal(autoAcceptBody.status, 'accepted');
+    assert.equal(autoAcceptBody.alreadyMutual, true);
+    assert.ok(autoAcceptBody.friends.some((f: any) => f.username === 'carol_req'));
+    assert.equal(autoAcceptBody.friendRequests.incoming.length, 0);
+
+    const carolMeAfterAuto = await (
+      await handleApiRequest(new Request('https://prizm.example/api/auth/me', { headers: { Authorization: carol.auth } }), env)
+    ).json();
+    assert.ok(carolMeAfterAuto.friends.some((f: any) => f.username === 'alice_req'));
+    assert.equal(carolMeAfterAuto.friendRequests.outgoing.length, 0);
+
+    // 7. Reciprocal enforcement: one-way rogue row without reverse link is excluded from friends list
+    db._store.friends.push({
+      user_id: bob.user.id,
+      friend_id: carol.user.id,
+      created_at: env.__PRIZM_TEST_NOW_ISO,
+    });
+    const bobMeReciprocal = await (
+      await handleApiRequest(new Request('https://prizm.example/api/auth/me', { headers: { Authorization: bob.auth } }), env)
+    ).json();
+    assert.equal(bobMeReciprocal.friends.some((f: any) => f.username === 'carol_req'), false);
+
+    // 8. Symmetrical unfriend removes BOTH (Alice, Bob) and (Bob, Alice) plus request pair
+    const unfriendRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/${bob.user.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: alice.auth },
+      }),
+      env
+    );
+    assert.equal(unfriendRes.status, 200);
+    const unfriendBody = await unfriendRes.json();
+    assert.equal(unfriendBody.friends.some((f: any) => f.id === bob.user.id), false);
+
+    const bobAfterUnfriend = await (
+      await handleApiRequest(new Request('https://prizm.example/api/auth/me', { headers: { Authorization: bob.auth } }), env)
+    ).json();
+    assert.equal(bobAfterUnfriend.friends.some((f: any) => f.id === alice.user.id), false);
+    assert.equal(
+      db._store.friend_requests.some(
+        (fr: any) =>
+          (fr.sender_id === alice.user.id && fr.recipient_id === bob.user.id) ||
+          (fr.sender_id === bob.user.id && fr.recipient_id === alice.user.id)
+      ),
+      false
+    );
+
+    // 9. Admin user deletion cleans up friend_requests for deleted user
+    const ownerReqToCarol = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ username: 'carol_req' }),
+      }),
+      env
+    );
+    assert.equal(ownerReqToCarol.status, 201);
+    assert.ok(
+      db._store.friend_requests.some(
+        (fr: any) => fr.sender_id === owner.user.id && fr.recipient_id === carol.user.id
+      )
+    );
+
+    const delCarolRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${carol.user.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(delCarolRes.status, 200);
+    assert.equal(
+      db._store.friend_requests.some(
+        (fr: any) => fr.sender_id === carol.user.id || fr.recipient_id === carol.user.id
+      ),
+      false,
+      'Deleting user via admin endpoint must purge all friend_requests involving that user'
+    );
+
+    // 10. Client API surface check
+    assert.equal(typeof apiClient.sendFriendRequest, 'function');
+    assert.equal(typeof apiClient.acceptFriendRequest, 'function');
+    assert.equal(typeof apiClient.denyFriendRequest, 'function');
+    assert.equal(typeof apiClient.cancelFriendRequest, 'function');
+    assert.equal(typeof apiClient.removeFriend, 'function');
+  });
+
+  test('Task 5 Hardening: Atomic pending transitions (TOCTOU cancel/accept/deny races), /deny, GET /requests, DELETE /requests, suspended user, and ON CONFLICT id fidelity', async () => {
+    const db = createMockD1();
+    const env = {
+      DB: db,
+      SESSION_SECRET: 'test-secret-task5-hardening',
+      OWNER_USERNAME: 'ghostrider279',
+      __PRIZM_TEST_NOW_ISO: '2026-11-14T18:00:00.000Z',
+    };
+
+    const registerAndAuth = async (username: string, email: string) => {
+      const regRes = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, displayName: username, email, password: 'password123' }),
+        }),
+        env
+      );
+      assert.equal(regRes.status, 201);
+      const regBody = await regRes.json();
+      const rawToken = `tok_h_${username}_${Math.random().toString(36).slice(2)}`;
+      const tokenHash = await sha256Hex(rawToken + env.SESSION_SECRET);
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: regBody.user.id,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: env.__PRIZM_TEST_NOW_ISO,
+      });
+      return { user: regBody.user, auth: `Bearer ${rawToken}` };
+    };
+
+    const owner = await registerAndAuth('ghostrider279', 'owner_h@example.com');
+    const alice = await registerAndAuth('alice_h', 'alice_h@example.com');
+    const bob = await registerAndAuth('bob_h', 'bob_h@example.com');
+    const suspended = await registerAndAuth('suspended_h', 'suspended_h@example.com');
+
+    // Suspend suspended_h
+    const suspRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${suspended.user.id}/suspend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ reason: 'Spam' }),
+      }),
+      env
+    );
+    assert.equal(suspRes.status, 200);
+
+    // 1. Suspended user cannot be targeted in POST /api/friends
+    const sendToSuspended = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'suspended_h' }),
+      }),
+      env
+    );
+    assert.equal(sendToSuspended.status, 403);
+    assert.equal((await sendToSuspended.json()).code, 'ACCOUNT_SUSPENDED');
+    assert.equal(db._store.friend_requests.length, 0);
+
+    // 2. DELETE /api/friends/requests (missing :id) and malformed URI percent-encoding return 400
+    const missingReqIdDel = await handleApiRequest(
+      new Request('https://prizm.example/api/friends/requests', {
+        method: 'DELETE',
+        headers: { Authorization: alice.auth },
+      }),
+      env
+    );
+    assert.equal(missingReqIdDel.status, 400);
+
+    for (const [m, badPath] of [
+      ['POST', '/api/friends/requests/%E0%A4%A/accept'],
+      ['POST', '/api/friends/requests/%E0%A4%A/deny'],
+      ['DELETE', '/api/friends/requests/%E0%A4%A'],
+      ['DELETE', '/api/friends/%E0%A4%A'],
+    ] as const) {
+      const badUriRes = await handleApiRequest(
+        new Request(`https://prizm.example${badPath}`, {
+          method: m,
+          headers: { Authorization: alice.auth },
+        }),
+        env
+      );
+      assert.equal(badUriRes.status, 400, `Expected 400 on malformed URI ${m} ${badPath}`);
+    }
+
+    // 3. GET /api/friends/requests and explicit /deny endpoint
+    const req1Res = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'bob_h' }),
+      }),
+      env
+    );
+    assert.equal(req1Res.status, 201);
+    const req1Id = (await req1Res.json()).requestId;
+
+    const getReqsRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends/requests', { headers: { Authorization: bob.auth } }),
+      env
+    );
+    assert.equal(getReqsRes.status, 200);
+    const getReqsBody = await getReqsRes.json();
+    assert.equal(getReqsBody.friendRequests.incoming.length, 1);
+    assert.equal(getReqsBody.friendRequests.incoming[0].id, req1Id);
+
+    const denyRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${req1Id}/deny`, {
+        method: 'POST',
+        headers: { Authorization: bob.auth },
+      }),
+      env
+    );
+    assert.equal(denyRes.status, 200);
+    const denyBody = await denyRes.json();
+    assert.equal(denyBody.friends.length, 0);
+    assert.equal(denyBody.friendRequests.incoming.length, 0);
+
+    // Re-send after /deny -> ON CONFLICT preserves true stored row ID even if pre-read missed it
+    const resendRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'bob_h' }),
+      }),
+      env
+    );
+    assert.equal(resendRes.status, 201);
+    const resendBody = await resendRes.json();
+    assert.equal(resendBody.requestId, req1Id, 'ON CONFLICT DO UPDATE must return true persisted row ID');
+
+    // 4. Sequential cancel BEFORE accept returns 404 with 0 rows added to friends
+    const cancelFirst = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${req1Id}`, {
+        method: 'DELETE',
+        headers: { Authorization: alice.auth },
+      }),
+      env
+    );
+    assert.equal(cancelFirst.status, 200);
+
+    const acceptAfterCancel = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${req1Id}/accept`, {
+        method: 'POST',
+        headers: { Authorization: bob.auth },
+      }),
+      env
+    );
+    assert.equal(acceptAfterCancel.status, 404);
+    assert.equal(db._store.friends.length, 0);
+
+    // 5. Mid-flight TOCTOU race simulation: cancel/accept happens BETWEEN pre-check SELECT and batch()/UPDATE!
+    const sendRace1 = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'bob_h' }),
+      }),
+      env
+    );
+    const race1Id = (await sendRace1.json()).requestId;
+
+    // Intercept batch() to simulate Alice canceling the request right before Bob's accept batch executes
+    const raceEnvCancelBeatsAccept = {
+      ...env,
+      DB: {
+        ...db,
+        prepare: db.prepare.bind(db),
+        async batch(stmts: any[]) {
+          db._store.friend_requests = db._store.friend_requests.filter((fr: any) => fr.id !== race1Id);
+          return db.batch(stmts);
+        },
+      },
+    };
+    const toctouAcceptRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${race1Id}/accept`, {
+        method: 'POST',
+        headers: { Authorization: bob.auth },
+      }),
+      raceEnvCancelBeatsAccept
+    );
+    assert.equal(toctouAcceptRes.status, 404, 'TOCTOU cancel-before-accept must return 404, never 200');
+    assert.equal(db._store.friends.length, 0, 'Conditional INSERT...SELECT must insert 0 rows when canceled mid-flight');
+
+    // Race 2: Bob accepts right before Alice's cancel DELETE runs -> Alice cancel must return 409, friends preserved
+    const sendRace2 = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'bob_h' }),
+      }),
+      env
+    );
+    const race2Id = (await sendRace2.json()).requestId;
+
+    const raceEnvAcceptBeatsCancel = {
+      ...env,
+      DB: {
+        prepare(sql: string) {
+          const stmt = db.prepare(sql);
+          if (sql.includes('DELETE FROM friend_requests WHERE id = ? AND sender_id = ?')) {
+            return {
+              bind(...args: any[]) {
+                const bound = stmt.bind(...args);
+                return {
+                  ...bound,
+                  async run() {
+                    const fr = db._store.friend_requests.find((x: any) => x.id === race2Id);
+                    if (fr) {
+                      fr.status = 'accepted';
+                      fr.responded_at = env.__PRIZM_TEST_NOW_ISO;
+                    }
+                    db._store.friends.push(
+                      { user_id: alice.user.id, friend_id: bob.user.id, created_at: env.__PRIZM_TEST_NOW_ISO },
+                      { user_id: bob.user.id, friend_id: alice.user.id, created_at: env.__PRIZM_TEST_NOW_ISO }
+                    );
+                    return bound.run();
+                  },
+                };
+              },
+            };
+          }
+          return stmt;
+        },
+        batch: db.batch.bind(db),
+      },
+    };
+
+    const toctouCancelRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/friends/requests/${race2Id}`, {
+        method: 'DELETE',
+        headers: { Authorization: alice.auth },
+      }),
+      raceEnvAcceptBeatsCancel
+    );
+    assert.equal(toctouCancelRes.status, 409, 'TOCTOU accept-before-cancel must return 409');
+    assert.equal(db._store.friends.length, 2, 'Mutual friendship must stay intact');
+
+    // Race 3: Mid-flight ON CONFLICT id fidelity when pre-read misses an existing row
+    db._store.friends = [];
+    db._store.friend_requests = [
+      {
+        id: 'fr_existing_conflict_id',
+        sender_id: alice.user.id,
+        recipient_id: bob.user.id,
+        status: 'declined',
+        created_at: '2026-11-14T10:00:00.000Z',
+        responded_at: '2026-11-14T11:00:00.000Z',
+      },
+    ];
+    let firstOutgoingLookupSkipped = false;
+    const raceEnvConflict = {
+      ...env,
+      DB: {
+        prepare(sql: string) {
+          const stmt = db.prepare(sql);
+          if (sql.includes('SELECT * FROM friend_requests WHERE sender_id = ? AND recipient_id = ? LIMIT 1')) {
+            return {
+              bind(...args: any[]) {
+                const bound = stmt.bind(...args);
+                return {
+                  ...bound,
+                  async first() {
+                    if (!firstOutgoingLookupSkipped) {
+                      firstOutgoingLookupSkipped = true;
+                      return null;
+                    }
+                    return bound.first();
+                  },
+                };
+              },
+            };
+          }
+          return stmt;
+        },
+        batch: db.batch.bind(db),
+      },
+    };
+    const conflictSendRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+        body: JSON.stringify({ username: 'bob_h' }),
+      }),
+      raceEnvConflict
+    );
+    assert.equal(conflictSendRes.status, 201);
+    const conflictSendBody = await conflictSendRes.json();
+    assert.equal(
+      conflictSendBody.requestId,
+      'fr_existing_conflict_id',
+      'Must query persisted id after ON CONFLICT DO UPDATE so returned requestId matches SQLite row'
+    );
   });
 }

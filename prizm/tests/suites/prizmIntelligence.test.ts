@@ -6,9 +6,11 @@ import {
   generateOklchScale,
   auditAndRepairCvdPalette,
   buildFullDesignSystemTokens,
+  extractPromptColors,
+  detectRequestedConversionFormats,
 } from '../../src/utils/prizmIntelligence.ts';
 import { COLOR_CATALOG } from '../../src/data/colorCatalog.ts';
-import { hexToRgb, oklabDistance, rgbToLab, simulateColorblindness } from '../../src/utils/colorMath.ts';
+import { hexToRgb, oklabDistance, relativeLuminance, rgbToLab, simulateColorblindness } from '../../src/utils/colorMath.ts';
 
 function cieLabDeltaE(hexA, hexB) {
   const a = rgbToLab(hexToRgb(hexA));
@@ -481,5 +483,168 @@ export function register(test: any, assert: any): void {
       true,
       'Expected 6 clustered neutrals to separate cleanly under all 4 deficiencies'
     );
+  });
+
+  test('answerStudioAssistantMessage returns concise requested-format-only conversions and avoids theme hijacking', () => {
+    const workspacePalette = ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'];
+
+    const whiteRgb = answerStudioAssistantMessage({
+      message: 'What is White in RGB',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(whiteRgb.mode, 'conversion');
+    assert.ok(whiteRgb.reply.includes('rgb(255, 255, 255)'), `Expected rgb(255, 255, 255), got: ${whiteRgb.reply}`);
+    for (const unrequested of ['oklch', 'cmyk', 'hwb', 'hsl']) {
+      assert.ok(!whiteRgb.reply.toLowerCase().includes(unrequested), `Unexpected ${unrequested} in: ${whiteRgb.reply}`);
+    }
+    assert.deepEqual(whiteRgb.swatches, ['#FFFFFF']);
+
+    const hexWhiteRgb = answerStudioAssistantMessage({
+      message: 'What is #FFFFFF in RGB',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(hexWhiteRgb.mode, 'conversion');
+    assert.ok(hexWhiteRgb.reply.includes('rgb(255, 255, 255)'), `Expected rgb(255, 255, 255), got: ${hexWhiteRgb.reply}`);
+    for (const unrequested of ['oklch', 'cmyk', 'hwb', 'hsl']) {
+      assert.ok(!hexWhiteRgb.reply.toLowerCase().includes(unrequested), `Unexpected ${unrequested} in: ${hexWhiteRgb.reply}`);
+    }
+    assert.deepEqual(hexWhiteRgb.swatches, ['#FFFFFF']);
+
+    const coralRgbHsl = answerStudioAssistantMessage({
+      message: 'Convert coral to RGB and HSL',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(coralRgbHsl.mode, 'conversion');
+    assert.ok(coralRgbHsl.reply.toLowerCase().includes('rgb('), `Expected rgb( in: ${coralRgbHsl.reply}`);
+    assert.ok(coralRgbHsl.reply.toLowerCase().includes('hsl('), `Expected hsl( in: ${coralRgbHsl.reply}`);
+    assert.ok(coralRgbHsl.reply.includes('rgb(255, 127, 80)'), `Expected coral RGB in: ${coralRgbHsl.reply}`);
+    for (const unrequested of ['oklch', 'cmyk', 'hwb']) {
+      assert.ok(!coralRgbHsl.reply.toLowerCase().includes(unrequested), `Unexpected ${unrequested} in: ${coralRgbHsl.reply}`);
+    }
+    assert.deepEqual(coralRgbHsl.swatches, ['#FF7F50']);
+
+    const bareConvert = answerStudioAssistantMessage({
+      message: 'convert #8B75C9',
+      activeColor: '#E58B72',
+      activePalette: workspacePalette,
+    });
+    assert.equal(bareConvert.mode, 'conversion');
+    assert.deepEqual(bareConvert.swatches, ['#8B75C9']);
+    assert.ok(bareConvert.reply.includes('HEX') && bareConvert.reply.includes('RGB') && bareConvert.reply.includes('HSL') && bareConvert.reply.includes('OKLCH'));
+    assert.ok(!bareConvert.reply.toLowerCase().includes('cmyk') && !bareConvert.reply.toLowerCase().includes('hwb'));
+
+    const singleOklch = answerStudioAssistantMessage({
+      message: '#8B75C9 to OKLCH',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(singleOklch.mode, 'conversion');
+    assert.ok(singleOklch.reply.toLowerCase().includes('oklch('));
+    for (const unrequested of ['rgb', 'hsl', 'hwb', 'cmyk']) {
+      assert.ok(!singleOklch.reply.toLowerCase().includes(unrequested), `Unexpected ${unrequested} in: ${singleOklch.reply}`);
+    }
+    assert.deepEqual(singleOklch.swatches, ['#8B75C9']);
+
+    for (const themePrompt of [
+      'dark mode SaaS palette',
+      'light theme for SaaS',
+      'clean white background for cards',
+      'emerald brand palette with dark ink',
+    ]) {
+      const themeRes = answerStudioAssistantMessage({
+        message: themePrompt,
+        activeColor: '#8B75C9',
+        activePalette: workspacePalette,
+      });
+      assert.equal(themeRes.mode, 'palette', `Expected palette mode for "${themePrompt}", got ${themeRes.mode}`);
+      assert.ok(Array.isArray(themeRes.swatches) && themeRes.swatches.length >= 3, `Expected >=3 swatches for "${themePrompt}"`);
+    }
+
+    const darkSaas = answerStudioAssistantMessage({
+      message: 'dark mode SaaS palette',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.ok(relativeLuminance(darkSaas.swatches[0]) < 0.15, `Expected dark background for dark mode SaaS palette, got ${darkSaas.swatches[0]}`);
+    assert.ok(relativeLuminance(darkSaas.swatches[darkSaas.swatches.length - 1]) > 0.7, 'Expected light text for dark mode SaaS palette');
+
+    const lightSaas = answerStudioAssistantMessage({
+      message: 'light theme for SaaS',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.ok(relativeLuminance(lightSaas.swatches[0]) > 0.7, `Expected light background for light theme, got ${lightSaas.swatches[0]}`);
+    assert.ok(relativeLuminance(lightSaas.swatches[lightSaas.swatches.length - 1]) < 0.15, 'Expected dark ink for light theme');
+
+    const singleContrast = answerStudioAssistantMessage({
+      message: 'Check WCAG contrast for #8B75C9',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(singleContrast.mode, 'contrast');
+    assert.deepEqual(singleContrast.swatches, ['#8B75C9']);
+    assert.ok(singleContrast.reply.includes(':1'));
+
+    const singlePigment = answerStudioAssistantMessage({
+      message: 'Nearest pigment to #8B75C9',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(singlePigment.mode, 'pigment');
+    assert.ok(singlePigment.reply.includes('Prizm Orchid'));
+    assert.deepEqual(singlePigment.swatches, ['#8B75C9']);
+
+    // Direct helper tests: extractPromptColors & detectRequestedConversionFormats + edge cases
+    assert.deepEqual(extractPromptColors('What is White in RGB'), ['#FFFFFF']);
+    assert.deepEqual(extractPromptColors('Convert coral to RGB and HSL'), ['#FF7F50']);
+    assert.deepEqual(extractPromptColors('What is rgb(255, 127, 80) in hex?'), ['#FF7F50']);
+    assert.deepEqual(extractPromptColors('hsl(0deg, 100%, 50%) to hex'), ['#FF0000']);
+    assert.deepEqual(extractPromptColors('dark mode SaaS palette'), []);
+    assert.deepEqual(extractPromptColors('clean white background for cards'), []);
+    assert.deepEqual(extractPromptColors('white space around buttons'), []);
+    assert.deepEqual(extractPromptColors('off-white surface'), []);
+
+    assert.deepEqual(detectRequestedConversionFormats('What is White in RGB'), ['rgb']);
+    assert.deepEqual(detectRequestedConversionFormats('Convert coral to RGB and HSL'), ['rgb', 'hsl']);
+    assert.deepEqual(detectRequestedConversionFormats('Convert rgb(255, 127, 80) to hex'), ['hex']);
+    assert.deepEqual(detectRequestedConversionFormats('convert #8B75C9'), []);
+
+    const rgbToHexReply = answerStudioAssistantMessage({
+      message: 'Convert rgb(255, 127, 80) to hex',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(rgbToHexReply.mode, 'conversion');
+    assert.ok(rgbToHexReply.reply.includes('#FF7F50'));
+    assert.ok(!rgbToHexReply.reply.toLowerCase().includes('oklch'));
+    assert.deepEqual(rgbToHexReply.swatches, ['#FF7F50']);
+
+    const darkModeWithRgbMention = answerStudioAssistantMessage({
+      message: 'dark mode SaaS palette in RGB',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(darkModeWithRgbMention.mode, 'palette');
+    assert.ok(darkModeWithRgbMention.swatches.length >= 3);
+
+    const pairContrast = answerStudioAssistantMessage({
+      message: 'Check contrast between white and #8B75C9',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(pairContrast.mode, 'contrast');
+    assert.ok(pairContrast.swatches.includes('#FFFFFF') && pairContrast.swatches.includes('#8B75C9'));
+    assert.ok(!pairContrast.swatches.includes('#65BFA5') && !pairContrast.swatches.includes('#E0AF68'));
+
+    const greeting = answerStudioAssistantMessage({
+      message: 'hello',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(greeting.mode, 'assistant');
+    assert.deepEqual(greeting.swatches, []);
   });
 }

@@ -10,7 +10,11 @@ import {
   filterVisibleAnnouncements,
   ANNOUNCEMENT_STYLE_PRESETS,
   DEFAULT_SITE_STATUS,
+  DEFAULT_ACTIVE_COLOR,
+  DEFAULT_ACTIVE_PALETTE,
+  DEFAULT_SITE_SETTINGS,
   CONSTRUCTION_ROUTE_OPTIONS,
+  resolveNextSessionPreferences,
 } from '../../src/utils/siteStateHelpers.ts';
 import { normalizeHex } from '../../src/utils/colorMath.ts';
 import type { AnnouncementRecord, SiteControlsState, UserProfile } from '../../src/types/prizm.ts';
@@ -59,6 +63,7 @@ function makeAdminUser(overrides: Partial<UserProfile> = {}): UserProfile {
       allowProExports: true,
       allowFullBundleExports: true,
       allowVault: true,
+      allowDeveloperPortal: true,
       unlimited: true,
     },
     isOwner: false,
@@ -110,6 +115,7 @@ function makeGuestUser(): UserProfile {
       allowProExports: false,
       allowFullBundleExports: false,
       allowVault: false,
+      allowDeveloperPortal: false,
       unlimited: false,
     },
     isOwner: false,
@@ -146,6 +152,7 @@ export function register(test: any, assert: any): void {
     assert.equal(ROUTE_ALIASES['gradient-generator'], 'gradients');
     assert.equal(ROUTE_ALIASES['ai'], 'prizm-ai');
     assert.equal(ROUTE_ALIASES['daily-color'], 'cotd');
+    assert.equal(ROUTE_ALIASES['theory'], 'home');
 
     assert.equal(normalizeRouteId('saved'), 'saved-palettes');
     assert.equal(normalizeRouteId('saved-palettes'), 'saved-palettes');
@@ -155,6 +162,7 @@ export function register(test: any, assert: any): void {
     assert.equal(normalizeRouteId('prizm-ai'), 'prizm-ai');
     assert.equal(normalizeRouteId('daily-color'), 'cotd');
     assert.equal(normalizeRouteId('cotd'), 'cotd');
+    assert.equal(normalizeRouteId('theory'), 'home');
     assert.equal(normalizeRouteId('explorer'), 'explorer');
     assert.equal(normalizeRouteId('developer'), 'developer');
   });
@@ -284,11 +292,88 @@ export function register(test: any, assert: any): void {
       }
     }
 
-    // CONSTRUCTION_ROUTE_OPTIONS excludes 'developer'
+    // CONSTRUCTION_ROUTE_OPTIONS excludes 'developer' and removed 'theory'
     assert.equal(
       CONSTRUCTION_ROUTE_OPTIONS.some((r) => r.id === 'developer'),
       false
     );
-    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 19);
+    assert.equal(
+      CONSTRUCTION_ROUTE_OPTIONS.some((opt) => String(opt.id) === 'theory'),
+      false
+    );
+    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 18);
+  });
+
+  test('DEFAULT_SITE_SETTINGS defaults to Orchid Purple (#8B75C9) and dark mode', () => {
+    assert.equal(DEFAULT_ACTIVE_COLOR, '#8B75C9');
+    assert.deepEqual(DEFAULT_ACTIVE_PALETTE, ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68']);
+    assert.deepEqual(DEFAULT_SITE_SETTINGS, {
+      theme: 'dark',
+      accent: 'purple',
+      highContrast: false,
+      cvdMode: 'normal',
+      cvdAssist: true,
+      cvdSimulateScreen: false,
+    });
+    assert.equal(DEFAULT_SITE_SETTINGS.accent, 'purple');
+  });
+
+  test('resolveNextSessionPreferences resets to purple across User A (coral) -> Sign Out -> User B ({}) -> User C (green) -> User B ({}) and invalid fallbacks', () => {
+    // User A with custom coral + light + highContrast + CVD overrides
+    const userAPrefs = resolveNextSessionPreferences({
+      theme: 'light',
+      accent: 'coral',
+      highContrast: true,
+      cvdMode: 'deuteranopia',
+      cvdAssist: false,
+      cvdSimulateScreen: true,
+    });
+    assert.deepEqual(userAPrefs, {
+      theme: 'light',
+      accent: 'coral',
+      highContrast: true,
+      cvdMode: 'deuteranopia',
+      cvdAssist: false,
+      cvdSimulateScreen: true,
+    });
+
+    // Sign out (null / undefined) resets completely back to Orchid Purple defaults
+    const signedOutPrefs = resolveNextSessionPreferences(null);
+    assert.deepEqual(signedOutPrefs, DEFAULT_SITE_SETTINGS);
+    assert.equal(signedOutPrefs.accent, 'purple');
+    assert.deepEqual(resolveNextSessionPreferences(undefined), DEFAULT_SITE_SETTINGS);
+
+    // User B with empty {} preferences must get purple, never leaking User A's coral
+    const userBPrefs1 = resolveNextSessionPreferences({});
+    assert.deepEqual(userBPrefs1, DEFAULT_SITE_SETTINGS);
+    assert.equal(userBPrefs1.accent, 'purple');
+
+    // User C with green accent
+    const userCPrefs = resolveNextSessionPreferences({ accent: 'green' });
+    assert.deepEqual(userCPrefs, {
+      ...DEFAULT_SITE_SETTINGS,
+      accent: 'green',
+    });
+
+    // Switching from User C back to User B ({}) resets to purple (no coral or green leak)
+    const userBPrefs2 = resolveNextSessionPreferences({});
+    assert.deepEqual(userBPrefs2, DEFAULT_SITE_SETTINGS);
+    assert.equal(userBPrefs2.accent, 'purple');
+
+    // Dynamic 'active' accent is preserved cleanly
+    const activePrefs = resolveNextSessionPreferences({ accent: 'active' });
+    assert.equal(activePrefs.accent, 'active');
+
+    // Invalid or corrupted preference values safely fall back to DEFAULT_SITE_SETTINGS
+    const invalidPrefs = resolveNextSessionPreferences({
+      theme: 'sepia',
+      accent: 'neon-magenta',
+      highContrast: 'yes' as unknown as boolean,
+      cvdMode: 'unknown-mode',
+      cvdAssist: 1 as unknown as boolean,
+      cvdSimulateScreen: 'true' as unknown as boolean,
+    });
+    assert.deepEqual(invalidPrefs, DEFAULT_SITE_SETTINGS);
+    assert.equal(invalidPrefs.accent, 'purple');
   });
 }

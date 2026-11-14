@@ -1,11 +1,103 @@
 import type {
+  AccentPreset,
   AnnouncementLayout,
   AnnouncementRecord,
   AnnouncementStyleConfig,
+  CvdMode,
   RouteId,
   SiteControlsState,
+  UserPreferences,
   UserProfile,
 } from '../types/prizm.ts';
+
+export interface SiteSettings {
+  theme: 'dark' | 'light';
+  accent: AccentPreset;
+  highContrast: boolean;
+  cvdMode: CvdMode;
+  cvdAssist: boolean;
+  cvdSimulateScreen: boolean;
+}
+
+export const DEFAULT_ACTIVE_COLOR = '#8B75C9';
+
+export const DEFAULT_ACTIVE_PALETTE: readonly string[] = Object.freeze([
+  '#0B0F19',
+  '#181F2E',
+  '#8B75C9',
+  '#65BFA5',
+  '#E0AF68',
+]);
+
+export const DEFAULT_SITE_SETTINGS: Readonly<SiteSettings> = Object.freeze({
+  theme: 'dark',
+  accent: 'purple',
+  highContrast: false,
+  cvdMode: 'normal',
+  cvdAssist: true,
+  cvdSimulateScreen: false,
+});
+
+const VALID_SESSION_ACCENTS: ReadonlySet<string> = new Set([
+  'purple',
+  'coral',
+  'green',
+  'blue',
+  'gold',
+  'active',
+]);
+
+const VALID_CVD_MODES: ReadonlySet<string> = new Set([
+  'normal',
+  'protanopia',
+  'deuteranopia',
+  'tritanopia',
+  'achromatopsia',
+]);
+
+/**
+ * Resolves the clean session preferences for an incoming account or guest session,
+ * falling back to DEFAULT_SITE_SETTINGS ('purple' accent) so previous user or
+ * localStorage preferences never carry over.
+ */
+export function resolveNextSessionPreferences(
+  preferences?: UserPreferences | null
+): SiteSettings {
+  if (!preferences || typeof preferences !== 'object') {
+    return { ...DEFAULT_SITE_SETTINGS };
+  }
+
+  const theme: 'dark' | 'light' = preferences.theme === 'light' ? 'light' : 'dark';
+  const accent: AccentPreset =
+    typeof preferences.accent === 'string' && VALID_SESSION_ACCENTS.has(preferences.accent)
+      ? (preferences.accent as AccentPreset)
+      : DEFAULT_SITE_SETTINGS.accent;
+  const highContrast =
+    typeof preferences.highContrast === 'boolean'
+      ? preferences.highContrast
+      : DEFAULT_SITE_SETTINGS.highContrast;
+  const cvdMode: CvdMode =
+    typeof preferences.cvdMode === 'string' && VALID_CVD_MODES.has(preferences.cvdMode)
+      ? (preferences.cvdMode as CvdMode)
+      : DEFAULT_SITE_SETTINGS.cvdMode;
+  const cvdAssist =
+    typeof preferences.cvdAssist === 'boolean'
+      ? preferences.cvdAssist
+      : DEFAULT_SITE_SETTINGS.cvdAssist;
+  const cvdSimulateScreen =
+    typeof preferences.cvdSimulateScreen === 'boolean'
+      ? preferences.cvdSimulateScreen
+      : DEFAULT_SITE_SETTINGS.cvdSimulateScreen;
+
+  return {
+    theme,
+    accent,
+    highContrast,
+    cvdMode,
+    cvdAssist,
+    cvdSimulateScreen,
+  };
+}
 
 export const DISMISSED_ANNOUNCEMENTS_KEY = 'prizm_dismissed_announcements_v1';
 
@@ -14,6 +106,7 @@ export const ROUTE_ALIASES: Record<string, RouteId> = {
   'gradient-generator': 'gradients',
   ai: 'prizm-ai',
   'daily-color': 'cotd',
+  theory: 'home',
 };
 
 export const DEFAULT_SITE_STATUS: SiteControlsState = {
@@ -45,7 +138,6 @@ export const CONSTRUCTION_ROUTE_OPTIONS: ConstructionRouteOption[] = [
   { id: 'explorer', label: 'Color Explorer', group: 'Discover' },
   { id: 'harmony', label: 'Color Harmony', group: 'Discover' },
   { id: 'pairing', label: 'Smart Pairing', group: 'Discover' },
-  { id: 'theory', label: 'Color Theory', group: 'Discover' },
   { id: 'catalog', label: 'Hex Catalog', group: 'Discover' },
   { id: 'cotd', label: 'Color of the Day', group: 'Discover' },
   { id: 'eyedropper', label: 'Image Eyedropper', group: 'Create' },
@@ -169,7 +261,7 @@ export function isRouteUnderConstruction(
   const canonical = normalizeRouteId(route);
   const isAdmin = Boolean(user?.adminAccess);
 
-  // Admins always retain access to the Developer Console to recover site controls
+  // Admins always retain access to Administrator Tools to recover site controls
   if (canonical === 'developer' && isAdmin) {
     return false;
   }

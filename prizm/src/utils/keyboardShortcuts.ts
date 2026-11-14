@@ -26,7 +26,7 @@ export const NAV_SHORTCUT_PAGES: Record<string, string> = {
   '2': 'explorer',
   '3': 'harmony',
   '4': 'pairing',
-  '5': 'theory',
+  '5': 'catalog',
   '6': 'quick-create',
   '7': 'palette-maker',
   '8': 'gradient-generator',

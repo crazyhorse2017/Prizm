@@ -18,6 +18,7 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
+import { hasProAccess } from '../utils/plans.ts';
 import {
   copyTextToClipboard,
   downloadTextFile,
@@ -236,19 +237,19 @@ export function SavedPalettesPage() {
               <span className="text-[var(--text-secondary)]">|</span>
               <span>Colors: <strong>{savedColors.length}</strong> / {maxColorsDisplay}</span>
             </span>
-            {planTier === 'free' && (
+            {!hasProAccess(entitlements) && (
               <button
                 type="button"
                 onClick={() =>
                   openCheckoutModal(
-                    'Storage quota reached. Upgrade to Prizm Pro for 15 palettes and 50 saved colors.'
+                    'Storage quota reached. Upgrade to Prizm Pro for 50 palettes and 200 saved colors.'
                   )
                 }
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--crown-gold-soft)] border border-[var(--crown-gold)]/40 text-[var(--text)] text-xs font-semibold hover:border-[var(--crown-gold)] cursor-pointer transition-colors"
                 title="Upgrade to Prizm Pro"
               >
                 <CrownBadge label="Pro" size={11} />
-                <span>Upgrade (15 Palettes / 50 Colors)</span>
+                <span>Upgrade (50 Palettes / 200 Colors)</span>
               </button>
             )}
           </div>
@@ -342,7 +343,7 @@ export function SavedPalettesPage() {
             type="button"
             onClick={() =>
               openCheckoutModal(
-                'Storage quota reached. Upgrade to Prizm Pro for 15 palettes and 50 saved colors.'
+                'Storage quota reached. Upgrade to Prizm Pro for 50 palettes and 200 saved colors.'
               )
             }
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-prizm-status-danger text-white text-xs font-semibold cursor-pointer shrink-0 hover:opacity-95 shadow-sm"

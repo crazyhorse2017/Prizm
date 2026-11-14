@@ -1,5 +1,5 @@
 /**
- * Prizm Developer Console Schema Bootstrapper
+ * Prizm Administrator Tools Schema Bootstrapper
  * Idempotently initializes developer tables, admin columns, and owner credentials
  * across fresh environments and incremental D1 migrations.
  */
@@ -12,6 +12,22 @@ import {
 
 const schemaInitMap = new WeakMap<object, Promise<void>>();
 
+interface TableColumnDef {
+  name: string;
+  definition: string;
+}
+
+const USER_V3_COLUMNS: readonly TableColumnDef[] = [
+  { name: 'suspended_at', definition: 'TEXT' },
+  { name: 'suspended_reason', definition: "TEXT NOT NULL DEFAULT ''" },
+  { name: 'suspended_by', definition: 'TEXT' },
+];
+
+const ADMIN_USER_V4_COLUMNS: readonly TableColumnDef[] = [
+  { name: 'custom_badge', definition: 'TEXT' },
+  { name: 'custom_badge_label', definition: 'TEXT' },
+];
+
 const DDL_STATEMENTS: readonly string[] = [
   'CREATE TABLE IF NOT EXISTS admin_users (\n' +
     '  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n' +
@@ -19,6 +35,8 @@ const DDL_STATEMENTS: readonly string[] = [
     "  permissions_json TEXT NOT NULL DEFAULT '{}',\n" +
     '  granted_by TEXT REFERENCES users(id) ON DELETE SET NULL,\n' +
     "  notes TEXT NOT NULL DEFAULT '',\n" +
+    '  custom_badge TEXT,\n' +
+    '  custom_badge_label TEXT,\n' +
     '  created_at TEXT NOT NULL,\n' +
     '  updated_at TEXT NOT NULL\n' +
     ')',
@@ -69,56 +87,110 @@ const DDL_STATEMENTS: readonly string[] = [
     '  updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,\n' +
     '  updated_at TEXT NOT NULL\n' +
     ')',
+  'CREATE TABLE IF NOT EXISTS developer_purchases (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  user_id TEXT NOT NULL,\n' +
+    '  item_id TEXT NOT NULL,\n' +
+    '  price_cents INTEGER NOT NULL,\n' +
+    '  stripe_session_id TEXT,\n' +
+    '  stripe_payment_intent_id TEXT,\n' +
+    "  status TEXT NOT NULL DEFAULT 'paid',\n" +
+    '  created_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE UNIQUE INDEX IF NOT EXISTS idx_dev_purchases_user_item ON developer_purchases(user_id, item_id)',
+  'CREATE INDEX IF NOT EXISTS idx_dev_purchases_pi ON developer_purchases(stripe_payment_intent_id)',
+  'CREATE TABLE IF NOT EXISTS developer_ide_drafts (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  user_id TEXT NOT NULL,\n' +
+    "  item_id TEXT NOT NULL DEFAULT '__scratch__',\n" +
+    "  mode TEXT NOT NULL DEFAULT 'web',\n" +
+    '  files_json TEXT NOT NULL,\n' +
+    '  updated_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE UNIQUE INDEX IF NOT EXISTS idx_dev_drafts_user_item ON developer_ide_drafts(user_id, item_id)',
+  'CREATE TABLE IF NOT EXISTS friend_requests (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  sender_id TEXT NOT NULL,\n' +
+    '  recipient_id TEXT NOT NULL,\n' +
+    "  status TEXT NOT NULL DEFAULT 'pending',\n" +
+    '  created_at TEXT NOT NULL,\n' +
+    '  responded_at TEXT\n' +
+    ')',
+  'CREATE UNIQUE INDEX IF NOT EXISTS idx_friend_req_pair ON friend_requests(sender_id, recipient_id)',
+  'CREATE INDEX IF NOT EXISTS idx_friend_req_recipient ON friend_requests(recipient_id, status)',
 ];
 
-async function runSchemaInit(db: any, nowIso: string): Promise<void> {
-  // 1. Conditionally add missing columns to users
+/**
+ * Idempotently ensure required columns exist on an existing table.
+ */
+async function ensureTableColumns(
+  db: any,
+  tableName: string,
+  columns: readonly TableColumnDef[]
+): Promise<void> {
+  const existingCols = new Set<string>();
+  let inspected = false;
   try {
-    const tableInfo = await db.prepare('PRAGMA table_info(users)').all();
-    const rows = Array.isArray(tableInfo)
-      ? tableInfo
-      : (tableInfo?.results ?? []);
-    const existingCols = new Set<string>();
-    for (const row of rows) {
-      if (row && typeof row.name === 'string') {
-        existingCols.add(row.name.toLowerCase());
-      }
-    }
-
-    if (!existingCols.has('suspended_at')) {
-      try {
-        await db.prepare('ALTER TABLE users ADD COLUMN suspended_at TEXT').run();
-      } catch {
-        // Safe ignore
-      }
-    }
-    if (!existingCols.has('suspended_reason')) {
-      try {
-        await db.prepare("ALTER TABLE users ADD COLUMN suspended_reason TEXT NOT NULL DEFAULT ''").run();
-      } catch {
-        // Safe ignore
-      }
-    }
-    if (!existingCols.has('suspended_by')) {
-      try {
-        await db.prepare('ALTER TABLE users ADD COLUMN suspended_by TEXT').run();
-      } catch {
-        // Safe ignore
+    const tableInfo = await db.prepare(`PRAGMA table_info(${tableName})`).all();
+    const rows = Array.isArray(tableInfo) ? tableInfo : (tableInfo?.results ?? []);
+    if (rows.length > 0) {
+      inspected = true;
+      for (const row of rows) {
+        if (row && typeof row.name === 'string') {
+          existingCols.add(row.name.toLowerCase());
+        }
       }
     }
   } catch {
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN suspended_at TEXT').run();
-    } catch {}
-    try {
-      await db.prepare("ALTER TABLE users ADD COLUMN suspended_reason TEXT NOT NULL DEFAULT ''").run();
-    } catch {}
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN suspended_by TEXT').run();
-    } catch {}
+    inspected = false;
   }
 
-  // 2. Execute idempotent CREATE TABLE & CREATE INDEX statements
+  for (const col of columns) {
+    if (inspected && existingCols.has(col.name.toLowerCase())) {
+      continue;
+    }
+    try {
+      await db.prepare(`ALTER TABLE ${tableName} ADD COLUMN ${col.name} ${col.definition}`).run();
+    } catch {
+      // Safe ignore if column already exists or mock D1
+    }
+  }
+}
+
+/**
+ * Idempotently normalize legacy one-way friends rows into pending friend_requests
+ * while preserving existing mutual (A,B)+(B,A) friendships untouched.
+ */
+async function normalizeLegacyFriends(db: any): Promise<void> {
+  try {
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO friend_requests (id, sender_id, recipient_id, status, created_at)
+SELECT 'fr_mig_' || f.user_id || '_' || f.friend_id, f.user_id, f.friend_id, 'pending', f.created_at
+FROM friends f
+WHERE NOT EXISTS (
+  SELECT 1 FROM friends f2 WHERE f2.user_id = f.friend_id AND f2.friend_id = f.user_id
+)`
+      )
+      .run();
+    await db
+      .prepare(
+        `DELETE FROM friends
+WHERE NOT EXISTS (
+  SELECT 1 FROM friends f2 WHERE f2.user_id = friends.friend_id AND f2.friend_id = friends.user_id
+)`
+      )
+      .run();
+  } catch {
+    // Safe ignore if friends table absent or mock D1
+  }
+}
+
+async function runSchemaInit(db: any, nowIso: string): Promise<void> {
+  // 1. Conditionally add missing V3 columns to users
+  await ensureTableColumns(db, 'users', USER_V3_COLUMNS);
+
+  // 2. Execute idempotent CREATE TABLE & CREATE INDEX statements (V3 + V4)
   for (const statement of DDL_STATEMENTS) {
     try {
       await db.prepare(statement).run();
@@ -127,15 +199,21 @@ async function runSchemaInit(db: any, nowIso: string): Promise<void> {
     }
   }
 
-  // 3. Sync permanent owner admin row
+  // 3. Conditionally add missing V4 columns to admin_users on upgraded V3 DBs
+  await ensureTableColumns(db, 'admin_users', ADMIN_USER_V4_COLUMNS);
+
+  // 4. Normalize legacy unreciprocated one-way friends rows to pending friend_requests
+  await normalizeLegacyFriends(db);
+
+  // 5. Sync permanent owner admin row
   await syncPermanentOwnerAdminRow(db, nowIso);
 
-  // 4. Sync default team admin rows (@genai)
+  // 6. Sync default team admin rows (@genai)
   await syncDefaultTeamAdminRows(db, nowIso);
 }
 
 /**
- * Ensure all developer console tables, columns, and owner admin records exist.
+ * Ensure all Administrator Tools tables, columns, and owner admin records exist.
  * Uses a WeakMap keyed by db instance to run at most once per isolate.
  */
 export async function ensureDeveloperSchema(

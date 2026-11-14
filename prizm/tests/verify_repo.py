@@ -134,9 +134,20 @@ def _assert_v2_schema_and_queries(db: sqlite3.Connection, label: str, sql_matche
     for required_idx in ("idx_daily_color_hex_date", "idx_saved_payment_methods_user"):
         assert required_idx in indexes, f"[{label}] Missing index {required_idx}"
 
-    v3_tables = ("admin_users", "daily_color_meta", "announcements", "admin_audit_logs", "site_settings")
+    v3_or_v4_tokens = (
+        "admin_users",
+        "daily_color_meta",
+        "announcements",
+        "admin_audit_logs",
+        "site_settings",
+        "developer_purchases",
+        "developer_ide_drafts",
+        "friend_requests",
+        "custom_badge",
+        "custom_badge_label",
+    )
     for idx, stmt in enumerate(sql_matches, 1):
-        if any(v3_table in stmt.lower() for v3_table in v3_tables):
+        if any(tok in stmt.lower() for tok in v3_or_v4_tokens):
             continue
         try:
             db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
@@ -213,6 +224,118 @@ def _assert_v3_schema_and_queries(db: sqlite3.Connection, label: str, sql_matche
     ):
         assert required_idx in indexes, f"[{label}] Missing index {required_idx}"
 
+    v4_tokens = (
+        "developer_purchases",
+        "developer_ide_drafts",
+        "friend_requests",
+        "custom_badge",
+        "custom_badge_label",
+    )
+    for idx, stmt in enumerate(sql_matches, 1):
+        if any(v4_tok in stmt.lower() for v4_tok in v4_tokens):
+            continue
+        try:
+            db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
+        except Exception as exc:
+            raise AssertionError(
+                f"[{label}] SQL statement #{idx} failed SQLite compile: {stmt}\nError: {exc}"
+            )
+
+
+def _assert_v4_schema_and_queries(db: sqlite3.Connection, label: str, sql_matches: list[str]):
+    tables = [
+        r[0]
+        for r in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+        ).fetchall()
+    ]
+    expected = [
+        "admin_audit_logs",
+        "admin_users",
+        "ai_daily_usage",
+        "announcements",
+        "daily_color_history",
+        "daily_color_meta",
+        "developer_ide_drafts",
+        "developer_purchases",
+        "friend_requests",
+        "friends",
+        "post_likes",
+        "post_saves",
+        "posts",
+        "saved_colors",
+        "saved_palettes",
+        "saved_payment_methods",
+        "sessions",
+        "site_settings",
+        "users",
+    ]
+    assert tables == expected, f"[{label}] Expected 19 tables {expected}, got {tables}"
+
+    for t in expected:
+        count = db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+        assert count == 0, f"[{label}] Table {t} should initialize empty, found {count}"
+
+    admin_cols = {r[1]: r for r in db.execute("PRAGMA table_info(admin_users)").fetchall()}
+    for col in ("custom_badge", "custom_badge_label"):
+        assert col in admin_cols, f"[{label}] Missing admin_users.{col} column"
+        assert admin_cols[col][3] == 0, (
+            f"[{label}] Expected admin_users.{col} nullable, got notnull={admin_cols[col][3]}"
+        )
+
+    draft_cols = {r[1]: r for r in db.execute("PRAGMA table_info(developer_ide_drafts)").fetchall()}
+    for col in ("id", "user_id", "item_id", "mode", "files_json", "updated_at"):
+        assert col in draft_cols, f"[{label}] Missing developer_ide_drafts.{col} column"
+    assert draft_cols["item_id"][4] == "'__scratch__'", (
+        f"[{label}] Expected developer_ide_drafts.item_id default \"'__scratch__'\", got {draft_cols['item_id'][4]!r}"
+    )
+    assert draft_cols["item_id"][3] == 1, (
+        f"[{label}] Expected developer_ide_drafts.item_id NOT NULL"
+    )
+
+    purchase_cols = {r[1]: r for r in db.execute("PRAGMA table_info(developer_purchases)").fetchall()}
+    for col in (
+        "id",
+        "user_id",
+        "item_id",
+        "price_cents",
+        "stripe_session_id",
+        "stripe_payment_intent_id",
+        "status",
+        "created_at",
+    ):
+        assert col in purchase_cols, f"[{label}] Missing developer_purchases.{col} column"
+    assert purchase_cols["status"][4] == "'paid'", (
+        f"[{label}] Expected developer_purchases.status default \"'paid'\", got {purchase_cols['status'][4]!r}"
+    )
+
+    freq_cols = {r[1]: r for r in db.execute("PRAGMA table_info(friend_requests)").fetchall()}
+    for col in ("id", "sender_id", "recipient_id", "status", "created_at", "responded_at"):
+        assert col in freq_cols, f"[{label}] Missing friend_requests.{col} column"
+    assert freq_cols["status"][4] == "'pending'", (
+        f"[{label}] Expected friend_requests.status default \"'pending'\", got {freq_cols['status'][4]!r}"
+    )
+
+    indexes = {
+        r[0]
+        for r in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='index'"
+        ).fetchall()
+    }
+    for required_idx in (
+        "idx_daily_color_hex_date",
+        "idx_saved_payment_methods_user",
+        "idx_admin_users_role",
+        "idx_announcements_active_priority",
+        "idx_admin_audit_logs_created",
+        "idx_dev_purchases_user_item",
+        "idx_dev_purchases_pi",
+        "idx_dev_drafts_user_item",
+        "idx_friend_req_pair",
+        "idx_friend_req_recipient",
+    ):
+        assert required_idx in indexes, f"[{label}] Missing index {required_idx}"
+
     for idx, stmt in enumerate(sql_matches, 1):
         try:
             db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
@@ -244,10 +367,15 @@ def verify_sqlite_schema_and_worker_queries():
     v3_migration_file = ROOT / "migrations" / "0003_developer_console.sql"
     assert v3_migration_file.exists(), "Missing migrations/0003_developer_console.sql"
     v3_sql = v3_migration_file.read_text(encoding="utf-8")
+    v4_migration_file = ROOT / "migrations" / "0004_developer_portal.sql"
+    assert v4_migration_file.exists(), "Missing migrations/0004_developer_portal.sql"
+    v4_sql = v4_migration_file.read_text(encoding="utf-8")
 
     router_path = ROOT / "src" / "worker" / "router.ts"
     schema_path = ROOT / "src" / "worker" / "schema.ts"
     admin_path = ROOT / "src" / "worker" / "admin.ts"
+    portal_path = ROOT / "src" / "worker" / "portal.ts"
+    assert portal_path.exists(), "Missing src/worker/portal.ts"
 
     router_sql_matches = collect_worker_dml_queries([router_path])
     assert len(router_sql_matches) >= 18, (
@@ -259,16 +387,22 @@ def verify_sqlite_schema_and_worker_queries():
         all_sources.append(schema_path)
     if admin_path.exists():
         all_sources.append(admin_path)
+    all_sources.append(portal_path)
     all_sql_matches = collect_worker_dml_queries(all_sources)
 
-    # 1. Fresh standalone 0001_init.sql check (11 tables + V2 columns)
+    # 1. Fresh standalone 0001_init.sql -> 0003 -> 0004 check (11 -> 16 -> 19 empty tables)
     fresh_db = sqlite3.connect(":memory:")
     try:
         fresh_db.executescript(init_sql)
         _assert_v2_schema_and_queries(fresh_db, "fresh 0001_init.sql", router_sql_matches)
-        # Apply 0003_developer_console.sql onto fresh 0001_init.sql
         fresh_db.executescript(v3_sql)
         _assert_v3_schema_and_queries(fresh_db, "0001_init.sql + 0003_developer_console.sql", all_sql_matches)
+        fresh_db.executescript(v4_sql)
+        _assert_v4_schema_and_queries(
+            fresh_db,
+            "0001_init.sql + 0003_developer_console.sql + 0004_developer_portal.sql",
+            all_sql_matches,
+        )
     finally:
         fresh_db.close()
 
@@ -390,11 +524,63 @@ CREATE TABLE IF NOT EXISTS post_saves (
             "V1 + 0002_v2_features.sql + 0003_developer_console.sql",
             all_sql_matches,
         )
+
+        # Apply 0004_developer_portal.sql
+        upgraded_db.executescript(v4_sql)
+        _assert_v4_schema_and_queries(
+            upgraded_db,
+            "V1 + 0002_v2_features.sql + 0003_developer_console.sql + 0004_developer_portal.sql",
+            all_sql_matches,
+        )
     finally:
         upgraded_db.close()
 
+    # 3. Legacy V3 -> V4 one-way friends normalization upgrade check on separate DB
+    legacy_friends_db = sqlite3.connect(":memory:")
+    try:
+        legacy_friends_db.executescript(init_sql)
+        legacy_friends_db.executescript(v3_sql)
+        for uid, uname in (("u1", "user_one"), ("u2", "user_two"), ("u3", "user_three")):
+            legacy_friends_db.execute(
+                """
+                INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (uid, uname, uname, "hash", "salt", "2026-01-01T00:00:00.000Z"),
+            )
+        legacy_friends_db.execute(
+            "INSERT INTO friends (user_id, friend_id, created_at) VALUES (?, ?, ?)",
+            ("u1", "u2", "2026-02-01T00:00:00.000Z"),
+        )
+        legacy_friends_db.execute(
+            "INSERT INTO friends (user_id, friend_id, created_at) VALUES (?, ?, ?)",
+            ("u2", "u1", "2026-02-01T00:00:00.000Z"),
+        )
+        legacy_friends_db.execute(
+            "INSERT INTO friends (user_id, friend_id, created_at) VALUES (?, ?, ?)",
+            ("u1", "u3", "2026-02-02T00:00:00.000Z"),
+        )
+
+        legacy_friends_db.executescript(v4_sql)
+
+        remaining_friends = legacy_friends_db.execute(
+            "SELECT user_id, friend_id FROM friends ORDER BY user_id, friend_id"
+        ).fetchall()
+        assert remaining_friends == [("u1", "u2"), ("u2", "u1")], (
+            f"Expected mutual pair ('u1','u2') + ('u2','u1') to stay in friends and one-way ('u1','u3') removed, got {remaining_friends}"
+        )
+
+        migrated_requests = legacy_friends_db.execute(
+            "SELECT id, sender_id, recipient_id, status, created_at FROM friend_requests"
+        ).fetchall()
+        assert migrated_requests == [
+            ("fr_mig_u1_u3", "u1", "u3", "pending", "2026-02-02T00:00:00.000Z")
+        ], f"Unexpected migrated friend_requests rows: {migrated_requests}"
+    finally:
+        legacy_friends_db.close()
+
     print(
-        f"PASS: migrations/0001_init.sql, 0002_v2_features.sql & 0003_developer_console.sql (16 empty tables, V3 users cols) + {len(all_sql_matches)} Worker SQL queries verified against SQLite"
+        f"PASS: migrations/0001_init.sql, 0002_v2_features.sql, 0003_developer_console.sql & 0004_developer_portal.sql (19 empty tables, V4 columns, legacy friends normalization) + {len(all_sql_matches)} Worker SQL queries verified against SQLite"
     )
 
 
@@ -429,6 +615,9 @@ def verify_source_modules():
         [p for p in list(src_dir.rglob("*.ts")) + list(src_dir.rglob("*.tsx")) if not p.name.endswith(".d.ts")]
     )
     assert len(files) >= 30, f"Expected full app modules under src/, found {len(files)}"
+    assert not (src_dir / "pages" / "ColorTheoryPage.tsx").exists(), (
+        "Removed page src/pages/ColorTheoryPage.tsx must not exist"
+    )
 
     export_table = {}
     for f in files:
@@ -438,6 +627,29 @@ def verify_source_modules():
     for f in files:
         text = f.read_text(encoding="utf-8")
         rel_path = f.relative_to(ROOT)
+        lower_text = text.lower()
+        assert "developer console" not in lower_text, (
+            f"Legacy 'Developer Console' string found in {rel_path}"
+        )
+        assert "colortheorypage" not in lower_text, (
+            f"Legacy 'ColorTheoryPage' reference found in {rel_path}"
+        )
+
+        # Ban client modules (client dirs + src/App.tsx + src/main.tsx + src/data/) from importing server-side portalCatalog
+        client_isolated_segments = {"pages", "components", "context", "utils", "data", "App.tsx", "main.tsx"}
+        if (
+            len(rel_path.parts) >= 2
+            and rel_path.parts[0] == "src"
+            and rel_path.parts[1] in client_isolated_segments
+        ):
+            if re.search(
+                r"""(?:from\s+|import\s*\(\s*|^\s*import\s+)['"][^'"]*portalCatalog[^'"]*['"]""",
+                text,
+                flags=re.MULTILINE,
+            ):
+                raise AssertionError(
+                    f"Client module {rel_path} must never import worker portalCatalog"
+                )
 
         # Ban native browser dialogs, native <select>, native <input type="color"> or <input type="range">
         if f.suffix in (".ts", ".tsx") and "test" not in rel_path.parts:
@@ -501,7 +713,8 @@ def verify_source_modules():
     # Verify every navigate('...') page target & Sidebar route resolves inside App.tsx switch
     app_src = (src_dir / "App.tsx").read_text(encoding="utf-8")
     app_routes = set(re.findall(r"case\s+'([a-z-]+)'\s*:", app_src))
-    assert len(app_routes) == 20, f"Expected 20 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
+    assert "theory" not in app_routes, "Legacy 'theory' route must be removed from App.tsx"
+    assert len(app_routes) == 19, f"Expected 19 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
 
     for f in files:
         text = f.read_text(encoding="utf-8")
@@ -543,7 +756,7 @@ def verify_source_modules():
                     continue
                 assert tag in known_components, f"Unresolved JSX component <{tag}> in {rel_path}"
 
-    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 20 routes)")
+    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 19 routes)")
 
 
 if __name__ == "__main__":

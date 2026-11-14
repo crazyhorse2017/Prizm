@@ -3,8 +3,10 @@ import type {
   AdminPermissionsMap,
   AdminRole,
   BillingInterval,
+  CustomBadgeId,
   ExportFormat,
   PlanTier,
+  TierEntitlements,
   TierGroup,
 } from '../types/prizm.ts';
 
@@ -64,6 +66,7 @@ export interface PlanDefinition {
   allowProExports: boolean;
   allowFullBundleExports: boolean;
   allowVault: boolean;
+  allowDeveloperPortal: boolean;
   unlimited: boolean;
   description: string;
 }
@@ -93,6 +96,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowProExports: false,
     allowFullBundleExports: false,
     allowVault: false,
+    allowDeveloperPortal: false,
     unlimited: false,
     description:
       'Free tier with 3 saved palettes, 7 saved colors, 300 daily AI credits, 3 daily mood generations, and PNG/CSS exports.',
@@ -121,6 +125,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowProExports: true,
     allowFullBundleExports: false,
     allowVault: true,
+    allowDeveloperPortal: false,
     unlimited: false,
     description:
       '$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',
@@ -149,6 +154,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowProExports: true,
     allowFullBundleExports: false,
     allowVault: true,
+    allowDeveloperPortal: false,
     unlimited: false,
     description:
       '$45.00/yr ($3.75/mo effective — 25% off, save $15/yr) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',
@@ -177,6 +183,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowProExports: true,
     allowFullBundleExports: false,
     allowVault: true,
+    allowDeveloperPortal: false,
     unlimited: false,
     description:
       '$70.00 one-time unlock (pays for itself in 14 months) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',
@@ -205,9 +212,10 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowProExports: true,
     allowFullBundleExports: true,
     allowVault: true,
+    allowDeveloperPortal: true,
     unlimited: false,
     description:
-      '$10.00/mo ($6.00 first month — 40% off) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports (SCSS, Tailwind v4, W3C JSON, full bundle), and Gold Crown badge.',
+      '$10.00/mo ($6.00 first month — 40% off) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports (SCSS, Tailwind v4, W3C JSON, full bundle), Developer Tools, and Gold Crown badge.',
   }),
   pro_yearly: Object.freeze({
     id: 'pro_yearly' as PlanTier,
@@ -233,9 +241,10 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowProExports: true,
     allowFullBundleExports: true,
     allowVault: true,
+    allowDeveloperPortal: true,
     unlimited: false,
     description:
-      '$99.00/yr ($8.25/mo effective — 17.5% off, save $21/yr) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, and Gold Crown badge.',
+      '$99.00/yr ($8.25/mo effective — 17.5% off, save $21/yr) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, Developer Tools, and Gold Crown badge.',
   }),
   pro_lifetime: Object.freeze({
     id: 'pro_lifetime' as PlanTier,
@@ -261,9 +270,10 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowProExports: true,
     allowFullBundleExports: true,
     allowVault: true,
+    allowDeveloperPortal: true,
     unlimited: false,
     description:
-      '$140.00 one-time unlock (pays for itself in 14 months) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, and Gold Crown badge.',
+      '$140.00 one-time unlock (pays for itself in 14 months) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, Developer Tools, and Gold Crown badge.',
   }),
   premium_monthly: Object.freeze({
     id: 'premium_monthly' as PlanTier,
@@ -289,6 +299,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowProExports: true,
     allowFullBundleExports: true,
     allowVault: true,
+    allowDeveloperPortal: true,
     unlimited: false,
     description:
       '$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',
@@ -317,6 +328,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowProExports: true,
     allowFullBundleExports: true,
     allowVault: true,
+    allowDeveloperPortal: true,
     unlimited: false,
     description:
       '$40.00 one-time unlock with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',
@@ -345,6 +357,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowProExports: true,
     allowFullBundleExports: true,
     allowVault: true,
+    allowDeveloperPortal: true,
     unlimited: true,
     description:
       'Owner access with unlimited palettes, colors, AI credits, moods, Vault access, and all export formats.',
@@ -414,7 +427,7 @@ export function getDefaultAdminPermissions(role: AdminRole): AdminPermissionsMap
         tables: false,
         moderate_posts: true,
         moderate_users: true,
-        daily_color: false,
+        daily_color: true,
         announcements: false,
         manage_admins: false,
         site_controls: false,
@@ -500,7 +513,7 @@ export function resolveEffectiveTier(
  */
 export function getTierEntitlements(
   tier?: string | PlanTier,
-  options?: { isAdmin?: boolean }
+  options?: { isAdmin?: boolean; adminRole?: string | null }
 ): {
   tier: PlanTier;
   tierGroup: TierGroup;
@@ -514,6 +527,7 @@ export function getTierEntitlements(
   allowProExports: boolean;
   allowFullBundleExports: boolean;
   allowVault: boolean;
+  allowDeveloperPortal: boolean;
   unlimited: boolean;
 } {
   const plan =
@@ -521,7 +535,29 @@ export function getTierEntitlements(
       ? (PLAN_CATALOG as Record<string, PlanDefinition>)[tier]
       : PLAN_CATALOG.free;
 
-  if (options?.isAdmin === true && plan.id !== 'owner') {
+  const adminRole = options?.adminRole || null;
+
+  if (adminRole === 'owner' || plan.id === 'owner') {
+    const ownerPlan = PLAN_CATALOG.owner;
+    return {
+      tier: 'owner',
+      tierGroup: ownerPlan.tierGroup,
+      label: ownerPlan.label,
+      badge: ownerPlan.badge,
+      maxSavedPalettes: ownerPlan.maxSavedPalettes,
+      maxSavedColors: ownerPlan.maxSavedColors,
+      dailyAiCredits: ownerPlan.dailyAiCredits,
+      dailyFreeMoodUses: ownerPlan.dailyFreeMoodUses,
+      unlimitedMoodUses: ownerPlan.unlimitedMoodUses,
+      allowProExports: ownerPlan.allowProExports,
+      allowFullBundleExports: ownerPlan.allowFullBundleExports,
+      allowVault: ownerPlan.allowVault,
+      allowDeveloperPortal: ownerPlan.allowDeveloperPortal,
+      unlimited: ownerPlan.unlimited,
+    };
+  }
+
+  if (adminRole === 'admin' || (options?.isAdmin === true && adminRole !== 'moderator')) {
     return {
       tier: plan.id,
       tierGroup: plan.tierGroup === 'free' ? 'pro' : plan.tierGroup,
@@ -535,7 +571,27 @@ export function getTierEntitlements(
       allowProExports: true,
       allowFullBundleExports: true,
       allowVault: true,
+      allowDeveloperPortal: true,
       unlimited: true,
+    };
+  }
+
+  if (adminRole === 'moderator') {
+    return {
+      tier: plan.id,
+      tierGroup: 'pro',
+      label: plan.id === 'free' ? 'Moderator Pro' : `${plan.label} (Moderator Pro)`,
+      badge: plan.id === 'free' ? 'Pro' : plan.badge,
+      maxSavedPalettes: Math.max(50, plan.maxSavedPalettes),
+      maxSavedColors: Math.max(200, plan.maxSavedColors),
+      dailyAiCredits: Math.max(3000, plan.dailyAiCredits),
+      dailyFreeMoodUses: Infinity,
+      unlimitedMoodUses: true,
+      allowProExports: true,
+      allowFullBundleExports: true,
+      allowVault: true,
+      allowDeveloperPortal: true,
+      unlimited: plan.unlimited,
     };
   }
 
@@ -552,7 +608,128 @@ export function getTierEntitlements(
     allowProExports: plan.allowProExports,
     allowFullBundleExports: plan.allowFullBundleExports,
     allowVault: plan.allowVault,
+    allowDeveloperPortal: plan.allowDeveloperPortal,
     unlimited: plan.unlimited,
+  };
+}
+
+/**
+ * Determine whether entitlements grant Pro-level feature access (Pro/Legacy/Moderator/Admin/Owner).
+ * Paid Plus tiers keep Gold Crown display (`isPro` / `badge: 'Plus'`) without Pro feature access.
+ */
+export function hasProAccess(entitlements?: Partial<TierEntitlements> | null): boolean {
+  return Boolean(
+    entitlements &&
+      (entitlements.tierGroup === 'pro' ||
+        entitlements.tierGroup === 'owner' ||
+        entitlements.unlimited ||
+        entitlements.allowDeveloperPortal)
+  );
+}
+
+/**
+ * Resolve the canonical short plan/role label displayed in admin and profile surfaces.
+ */
+export function getEffectivePlanLabel(
+  tier?: string | PlanTier,
+  options?: { isOwner?: boolean; isAdmin?: boolean; isModerator?: boolean; adminRole?: string | null }
+): string {
+  const plan =
+    typeof tier === 'string' && Object.prototype.hasOwnProperty.call(PLAN_CATALOG, tier)
+      ? (PLAN_CATALOG as Record<string, PlanDefinition>)[tier]
+      : PLAN_CATALOG.free;
+  const role = options?.adminRole || null;
+  if (options?.isOwner || role === 'owner' || plan.id === 'owner') return 'Owner';
+  if (role === 'admin' || (options?.isAdmin && role !== 'moderator' && !options?.isModerator)) {
+    return 'Admin Unlimited';
+  }
+  if (role === 'moderator' || options?.isModerator) return 'Moderator Pro';
+  if (plan.tierGroup === 'pro') return 'Pro';
+  if (plan.tierGroup === 'plus') return 'Plus';
+  return 'Free';
+}
+
+/**
+ * Normalize an optional custom badge identifier and label (e.g., Maggie Rose).
+ */
+export function normalizeCustomBadge(
+  badge?: unknown,
+  label?: unknown
+): { customBadge: CustomBadgeId; customBadgeLabel: string | null } {
+  if (badge === 'maggie_rose') {
+    const trimmed = typeof label === 'string' ? label.trim().slice(0, 24).trim() : '';
+    return {
+      customBadge: 'maggie_rose',
+      customBadgeLabel: trimmed || 'Maggie',
+    };
+  }
+  return {
+    customBadge: null,
+    customBadgeLabel: null,
+  };
+}
+
+/**
+ * Compute consistent role flags, entitlements, badge, and label from a user row + admin metadata.
+ */
+export function resolveUserIdentitySummary(
+  userLike: any,
+  env?: any,
+  nowIso?: string,
+  adminOverrides?: {
+    adminRole?: string | null;
+    isAdmin?: boolean;
+    customBadge?: CustomBadgeId | string | null;
+    customBadgeLabel?: string | null;
+  }
+) {
+  const effectiveTier = resolveEffectiveTier(userLike, env, nowIso);
+  const rawRole = adminOverrides?.adminRole ?? userLike?.admin_role ?? userLike?.author_admin_role ?? null;
+  const isOwner =
+    effectiveTier === 'owner' || rawRole === 'owner' || isPermanentOwnerUsername(userLike?.username);
+  const adminRole: AdminRole | null = isOwner
+    ? 'owner'
+    : rawRole === 'admin' || rawRole === 'moderator'
+      ? rawRole
+      : adminOverrides?.isAdmin || userLike?.isAdmin
+        ? 'admin'
+        : null;
+  const isAdmin = !isOwner && adminRole === 'admin';
+  const isModerator = !isOwner && adminRole === 'moderator';
+  const entitlements = getTierEntitlements(effectiveTier, { isAdmin, adminRole });
+  const effectivePlanLabel = getEffectivePlanLabel(effectiveTier, {
+    isOwner,
+    isAdmin,
+    isModerator,
+    adminRole,
+  });
+  const isPro = isPaidTier(effectiveTier) || isOwner || isAdmin || isModerator;
+  const badge = isPro ? entitlements.badge : null;
+  const rawBadge =
+    adminOverrides?.customBadge !== undefined
+      ? adminOverrides.customBadge
+      : (userLike?.custom_badge ?? userLike?.author_custom_badge ?? userLike?.customBadge ?? null);
+  const rawBadgeLabel =
+    adminOverrides?.customBadgeLabel !== undefined
+      ? adminOverrides.customBadgeLabel
+      : (userLike?.custom_badge_label ??
+          userLike?.author_custom_badge_label ??
+          userLike?.customBadgeLabel ??
+          null);
+  const { customBadge, customBadgeLabel } = normalizeCustomBadge(rawBadge, rawBadgeLabel);
+
+  return {
+    effectiveTier,
+    adminRole,
+    isOwner,
+    isAdmin,
+    isModerator,
+    entitlements,
+    effectivePlanLabel,
+    isPro,
+    badge,
+    customBadge,
+    customBadgeLabel,
   };
 }
 
@@ -560,12 +737,12 @@ export function getTierEntitlements(
  * Determine whether the given tier permits exporting in the requested format.
  * Free: png, css
  * Plus: png, css, scss, tailwind
- * Pro & Owner: png, css, scss, tailwind, json, txt, bundle
+ * Pro, Moderator & Owner/Admin: png, css, scss, tailwind, json, txt, bundle
  */
 export function canUseExportFormat(
   tier: string | PlanTier,
   format: string | ExportFormat,
-  options?: { isAdmin?: boolean }
+  options?: { isAdmin?: boolean; adminRole?: string | null }
 ): boolean {
   const normalized = typeof format === 'string' ? format.trim().toLowerCase() : '';
   if (!normalized) return false;
@@ -579,4 +756,137 @@ export function canUseExportFormat(
     return Boolean(ent.allowFullBundleExports);
   }
   return false;
+}
+
+export type IdentityCrestType = 'owner' | 'maggie_rose' | 'moderator' | 'admin' | null;
+
+export interface IdentityBadgesResolution {
+  crest: IdentityCrestType;
+  crestLabel: string | null;
+  showCrown: boolean;
+  crownLabel: string | null;
+}
+
+/**
+ * Resolve the single primary crest and optional Plus/Pro crown for any user-like object
+ * according to Prizm's identity badge hierarchy:
+ * 1. Owner Gem ("Owner")
+ * 2. Maggie Rose Crest (customBadge === 'maggie_rose')
+ * 3. Moderator Emerald Shield ("Moderator") + Pro Crown (when showCrown !== false)
+ * 4. Admin Crimson Shield ("Admin")
+ * 5. Paid Plus/Pro Crown (when showCrown !== false)
+ */
+export function resolveIdentityBadges(
+  userLike: any,
+  options?: { showCrown?: boolean }
+): IdentityBadgesResolution {
+  if (!userLike || typeof userLike !== 'object') {
+    return {
+      crest: null,
+      crestLabel: null,
+      showCrown: false,
+      crownLabel: null,
+    };
+  }
+
+  const allowCrown = options?.showCrown !== false;
+  const rawRoleCandidate =
+    userLike.adminAccess?.role ??
+    userLike.adminRole ??
+    userLike.admin_role ??
+    userLike.author_admin_role ??
+    (userLike.role === 'owner' || userLike.role === 'admin' || userLike.role === 'moderator'
+      ? userLike.role
+      : null);
+
+  const planTierRaw = userLike.planTier ?? userLike.plan_tier ?? null;
+  const isOwner = Boolean(
+    userLike.isOwner ||
+      userLike.is_owner ||
+      planTierRaw === 'owner' ||
+      rawRoleCandidate === 'owner' ||
+      isPermanentOwnerUsername(userLike.username)
+  );
+
+  if (isOwner) {
+    return {
+      crest: 'owner',
+      crestLabel: 'Owner',
+      showCrown: false,
+      crownLabel: null,
+    };
+  }
+
+  const rawBadge =
+    userLike.customBadge ?? userLike.custom_badge ?? userLike.author_custom_badge ?? null;
+  const rawBadgeLabel =
+    userLike.customBadgeLabel ??
+    userLike.custom_badge_label ??
+    userLike.author_custom_badge_label ??
+    null;
+  const { customBadge, customBadgeLabel } = normalizeCustomBadge(rawBadge, rawBadgeLabel);
+
+  if (customBadge === 'maggie_rose') {
+    return {
+      crest: 'maggie_rose',
+      crestLabel: customBadgeLabel || 'Maggie',
+      showCrown: false,
+      crownLabel: null,
+    };
+  }
+
+  const isModerator = Boolean(
+    userLike.isModerator || userLike.is_moderator || rawRoleCandidate === 'moderator'
+  );
+  if (isModerator) {
+    return {
+      crest: 'moderator',
+      crestLabel: 'Moderator',
+      showCrown: allowCrown,
+      crownLabel: allowCrown ? 'Pro' : null,
+    };
+  }
+
+  const isAdmin = Boolean(
+    userLike.isAdmin || userLike.is_admin || rawRoleCandidate === 'admin'
+  );
+  if (isAdmin) {
+    return {
+      crest: 'admin',
+      crestLabel: 'Admin',
+      showCrown: false,
+      crownLabel: null,
+    };
+  }
+
+  const effectiveTier = planTierRaw || 'free';
+  const hasAuthorProFlag =
+    (planTierRaw === null || planTierRaw === undefined) && Boolean(userLike.isPro);
+  const isSubscriber = isPaidTier(effectiveTier) || hasAuthorProFlag;
+
+  if (!isSubscriber || !allowCrown) {
+    return {
+      crest: null,
+      crestLabel: null,
+      showCrown: false,
+      crownLabel: null,
+    };
+  }
+
+  const rawCrownLabel =
+    typeof userLike.badge === 'string' &&
+    userLike.badge.trim() &&
+    userLike.badge !== 'Owner' &&
+    userLike.badge !== 'Admin' &&
+    userLike.badge !== 'Free'
+      ? userLike.badge.trim()
+      : null;
+
+  const crownLabel = rawCrownLabel || getTierEntitlements(effectiveTier).badge;
+  return {
+    crest: null,
+    crestLabel: null,
+    showCrown: true,
+    crownLabel,
+  };
 }

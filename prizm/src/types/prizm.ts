@@ -39,7 +39,6 @@ export type RouteId =
   | 'explorer'
   | 'harmony'
   | 'pairing'
-  | 'theory'
   | 'catalog'
   | 'cotd'
   | 'eyedropper'
@@ -163,6 +162,7 @@ export interface TierEntitlements {
   allowProExports: boolean;
   allowFullBundleExports: boolean;
   allowVault: boolean;
+  allowDeveloperPortal?: boolean;
   unlimited: boolean;
   description?: string;
 }
@@ -191,8 +191,10 @@ export interface SavedPaymentMethod {
   createdAt?: string;
 }
 
-// Admin & Developer Console Types
+// Admin & Administrator Tools Types
 export type AdminRole = 'owner' | 'admin' | 'moderator';
+
+export type CustomBadgeId = 'maggie_rose' | null;
 
 export type AdminPermissionKey =
   | 'analytics'
@@ -226,6 +228,8 @@ export interface AdminAccessSummary {
   role: AdminRole;
   permissions: AdminPermissionsMap;
   isPermanentOwner: boolean;
+  customBadge?: CustomBadgeId;
+  customBadgeLabel?: string | null;
 }
 
 export type AnnouncementLayout = 'hero_banner' | 'accent_card' | 'alert_strip' | 'changelog';
@@ -264,6 +268,14 @@ export interface AnnouncementRecord {
     displayName: string;
     avatarDataUrl?: string;
     isOwner?: boolean;
+    isAdmin?: boolean;
+    isModerator?: boolean;
+    isPro?: boolean;
+    badge?: string | null;
+    customBadge?: CustomBadgeId;
+    customBadgeLabel?: string | null;
+    effectivePlanLabel?: string;
+    planTier?: PlanTier;
   } | null;
 }
 
@@ -305,7 +317,14 @@ export interface UserProfile {
   savedPaymentMethods?: SavedPaymentMethod[];
   isOwner?: boolean;
   isAdmin?: boolean;
+  isModerator?: boolean;
+  isPro?: boolean;
+  badge?: string | null;
+  customBadge?: CustomBadgeId;
+  customBadgeLabel?: string | null;
+  effectivePlanLabel?: string;
   adminAccess?: AdminAccessSummary | null;
+  friendRequests?: FriendRequestsBundle;
 }
 
 export interface CookieConsentState {
@@ -362,6 +381,10 @@ export interface FeedPost {
     badge?: string | null;
     isOwner?: boolean;
     isAdmin?: boolean;
+    isModerator?: boolean;
+    customBadge?: CustomBadgeId;
+    customBadgeLabel?: string | null;
+    effectivePlanLabel?: string;
     adminAccess?: AdminAccessSummary | null;
   };
   authorId?: string;
@@ -392,7 +415,53 @@ export interface FriendRecord {
   createdAt?: string;
   isOwner?: boolean;
   isAdmin?: boolean;
+  isModerator?: boolean;
+  customBadge?: CustomBadgeId;
+  customBadgeLabel?: string | null;
+  effectivePlanLabel?: string;
   adminAccess?: AdminAccessSummary | null;
+}
+
+export interface FriendRequestRecord {
+  id: string;
+  senderId: string;
+  recipientId: string;
+  status: 'pending' | 'accepted' | 'declined' | string;
+  createdAt: string;
+  respondedAt?: string | null;
+  peerId?: string;
+  username: string;
+  displayName: string;
+  avatarDataUrl?: string;
+  bio?: string;
+  planTier?: PlanTier;
+  isPro?: boolean;
+  badge?: string | null;
+  isOwner?: boolean;
+  isAdmin?: boolean;
+  isModerator?: boolean;
+  customBadge?: CustomBadgeId;
+  customBadgeLabel?: string | null;
+  effectivePlanLabel?: string;
+  adminAccess?: AdminAccessSummary | null;
+}
+
+export interface FriendRequestsBundle {
+  incoming: FriendRequestRecord[];
+  outgoing: FriendRequestRecord[];
+}
+
+export interface AuthSessionBundle {
+  ok?: boolean;
+  authenticated?: boolean;
+  user: UserProfile | null;
+  savedColors: SavedColorEntry[];
+  savedPalettes: PaletteEntry[];
+  friends: FriendRecord[];
+  friendRequests?: FriendRequestsBundle;
+  savedPaymentMethods: SavedPaymentMethod[];
+  aiQuota: AiQuotaState;
+  siteStatus?: SiteControlsState;
 }
 
 // Cloudflare Worker & D1 Database Types
@@ -497,3 +566,83 @@ export interface PostRow {
   tags_json: string;
   created_at: string;
 }
+
+export type PortalCategory = 'component' | 'template' | 'snippet' | 'cli';
+
+export type PortalIdeDraftMode = 'web' | 'stylesheet';
+
+export interface PortalCatalogItemSummary {
+  id: string;
+  title: string;
+  category: PortalCategory;
+  description: string;
+  tagline: string;
+  badge: string;
+  priceCents: number;
+  priceDisplay: string;
+  freeWithPro: boolean;
+  runnableInIde: boolean;
+  techStack: string[];
+  tags: string[];
+  previewColors: string[];
+  fileList: string[];
+  installCommand?: string;
+  unlocked: boolean;
+}
+
+export interface PortalCatalogItemSource extends PortalCatalogItemSummary {
+  files: Record<string, string>;
+}
+
+export interface PortalCatalogResponse {
+  ok: boolean;
+  items: PortalCatalogItemSummary[];
+  hasProAccess: boolean;
+  purchasedItemIds: string[];
+  effectivePlanLabel: string;
+  entitlements: {
+    hasProAccess: boolean;
+    effectiveTier: PlanTier;
+    effectivePlanLabel: string;
+    unlockedCount: number;
+    totalCount: number;
+    purchasedItemIds: string[];
+  };
+}
+
+export interface PortalItemSourceResponse {
+  ok: boolean;
+  item: PortalCatalogItemSource;
+  files: Record<string, string>;
+}
+
+export interface PortalCheckoutResponse {
+  ok: boolean;
+  mode: 'stripe_redirect' | 'sandbox';
+  checkoutUrl?: string;
+  url?: string;
+  sessionId?: string;
+  unlocked?: boolean;
+  itemId: string;
+}
+
+export interface PortalVerifySessionResponse {
+  ok: boolean;
+  unlocked: boolean;
+  itemId: string;
+  purchasedItemIds: string[];
+}
+
+export interface PortalDraftResponse {
+  ok: boolean;
+  draft: PortalIdeDraft | null;
+}
+
+export interface PortalIdeDraft {
+  id?: string;
+  itemId: string;
+  mode: PortalIdeDraftMode;
+  files: Record<string, string>;
+  updatedAt: string;
+}
+

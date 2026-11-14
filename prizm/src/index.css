@@ -40,6 +40,8 @@
     --owner-badge-soft: rgba(7, 174, 245, 0.14);
     --admin-badge: #EF4444;
     --admin-badge-soft: rgba(239, 68, 68, 0.14);
+    --moderator-badge: #34D399;
+    --moderator-badge-soft: rgba(52, 211, 153, 0.14);
 
     color-scheme: dark;
   }
@@ -71,6 +73,8 @@
     --owner-badge-soft: rgba(4, 42, 138, 0.10);
     --admin-badge: #DC2626;
     --admin-badge-soft: rgba(220, 38, 38, 0.10);
+    --moderator-badge: #059669;
+    --moderator-badge-soft: rgba(5, 150, 105, 0.12);
 
     color-scheme: light;
   }
@@ -428,6 +432,15 @@ code,
   background: var(--text-secondary);
 }
 
+.prizm-rose-badge svg {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease;
+}
+
+.prizm-rose-badge:hover svg,
+.prizm-rose-badge:focus-visible svg {
+  transform: scale(1.1) rotate(-4deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .prizm-modal-enter,
   .prizm-toast-enter,
@@ -436,8 +449,14 @@ code,
   }
 
   .prizm-flip-inner,
-  .prizm-feature-card {
+  .prizm-feature-card,
+  .prizm-rose-badge svg {
     transition: none !important;
+  }
+
+  .prizm-rose-badge:hover svg,
+  .prizm-rose-badge:focus-visible svg {
+    transform: none !important;
   }
 }
 

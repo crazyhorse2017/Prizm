@@ -69,7 +69,7 @@ export function UnderConstructionView() {
               style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
             >
               <Terminal size={14} />
-              <span>Open Developer Console</span>
+              <span>Open Administrator Tools</span>
             </button>
           ) : !user ? (
             <button

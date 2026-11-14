@@ -4,6 +4,7 @@ import type {
   AiQuotaState,
   PlanTier,
   AdminAccessSummary,
+  FriendRequestRecord,
 } from '../types/prizm.ts';
 import {
   answerStudioAssistantMessage,
@@ -29,10 +30,10 @@ import {
   DEFAULT_ADMIN_USERNAME,
   getDefaultAdminPermissions,
   getTierEntitlements,
-  isPaidTier,
   isPermanentOwnerUsername,
   isRecurringTier,
   resolveEffectiveTier,
+  resolveUserIdentitySummary,
 } from '../utils/plans.ts';
 import {
   hashPassword,
@@ -55,6 +56,11 @@ import {
   handleAdminRequest,
   listActivePublicAnnouncements,
 } from './admin.ts';
+import {
+  applyPortalWebhookChargeRefunded,
+  applyPortalWebhookSessionCompleted,
+  handlePortalRequest,
+} from './portal.ts';
 
 const json = (data: any, status: number = 200, extraHeaders: Record<string, string> = {}): Response =>
   Response.json(data, { status, headers: extraHeaders });
@@ -64,6 +70,14 @@ async function parseJson(request: Request): Promise<any> {
     return await request.json();
   } catch {
     return {};
+  }
+}
+
+function safeDecodeUriComponent(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
   }
 }
 
@@ -421,14 +435,19 @@ function sanitizeUserRow(
         role: 'owner',
         permissions: getDefaultAdminPermissions('owner'),
         isPermanentOwner: true,
+        customBadge: null,
+        customBadgeLabel: null,
       };
     } else {
       resolvedAdminAccess = null;
     }
   }
 
-  const isAdmin = !isOwner && Boolean(resolvedAdminAccess);
-  const entitlements = getTierEntitlements(effectiveTier, { isAdmin });
+  const summary = resolveUserIdentitySummary(row, env, nowIso, {
+    adminRole: resolvedAdminAccess?.role || null,
+    customBadge: resolvedAdminAccess?.customBadge ?? row.custom_badge ?? null,
+    customBadgeLabel: resolvedAdminAccess?.customBadgeLabel ?? row.custom_badge_label ?? null,
+  });
 
   return {
     id: row.id,
@@ -443,35 +462,95 @@ function sanitizeUserRow(
     avatarDataUrl: row.avatar_data_url || '',
     socials,
     preferences: publicPreferences,
-    planTier: effectiveTier,
-    entitlements,
+    planTier: summary.effectiveTier,
+    entitlements: summary.entitlements,
     premiumExpiresAt: row.premium_expires_at || null,
     createdAt: row.created_at,
-    isOwner,
-    isAdmin,
+    isOwner: summary.isOwner,
+    isAdmin: summary.isAdmin,
+    isModerator: summary.isModerator,
+    isPro: summary.isPro,
+    badge: summary.badge,
+    customBadge: summary.customBadge,
+    customBadgeLabel: summary.customBadgeLabel,
+    effectivePlanLabel: summary.effectivePlanLabel,
     adminAccess: resolvedAdminAccess,
   };
 }
 
+async function loadActionableFriendRequest(
+  db: any,
+  reqId: string,
+  actorId: string,
+  actorRole: 'recipient_id' | 'sender_id',
+  forbiddenMessage: string,
+  conflictMessage: string
+): Promise<{ ok: true; row: any } | { ok: false; response: Response }> {
+  const reqRow = await db.prepare(`SELECT * FROM friend_requests WHERE id = ? LIMIT 1`).bind(reqId).first();
+  if (!reqRow) {
+    return { ok: false, response: json({ ok: false, error: 'Friend request not found.' }, 404) };
+  }
+  if (reqRow[actorRole] !== actorId) {
+    return { ok: false, response: json({ ok: false, error: forbiddenMessage }, 403) };
+  }
+  if (reqRow.status !== 'pending') {
+    return { ok: false, response: json({ ok: false, error: conflictMessage }, 409) };
+  }
+  return { ok: true, row: reqRow };
+}
+
+async function resolveStaleFriendRequestError(
+  db: any,
+  reqId: string,
+  conflictMessage: string
+): Promise<Response> {
+  const latest = await db.prepare(`SELECT id FROM friend_requests WHERE id = ? LIMIT 1`).bind(reqId).first();
+  if (!latest) {
+    return json({ ok: false, error: 'Friend request not found.' }, 404);
+  }
+  return json({ ok: false, error: conflictMessage }, 409);
+}
+
 function sanitizePublicAuthor(row: any, env: any = {}, nowIso: string = new Date().toISOString()): Record<string, any> {
-  const effectiveTier = resolveEffectiveTier(row, env, nowIso);
-  const isOwner = effectiveTier === 'owner';
-  const hasAdminRole = Boolean(row.admin_role || row.author_admin_role || row.isAdmin);
-  const isAdmin = !isOwner && hasAdminRole;
-  const entitlements = getTierEntitlements(effectiveTier, { isAdmin });
-  const proActive = isPaidTier(effectiveTier);
+  const summary = resolveUserIdentitySummary(row, env, nowIso, {
+    adminRole: row.admin_role ?? row.author_admin_role ?? null,
+    customBadge: row.custom_badge ?? row.author_custom_badge ?? null,
+    customBadgeLabel: row.custom_badge_label ?? row.author_custom_badge_label ?? null,
+  });
   return {
-    id: row.id,
+    id: row.peer_id || row.id,
     username: row.username,
     displayName: row.display_name,
     avatarDataUrl: row.avatar_data_url || '',
     bio: row.bio || '',
-    planTier: effectiveTier,
-    isPro: proActive,
-    badge: proActive ? entitlements.badge : null,
-    isOwner,
-    isAdmin,
+    planTier: summary.effectiveTier,
+    isPro: summary.isPro,
+    badge: summary.badge,
+    isOwner: summary.isOwner,
+    isAdmin: summary.isAdmin,
+    isModerator: summary.isModerator,
+    customBadge: summary.customBadge,
+    customBadgeLabel: summary.customBadgeLabel,
+    effectivePlanLabel: summary.effectivePlanLabel,
   };
+}
+
+function mapFriendRequestRow(
+  row: any,
+  env: any = {},
+  nowIso: string = new Date().toISOString()
+): FriendRequestRecord {
+  const peer = sanitizePublicAuthor(row, env, nowIso);
+  return {
+    ...peer,
+    id: row.req_id || row.id,
+    peerId: row.peer_id || peer.id,
+    senderId: row.sender_id,
+    recipientId: row.recipient_id,
+    status: row.status,
+    createdAt: row.created_at,
+    respondedAt: row.responded_at ?? null,
+  } as FriendRequestRecord;
 }
 
 async function getSessionUser(request: Request, env: Env): Promise<any> {
@@ -551,13 +630,22 @@ async function getUserAiQuota(userId: string, tier: string, entitlements: any, e
 async function loadUserBundle(userRow: any, env: Env): Promise<any> {
   const uid = userRow.id;
   const nowIso = getNowIso(env);
-  const tier = resolveEffectiveTier(userRow, env, nowIso);
 
-  const [colorsRes, palettesRes, friendsRes, pmRes, adminAccess, siteStatus] = await Promise.all([
+  const [colorsRes, palettesRes, friendsRes, incomingReqRes, outgoingReqRes, pmRes, adminAccess, siteStatus] = await Promise.all([
     env.DB.prepare(`SELECT * FROM saved_colors WHERE user_id = ? ORDER BY created_at DESC`).bind(uid).all(),
     env.DB.prepare(`SELECT * FROM saved_palettes WHERE user_id = ? ORDER BY updated_at DESC`).bind(uid).all(),
     env.DB.prepare(
-      `SELECT u.id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, au.role AS admin_role FROM friends f JOIN users u ON u.id = f.friend_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE f.user_id = ? ORDER BY f.created_at DESC`
+      `SELECT u.id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, au.role AS admin_role, au.custom_badge, au.custom_badge_label FROM friends f JOIN users u ON u.id = f.friend_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE f.user_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f.friend_id AND f2.friend_id = f.user_id) ORDER BY f.created_at DESC`
+    )
+      .bind(uid)
+      .all(),
+    env.DB.prepare(
+      `SELECT fr.id AS req_id, fr.sender_id, fr.recipient_id, fr.status, fr.created_at, fr.responded_at, u.id AS peer_id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, au.role AS admin_role, au.custom_badge, au.custom_badge_label FROM friend_requests fr JOIN users u ON u.id = fr.sender_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE fr.recipient_id = ? AND fr.status = 'pending' ORDER BY fr.created_at DESC`
+    )
+      .bind(uid)
+      .all(),
+    env.DB.prepare(
+      `SELECT fr.id AS req_id, fr.sender_id, fr.recipient_id, fr.status, fr.created_at, fr.responded_at, u.id AS peer_id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, au.role AS admin_role, au.custom_badge, au.custom_badge_label FROM friend_requests fr JOIN users u ON u.id = fr.recipient_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE fr.sender_id = ? AND fr.status = 'pending' ORDER BY fr.created_at DESC`
     )
       .bind(uid)
       .all(),
@@ -591,6 +679,10 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
   });
 
   const friends = (friendsRes.results || []).map((f: any) => sanitizePublicAuthor(f, env, nowIso));
+  const friendRequests = {
+    incoming: (incomingReqRes.results || []).map((r: any) => mapFriendRequestRow(r, env, nowIso)),
+    outgoing: (outgoingReqRes.results || []).map((r: any) => mapFriendRequestRow(r, env, nowIso)),
+  };
 
   const savedPaymentMethods = (pmRes.results || []).map((m: any) => ({
     id: m.id,
@@ -603,9 +695,12 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     createdAt: m.created_at,
   }));
 
-  const isAdmin = tier !== 'owner' && Boolean(adminAccess);
-  const entitlements = getTierEntitlements(tier, { isAdmin });
-  const aiQuota = await getUserAiQuota(uid, tier, entitlements, env);
+  const identity = resolveUserIdentitySummary(userRow, env, nowIso, {
+    adminRole: adminAccess?.role || null,
+    customBadge: adminAccess?.customBadge ?? null,
+    customBadgeLabel: adminAccess?.customBadgeLabel ?? null,
+  });
+  const aiQuota = await getUserAiQuota(uid, identity.effectiveTier, identity.entitlements, env);
   const user = sanitizeUserRow(userRow, env, nowIso, adminAccess);
   if (user) {
     user.aiQuota = aiQuota;
@@ -618,6 +713,7 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     savedColors,
     savedPalettes,
     friends,
+    friendRequests,
     savedPaymentMethods,
     aiQuota,
     siteStatus,
@@ -637,20 +733,19 @@ function mapPostRow(r: any, env: any = {}, nowIso: string = new Date().toISOStri
   } catch {
     tags = [];
   }
-  const authorTier = resolveEffectiveTier(
+  const authorSummary = resolveUserIdentitySummary(
     {
       username: r.author_username,
       email: r.author_email,
       plan_tier: r.author_plan_tier,
       premium_expires_at: r.author_premium_expires_at,
+      author_admin_role: r.author_admin_role,
+      author_custom_badge: r.author_custom_badge,
+      author_custom_badge_label: r.author_custom_badge_label,
     },
     env,
     nowIso
   );
-  const authorIsOwner = authorTier === 'owner';
-  const authorIsAdmin = !authorIsOwner && Boolean(r.author_admin_role);
-  const authorEnt = getTierEntitlements(authorTier, { isAdmin: authorIsAdmin });
-  const authorIsPro = isPaidTier(authorTier);
   return {
     id: r.id,
     kind: r.kind,
@@ -664,11 +759,15 @@ function mapPostRow(r: any, env: any = {}, nowIso: string = new Date().toISOStri
       username: r.author_username,
       displayName: r.author_display_name,
       avatarDataUrl: r.author_avatar || '',
-      planTier: authorTier,
-      isPro: authorIsPro,
-      badge: authorIsPro ? authorEnt.badge : null,
-      isOwner: authorIsOwner,
-      isAdmin: authorIsAdmin,
+      planTier: authorSummary.effectiveTier,
+      isPro: authorSummary.isPro,
+      badge: authorSummary.badge,
+      isOwner: authorSummary.isOwner,
+      isAdmin: authorSummary.isAdmin,
+      isModerator: authorSummary.isModerator,
+      customBadge: authorSummary.customBadge,
+      customBadgeLabel: authorSummary.customBadgeLabel,
+      effectivePlanLabel: authorSummary.effectivePlanLabel,
     },
     likeCount: Number(r.like_count || 0),
     saveCount: Number(r.save_count || 0),
@@ -718,6 +817,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     }
   }
 
+  // Ensure unauthenticated Developer Portal requests return 401 AUTH_REQUIRED before freeze checks
+  if ((path === '/api/portal' || path.startsWith('/api/portal/')) && !currentUser) {
+    return handlePortalRequest(request, url, env, null, null);
+  }
+
   // Server-side enforcement when env.DB exists
   if (env?.DB) {
     const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
@@ -757,6 +861,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   // Admin Engine Delegation
   if (path === '/api/admin' || path.startsWith('/api/admin/')) {
     return handleAdminRequest(request, path, method, env, currentUser, nowIso);
+  }
+
+  // Developer Portal Engine Delegation
+  if (path === '/api/portal' || path.startsWith('/api/portal/')) {
+    return handlePortalRequest(request, url, env, currentUser, adminAccess);
   }
 
   // 2. Daily Color Endpoint (GET /api/daily-color)
@@ -942,9 +1051,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         return json({ ok: true, ...synthesizeMoodPalette(prompt), aiQuota: guestQuota });
       }
 
-      const tier = resolveEffectiveTier(currentUser, env, nowIso);
-      const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
-      const entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
+      const { effectiveTier: tier, entitlements } = resolveUserIdentitySummary(currentUser, env, nowIso, {
+        adminRole: adminAccess?.role || null,
+      });
 
       await env.DB.prepare(
         `INSERT OR IGNORE INTO ai_daily_usage (user_id, usage_date, credits_used, mood_uses, updated_at) VALUES (?, ?, 0, 0, ?)`
@@ -1006,9 +1115,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       unlimited: false,
     };
     if (currentUser && env?.DB) {
-      const tier = resolveEffectiveTier(currentUser, env, nowIso);
-      const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
-      const entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
+      const { effectiveTier: tier, entitlements } = resolveUserIdentitySummary(currentUser, env, nowIso, {
+        adminRole: adminAccess?.role || null,
+      });
       aiQuota = await getUserAiQuota(currentUser.id, tier, entitlements, env);
     }
     return json({ ok: true, ...harmonies, aiQuota });
@@ -1024,6 +1133,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     let tier: PlanTier = 'free';
     let entitlements = getTierEntitlements('free');
     let allowProOutputs = false;
+    let chatIsAdmin = false;
+    let chatAdminRole: string | null = null;
     let aiQuota = {
       usageDate,
       creditsUsed: 0,
@@ -1035,10 +1146,14 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     };
 
     if (currentUser && env?.DB) {
-      tier = resolveEffectiveTier(currentUser, env, nowIso);
-      const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
-      entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
+      const identity = resolveUserIdentitySummary(currentUser, env, nowIso, {
+        adminRole: adminAccess?.role || null,
+      });
+      tier = identity.effectiveTier;
+      entitlements = identity.entitlements;
       allowProOutputs = Boolean(entitlements.allowProExports);
+      chatIsAdmin = identity.isAdmin;
+      chatAdminRole = identity.adminRole;
 
       if (!entitlements.unlimited) {
         const cost = scorePromptCreditCost(message);
@@ -1061,7 +1176,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
             {
               ok: false,
               code: 'AI_QUOTA_EXCEEDED',
-              error: `Daily AI credit quota exceeded for today (${cost} credits needed, ${quota.creditsRemaining} remaining). Credits reset at 00:00 UTC, or upgrade to Pro for 1,000 daily credits.`,
+              error: `Daily AI credit quota exceeded for today (${cost} credits needed, ${quota.creditsRemaining} remaining). Credits reset at 00:00 UTC, or upgrade to Pro for 3,000 daily credits.`,
               aiQuota: quota,
             },
             402
@@ -1079,7 +1194,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       history: body?.history || [],
       allowProOutputs,
       planTier: tier,
-      isAdmin: Boolean(currentUser && tier !== 'owner' && adminAccess),
+      isAdmin: chatIsAdmin,
+      adminRole: chatAdminRole,
     });
 
     return json({ ok: true, ...result, aiQuota });
@@ -1116,31 +1232,33 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
     if (event?.type === 'checkout.session.completed') {
       const session = event.data?.object || {};
-      const userId =
-        session?.metadata?.userId ||
-        session?.metadata?.user_id ||
-        session?.subscription_details?.metadata?.userId ||
-        session?.subscription_details?.metadata?.user_id ||
-        session?.client_reference_id;
-      const planId =
-        session?.metadata?.planId ||
-        session?.metadata?.plan_id ||
-        session?.subscription_details?.metadata?.planId ||
-        session?.subscription_details?.metadata?.plan_id;
-      if (userId && PURCHASABLE_PLANS.has(planId)) {
-        const userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
-        if (userRow) {
-          await activateUserPlan(
-            env,
-            userRow,
-            planId as PlanTier,
-            {
-              stripeCustomerId: session.customer || null,
-              stripeSubscriptionId: session.subscription || null,
-              lastSessionId: session.id || null,
-            },
-            nowIso
-          );
+      if (!(await applyPortalWebhookSessionCompleted(session, env, nowIso))) {
+        const userId =
+          session?.metadata?.userId ||
+          session?.metadata?.user_id ||
+          session?.subscription_details?.metadata?.userId ||
+          session?.subscription_details?.metadata?.user_id ||
+          session?.client_reference_id;
+        const planId =
+          session?.metadata?.planId ||
+          session?.metadata?.plan_id ||
+          session?.subscription_details?.metadata?.planId ||
+          session?.subscription_details?.metadata?.plan_id;
+        if (userId && PURCHASABLE_PLANS.has(planId)) {
+          const userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
+          if (userRow) {
+            await activateUserPlan(
+              env,
+              userRow,
+              planId as PlanTier,
+              {
+                stripeCustomerId: session.customer || null,
+                stripeSubscriptionId: session.subscription || null,
+                lastSessionId: session.id || null,
+              },
+              nowIso
+            );
+          }
         }
       }
     } else if (event?.type === 'invoice.paid') {
@@ -1188,6 +1306,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
             .run();
         }
       }
+    } else if (event?.type === 'charge.refunded') {
+      const charge = event.data?.object || {};
+      await applyPortalWebhookChargeRefunded(charge, env);
     }
 
     return json({ ok: true, received: true });
@@ -1207,7 +1328,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const rowsRes = await env.DB.prepare(
       `SELECT p.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar,
         u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email,
-        au.role AS author_admin_role,
+        au.role AS author_admin_role, au.custom_badge AS author_custom_badge, au.custom_badge_label AS author_custom_badge_label,
         (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
         (SELECT COUNT(*) FROM post_saves ps WHERE ps.post_id = p.id) AS save_count,
         (SELECT COUNT(*) FROM post_likes pl2 WHERE pl2.post_id = p.id AND pl2.user_id = ?) AS liked_by_me,
@@ -1225,7 +1346,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     else if (filter === 'colors') posts = posts.filter((p) => p.kind === 'color');
     else if (filter === 'friends' && currentUser) {
       const fRes = await env.DB.prepare(
-        `SELECT u.id FROM friends f JOIN users u ON u.id = f.friend_id WHERE f.user_id = ?`
+        `SELECT u.id FROM friends f JOIN users u ON u.id = f.friend_id WHERE f.user_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f.friend_id AND f2.friend_id = f.user_id)`
       )
         .bind(currentUser.id)
         .all();
@@ -1257,6 +1378,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         savedColors: [],
         savedPalettes: [],
         friends: [],
+        friendRequests: { incoming: [], outgoing: [] },
         savedPaymentMethods: [],
         aiQuota: {
           usageDate: getUsageDate(env),
@@ -1728,19 +1850,21 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       );
     }
 
-    // Live Stripe Hosted Checkout when STRIPE_SECRET_KEY is configured (unless sandbox: true is explicitly requested)
-    if (env.STRIPE_SECRET_KEY && String(env.STRIPE_SECRET_KEY).trim() && body?.sandbox !== true) {
+    // Live Stripe Hosted Checkout is always enforced whenever STRIPE_SECRET_KEY is configured
+    if (env.STRIPE_SECRET_KEY && String(env.STRIPE_SECRET_KEY).trim()) {
       const planDef = PLAN_CATALOG[planId as PlanTier];
       if (!planDef?.stripePriceId) {
         return json({ ok: false, error: 'Selected plan does not have a Stripe Price ID configured.' }, 400);
       }
 
+      const returnPath = body?.returnPath === '/developer-portal' ? '/developer-portal' : '/';
+
       const params = new URLSearchParams();
       params.set('mode', isRecurringTier(planId) ? 'subscription' : 'payment');
       params.set('line_items[0][price]', planDef.stripePriceId);
       params.set('line_items[0][quantity]', '1');
-      params.set('success_url', `${url.origin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`);
-      params.set('cancel_url', `${url.origin}/?checkout=canceled`);
+      params.set('success_url', `${url.origin}${returnPath}?checkout=success&session_id={CHECKOUT_SESSION_ID}`);
+      params.set('cancel_url', `${url.origin}${returnPath}?checkout=canceled`);
       params.set('client_reference_id', currentUser.id);
       params.set('metadata[userId]', currentUser.id);
       params.set('metadata[user_id]', currentUser.id);
@@ -2195,33 +2319,256 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     return json({ ok: true, user: sanitizeUserRow(updated, env, getNowIso(env), adminAccess) });
   }
 
+  if (path === '/api/friends/requests' && method === 'GET') {
+    const bundle = await loadUserBundle(currentUser, env);
+    return json({ ok: true, friends: bundle.friends, friendRequests: bundle.friendRequests });
+  }
+
   if (path === '/api/friends' && method === 'POST') {
     const body = await parseJson(request);
     const targetHandle = String(body?.username || '').trim().replace(/^@/, '');
-    if (!targetHandle) return json({ ok: false, error: 'Enter a @username to add.' }, 400);
-    if (targetHandle.toLowerCase() === currentUser.username.toLowerCase()) {
+    const targetUserIdInput = typeof body?.targetUserId === 'string' ? body.targetUserId.trim() : '';
+    if (!targetHandle && !targetUserIdInput) {
+      return json({ ok: false, error: 'Enter a @username to add.' }, 400);
+    }
+
+    const targetUser = targetUserIdInput
+      ? await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(targetUserIdInput).first()
+      : await env.DB.prepare(`SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1`)
+          .bind(targetHandle.toLowerCase())
+          .first();
+
+    if (!targetUser) {
+      return json(
+        {
+          ok: false,
+          error: targetHandle
+            ? `No account "@${targetHandle}" exists yet — ask them to sign up first.`
+            : 'No matching account exists yet.',
+        },
+        404
+      );
+    }
+    if (targetUser.id === currentUser.id) {
       return json({ ok: false, error: 'You cannot add yourself as a friend.' }, 400);
     }
-    const targetUser = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1`)
-      .bind(targetHandle.toLowerCase())
-      .first();
-    if (!targetUser) {
-      return json({ ok: false, error: `No account "@${targetHandle}" exists yet — ask them to sign up first.` }, 404);
+    if (targetUser.suspended_at) {
+      return json(
+        { ok: false, code: 'ACCOUNT_SUSPENDED', error: 'Cannot send a friend request to a suspended account.' },
+        403
+      );
     }
-    await env.DB.prepare(`INSERT OR IGNORE INTO friends (user_id, friend_id, created_at) VALUES (?, ?, ?)`)
-      .bind(currentUser.id, targetUser.id, getNowIso(env))
+
+    const alreadyMutual = await env.DB.prepare(
+      `SELECT 1 AS linked FROM friends f1 WHERE f1.user_id = ? AND f1.friend_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id) LIMIT 1`
+    )
+      .bind(currentUser.id, targetUser.id)
+      .first();
+    if (alreadyMutual) {
+      return json({ ok: false, code: 'ALREADY_FRIENDS', error: 'You are already friends.' }, 409);
+    }
+
+    const nowIso = getNowIso(env);
+    const reversePending = await env.DB.prepare(
+      `SELECT * FROM friend_requests WHERE sender_id = ? AND recipient_id = ? AND status = 'pending' LIMIT 1`
+    )
+      .bind(targetUser.id, currentUser.id)
+      .first();
+
+    if (reversePending) {
+      const [, , autoUpdateRes] = await env.DB.batch([
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO friends (user_id, friend_id, created_at) SELECT recipient_id, sender_id, ? FROM friend_requests WHERE id = ? AND sender_id = ? AND recipient_id = ? AND status = 'pending'`
+        ).bind(nowIso, reversePending.id, targetUser.id, currentUser.id),
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO friends (user_id, friend_id, created_at) SELECT sender_id, recipient_id, ? FROM friend_requests WHERE id = ? AND sender_id = ? AND recipient_id = ? AND status = 'pending'`
+        ).bind(nowIso, reversePending.id, targetUser.id, currentUser.id),
+        env.DB.prepare(
+          `UPDATE friend_requests SET status = 'accepted', responded_at = ? WHERE id = ? AND sender_id = ? AND recipient_id = ? AND status = 'pending'`
+        ).bind(nowIso, reversePending.id, targetUser.id, currentUser.id),
+      ]);
+      if ((autoUpdateRes?.meta?.changes ?? 0) === 1) {
+        const bundle = await loadUserBundle(currentUser, env);
+        return json({
+          ok: true,
+          status: 'accepted',
+          alreadyMutual: true,
+          friends: bundle.friends,
+          friendRequests: bundle.friendRequests,
+        });
+      }
+      const nowMutual = await env.DB.prepare(
+        `SELECT 1 AS linked FROM friends f1 WHERE f1.user_id = ? AND f1.friend_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id) LIMIT 1`
+      )
+        .bind(currentUser.id, targetUser.id)
+        .first();
+      if (nowMutual) {
+        return json({ ok: false, code: 'ALREADY_FRIENDS', error: 'You are already friends.' }, 409);
+      }
+    }
+
+    const existingOutgoing = await env.DB.prepare(
+      `SELECT * FROM friend_requests WHERE sender_id = ? AND recipient_id = ? LIMIT 1`
+    )
+      .bind(currentUser.id, targetUser.id)
+      .first();
+
+    if (existingOutgoing && existingOutgoing.status === 'pending') {
+      const bundle = await loadUserBundle(currentUser, env);
+      return json({
+        ok: true,
+        status: 'pending',
+        duplicate: true,
+        requestId: existingOutgoing.id,
+        friends: bundle.friends,
+        friendRequests: bundle.friendRequests,
+      });
+    }
+
+    const generatedId = `fr_${randomHex(12)}`;
+    await env.DB.prepare(
+      `INSERT INTO friend_requests (id, sender_id, recipient_id, status, created_at, responded_at) VALUES (?, ?, ?, 'pending', ?, NULL) ON CONFLICT(sender_id, recipient_id) DO UPDATE SET status = 'pending', responded_at = NULL, created_at = excluded.created_at`
+    )
+      .bind(generatedId, currentUser.id, targetUser.id, nowIso)
       .run();
+
+    const persistedReq = await env.DB.prepare(
+      `SELECT id FROM friend_requests WHERE sender_id = ? AND recipient_id = ? LIMIT 1`
+    )
+      .bind(currentUser.id, targetUser.id)
+      .first();
+
     const bundle = await loadUserBundle(currentUser, env);
-    return json({ ok: true, friends: bundle.friends }, 201);
+    return json(
+      {
+        ok: true,
+        status: 'pending',
+        requestId: persistedReq?.id || existingOutgoing?.id || generatedId,
+        friends: bundle.friends,
+        friendRequests: bundle.friendRequests,
+      },
+      201
+    );
+  }
+
+  const acceptReqMatch = path.match(/^\/api\/friends\/requests\/([^/]+)\/accept$/);
+  if (acceptReqMatch && method === 'POST') {
+    const reqId = safeDecodeUriComponent(acceptReqMatch[1]);
+    if (!reqId) {
+      return json({ ok: false, error: 'Invalid request parameter.' }, 400);
+    }
+    const check = await loadActionableFriendRequest(
+      env.DB,
+      reqId,
+      currentUser.id,
+      'recipient_id',
+      'Only the recipient can accept this friend request.',
+      'This friend request has already been handled.'
+    );
+    if (!check.ok) return check.response;
+
+    const nowIso = getNowIso(env);
+    const [, , updateRes] = await env.DB.batch([
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO friends (user_id, friend_id, created_at) SELECT sender_id, recipient_id, ? FROM friend_requests WHERE id = ? AND recipient_id = ? AND status = 'pending'`
+      ).bind(nowIso, reqId, currentUser.id),
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO friends (user_id, friend_id, created_at) SELECT recipient_id, sender_id, ? FROM friend_requests WHERE id = ? AND recipient_id = ? AND status = 'pending'`
+      ).bind(nowIso, reqId, currentUser.id),
+      env.DB.prepare(
+        `UPDATE friend_requests SET status = 'accepted', responded_at = ? WHERE id = ? AND recipient_id = ? AND status = 'pending'`
+      ).bind(nowIso, reqId, currentUser.id),
+    ]);
+    if ((updateRes?.meta?.changes ?? 0) !== 1) {
+      return resolveStaleFriendRequestError(env.DB, reqId, 'This friend request has already been handled.');
+    }
+
+    const bundle = await loadUserBundle(currentUser, env);
+    return json({ ok: true, friends: bundle.friends, friendRequests: bundle.friendRequests });
+  }
+
+  const denyReqMatch = path.match(/^\/api\/friends\/requests\/([^/]+)\/(?:deny|decline)$/);
+  if (denyReqMatch && method === 'POST') {
+    const reqId = safeDecodeUriComponent(denyReqMatch[1]);
+    if (!reqId) {
+      return json({ ok: false, error: 'Invalid request parameter.' }, 400);
+    }
+    const check = await loadActionableFriendRequest(
+      env.DB,
+      reqId,
+      currentUser.id,
+      'recipient_id',
+      'Only the recipient can decline this friend request.',
+      'This friend request has already been resolved.'
+    );
+    if (!check.ok) return check.response;
+
+    const nowIso = getNowIso(env);
+    const updateRes = await env.DB.prepare(
+      `UPDATE friend_requests SET status = 'declined', responded_at = ? WHERE id = ? AND recipient_id = ? AND status = 'pending'`
+    )
+      .bind(nowIso, reqId, currentUser.id)
+      .run();
+    if ((updateRes?.meta?.changes ?? 0) !== 1) {
+      return resolveStaleFriendRequestError(env.DB, reqId, 'This friend request has already been resolved.');
+    }
+
+    const bundle = await loadUserBundle(currentUser, env);
+    return json({ ok: true, friends: bundle.friends, friendRequests: bundle.friendRequests });
+  }
+
+  if ((path === '/api/friends/requests' || path === '/api/friends/requests/') && method === 'DELETE') {
+    return json({ ok: false, error: 'Missing friend request identifier.' }, 400);
+  }
+
+  const cancelReqMatch = path.match(/^\/api\/friends\/requests\/([^/]+)$/);
+  if (cancelReqMatch && method === 'DELETE') {
+    const reqId = safeDecodeUriComponent(cancelReqMatch[1]);
+    if (!reqId) {
+      return json({ ok: false, error: 'Invalid request parameter.' }, 400);
+    }
+    const check = await loadActionableFriendRequest(
+      env.DB,
+      reqId,
+      currentUser.id,
+      'sender_id',
+      'Only the sender can cancel this friend request.',
+      'Only pending friend requests can be canceled.'
+    );
+    if (!check.ok) return check.response;
+
+    const delRes = await env.DB.prepare(
+      `DELETE FROM friend_requests WHERE id = ? AND sender_id = ? AND status = 'pending'`
+    )
+      .bind(reqId, currentUser.id)
+      .run();
+    if ((delRes?.meta?.changes ?? 0) !== 1) {
+      return resolveStaleFriendRequestError(env.DB, reqId, 'Only pending friend requests can be canceled.');
+    }
+
+    const bundle = await loadUserBundle(currentUser, env);
+    return json({ ok: true, friends: bundle.friends, friendRequests: bundle.friendRequests });
   }
 
   if (path.startsWith('/api/friends/') && method === 'DELETE') {
-    const targetId = decodeURIComponent(path.slice('/api/friends/'.length));
-    await env.DB.prepare(`DELETE FROM friends WHERE user_id = ? AND friend_id = ?`)
-      .bind(currentUser.id, targetId)
-      .run();
+    const decodedTarget = safeDecodeUriComponent(path.slice('/api/friends/'.length));
+    const targetId = decodedTarget ? decodedTarget.trim() : '';
+    if (!targetId || targetId.includes('/') || targetId === 'requests') {
+      return json({ ok: false, error: 'Invalid friend identifier.' }, 400);
+    }
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM friends WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)`).bind(
+        currentUser.id,
+        targetId,
+        targetId,
+        currentUser.id
+      ),
+      env.DB.prepare(
+        `DELETE FROM friend_requests WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)`
+      ).bind(currentUser.id, targetId, targetId, currentUser.id),
+    ]);
     const bundle = await loadUserBundle(currentUser, env);
-    return json({ ok: true, friends: bundle.friends });
+    return json({ ok: true, friends: bundle.friends, friendRequests: bundle.friendRequests });
   }
 
   // 10. Saved Colors (with Storage Cap Enforcement)
@@ -2231,9 +2578,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     if (!hex) return json({ ok: false, error: 'Invalid HEX color.' }, 400);
 
     const nowIso = getNowIso(env);
-    const tier = resolveEffectiveTier(currentUser, env, nowIso);
-    const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
-    const entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
+    const { effectiveTier: tier, entitlements } = resolveUserIdentitySummary(currentUser, env, nowIso, {
+      adminRole: adminAccess?.role || null,
+    });
 
     const existing = await env.DB.prepare(
       `SELECT id FROM saved_colors WHERE user_id = ? AND hex = ? LIMIT 1`
@@ -2296,9 +2643,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     if (colors.length < 2) return json({ ok: false, error: 'Palette requires 2–5 valid colors.' }, 400);
 
     const nowIso = getNowIso(env);
-    const tier = resolveEffectiveTier(currentUser, env, nowIso);
-    const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
-    const entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
+    const { effectiveTier: tier, entitlements } = resolveUserIdentitySummary(currentUser, env, nowIso, {
+      adminRole: adminAccess?.role || null,
+    });
 
     if (!entitlements.unlimited) {
       const countRow = await env.DB.prepare(
@@ -2393,7 +2740,16 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       colors,
       tags,
       createdAt: nowIso,
-      author: sanitizePublicAuthor({ ...currentUser, admin_role: adminAccess?.role || null }, env, nowIso),
+      author: sanitizePublicAuthor(
+        {
+          ...currentUser,
+          admin_role: adminAccess?.role || null,
+          custom_badge: adminAccess?.customBadge ?? null,
+          custom_badge_label: adminAccess?.customBadgeLabel ?? null,
+        },
+        env,
+        nowIso
+      ),
       likeCount: 0,
       saveCount: 0,
       likedByMe: false,
@@ -2444,9 +2800,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       }
 
       const nowIso = getNowIso(env);
-      const tier = resolveEffectiveTier(currentUser, env, nowIso);
-      const isCurrentAdmin = tier !== 'owner' && Boolean(adminAccess);
-      const entitlements = getTierEntitlements(tier, { isAdmin: isCurrentAdmin });
+      const { effectiveTier: tier, entitlements } = resolveUserIdentitySummary(currentUser, env, nowIso, {
+        adminRole: adminAccess?.role || null,
+      });
 
       if (!entitlements.unlimited) {
         if (colors.length >= 2) {

@@ -16,7 +16,7 @@ import {
   markAnnouncementDismissed,
   readDismissedAnnouncementMap,
 } from '../utils/siteStateHelpers.ts';
-import { OwnerGemBadge } from './ui/OwnerGemBadge.tsx';
+import { UserIdentityBadges } from './ui/UserIdentityBadges.tsx';
 import type { AnnouncementLayout, AnnouncementRecord } from '../types/prizm.ts';
 
 export interface AnnouncementBannerProps {
@@ -311,7 +311,7 @@ export function AnnouncementBanner({
                           <span className="font-medium truncate">
                             {item.author.displayName || item.author.username}
                           </span>
-                          {item.author.isOwner ? <OwnerGemBadge size={12} /> : null}
+                          <UserIdentityBadges user={item.author} size={12} crownSize={10} />
                           <span className="truncate" style={{ color: mutedTextColor }}>
                             @{item.author.username}
                           </span>

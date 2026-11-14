@@ -11,6 +11,8 @@ import {
   resolveEffectiveTier,
   getTierEntitlements,
   canUseExportFormat,
+  hasProAccess,
+  resolveIdentityBadges,
 } from '../../src/utils/plans.ts';
 
 export function register(test: any, assert: any): void {
@@ -380,7 +382,7 @@ export function register(test: any, assert: any): void {
       tables: false,
       moderate_posts: true,
       moderate_users: true,
-      daily_color: false,
+      daily_color: true,
       announcements: false,
       manage_admins: false,
       site_controls: false,
@@ -478,5 +480,250 @@ export function register(test: any, assert: any): void {
     // Basic formats remain available to all
     assert.equal(canUseExportFormat('free', 'png', { isAdmin: true }), true);
     assert.equal(canUseExportFormat('free', 'css', { isAdmin: true }), true);
+  });
+
+  test('Task 3: allowDeveloperPortal, hasProAccess, Pro descriptions, and Moderator Free Pro entitlements', () => {
+    assert.equal(PLAN_CATALOG.free.allowDeveloperPortal, false);
+    assert.equal(PLAN_CATALOG.plus_monthly.allowDeveloperPortal, false);
+    assert.equal(PLAN_CATALOG.plus_yearly.allowDeveloperPortal, false);
+    assert.equal(PLAN_CATALOG.plus_lifetime.allowDeveloperPortal, false);
+    assert.equal(PLAN_CATALOG.pro_monthly.allowDeveloperPortal, true);
+    assert.equal(PLAN_CATALOG.pro_yearly.allowDeveloperPortal, true);
+    assert.equal(PLAN_CATALOG.pro_lifetime.allowDeveloperPortal, true);
+    assert.equal(PLAN_CATALOG.premium_monthly.allowDeveloperPortal, true);
+    assert.equal(PLAN_CATALOG.premium_lifetime.allowDeveloperPortal, true);
+    assert.equal(PLAN_CATALOG.owner.allowDeveloperPortal, true);
+
+    for (const proId of ['pro_monthly', 'pro_yearly', 'pro_lifetime'] as const) {
+      assert.ok(
+        PLAN_CATALOG[proId].description.includes('Developer Tools'),
+        `Expected ${proId} description to mention Developer Tools`
+      );
+    }
+
+    assert.equal(hasProAccess(null), false);
+    assert.equal(hasProAccess(undefined), false);
+    assert.equal(hasProAccess(getTierEntitlements('free')), false);
+    assert.equal(hasProAccess(getTierEntitlements('plus_monthly')), false);
+    assert.equal(hasProAccess(getTierEntitlements('plus_yearly')), false);
+    assert.equal(hasProAccess(getTierEntitlements('plus_lifetime')), false);
+
+    assert.equal(hasProAccess(getTierEntitlements('pro_monthly')), true);
+    assert.equal(hasProAccess(getTierEntitlements('pro_yearly')), true);
+    assert.equal(hasProAccess(getTierEntitlements('pro_lifetime')), true);
+    assert.equal(hasProAccess(getTierEntitlements('premium_monthly')), true);
+    assert.equal(hasProAccess(getTierEntitlements('premium_lifetime')), true);
+    assert.equal(hasProAccess(getTierEntitlements('owner')), true);
+    assert.equal(hasProAccess(getTierEntitlements('free', { isAdmin: true })), true);
+    assert.equal(hasProAccess(getTierEntitlements('free', { adminRole: 'admin' })), true);
+
+    const modFree = getTierEntitlements('free', { isAdmin: false, adminRole: 'moderator' });
+    assert.equal(modFree.tier, 'free');
+    assert.equal(modFree.tierGroup, 'pro');
+    assert.equal(modFree.label, 'Moderator Pro');
+    assert.equal(modFree.badge, 'Pro');
+    assert.equal(modFree.maxSavedPalettes, 50);
+    assert.equal(modFree.maxSavedColors, 200);
+    assert.equal(modFree.dailyAiCredits, 3000);
+    assert.equal(modFree.dailyFreeMoodUses, Infinity);
+    assert.equal(modFree.unlimitedMoodUses, true);
+    assert.equal(modFree.allowProExports, true);
+    assert.equal(modFree.allowFullBundleExports, true);
+    assert.equal(modFree.allowVault, true);
+    assert.equal(modFree.allowDeveloperPortal, true);
+    assert.equal(modFree.unlimited, false);
+    assert.equal(hasProAccess(modFree), true);
+
+    const modPlus = getTierEntitlements('plus_monthly', { isAdmin: false, adminRole: 'moderator' });
+    assert.equal(modPlus.tier, 'plus_monthly');
+    assert.equal(modPlus.tierGroup, 'pro');
+    assert.equal(modPlus.label, 'Prizm Plus Monthly (Moderator Pro)');
+    assert.equal(modPlus.badge, 'Plus');
+    assert.equal(modPlus.maxSavedPalettes, 50);
+    assert.equal(modPlus.maxSavedColors, 200);
+    assert.equal(modPlus.dailyAiCredits, 3000);
+    assert.equal(modPlus.unlimitedMoodUses, true);
+    assert.equal(modPlus.allowProExports, true);
+    assert.equal(modPlus.allowFullBundleExports, true);
+    assert.equal(modPlus.allowVault, true);
+    assert.equal(modPlus.allowDeveloperPortal, true);
+    assert.equal(modPlus.unlimited, false);
+    assert.equal(hasProAccess(modPlus), true);
+
+    assert.equal(canUseExportFormat('free', 'bundle', { adminRole: 'moderator' }), true);
+    assert.equal(canUseExportFormat('free', 'tailwind', { adminRole: 'moderator' }), true);
+    assert.equal(canUseExportFormat('plus_monthly', 'json', { adminRole: 'moderator' }), true);
+
+    const roleAdmin = getTierEntitlements('free', { adminRole: 'admin' });
+    assert.equal(roleAdmin.label, 'Admin Unlimited');
+    assert.equal(roleAdmin.badge, 'Admin');
+    assert.equal(roleAdmin.unlimited, true);
+    assert.equal(roleAdmin.allowDeveloperPortal, true);
+
+    const roleOwner = getTierEntitlements('free', { adminRole: 'owner' });
+    assert.equal(roleOwner.tier, 'owner');
+    assert.equal(roleOwner.tierGroup, 'owner');
+    assert.equal(roleOwner.label, 'Owner');
+    assert.equal(roleOwner.badge, 'Owner');
+    assert.equal(roleOwner.unlimited, true);
+    assert.equal(roleOwner.allowDeveloperPortal, true);
+  });
+
+  test('resolveIdentityBadges resolves Owner, Admin, Maggie Rose, Moderator + Pro Crown, Plus, Pro, and Free hierarchy', () => {
+    const ownerBadges = resolveIdentityBadges({
+      username: 'ghostrider279',
+      isOwner: true,
+      planTier: 'owner',
+      badge: 'Owner',
+      customBadge: 'maggie_rose',
+    });
+    assert.deepEqual(ownerBadges, {
+      crest: 'owner',
+      crestLabel: 'Owner',
+      showCrown: false,
+      crownLabel: null,
+    });
+
+    const fullAdminBadges = resolveIdentityBadges({
+      username: 'genai',
+      isAdmin: true,
+      adminAccess: { role: 'admin' },
+      planTier: 'free',
+      badge: 'Admin',
+    });
+    assert.deepEqual(fullAdminBadges, {
+      crest: 'admin',
+      crestLabel: 'Admin',
+      showCrown: false,
+      crownLabel: null,
+    });
+
+    const maggieBadges = resolveIdentityBadges({
+      username: 'maggie',
+      isAdmin: true,
+      adminAccess: { role: 'admin' },
+      customBadge: 'maggie_rose',
+      customBadgeLabel: 'Maggie',
+    });
+    assert.deepEqual(maggieBadges, {
+      crest: 'maggie_rose',
+      crestLabel: 'Maggie',
+      showCrown: false,
+      crownLabel: null,
+    });
+
+    const maggieCustomLabel = resolveIdentityBadges({
+      username: 'maggie_alt',
+      isModerator: true,
+      customBadge: 'maggie_rose',
+      customBadgeLabel: 'Co-Creator',
+      planTier: 'pro_monthly',
+    });
+    assert.deepEqual(maggieCustomLabel, {
+      crest: 'maggie_rose',
+      crestLabel: 'Co-Creator',
+      showCrown: false,
+      crownLabel: null,
+    });
+
+    const moderatorBadges = resolveIdentityBadges({
+      username: 'helper_mod',
+      isModerator: true,
+      adminAccess: { role: 'moderator' },
+      planTier: 'free',
+      isPro: true,
+      badge: 'Pro',
+    });
+    assert.deepEqual(moderatorBadges, {
+      crest: 'moderator',
+      crestLabel: 'Moderator',
+      showCrown: true,
+      crownLabel: 'Pro',
+    });
+
+    const moderatorRawRole = resolveIdentityBadges({
+      username: 'helper_mod_row',
+      admin_role: 'moderator',
+      plan_tier: 'free',
+    });
+    assert.deepEqual(moderatorRawRole, {
+      crest: 'moderator',
+      crestLabel: 'Moderator',
+      showCrown: true,
+      crownLabel: 'Pro',
+    });
+
+    const moderatorNoCrown = resolveIdentityBadges(
+      {
+        username: 'helper_mod',
+        adminAccess: { role: 'moderator' },
+        planTier: 'free',
+      },
+      { showCrown: false }
+    );
+    assert.deepEqual(moderatorNoCrown, {
+      crest: 'moderator',
+      crestLabel: 'Moderator',
+      showCrown: false,
+      crownLabel: null,
+    });
+
+    const paidPlusBadges = resolveIdentityBadges({
+      username: 'plus_user',
+      planTier: 'plus_monthly',
+      isPro: true,
+      badge: 'Plus',
+    });
+    assert.deepEqual(paidPlusBadges, {
+      crest: null,
+      crestLabel: null,
+      showCrown: true,
+      crownLabel: 'Plus',
+    });
+
+    const paidPlusAuthorBadges = resolveIdentityBadges({
+      username: 'plus_author',
+      isPro: true,
+      badge: 'Plus',
+    });
+    assert.deepEqual(paidPlusAuthorBadges, {
+      crest: null,
+      crestLabel: null,
+      showCrown: true,
+      crownLabel: 'Plus',
+    });
+
+    const paidProBadges = resolveIdentityBadges({
+      username: 'pro_user',
+      planTier: 'pro_yearly',
+      isPro: true,
+      badge: 'Pro',
+    });
+    assert.deepEqual(paidProBadges, {
+      crest: null,
+      crestLabel: null,
+      showCrown: true,
+      crownLabel: 'Pro',
+    });
+
+    const freeBadges = resolveIdentityBadges({
+      username: 'free_user',
+      planTier: 'free',
+      isPro: false,
+      badge: null,
+    });
+    assert.deepEqual(freeBadges, {
+      crest: null,
+      crestLabel: null,
+      showCrown: false,
+      crownLabel: null,
+    });
+
+    assert.deepEqual(resolveIdentityBadges(null), {
+      crest: null,
+      crestLabel: null,
+      showCrown: false,
+      crownLabel: null,
+    });
   });
 }

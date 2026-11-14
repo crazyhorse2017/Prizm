@@ -52,6 +52,8 @@ export interface MoodSynthesisResult {
   rationale: string;
 }
 
+export type ConversionFormat = 'hex' | 'rgb' | 'hsl' | 'hwb' | 'cmyk' | 'oklch';
+
 export interface AssistantReply {
   mode?: string;
   reply: string;
@@ -185,6 +187,186 @@ const MOOD_PROFILES = [
   },
 ];
 
+const NAMED_COLOR_MAP: Record<string, { hex: string; label: string }> = {
+  white: { hex: '#FFFFFF', label: 'White' },
+  black: { hex: '#000000', label: 'Black' },
+  red: { hex: '#FF0000', label: 'Red' },
+  green: { hex: '#008000', label: 'Green' },
+  blue: { hex: '#0000FF', label: 'Blue' },
+  yellow: { hex: '#FFFF00', label: 'Yellow' },
+  orange: { hex: '#FFA500', label: 'Orange' },
+  purple: { hex: '#800080', label: 'Purple' },
+  pink: { hex: '#FFC0CB', label: 'Pink' },
+  cyan: { hex: '#00FFFF', label: 'Cyan' },
+  magenta: { hex: '#FF00FF', label: 'Magenta' },
+  teal: { hex: '#008080', label: 'Teal' },
+  indigo: { hex: '#4B0082', label: 'Indigo' },
+  navy: { hex: '#000080', label: 'Navy' },
+  coral: { hex: '#FF7F50', label: 'Coral' },
+  gold: { hex: '#FFD700', label: 'Gold' },
+  silver: { hex: '#C0C0C0', label: 'Silver' },
+  gray: { hex: '#808080', label: 'Gray' },
+  grey: { hex: '#808080', label: 'Grey' },
+  ivory: { hex: '#FFFFF0', label: 'Ivory' },
+  beige: { hex: '#F5F5DC', label: 'Beige' },
+  lavender: { hex: '#E6E6FA', label: 'Lavender' },
+  violet: { hex: '#8B5CF6', label: 'Violet' },
+  emerald: { hex: '#10B981', label: 'Emerald' },
+  amber: { hex: '#F59E0B', label: 'Amber' },
+  rose: { hex: '#F43F5E', label: 'Rose' },
+  slate: { hex: '#64748B', label: 'Slate' },
+  crimson: { hex: '#DC143C', label: 'Crimson' },
+  turquoise: { hex: '#40E0D0', label: 'Turquoise' },
+};
+
+const NAMED_COLOR_REGEX = new RegExp(
+  `(?<![a-zA-Z-])(${Object.keys(NAMED_COLOR_MAP).join('|')})(?![a-zA-Z-])`,
+  'gi'
+);
+
+interface PromptColorMatch {
+  hex: string;
+  label: string | null;
+}
+
+function extractHexes(text: unknown): string[] {
+  if (typeof text !== 'string') return [];
+  const matches = text.match(/#[0-9a-fA-F]{3,6}\b/g) || [];
+  return [...new Set(matches.map((m) => normalizeHex(m)).filter(Boolean) as string[])];
+}
+
+function extractPromptColorMatches(prompt: unknown): PromptColorMatch[] {
+  if (typeof prompt !== 'string') return [];
+  const text = prompt.trim();
+  if (!text) return [];
+
+  const explicitMatches: { index: number; hex: string }[] = [];
+  let remaining = text;
+
+  // 1a. Explicit #RGB / #RRGGBB hex codes
+  remaining = remaining.replace(/#[0-9a-fA-F]{3,6}\b/g, (raw, offset: number) => {
+    const hex = normalizeHex(raw);
+    if (hex) explicitMatches.push({ index: offset, hex });
+    return ' '.repeat(raw.length);
+  });
+
+  // 1b. Explicit rgb(r, g, b) values
+  remaining = remaining.replace(
+    /\brgb\s*\(\s*(-?\d{1,3})\s*[,\s]\s*(-?\d{1,3})\s*[,\s]\s*(-?\d{1,3})\s*\)/gi,
+    (raw, rStr: string, gStr: string, bStr: string, offset: number) => {
+      const r = Number(rStr);
+      const g = Number(gStr);
+      const b = Number(bStr);
+      if (
+        Number.isInteger(r) &&
+        Number.isInteger(g) &&
+        Number.isInteger(b) &&
+        r >= 0 &&
+        r <= 255 &&
+        g >= 0 &&
+        g <= 255 &&
+        b >= 0 &&
+        b <= 255
+      ) {
+        explicitMatches.push({ index: offset, hex: rgbToHex({ r, g, b }) });
+      }
+      return ' '.repeat(raw.length);
+    }
+  );
+
+  // 1c. Explicit hsl(h, s%, l%) values
+  remaining = remaining.replace(
+    /\bhsl\s*\(\s*(-?\d+(?:\.\d+)?)\s*(?:deg)?\s*[,\s]\s*(-?\d+(?:\.\d+)?)%\s*[,\s]\s*(-?\d+(?:\.\d+)?)%\s*\)/gi,
+    (raw, hStr: string, sStr: string, lStr: string, offset: number) => {
+      const h = Number(hStr);
+      const s = Number(sStr);
+      const l = Number(lStr);
+      if (
+        Number.isFinite(h) &&
+        Number.isFinite(s) &&
+        Number.isFinite(l) &&
+        h >= 0 &&
+        h <= 360 &&
+        s >= 0 &&
+        s <= 100 &&
+        l >= 0 &&
+        l <= 100
+      ) {
+        explicitMatches.push({
+          index: offset,
+          hex: rgbToHex(hslToRgb({ h: Math.round(h), s: Math.round(s), l: Math.round(l) })),
+        });
+      }
+      return ' '.repeat(raw.length);
+    }
+  );
+
+  explicitMatches.sort((a, b) => a.index - b.index);
+
+  // 2. Scrub UI design phrases before scanning named CSS/Prizm colors
+  const scrubbedForNames = remaining
+    .replace(/\b(?:dark|light)\s+(?:mode|theme|ui|ink|text|background|bg|surface|cards?)\b/gi, ' ')
+    .replace(/\bwhite\s+(?:space|background|bg|surface|cards?|theme|mode|label)\b/gi, ' ')
+    .replace(/\bblack\s+(?:box|friday|background|bg|surface|cards?|theme|mode|ink)\b/gi, ' ');
+
+  const results: PromptColorMatch[] = [];
+  const seen = new Set<string>();
+
+  for (const item of explicitMatches) {
+    if (!seen.has(item.hex)) {
+      seen.add(item.hex);
+      results.push({ hex: item.hex, label: null });
+    }
+  }
+
+  for (const match of scrubbedForNames.matchAll(NAMED_COLOR_REGEX)) {
+    const key = match[1].toLowerCase();
+    const entry = NAMED_COLOR_MAP[key];
+    if (!entry) continue;
+    const existing = results.find((r) => r.hex === entry.hex);
+    if (existing) {
+      if (!existing.label) existing.label = entry.label;
+      continue;
+    }
+    seen.add(entry.hex);
+    results.push({ hex: entry.hex, label: entry.label });
+  }
+
+  return results;
+}
+
+/**
+ * Extract explicit (#RGB/#RRGGBB, rgb(...), hsl(...)) and named CSS/Prizm colors from a prompt,
+ * ignoring UI design phrases like "dark mode", "light theme", or "white background".
+ */
+export function extractPromptColors(prompt: unknown): string[] {
+  return extractPromptColorMatches(prompt).map((item) => item.hex);
+}
+
+/**
+ * Detect explicitly requested output color conversion formats (hex, rgb, hsl, hwb, cmyk, oklch)
+ * while ignoring input color function literals like `rgb(...)` or `from hex`.
+ */
+export function detectRequestedConversionFormats(prompt: unknown): ConversionFormat[] {
+  if (typeof prompt !== 'string') return [];
+  const cleaned = prompt
+    .toLowerCase()
+    .replace(/\brgb\s*\([^)]*\)/gi, ' ')
+    .replace(/\bhsl\s*\([^)]*\)/gi, ' ')
+    .replace(/\bfrom\s+(?:hex|rgb|hsl|hwb|cmyk|oklch)\b/gi, ' ');
+
+  const found: ConversionFormat[] = [];
+  const seen = new Set<ConversionFormat>();
+  for (const match of cleaned.matchAll(/\b(hex|rgb|hsl|hwb|cmyk|oklch)\b/g)) {
+    const fmt = match[1] as ConversionFormat;
+    if (!seen.has(fmt)) {
+      seen.add(fmt);
+      found.push(fmt);
+    }
+  }
+  return found;
+}
+
 function hashPrompt(str: string): number {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -208,34 +390,94 @@ export function synthesizeMoodPalette(promptInput: unknown = 'Calm') {
     }
   }
 
+  const promptColorMatches = extractPromptColorMatches(prompt);
+  const anchorMatch = promptColorMatches[0] || null;
+  const anchorOklch = anchorMatch ? rgbToOklch(hexToRgb(anchorMatch.hex)) : null;
+
+  const isExplicitDark = /\bdark\s*(?:mode|theme)\b/i.test(lower);
+  const isLightTheme =
+    !isExplicitDark &&
+    /\b(light\s*(?:mode|theme)|white\s*(?:background|cards?|surface)|clean\s*white|bright\s*(?:mode|theme)|day\s*mode|dark\s*ink)\b/i.test(
+      lower
+    );
+
   const seed = hashPrompt(lower);
   const jitterHue = ((seed % 29) - 14);
-  const baseHue = matched ? mod360(matched.baseHue + jitterHue) : seed % 360;
+  const baseHue =
+    anchorOklch && anchorOklch.c > 0.02
+      ? Math.round(anchorOklch.h)
+      : matched
+        ? mod360(matched.baseHue + jitterHue)
+        : isExplicitDark || isLightTheme
+          ? 226
+          : seed % 360;
   const spread = matched ? matched.hueSpread : 28 + (seed % 32);
-  const sat = matched ? matched.sat : 48 + (seed % 32);
+  const sat = matched ? matched.sat : isExplicitDark || isLightTheme ? 58 : 48 + (seed % 32);
+
+  if (isLightTheme) {
+    const pureWhiteCard = /\b(?:white\s*background|clean\s*white|cards?)\b/i.test(lower);
+    const bg = pureWhiteCard
+      ? '#FFFFFF'
+      : rgbToHex(oklchToRgb({ l: 98.5, c: 0.008, h: baseHue }));
+    const surface = rgbToHex(oklchToRgb({ l: 94.5, c: 0.015, h: baseHue }));
+    const primary = anchorMatch
+      ? anchorMatch.hex
+      : rgbToHex(oklchToRgb({ l: 54, c: clamp(sat * 0.0022, 0.09, 0.19), h: baseHue }));
+    const accent = rgbToHex(oklchToRgb({ l: 62, c: clamp(sat * 0.002, 0.08, 0.18), h: mod360(baseHue + spread * 1.8) }));
+    const darkInk = rgbToHex(oklchToRgb({ l: 17, c: 0.02, h: baseHue }));
+
+    const themeName = anchorMatch?.label
+      ? `${anchorMatch.label} Brand & Dark Ink`
+      : /\b(?:white\s*background|clean\s*white).*cards?|cards?.*white\b/i.test(lower)
+        ? 'Clean White Card UI'
+        : /\bsaas\b/i.test(lower)
+          ? 'Crisp Light SaaS'
+          : matched
+            ? `${matched.label} Light`
+            : `Light "${prompt}" Palette`;
+
+    const rationale = anchorMatch?.label
+      ? `Pairs crisp ${anchorMatch.label.toLowerCase()} brand accents with clean light surfaces and readable dark ink.`
+      : 'Clean light backgrounds and soft elevated cards paired with crisp primary accents and high-contrast dark ink.';
+
+    return {
+      prompt,
+      themeName,
+      colors: [bg, surface, primary, accent, darkInk],
+      roles: ['Page Background', 'Card Surface', 'Primary Hue', 'Accent Spark', 'Dark Ink'],
+      rationale,
+    };
+  }
 
   // Synthesize 5 structured roles: [Deep Surface, Card/Surface, Primary Hero, Accent Highlight, Soft Light/Text]
   const bg = rgbToHex(oklchToRgb({ l: 15, c: clamp(sat * 0.0007, 0.015, 0.055), h: mod360(baseHue - 10) }));
   const surface = rgbToHex(oklchToRgb({ l: 23, c: clamp(sat * 0.0009, 0.02, 0.07), h: baseHue }));
-  const primary = rgbToHex(oklchToRgb({ l: 62, c: clamp(sat * 0.0021, 0.07, 0.2), h: baseHue }));
+  const primary =
+    anchorMatch && anchorOklch && anchorOklch.l >= 40 && anchorOklch.l <= 80
+      ? anchorMatch.hex
+      : rgbToHex(oklchToRgb({ l: 62, c: clamp(sat * 0.0021, 0.07, 0.2), h: baseHue }));
   const accent = rgbToHex(oklchToRgb({ l: 74, c: clamp(sat * 0.0022, 0.08, 0.21), h: mod360(baseHue + spread * 2.2) }));
   const light = rgbToHex(oklchToRgb({ l: 92, c: 0.022, h: mod360(baseHue + spread * 0.5) }));
 
+  const themeName = isExplicitDark && /\bsaas\b/i.test(lower)
+    ? 'Dark Mode SaaS'
+    : matched
+      ? matched.label
+      : anchorMatch?.label
+        ? `${anchorMatch.label} Studio Palette`
+        : `Custom "${prompt}" Synthesis`;
+
   return {
     prompt,
-    themeName: matched ? matched.label : `Custom "${prompt}" Synthesis`,
+    themeName,
     colors: [bg, surface, primary, accent, light],
     roles: ['Background Anchor', 'Elevated Surface', 'Primary Hue', 'Accent Spark', 'Light Text / Cream'],
     rationale: matched
-      ? `${matched.rationale} Tuned deterministically in OKLCH around ${baseHue}° with WCAG separation (${contrastRatio(light, bg).toFixed(1)}:1).`
-      : `Synthesized around a ${baseHue}° chromatic anchor for "${prompt}" with OKLCH perceptual balance (${contrastRatio(light, bg).toFixed(1)}:1 polarity).`,
+      ? matched.rationale
+      : isExplicitDark
+        ? 'Deep slate surfaces keep glare low while crisp primary and highlight accents separate interactive states cleanly.'
+        : `Balanced 5-swatch palette built around a ${baseHue}° hue with clear surface-to-text contrast.`,
   };
-}
-
-function extractHexes(text: unknown): string[] {
-  if (typeof text !== 'string') return [];
-  const matches = text.match(/#[0-9a-fA-F]{3,6}\b/g) || [];
-  return [...new Set(matches.map((m) => normalizeHex(m)).filter(Boolean) as string[])];
 }
 
 function cieLabDeltaE(hexA: string, hexB: string): number {
@@ -580,6 +822,7 @@ export function answerStudioAssistantMessage({
   allowProOutputs = true,
   planTier,
   isAdmin = false,
+  adminRole = null,
 }: any = {}) {
   const prompt = String(message || '').trim();
   const lower = prompt.toLowerCase();
@@ -591,10 +834,13 @@ export function answerStudioAssistantMessage({
     ? normalizedPalette
     : [...DEFAULT_STUDIO_PALETTE];
 
-  const promptHexes = extractHexes(prompt);
-  const targetHex = promptHexes[0] || baseHex;
+  const promptColorMatches = extractPromptColorMatches(prompt);
+  const promptHexes = promptColorMatches.map((item) => item.hex);
+  const targetMatch = promptColorMatches[0] || null;
+  const targetHex = targetMatch ? targetMatch.hex : baseHex;
+  const targetLabel = targetMatch?.label || null;
   const secondaryHex = promptHexes[1] || cleanPalette.find((c) => c !== targetHex) || cleanPalette[0] || '#0B0F19';
-  const turnCount = Array.isArray(history) ? history.length : 0;
+  void history;
   const creditCost = scorePromptCreditCost(prompt);
   const proAllowed = Boolean(allowProOutputs);
 
@@ -620,7 +866,7 @@ export function answerStudioAssistantMessage({
     const formatAllowed =
       Boolean(isAdmin) ||
       (typeof planTier === 'string' && planTier
-        ? canUseExportFormat(planTier, requestedProFormat, { isAdmin: Boolean(isAdmin) })
+        ? canUseExportFormat(planTier, requestedProFormat, { isAdmin: Boolean(isAdmin), adminRole })
         : proAllowed);
 
     if (!formatAllowed) {
@@ -728,53 +974,96 @@ export function answerStudioAssistantMessage({
     });
   }
 
-  // 5. Nearest Pigment Lookup across 975 COLOR_CATALOG entries
-  if (/(nearest|closest|match|pigment|named\s*color|what\s*name|catalog\s*(match|color))/i.test(lower)) {
+  // 5. Nearest Pigment Lookup across COLOR_CATALOG entries
+  if (/(nearest|closest|pigment|named\s*color|what\s*(?:is\s*the\s*)?name|catalog\s*(?:match|color)|\bmatch\b(?!.*\b(?:palette|theme|contrast)\b))/i.test(lower)) {
     const exactMatch = COLOR_CATALOG.find((item) => item.hex === targetHex) || null;
     const neighbors = findSimilarColors(targetHex, exactMatch ? 3 : 4);
     const primaryMatch = exactMatch || neighbors[0];
     const runnerUps = (exactMatch ? neighbors : neighbors.slice(1))
-      .slice(0, 3)
-      .map((item) => `${item.name} (${item.hex}, OKLab ${item.distance.toFixed(3)})`)
+      .slice(0, 2)
+      .map((item) => `${item.name} (${item.hex})`)
       .join(', ');
 
     return finalize({
       mode: 'pigment',
       reply: exactMatch
-        ? `Exact match across all ${COLOR_CATALOG.length} catalog pigments for ${targetHex}: ${exactMatch.name} (${exactMatch.family}). Closest alternatives: ${runnerUps}.`
-        : `Nearest pigment across ${COLOR_CATALOG.length} catalog entries to ${targetHex} is ${primaryMatch.name} (${primaryMatch.hex}, ${primaryMatch.family}, OKLab ΔE ${primaryMatch.distance.toFixed(3)}). Next closest: ${runnerUps}.`,
-      swatches: exactMatch
-        ? [exactMatch.hex, ...neighbors.map((item) => item.hex)]
-        : [targetHex, ...neighbors.map((item) => item.hex)],
+        ? `${targetHex} matches ${exactMatch.name} (${exactMatch.family}) in the Prizm catalog. Similar tones: ${runnerUps}.`
+        : `The closest catalog pigment to ${targetHex} is ${primaryMatch.name} (${primaryMatch.hex}, ${primaryMatch.family}). Close alternatives: ${runnerUps}.`,
+      swatches: exactMatch ? [exactMatch.hex] : [targetHex, primaryMatch.hex],
       cssSnippet: null,
     });
   }
 
+  const isThemeOrPaletteIntent =
+    /(mood|palette|suggest|theme|harmon|vibe|scheme)/i.test(lower) ||
+    /\b(?:dark|light)\s*(?:mode|theme)\b/i.test(lower) ||
+    /\b(?:white|clean|card|cards|saas|brand)\s+(?:background|surface|palette|theme|colors?|ui)\b/i.test(lower) ||
+    /\bbackground\s+for\s+cards?\b/i.test(lower);
+  const isFreeCssIntent = isFreeCssDesignSystemIntent(lower);
+  const isGradientIntent = /(gradient|linear|radial|backdrop)/i.test(lower);
+  const isContrastIntent = /(contrast|wcag|readab|\baa\b|\baaa\b|text color|remediat)/i.test(lower);
+
   // 6. Space Conversion Request (including warm/cool shift)
-  if (/(convert|oklch|rgb|hsl|hwb|cmyk|hex value)/i.test(lower)) {
+  const requestedFormats = detectRequestedConversionFormats(prompt);
+  const hasConversionVerb = /\b(convert|conversion)\b/i.test(lower);
+  if (
+    !isThemeOrPaletteIntent &&
+    !isFreeCssIntent &&
+    !isGradientIntent &&
+    !isContrastIntent &&
+    (hasConversionVerb || requestedFormats.length > 0 || /\bhex\s*(?:code|value)\b/i.test(lower))
+  ) {
     const fmts = getAllColorFormats(targetHex);
     const hsl = fmts.hsl;
-    const adjustedHex = /warmer|warm/i.test(lower)
+    const isWarmShift = /warmer|warm/i.test(lower);
+    const isCoolShift = !isWarmShift && /cooler|cool/i.test(lower);
+    const adjustedHex = isWarmShift
       ? rgbToHex(hslToRgb({ h: 32, s: Math.max(hsl.s, 55), l: hsl.l }))
-      : /cooler|cool/i.test(lower)
+      : isCoolShift
         ? rgbToHex(hslToRgb({ h: 205, s: Math.max(hsl.s, 52), l: hsl.l }))
         : targetHex;
+    const shifted = adjustedHex !== targetHex;
     const adjFmts = getAllColorFormats(adjustedHex);
+    const subjectLabel = !shifted && targetLabel ? `${targetLabel} (${adjustedHex})` : adjustedHex;
+
+    let reply = '';
+    if (requestedFormats.length === 1) {
+      const fmt = requestedFormats[0];
+      const fmtValue = adjFmts.strings[fmt];
+      if (shifted) {
+        reply = `Shifted ${targetHex} ${isWarmShift ? 'warmer' : 'cooler'} to ${adjustedHex}. ${adjustedHex} in ${fmt.toUpperCase()} is ${fmtValue}.`;
+      } else if (fmt === 'hex' && targetLabel) {
+        reply = `${targetLabel} in HEX is ${fmtValue}.`;
+      } else {
+        reply = `${subjectLabel} in ${fmt.toUpperCase()} is ${fmtValue}.`;
+      }
+    } else if (requestedFormats.length >= 2) {
+      const pairList = requestedFormats
+        .map((fmt) => `${fmt.toUpperCase()} ${adjFmts.strings[fmt]}`)
+        .join(' · ');
+      reply = shifted
+        ? `Shifted ${targetHex} ${isWarmShift ? 'warmer' : 'cooler'} to ${adjustedHex}: ${pairList}.`
+        : `${subjectLabel}: ${pairList}.`;
+    } else {
+      const coreFormats: ConversionFormat[] = ['hex', 'rgb', 'hsl', 'oklch'];
+      const coreList = coreFormats
+        .map((fmt) => `${fmt.toUpperCase()} ${adjFmts.strings[fmt]}`)
+        .join(' · ');
+      reply = shifted
+        ? `Shifted ${targetHex} ${isWarmShift ? 'warmer' : 'cooler'} to ${adjustedHex} — ${coreList}.`
+        : `${subjectLabel} — ${coreList}.`;
+    }
 
     return finalize({
       mode: 'conversion',
-      reply:
-        (adjustedHex !== targetHex
-          ? `Shifted ${targetHex} toward a ${/warm/i.test(lower) ? 'warmer' : 'cooler'} ${adjFmts.hsl.h}° anchor (${adjustedHex}). `
-          : '') +
-        `Exact conversions for ${adjustedHex}: HEX ${adjFmts.strings.hex} · RGB ${adjFmts.strings.rgb} · HSL ${adjFmts.strings.hsl} · HWB ${adjFmts.strings.hwb} · CMYK ${adjFmts.strings.cmyk} · OKLCH ${adjFmts.strings.oklch}.`,
-      swatches: adjustedHex !== targetHex ? [targetHex, adjustedHex, ...cleanPalette.slice(0, 3)] : [targetHex, ...cleanPalette.slice(0, 4)],
+      reply,
+      swatches: shifted ? [targetHex, adjustedHex] : [adjustedHex],
       cssSnippet: null,
     });
   }
 
   // 7. Gradient Request
-  if (/(gradient|linear|radial|backdrop)/i.test(lower)) {
+  if (isGradientIntent) {
     const gStops = promptHexes.length >= 2
       ? promptHexes.slice(0, 4).map((color, idx, arr) => ({
           id: String(idx + 1),
@@ -795,31 +1084,42 @@ export function answerStudioAssistantMessage({
     });
   }
 
-  // 8. Multi-Surface WCAG Contrast Audit & Remediation
-  if (/(contrast|wcag|readab|aa\b|aaa\b|text color|remediat)/i.test(lower)) {
+  // 8. WCAG Contrast Check & Remediation
+  if (isContrastIntent) {
+    if (promptHexes.length >= 2) {
+      const hexA = promptHexes[0];
+      const hexB = promptHexes[1];
+      const vsPair = contrastRatio(hexA, hexB);
+      const bestText = recommendedTextColor(hexA);
+      const needsFix = vsPair < 4.5;
+      const remediated = needsFix ? adjustContrastColor(hexA, hexB, 4.5) : null;
+
+      return finalize({
+        mode: 'contrast',
+        reply: remediated
+          ? `${hexA} vs ${hexB} has a ${vsPair.toFixed(2)}:1 contrast ratio (${wcagLevel(vsPair)}), below the 4.5:1 AA target. Adjusting to ${remediated} raises contrast to ${contrastRatio(remediated, hexB).toFixed(2)}:1 (AA).`
+          : `${hexA} vs ${hexB} has a ${vsPair.toFixed(2)}:1 contrast ratio (${wcagLevel(vsPair)}), passing WCAG AA readability. Recommended text on ${hexA} is ${bestText}.`,
+        swatches: remediated ? [hexA, hexB, remediated] : [hexA, hexB],
+        cssSnippet: null,
+      });
+    }
+
     const vsWhite = contrastRatio(targetHex, '#FFFFFF');
     const vsDark = contrastRatio(targetHex, '#0B0F19');
-    const vsPair = contrastRatio(targetHex, secondaryHex);
     const bestText = recommendedTextColor(targetHex);
-    const needsFix = vsPair < 4.5;
-    const remediated = needsFix ? adjustContrastColor(targetHex, secondaryHex, 4.5) : null;
-    const fixNote = remediated
-      ? ` Auto-remediated AA foreground on ${secondaryHex}: ${remediated} (${contrastRatio(remediated, secondaryHex).toFixed(2)}:1).`
-      : '';
 
     return finalize({
       mode: 'contrast',
       reply:
-        `WCAG contrast readout for ${targetHex}: ${vsWhite.toFixed(2)}:1 against pure white (${wcagLevel(vsWhite)}), ` +
-        `${vsDark.toFixed(2)}:1 against Prizm dark (#0B0F19 — ${wcagLevel(vsDark)}), and ${vsPair.toFixed(2)}:1 vs ${secondaryHex} (${wcagLevel(vsPair)}). ` +
-        `Recommended text color on ${targetHex} surfaces is ${bestText}.${fixNote}`,
-      swatches: remediated ? [targetHex, bestText, secondaryHex, remediated] : [targetHex, bestText, secondaryHex],
+        `${targetHex} has ${vsWhite.toFixed(2)}:1 contrast on white (${wcagLevel(vsWhite)}) and ${vsDark.toFixed(2)}:1 on dark (#0B0F19, ${wcagLevel(vsDark)}). ` +
+        `Use ${bestText} text on ${targetHex} surfaces for clear readability.`,
+      swatches: [targetHex],
       cssSnippet: null,
     });
   }
 
   // 9. Free Light/Dark CSS Design System Tokens
-  if (isFreeCssDesignSystemIntent(lower)) {
+  if (isFreeCssIntent) {
     const tokenColors = resolveTokenInputPalette(promptHexes, cleanPalette);
     const tokens = buildFullDesignSystemTokens(tokenColors);
     return finalize({
@@ -833,28 +1133,37 @@ export function answerStudioAssistantMessage({
   }
 
   // 10. Mood / Suggest / Theme / Harmonize Request
-  if (/(mood|palette|suggest|theme|harmon|warm|cool|pair|vibe)/i.test(lower)) {
+  if (isThemeOrPaletteIntent || /\b(warm|cool|pair)\b/i.test(lower)) {
     const synth = synthesizeMoodPalette(prompt);
-    const turnNote = turnCount > 0 ? ` Building on our previous ${turnCount} turn(s):` : '';
     return finalize({
       mode: 'palette',
-      reply: `${synth.themeName}:${turnNote} ${synth.rationale} Top pair contrast reaches ${contrastRatio(synth.colors[0], synth.colors[4]).toFixed(2)}:1.`,
+      reply: `${synth.themeName}: ${synth.rationale} Top text-to-background contrast reaches ${contrastRatio(synth.colors[0], synth.colors[4]).toFixed(1)}:1.`,
       swatches: synth.colors,
       cssSnippet: null,
     });
   }
 
-  // 10. General Context-Aware Studio Guidance
-  const info = describeColor(targetHex);
-  const harmonies = suggestHarmoniesForBase(targetHex);
-  const suggested = harmonies.suggestions[0].colors;
+  // 11. General Context-Aware Studio Guidance
+  if (promptHexes.length >= 1) {
+    const info = describeColor(targetHex);
+    const fmts = getAllColorFormats(targetHex);
+    const subjectLabel = targetLabel ? `${targetLabel} (${targetHex})` : targetHex;
+    return finalize({
+      mode: 'assistant',
+      reply:
+        `${subjectLabel} is a ${info.summary.replace(/\.$/, '').toLowerCase()} (RGB ${fmts.strings.rgb}). ` +
+        `Use ${recommendedTextColor(targetHex)} text on top for clear readability.`,
+      swatches: [targetHex],
+      cssSnippet: null,
+    });
+  }
+
   return finalize({
     mode: 'assistant',
     reply:
-      `Inspecting your active color ${targetHex} (${info.summary}): recommended text color is ${recommendedTextColor(targetHex)}, ` +
-      `with ${contrastRatio(targetHex, '#0B0F19').toFixed(2)}:1 contrast on dark backgrounds. ` +
-      `Ask me to build an OKLCH 11-step ramp, compute Delta-E, audit & repair CVD collisions, match the nearest catalog pigment, check WCAG contrast, or output design tokens.`,
-    swatches: suggested,
+      `Synced with your active color ${baseHex}. Ask me to convert a color (like "What is White in RGB?"), ` +
+      `check WCAG contrast, find the nearest pigment, build an OKLCH ramp, or generate a UI palette.`,
+    swatches: [],
     cssSnippet: null,
   });
 }
