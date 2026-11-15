@@ -22,6 +22,7 @@ import {
 } from '../../utils/badgeIcons.ts';
 import { normalizeHex } from '../../utils/colorMath.ts';
 import { MAX_USER_ASSIGNED_BADGES } from '../../utils/plans.ts';
+import { MAX_OWNER_ASSIGNED_BADGES } from '../../utils/plans.ts';
 import { parseBadgeSvgSpec } from '../../utils/svgBadge.ts';
 import { BadgeGlyphIcon } from '../ui/badgeIconRegistry.tsx';
 import { UserIdentityBadges } from '../ui/UserIdentityBadges.tsx';
@@ -307,6 +308,12 @@ export function AdminBadgesTab({
   const visibleIcons = iconGridExpanded
     ? BADGE_ICON_CATALOG
     : BADGE_ICON_CATALOG.slice(0, 8);
+
+  const isOwner = adminRole === 'owner' || plan.id === 'owner';
+
+  const maxAssignedBadges = isOwner
+    ? MAX_OWNER_ASSIGNED_BADGES
+    : MAX_USER_ASSIGNED_BADGES;
 
   return (
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -679,19 +686,23 @@ export function AdminBadgesTab({
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-[var(--text)]">
-                Assign Badges to User (Max {MAX_USER_ASSIGNED_BADGES})
-              </h3>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                Public badges display in rank order. Watchlist does not count toward the limit.
-              </p>
-            </div>
-            {selectedTargetUser && (
-              <span className="text-xs font-mono font-semibold text-[var(--accent)]">
-                {selectedBadgeIds.length}/{MAX_USER_ASSIGNED_BADGES}
-              </span>
-            )}
-          </div>
+    <h3 className="text-sm font-semibold text-[var(--text)]">
+      Assign Badges to User (Max{' '}
+      {maxAssignedBadges === Infinity ? '∞' : maxAssignedBadges})
+    </h3>
+
+    <p className="text-[11px] text-[var(--text-secondary)]">
+      Public badges display in rank order. Watchlist does not count toward the limit.
+    </p>
+  </div>
+
+  {selectedTargetUser && (
+    <span className="text-xs font-mono font-semibold text-[var(--accent)]">
+      {selectedBadgeIds.length}/
+      {maxAssignedBadges === Infinity ? '∞' : maxAssignedBadges}
+    </span>
+  )}
+</div>
 
           <div className="relative">
             <input
