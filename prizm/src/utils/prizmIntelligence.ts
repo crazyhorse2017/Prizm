@@ -8,6 +8,7 @@ import {
   getAllColorFormats,
   hexToRgb,
   hslToRgb,
+  interpolateGradientColor,
   normalizeHex,
   oklabDistance,
   oklchToRgb,
@@ -63,6 +64,58 @@ export interface AssistantReply {
   proOutputRequested?: boolean;
   creditCost?: number;
   suggestedFollowUps?: string[];
+  aiEngine?: 'gemini' | 'workers-ai' | 'prizm-core';
+}
+
+export interface ApcaContrastResult {
+  lc: number;
+  absLc: number;
+  minFontSummary: string;
+}
+
+/**
+ * Compute APCA (WCAG 3.0 candidate) perceptual contrast Lc and minimum font-size guidance.
+ */
+export function computeApcaContrast(textHex: unknown, bgHex: unknown): ApcaContrastResult {
+  const txtRgb = hexToRgb(normalizeHex(textHex) || '#FFFFFF') || { r: 255, g: 255, b: 255 };
+  const bgRgb = hexToRgb(normalizeHex(bgHex) || '#0B0F19') || { r: 11, g: 15, b: 25 };
+
+  const screenLum = ({ r, g, b }: { r: number; g: number; b: number }): number => {
+    const y =
+      0.2126729 * Math.pow(clamp(r, 0, 255) / 255, 2.4) +
+      0.7151522 * Math.pow(clamp(g, 0, 255) / 255, 2.4) +
+      0.072175 * Math.pow(clamp(b, 0, 255) / 255, 2.4);
+    return y < 0.022 ? y + Math.pow(0.022 - y, 1.414) : y;
+  };
+
+  const yTxt = screenLum(txtRgb);
+  const yBg = screenLum(bgRgb);
+
+  let lc = 0;
+  if (Math.abs(yBg - yTxt) >= 0.0005) {
+    if (yBg > yTxt) {
+      const sapc = (Math.pow(yBg, 0.56) - Math.pow(yTxt, 0.57)) * 1.14;
+      lc = sapc < 0.1 ? 0 : (sapc - 0.027) * 100;
+    } else {
+      const sapc = (Math.pow(yBg, 0.65) - Math.pow(yTxt, 0.62)) * 1.14;
+      lc = sapc > -0.1 ? 0 : (sapc + 0.027) * 100;
+    }
+  }
+
+  const roundedLc = Number(lc.toFixed(1));
+  const absLc = Number(Math.abs(roundedLc).toFixed(1));
+  const minFontSummary =
+    absLc >= 90
+      ? '12px+ body text'
+      : absLc >= 75
+        ? '14px–16px body text'
+        : absLc >= 60
+          ? '18px regular or 14px bold text'
+          : absLc >= 45
+            ? '24px+ headlines & large UI'
+            : 'decorative / non-text only';
+
+  return { lc: roundedLc, absLc, minFontSummary };
 }
 
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
@@ -224,6 +277,58 @@ const NAMED_COLOR_REGEX = new RegExp(
   'gi'
 );
 
+const AMBIGUOUS_SINGLE_WORD_CATALOG_NAMES = new Set([
+  'calm', 'coastal', 'dusk', 'retro', 'vintage', 'neon', 'cyber', 'botanical',
+  'forest', 'nature', 'earth', 'luxury', 'editorial', 'minimal', 'monochrome',
+  'noir', 'sunset', 'desert', 'cozy', 'warm', 'cool', 'dark', 'light', 'clean',
+  'modern', 'soft', 'bright', 'deep', 'pale', 'vivid', 'muted', 'pastel', 'space',
+  'card', 'cards', 'button', 'buttons', 'surface', 'background', 'theme', 'mode',
+  'text', 'ink', 'shadow', 'border', 'glass', 'snow', 'bone', 'ash', 'smoke',
+  'mist', 'storm', 'cloud', 'night', 'day', 'dawn', 'flame', 'stone', 'sand',
+  'ocean', 'sea', 'sky', 'sun', 'moon', 'star', 'iron', 'steel', 'brass', 'linen',
+  'cream', 'charcoal', 'obsidian', 'espresso', 'coffee', 'tea', 'milk', 'honey',
+  'wine', 'rust', 'copper', 'bronze', 'chrome', 'pearl', 'ice', 'frost', 'moss',
+  'sage', 'fern', 'pine', 'spruce', 'olive', 'mint', 'peach', 'apricot', 'plum',
+  'berry', 'cherry', 'lemon', 'lime', 'melon', 'grape', 'fig', 'clay', 'brick',
+  'ochre', 'terracotta', 'mustard', 'avocado', 'wheat', 'tan', 'khaki', 'denim',
+]);
+
+let cachedExtendedColorLookup: {
+  map: Record<string, { hex: string; label: string }>;
+  regex: RegExp;
+} | null = null;
+
+function getExtendedNamedColorLookup(): {
+  map: Record<string, { hex: string; label: string }>;
+  regex: RegExp;
+} {
+  if (cachedExtendedColorLookup) return cachedExtendedColorLookup;
+  const map: Record<string, { hex: string; label: string }> = {
+    'cerulean frost': { hex: '#6D9BC3', label: 'Cerulean Frost' },
+    'prizm orchid': { hex: '#8B75C9', label: 'Prizm Orchid' },
+  };
+  for (const item of COLOR_CATALOG) {
+    const key = String(item.name || '').trim().toLowerCase();
+    if (!key || key.length < 3) continue;
+    if (!key.includes(' ') && AMBIGUOUS_SINGLE_WORD_CATALOG_NAMES.has(key) && !(key in NAMED_COLOR_MAP)) {
+      continue;
+    }
+    const norm = normalizeHex(item.hex);
+    if (norm && !map[key]) {
+      map[key] = { hex: norm, label: item.name };
+    }
+  }
+  for (const [key, val] of Object.entries(NAMED_COLOR_MAP)) {
+    map[key] = val;
+  }
+  const escapedKeys = Object.keys(map)
+    .sort((a, b) => b.length - a.length)
+    .map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const regex = new RegExp(`(?<![a-zA-Z-])(${escapedKeys.join('|')})(?![a-zA-Z-])`, 'gi');
+  cachedExtendedColorLookup = { map, regex };
+  return cachedExtendedColorLookup;
+}
+
 interface PromptColorMatch {
   hex: string;
   label: string | null;
@@ -235,7 +340,7 @@ function extractHexes(text: unknown): string[] {
   return [...new Set(matches.map((m) => normalizeHex(m)).filter(Boolean) as string[])];
 }
 
-function extractPromptColorMatches(prompt: unknown): PromptColorMatch[] {
+function extractPromptColorMatches(prompt: unknown, includeExtendedCatalog: boolean = true): PromptColorMatch[] {
   if (typeof prompt !== 'string') return [];
   const text = prompt.trim();
   if (!text) return [];
@@ -319,9 +424,13 @@ function extractPromptColorMatches(prompt: unknown): PromptColorMatch[] {
     }
   }
 
-  for (const match of scrubbedForNames.matchAll(NAMED_COLOR_REGEX)) {
+  const activeLookup = includeExtendedCatalog
+    ? getExtendedNamedColorLookup()
+    : { map: NAMED_COLOR_MAP, regex: NAMED_COLOR_REGEX };
+
+  for (const match of scrubbedForNames.matchAll(activeLookup.regex)) {
     const key = match[1].toLowerCase();
-    const entry = NAMED_COLOR_MAP[key];
+    const entry = activeLookup.map[key];
     if (!entry) continue;
     const existing = results.find((r) => r.hex === entry.hex);
     if (existing) {
@@ -390,7 +499,7 @@ export function synthesizeMoodPalette(promptInput: unknown = 'Calm') {
     }
   }
 
-  const promptColorMatches = extractPromptColorMatches(prompt);
+  const promptColorMatches = extractPromptColorMatches(prompt, false);
   const anchorMatch = promptColorMatches[0] || null;
   const anchorOklch = anchorMatch ? rgbToOklch(hexToRgb(anchorMatch.hex)) : null;
 
@@ -810,6 +919,74 @@ function buildProLockReply(format: string): string {
   );
 }
 
+function resolveHistoryColorMatch(history: unknown, currentPrompt: string): PromptColorMatch | null {
+  if (!Array.isArray(history) || history.length === 0) return null;
+  const trimmedCurrent = String(currentPrompt || '').trim();
+  const firstUserIdx = history.findIndex((item) => item && item.role === 'user');
+  const startFloor = firstUserIdx >= 0 ? firstUserIdx : 0;
+
+  let endIdx = history.length - 1;
+  if (
+    endIdx >= 0 &&
+    history[endIdx] &&
+    history[endIdx].role === 'user' &&
+    String(history[endIdx].text || '').trim() === trimmedCurrent
+  ) {
+    endIdx -= 1;
+  }
+
+  for (let i = endIdx; i >= startFloor; i -= 1) {
+    const entry = history[i];
+    if (!entry || typeof entry !== 'object') continue;
+    const text = String(entry.text || '').trim();
+    if (/^Studio Assistant ready\b/i.test(text)) continue;
+
+    if (entry.role === 'assistant') {
+      if (entry.mode === 'manipulation' && Array.isArray(entry.swatches) && entry.swatches.length >= 2) {
+        const lastHex = normalizeHex(entry.swatches[entry.swatches.length - 1]);
+        if (lastHex) return { hex: lastHex, label: null };
+      }
+
+      const manipMatch = text.match(/\b(?:Shifted|Modified|Mixed)\b.*?(?:to|->)\s*(#[0-9a-f]{6})/i);
+      if (manipMatch) {
+        const manipHex = normalizeHex(manipMatch[1]);
+        if (manipHex) return { hex: manipHex, label: null };
+      }
+
+      const prevUserText =
+        i > startFloor && history[i - 1]?.role === 'user' ? String(history[i - 1].text || '') : '';
+      const prevUserMatches = prevUserText ? extractPromptColorMatches(prevUserText) : [];
+
+      if (Array.isArray(entry.swatches) && entry.swatches.length === 1) {
+        const swatchHex = normalizeHex(entry.swatches[0]);
+        if (swatchHex) {
+          const matchingUser = prevUserMatches.find((m) => m.hex === swatchHex);
+          return { hex: swatchHex, label: matchingUser?.label || null };
+        }
+      }
+
+      if (prevUserMatches.length > 0) {
+        return prevUserMatches[0];
+      }
+
+      const assistantMatches = extractPromptColorMatches(text);
+      if (assistantMatches.length === 1) {
+        return assistantMatches[0];
+      }
+      continue;
+    }
+
+    if (entry.role === 'user') {
+      const userMatches = extractPromptColorMatches(text);
+      if (userMatches.length > 0) {
+        return userMatches[0];
+      }
+    }
+  }
+
+  return null;
+}
+
 /**
  * Deterministic studio assistant handling design tokens, OKLCH ramps, Delta-E, CVD repair,
  * 975-color pigment matching, WCAG contrast matrices, gradients, space conversions, and mood synthesis.
@@ -823,6 +1000,7 @@ export function answerStudioAssistantMessage({
   planTier,
   isAdmin = false,
   adminRole = null,
+  extractedImageColors = [],
 }: any = {}) {
   const prompt = String(message || '').trim();
   const lower = prompt.toLowerCase();
@@ -833,14 +1011,21 @@ export function answerStudioAssistantMessage({
   const cleanPalette = normalizedPalette.length >= 2
     ? normalizedPalette
     : [...DEFAULT_STUDIO_PALETTE];
+  const cleanImageColors = Array.isArray(extractedImageColors)
+    ? (extractedImageColors.map((c) => normalizeHex(c)).filter(Boolean) as string[])
+    : [];
 
   const promptColorMatches = extractPromptColorMatches(prompt);
   const promptHexes = promptColorMatches.map((item) => item.hex);
-  const targetMatch = promptColorMatches[0] || null;
+  const explicitActiveColorRequest = /\b(active|current|workspace|selected)\s+color\b/i.test(lower);
+  const historyMatch =
+    promptColorMatches.length === 0 && !explicitActiveColorRequest
+      ? resolveHistoryColorMatch(history, prompt)
+      : null;
+  const targetMatch = promptColorMatches[0] || historyMatch || null;
   const targetHex = targetMatch ? targetMatch.hex : baseHex;
   const targetLabel = targetMatch?.label || null;
   const secondaryHex = promptHexes[1] || cleanPalette.find((c) => c !== targetHex) || cleanPalette[0] || '#0B0F19';
-  void history;
   const creditCost = scorePromptCreditCost(prompt);
   const proAllowed = Boolean(allowProOutputs);
 
@@ -994,6 +1179,120 @@ export function answerStudioAssistantMessage({
     });
   }
 
+  const isCritiqueIntent =
+    /\b(critique|doctor|diagnos\w*|evaluat\w*|review|rate|fix\s+my\s+palette|balance\s+my\s+palette|analyze\s+(?:this|my|the)?\s*(?:uploaded\s+)?(?:palette|image|screenshot|photo|design|ui))\b/i.test(
+      lower
+    ) ||
+    (cleanImageColors.length >= 2 &&
+      !/(convert|oklch|rgb|hsl|hex|cmyk|hwb|nearest|pigment|delta[- ]?e)/i.test(lower));
+
+  // 5b. Palette Doctor / Critique & Extracted Image Analysis
+  if (isCritiqueIntent) {
+    const subjectPalette =
+      cleanImageColors.length >= 2
+        ? cleanImageColors
+        : promptHexes.length >= 2
+          ? promptHexes
+          : cleanPalette;
+    const lums = subjectPalette.map((hex) => relativeLuminance(hex));
+    const minLum = Math.min(...lums);
+    const maxLum = Math.max(...lums);
+    const lumSpread = maxLum - minLum;
+
+    let bestA = subjectPalette[0];
+    let bestB = subjectPalette[subjectPalette.length - 1];
+    let peakCr = 1;
+    for (let i = 0; i < subjectPalette.length; i++) {
+      for (let j = i + 1; j < subjectPalette.length; j++) {
+        const cr = contrastRatio(subjectPalette[i], subjectPalette[j]);
+        if (cr > peakCr) {
+          peakCr = cr;
+          bestA = subjectPalette[i];
+          bestB = subjectPalette[j];
+        }
+      }
+    }
+
+    const apcaPair = computeApcaContrast(bestB, bestA);
+    const cvdAudit = auditAndRepairCvdPalette(subjectPalette);
+
+    const contrastPoints = peakCr >= 7 ? 40 : peakCr >= 4.5 ? 30 : Math.round((peakCr / 4.5) * 25);
+    const rangePoints = lumSpread >= 0.55 ? 30 : Math.round((lumSpread / 0.55) * 28);
+    const cvdPoints = cvdAudit.safe ? 30 : Math.max(10, 30 - cvdAudit.issues.length * 6);
+    const score = clamp(contrastPoints + rangePoints + cvdPoints, 18, 100);
+
+    let outSwatches = cvdAudit.safe ? [...subjectPalette] : [...cvdAudit.repairedColors];
+    if (peakCr < 4.5 && outSwatches.length >= 2) {
+      outSwatches[outSwatches.length - 1] = adjustContrastColor(
+        outSwatches[outSwatches.length - 1],
+        outSwatches[0],
+        7.0
+      );
+    }
+
+    const sourceNote =
+      cleanImageColors.length >= 2
+        ? `Extracted ${cleanImageColors.length} dominant image colors (${cleanImageColors.join(', ')}). `
+        : '';
+    const cvdNote = cvdAudit.safe
+      ? 'CVD colorblind separation passes across all 4 vision profiles.'
+      : `Repaired ${cvdAudit.issues.length} CVD collision(s) for accessible hue separation.`;
+
+    return finalize({
+      mode: 'critique',
+      reply:
+        `${sourceNote}Palette Health Score: ${score}/100. Peak pair ${bestA} vs ${bestB} reaches ${peakCr.toFixed(2)}:1 WCAG (${wcagLevel(peakCr)}) and APCA Lc ${apcaPair.lc} (${apcaPair.minFontSummary}). ${cvdNote}`,
+      swatches: outSwatches.slice(0, 6),
+      cssSnippet: formatCssVariablesExport(outSwatches.slice(0, 5), 'semantic'),
+    });
+  }
+
+  // 5c. UI Component Code Snippets (Glassmorphic Card, Button, Navbar, Pricing, etc.)
+  const isComponentSnippetIntent =
+    /\b(button|card|glassmorph\w*|pricing|navbar|badge|hero\s+section|input\s+field|component)\b/i.test(lower) &&
+    /\b(css|html|code|style|snippet|build|create|write)\b/i.test(lower) &&
+    !/\b(clean\s+white\s+background\s+for\s+cards|readable\s+dark\s+mode\s+cards)\b/i.test(lower);
+
+  if (isComponentSnippetIntent) {
+    const roles = assignPaletteRoles(cleanPalette);
+    const heroHex = promptHexes[0] || targetHex;
+    const textOnHero = recommendedTextColor(heroHex);
+    const snippet = [
+      `:root {`,
+      `  --prizm-bg: ${roles.background};`,
+      `  --prizm-surface: ${roles.surface};`,
+      `  --prizm-primary: ${heroHex};`,
+      `  --prizm-accent: ${roles.accent};`,
+      `  --prizm-text: ${roles.text};`,
+      `}`,
+      ``,
+      `.prizm-glass-component {`,
+      `  background: color-mix(in oklch, var(--prizm-surface) 78%, transparent);`,
+      `  backdrop-filter: blur(16px) saturate(140%);`,
+      `  border: 1px solid color-mix(in oklch, var(--prizm-primary) 32%, transparent);`,
+      `  border-radius: 1.25rem;`,
+      `  padding: 1.5rem;`,
+      `  color: var(--prizm-text);`,
+      `  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.45);`,
+      `}`,
+      ``,
+      `.prizm-cta-button {`,
+      `  background: linear-gradient(135deg in oklch, var(--prizm-primary), var(--prizm-accent));`,
+      `  color: ${textOnHero};`,
+      `  font-weight: 600;`,
+      `  padding: 0.625rem 1.25rem;`,
+      `  border-radius: 0.75rem;`,
+      `}`,
+    ].join('\n');
+
+    return finalize({
+      mode: 'component',
+      reply: `Built a production-ready glassmorphic UI component & CTA button stylesheet anchored to ${heroHex} with OKLCH \`color-mix\` tokens and accessible ${textOnHero} button contrast.`,
+      swatches: [roles.background, roles.surface, heroHex, roles.accent, roles.text],
+      cssSnippet: snippet,
+    });
+  }
+
   const isThemeOrPaletteIntent =
     /(mood|palette|suggest|theme|harmon|vibe|scheme)/i.test(lower) ||
     /\b(?:dark|light)\s*(?:mode|theme)\b/i.test(lower) ||
@@ -1001,7 +1300,7 @@ export function answerStudioAssistantMessage({
     /\bbackground\s+for\s+cards?\b/i.test(lower);
   const isFreeCssIntent = isFreeCssDesignSystemIntent(lower);
   const isGradientIntent = /(gradient|linear|radial|backdrop)/i.test(lower);
-  const isContrastIntent = /(contrast|wcag|readab|\baa\b|\baaa\b|text color|remediat)/i.test(lower);
+  const isContrastIntent = /(contrast|wcag|apca|readab|\baa\b|\baaa\b|text color|remediat)/i.test(lower);
 
   // 6. Space Conversion Request (including warm/cool shift)
   const requestedFormats = detectRequestedConversionFormats(prompt);
@@ -1062,6 +1361,84 @@ export function answerStudioAssistantMessage({
     });
   }
 
+  // 6b. Relative Color Manipulation & Perceptual Mixing
+  const isMixIntent = /\b(mix|blend|combine)\b/i.test(lower);
+  const isLightnessManip = /\b(darker|darken|lighter|lighten|brighten|dimmer)\b/i.test(lower);
+  const isSatManip = /\b(saturat\w*|desaturat\w*|vibran\w*|mute|muted|duller)\b/i.test(lower);
+  const isHueManip = /\b(rotate\s*hue|shift\s*hue|hue\s*(?:shift|rotat\w*)|invert\w*|complement(?:ary)?\s+(?:color|of))\b/i.test(lower);
+
+  if (!isThemeOrPaletteIntent && !isFreeCssIntent && !isGradientIntent && !isContrastIntent) {
+    if (isMixIntent && (promptColorMatches.length >= 2 || (promptColorMatches.length === 1 && targetHex !== secondaryHex))) {
+      const hexA = promptColorMatches[0]?.hex || targetHex;
+      const hexB = promptColorMatches[1]?.hex || secondaryHex;
+      const ratioMatch = prompt.match(/\b(\d{1,2})\s*[/:-]\s*(\d{1,2})\b/);
+      let t = 0.5;
+      if (ratioMatch) {
+        const wA = Number(ratioMatch[1]);
+        const wB = Number(ratioMatch[2]);
+        if (wA + wB > 0) t = clamp(wB / (wA + wB), 0.05, 0.95);
+      }
+      const mixedHex = rgbToHex(interpolateGradientColor(hexA, hexB, t, 'oklch'));
+      const mixedFmts = getAllColorFormats(mixedHex);
+      return finalize({
+        mode: 'manipulation',
+        reply: `Mixed ${hexA} and ${hexB} in perceptual OKLCH space -> ${mixedHex} (RGB ${mixedFmts.strings.rgb} · OKLCH ${mixedFmts.strings.oklch}).`,
+        swatches: [hexA, hexB, mixedHex],
+        cssSnippet: null,
+      });
+    }
+
+    if (isLightnessManip || isSatManip || isHueManip) {
+      const numMatch = prompt.match(/(-?\d+(?:\.\d+)?)\s*(%|deg|°)?/i);
+      const amount = numMatch ? Math.abs(Number(numMatch[1])) : 15;
+      const signedAmount = numMatch ? Number(numMatch[1]) : 30;
+      const baseHsl = rgbToHsl(hexToRgb(targetHex));
+      let nextH = baseHsl.h;
+      let nextS = baseHsl.s;
+      let nextL = baseHsl.l;
+      let actionLabel = 'Adjusted';
+
+      if (/\b(darker|darken|dimmer)\b/i.test(lower)) {
+        nextL = clamp(Math.round(baseHsl.l - amount), 4, 96);
+        actionLabel = `Darkened by ${amount}%`;
+      } else if (/\b(lighter|lighten|brighten)\b/i.test(lower)) {
+        nextL = clamp(Math.round(baseHsl.l + amount), 4, 96);
+        actionLabel = `Lightened by ${amount}%`;
+      } else if (/\b(desaturat\w*|mute|muted|duller)\b/i.test(lower)) {
+        nextS = clamp(Math.round(baseHsl.s - amount), 0, 100);
+        actionLabel = `Desaturated by ${amount}%`;
+      } else if (isSatManip) {
+        nextS = clamp(Math.round(baseHsl.s + amount), 0, 100);
+        actionLabel = `Increased saturation by ${amount}%`;
+      } else if (/\binvert\w*\b/i.test(lower)) {
+        const rgb = hexToRgb(targetHex);
+        const invHex = rgbToHex({ r: 255 - rgb.r, g: 255 - rgb.g, b: 255 - rgb.b });
+        const invFmts = getAllColorFormats(invHex);
+        return finalize({
+          mode: 'manipulation',
+          reply: `Modified ${targetHex} (inverted) to ${invHex} (RGB ${invFmts.strings.rgb} · HSL ${invFmts.strings.hsl} · OKLCH ${invFmts.strings.oklch}).`,
+          swatches: [targetHex, invHex],
+          cssSnippet: null,
+        });
+      } else if (/\bcomplement(?:ary)?\b/i.test(lower)) {
+        nextH = mod360(baseHsl.h + 180);
+        actionLabel = 'Rotated hue +180° (complementary)';
+      } else {
+        nextH = mod360(baseHsl.h + signedAmount);
+        actionLabel = `Shifted hue by ${signedAmount}°`;
+      }
+
+      const modifiedHex = rgbToHex(hslToRgb({ h: nextH, s: nextS, l: nextL }));
+      const modFmts = getAllColorFormats(modifiedHex);
+      return finalize({
+        mode: 'manipulation',
+        reply: `Modified ${targetHex} (${actionLabel.toLowerCase()}) to ${modifiedHex} (RGB ${modFmts.strings.rgb} · HSL ${modFmts.strings.hsl} · OKLCH ${modFmts.strings.oklch}).`,
+        swatches: [targetHex, modifiedHex],
+        cssSnippet: null,
+      });
+    }
+  }
+
   // 7. Gradient Request
   if (isGradientIntent) {
     const gStops = promptHexes.length >= 2
@@ -1084,12 +1461,13 @@ export function answerStudioAssistantMessage({
     });
   }
 
-  // 8. WCAG Contrast Check & Remediation
+  // 8. WCAG & APCA Contrast Check & Remediation
   if (isContrastIntent) {
     if (promptHexes.length >= 2) {
       const hexA = promptHexes[0];
       const hexB = promptHexes[1];
       const vsPair = contrastRatio(hexA, hexB);
+      const apca = computeApcaContrast(hexA, hexB);
       const bestText = recommendedTextColor(hexA);
       const needsFix = vsPair < 4.5;
       const remediated = needsFix ? adjustContrastColor(hexA, hexB, 4.5) : null;
@@ -1097,8 +1475,8 @@ export function answerStudioAssistantMessage({
       return finalize({
         mode: 'contrast',
         reply: remediated
-          ? `${hexA} vs ${hexB} has a ${vsPair.toFixed(2)}:1 contrast ratio (${wcagLevel(vsPair)}), below the 4.5:1 AA target. Adjusting to ${remediated} raises contrast to ${contrastRatio(remediated, hexB).toFixed(2)}:1 (AA).`
-          : `${hexA} vs ${hexB} has a ${vsPair.toFixed(2)}:1 contrast ratio (${wcagLevel(vsPair)}), passing WCAG AA readability. Recommended text on ${hexA} is ${bestText}.`,
+          ? `${hexA} vs ${hexB} has a ${vsPair.toFixed(2)}:1 contrast ratio (${wcagLevel(vsPair)}) and APCA Lc ${apca.lc} (${apca.minFontSummary}), below the 4.5:1 AA target. Adjusting to ${remediated} raises contrast to ${contrastRatio(remediated, hexB).toFixed(2)}:1 (AA).`
+          : `${hexA} vs ${hexB} has a ${vsPair.toFixed(2)}:1 contrast ratio (${wcagLevel(vsPair)}) and APCA Lc ${apca.lc} (${apca.minFontSummary}), passing WCAG AA readability. Recommended text on ${hexA} is ${bestText}.`,
         swatches: remediated ? [hexA, hexB, remediated] : [hexA, hexB],
         cssSnippet: null,
       });
@@ -1106,12 +1484,13 @@ export function answerStudioAssistantMessage({
 
     const vsWhite = contrastRatio(targetHex, '#FFFFFF');
     const vsDark = contrastRatio(targetHex, '#0B0F19');
+    const apcaOnDark = computeApcaContrast(targetHex, '#0B0F19');
     const bestText = recommendedTextColor(targetHex);
 
     return finalize({
       mode: 'contrast',
       reply:
-        `${targetHex} has ${vsWhite.toFixed(2)}:1 contrast on white (${wcagLevel(vsWhite)}) and ${vsDark.toFixed(2)}:1 on dark (#0B0F19, ${wcagLevel(vsDark)}). ` +
+        `${targetHex} has ${vsWhite.toFixed(2)}:1 contrast on white (${wcagLevel(vsWhite)}) and ${vsDark.toFixed(2)}:1 on dark (#0B0F19, ${wcagLevel(vsDark)}, APCA Lc ${apcaOnDark.lc} — ${apcaOnDark.minFontSummary}). ` +
         `Use ${bestText} text on ${targetHex} surfaces for clear readability.`,
       swatches: [targetHex],
       cssSnippet: null,

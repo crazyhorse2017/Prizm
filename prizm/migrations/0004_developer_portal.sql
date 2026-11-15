@@ -3,6 +3,10 @@ PRAGMA foreign_keys = ON;
 ALTER TABLE admin_users ADD COLUMN custom_badge TEXT;
 ALTER TABLE admin_users ADD COLUMN custom_badge_label TEXT;
 
+ALTER TABLE posts ADD COLUMN image_data_url TEXT;
+ALTER TABLE posts ADD COLUMN code_snippet TEXT;
+ALTER TABLE posts ADD COLUMN code_language TEXT;
+
 CREATE TABLE IF NOT EXISTS developer_purchases (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,

@@ -28,6 +28,12 @@ const ADMIN_USER_V4_COLUMNS: readonly TableColumnDef[] = [
   { name: 'custom_badge_label', definition: 'TEXT' },
 ];
 
+const POST_V4_COLUMNS: readonly TableColumnDef[] = [
+  { name: 'image_data_url', definition: 'TEXT' },
+  { name: 'code_snippet', definition: 'TEXT' },
+  { name: 'code_language', definition: 'TEXT' },
+];
+
 const DDL_STATEMENTS: readonly string[] = [
   'CREATE TABLE IF NOT EXISTS admin_users (\n' +
     '  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n' +
@@ -199,8 +205,9 @@ async function runSchemaInit(db: any, nowIso: string): Promise<void> {
     }
   }
 
-  // 3. Conditionally add missing V4 columns to admin_users on upgraded V3 DBs
+  // 3. Conditionally add missing V4 columns to admin_users and posts on upgraded DBs
   await ensureTableColumns(db, 'admin_users', ADMIN_USER_V4_COLUMNS);
+  await ensureTableColumns(db, 'posts', POST_V4_COLUMNS);
 
   // 4. Normalize legacy unreciprocated one-way friends rows to pending friend_requests
   await normalizeLegacyFriends(db);

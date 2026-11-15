@@ -2,6 +2,7 @@ import { synthesizeMoodPalette } from './prizmIntelligence.ts';
 
 export const AVATAR_BORDER_RADIUS_PERCENT = 20;
 export const AVATAR_MAX_DATA_URL_LENGTH = 250000;
+export const POST_IMAGE_MAX_DATA_URL_LENGTH = 500000;
 export const AVATAR_MIN_ZOOM = 1;
 export const AVATAR_MAX_ZOOM = 3;
 
@@ -290,4 +291,70 @@ export async function compressImageFileToDataUrl(
   });
 
   return renderCroppedAvatarDataUrl(img, layout, targetSize);
+}
+
+/**
+ * Compresses an uploaded image file for a Community Feed post while preserving
+ * its natural aspect ratio (downscaling proportionally only if width or height
+ * exceeds maxDimension) and keeping the base64 Data URL within POST_IMAGE_MAX_DATA_URL_LENGTH.
+ */
+export async function compressPostImageFileToDataUrl(
+  file: File | Blob | null | undefined,
+  maxDimension: number = 1200
+): Promise<string> {
+  const dataUrl = await readImageFileAsDataUrl(file);
+  if (
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(dataUrl) &&
+    dataUrl.length <= POST_IMAGE_MAX_DATA_URL_LENGTH &&
+    file?.type === 'image/gif'
+  ) {
+    return dataUrl;
+  }
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onerror = () => reject(new Error('Selected file could not be decoded as an image.'));
+    el.onload = () => resolve(el);
+    el.src = dataUrl;
+  });
+
+  const naturalWidth = Math.max(1, img.naturalWidth || img.width || 1);
+  const naturalHeight = Math.max(1, img.naturalHeight || img.height || 1);
+  const initialMax = Math.max(32, Math.round(Number.isFinite(maxDimension) ? maxDimension : 1200));
+  const candidateMaxDims = [initialMax, ...[960, 720, 540, 384].filter((d) => d < initialMax)];
+  const encodings: Array<{ mime: string; quality?: number }> = [
+    { mime: 'image/webp', quality: 0.86 },
+    { mime: 'image/webp', quality: 0.75 },
+    { mime: 'image/jpeg', quality: 0.84 },
+    { mime: 'image/jpeg', quality: 0.72 },
+    { mime: 'image/png' },
+  ];
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas 2D context unavailable.');
+  }
+
+  for (const maxDim of candidateMaxDims) {
+    const scale = Math.min(1, maxDim / Math.max(naturalWidth, naturalHeight));
+    const width = Math.max(1, Math.round(naturalWidth * scale));
+    const height = Math.max(1, Math.round(naturalHeight * scale));
+    canvas.width = width;
+    canvas.height = height;
+    ctx.clearRect(0, 0, width, height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, naturalWidth, naturalHeight, 0, 0, width, height);
+
+    for (const enc of encodings) {
+      const encoded =
+        enc.quality !== undefined ? canvas.toDataURL(enc.mime, enc.quality) : canvas.toDataURL(enc.mime);
+      if (encoded.startsWith(`data:${enc.mime}`) && encoded.length <= POST_IMAGE_MAX_DATA_URL_LENGTH) {
+        return encoded;
+      }
+    }
+  }
+
+  throw new Error('Image could not be compressed within the 500 KB post attachment limit.');
 }

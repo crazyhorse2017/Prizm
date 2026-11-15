@@ -105,6 +105,9 @@ export function createMockD1() {
       { cid: 5, name: 'colors_json', type: 'TEXT', notnull: 1, dflt_value: "'[]'", pk: 0 },
       { cid: 6, name: 'tags_json', type: 'TEXT', notnull: 1, dflt_value: "'[]'", pk: 0 },
       { cid: 7, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 8, name: 'image_data_url', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 9, name: 'code_snippet', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 10, name: 'code_language', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
     ],
     post_likes: [
       { cid: 0, name: 'post_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
@@ -1027,8 +1030,37 @@ export function createMockD1() {
         } else if (q.startsWith('DELETE FROM saved_palettes WHERE user_id = ?')) {
           store.saved_palettes = store.saved_palettes.filter((p) => p.user_id !== params[0]);
         } else if (q.startsWith('INSERT INTO posts')) {
-          const [id, author_id, kind, title, caption, colors_json, tags_json, created_at] = params;
-          store.posts.push({ id, author_id, kind, title, caption, colors_json, tags_json, created_at });
+          if (params.length >= 11) {
+            const [id, author_id, kind, title, caption, colors_json, tags_json, image_data_url, code_snippet, code_language, created_at] = params;
+            store.posts.push({
+              id,
+              author_id,
+              kind,
+              title,
+              caption,
+              colors_json,
+              tags_json,
+              image_data_url: image_data_url ?? null,
+              code_snippet: code_snippet ?? null,
+              code_language: code_language ?? null,
+              created_at,
+            });
+          } else {
+            const [id, author_id, kind, title, caption, colors_json, tags_json, created_at] = params;
+            store.posts.push({
+              id,
+              author_id,
+              kind,
+              title,
+              caption,
+              colors_json,
+              tags_json,
+              image_data_url: null,
+              code_snippet: null,
+              code_language: null,
+              created_at,
+            });
+          }
         } else if (q.startsWith('DELETE FROM posts WHERE id = ? AND author_id = ?')) {
           store.posts = store.posts.filter((p) => !(p.id === params[0] && p.author_id === params[1]));
         } else if (q.startsWith('INSERT INTO post_likes')) {
@@ -6309,5 +6341,205 @@ export function register(test: any, assert: any): void {
       'fr_existing_conflict_id',
       'Must query persisted id after ON CONFLICT DO UPDATE so returned requestId matches SQLite row'
     );
+  });
+
+  test('Autonomous Community Posts support color-less notes, images, code blocks, custom #tags, and #tag vs keyword search', async () => {
+    const db = createMockD1();
+    const env = { DB: db, SESSION_SECRET: 'test-posts-upgrade-secret' };
+
+    const regRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: 'shader_dev',
+          displayName: 'Shader Dev',
+          email: 'shader@prizm.example',
+          password: 'password123',
+        }),
+      }),
+      env
+    );
+    const regBody = await regRes.json();
+    const rawToken = 'tok_posts_upgrade_123';
+    const tokenHash = await sha256Hex(rawToken + env.SESSION_SECRET);
+    db._store.sessions.push({
+      token_hash: tokenHash,
+      user_id: regBody.user.id,
+      expires_at: '2028-01-01T00:00:00.000Z',
+      created_at: new Date().toISOString(),
+    });
+    const authHeader = `Bearer ${rawToken}`;
+
+    const tinyPngDataUrl =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    // 1. Create a color-less project post with custom #tags, imageDataUrl, and codeSnippet
+    const postProjectRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: authHeader },
+        body: JSON.stringify({
+          title: 'WebGL Glassmorphism Card',
+          caption: 'Pure CSS + TypeScript component without any forced palette.',
+          colors: [],
+          tags: ['#webgl', 'glass-ui', '#WEBGL', 'typescript'],
+          imageDataUrl: tinyPngDataUrl,
+          codeSnippet: 'export const glassCard = { backdropFilter: "blur(16px)" };',
+          codeLanguage: 'TypeScript',
+        }),
+      }),
+      env
+    );
+    assert.equal(postProjectRes.status, 201);
+    const projectPostBody = await postProjectRes.json();
+    assert.equal(projectPostBody.ok, true);
+    assert.equal(projectPostBody.post.kind, 'note');
+    assert.deepEqual(projectPostBody.post.colors, []);
+    assert.deepEqual(projectPostBody.post.tags, ['webgl', 'glass-ui', 'typescript']);
+    assert.equal(projectPostBody.post.imageDataUrl, tinyPngDataUrl);
+    assert.equal(projectPostBody.post.codeSnippet, 'export const glassCard = { backdropFilter: "blur(16px)" };');
+    assert.equal(projectPostBody.post.codeLanguage, 'typescript');
+
+    // 2. Create a palette post that mentions "webgl" in caption ONLY (not in tags) and has tag #neon-grid
+    const postPaletteRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: authHeader },
+        body: JSON.stringify({
+          title: 'Cyberpunk Accent Swatches',
+          caption: 'Inspired by webgl lighting.',
+          colors: ['#FF2E93', '#00F5D4', '#7B2CBF'],
+          tags: ['#neon-grid'],
+        }),
+      }),
+      env
+    );
+    assert.equal(postPaletteRes.status, 201);
+
+    // 3. Reject invalid imageDataUrl
+    const badImgRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: authHeader },
+        body: JSON.stringify({
+          title: 'Invalid Image Post',
+          colors: [],
+          imageDataUrl: 'javascript:alert(1)',
+        }),
+      }),
+      env
+    );
+    assert.equal(badImgRes.status, 400);
+
+    // 4. Filter by projects
+    const projectsFilterRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts?filter=projects'),
+      env
+    );
+    const projectsFilterBody = await projectsFilterRes.json();
+    assert.equal(projectsFilterBody.posts.length, 1);
+    assert.equal(projectsFilterBody.posts[0].title, 'WebGL Glassmorphism Card');
+
+    // 5. #tag search (`q=%23webgl`) matches ONLY posts with #webgl tag, NOT the palette post that only has "webgl" in caption
+    const tagSearchRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts?q=%23webgl'),
+      env
+    );
+    const tagSearchBody = await tagSearchRes.json();
+    assert.equal(tagSearchBody.posts.length, 1);
+    assert.equal(tagSearchBody.posts[0].title, 'WebGL Glassmorphism Card');
+
+    // 6. Keyword search (`q=neon-grid` without `#`) does NOT match #neon-grid tag when "neon-grid" is not in title/caption/author/code
+    const kwTagOnlyRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts?q=neon-grid'),
+      env
+    );
+    const kwTagOnlyBody = await kwTagOnlyRes.json();
+    assert.equal(kwTagOnlyBody.posts.length, 0);
+
+    // 7. Keyword search (`q=@shader_dev` or `q=backdropfilter`) matches username and codeSnippet
+    const userSearchRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts?q=%40shader_dev'),
+      env
+    );
+    const userSearchBody = await userSearchRes.json();
+    assert.equal(userSearchBody.posts.length, 2);
+
+    const codeSearchRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts?q=backdropfilter'),
+      env
+    );
+    const codeSearchBody = await codeSearchRes.json();
+    assert.equal(codeSearchBody.posts.length, 1);
+    assert.equal(codeSearchBody.posts[0].title, 'WebGL Glassmorphism Card');
+  });
+
+  test('Hybrid Cloud AI Brain (/api/ai/chat & /api/chat) uses Gemini when GEMINI_API_KEY is set and falls back to prizm-core', async () => {
+    const db = createMockD1();
+
+    // 1. Without GEMINI_API_KEY -> deterministic prizm-core
+    const coreRes = await handleApiRequest(
+      new Request('https://prizm.example/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: 'Critique my palette #0B0F19 #8B75C9 #65BFA5',
+          activeColor: '#8B75C9',
+          activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+        }),
+      }),
+      { DB: db, SESSION_SECRET: 'test-ai-brain-secret' }
+    );
+    assert.equal(coreRes.status, 200);
+    const coreBody = await coreRes.json();
+    assert.equal(coreBody.ok, true);
+    assert.equal(coreBody.aiEngine, 'prizm-core');
+    assert.equal(coreBody.mode, 'critique');
+
+    // 2. With GEMINI_API_KEY -> calls generativelanguage.googleapis.com and returns aiEngine: 'gemini'
+    const origFetch = globalThis.fetch;
+    let geminiUrlCalled = '';
+    globalThis.fetch = async (input: any, init?: any) => {
+      const urlStr = typeof input === 'string' ? input : input?.url || '';
+      if (urlStr.includes('generativelanguage.googleapis.com')) {
+        geminiUrlCalled = urlStr;
+        return new Response(
+          JSON.stringify({
+            outputs: [
+              {
+                type: 'text',
+                text: 'Gemini Color Critique: Your #0B0F19 midnight surface and #8B75C9 Prizm Orchid primary create crisp hierarchy with #65BFA5 mint accents.',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return origFetch(input, init);
+    };
+
+    try {
+      const geminiRes = await handleApiRequest(
+        new Request('https://prizm.example/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: 'Critique my palette #0B0F19 #8B75C9 #65BFA5',
+            activeColor: '#8B75C9',
+            activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+          }),
+        }),
+        { DB: db, SESSION_SECRET: 'test-ai-brain-secret', GEMINI_API_KEY: 'AIzaSyTestLiveGeminiKey123' }
+      );
+      assert.equal(geminiRes.status, 200);
+      const geminiBody = await geminiRes.json();
+      assert.equal(geminiBody.ok, true);
+      assert.equal(geminiBody.aiEngine, 'gemini');
+      assert.ok(geminiUrlCalled.includes('generativelanguage.googleapis.com'));
+      assert.ok(geminiBody.reply.includes('Gemini Color Critique:'));
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 }

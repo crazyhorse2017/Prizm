@@ -356,6 +356,9 @@ export interface StudioAiReply {
   suggestedGradients?: any[];
   codeSnippets?: Record<string, string>;
   proGated?: boolean;
+  aiEngine?: 'gemini' | 'workers-ai' | 'prizm-core';
+  imageDataUrl?: string | null;
+  extractedImageColors?: string[];
 }
 
 export interface ExtractedColorSwatch {
@@ -396,6 +399,9 @@ export interface FeedPost {
   caption: string;
   colors: string[];
   tags: string[];
+  imageDataUrl?: string | null;
+  codeSnippet?: string | null;
+  codeLanguage?: string | null;
   createdAt: string;
   likeCount: number;
   saveCount: number;
@@ -468,6 +474,8 @@ export interface AuthSessionBundle {
 export interface Env {
   DB: D1Database & any;
   ASSETS?: Fetcher;
+  AI?: any;
+  GEMINI_API_KEY?: string;
   SESSION_SECRET?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
@@ -564,6 +572,9 @@ export interface PostRow {
   caption: string;
   colors_json: string;
   tags_json: string;
+  image_data_url?: string | null;
+  code_snippet?: string | null;
+  code_language?: string | null;
   created_at: string;
 }
 

@@ -1,10 +1,12 @@
 import {
   AVATAR_BORDER_RADIUS_PERCENT,
   AVATAR_MAX_DATA_URL_LENGTH,
+  POST_IMAGE_MAX_DATA_URL_LENGTH,
   AVATAR_MIN_ZOOM,
   AVATAR_MAX_ZOOM,
   computeCropLayout,
   compressImageFileToDataUrl,
+  compressPostImageFileToDataUrl,
   readImageFileAsDataUrl,
   renderCroppedAvatarDataUrl,
   generatePromptAvatarSvg,
@@ -318,5 +320,18 @@ export function register(test: any, assert: any): void {
     const compressedUrl = await compressImageFileToDataUrl(svgBlob, 256);
     assert.ok(compressedUrl.startsWith('data:image/webp') || compressedUrl.startsWith('data:image/jpeg'));
     assert.ok(compressedUrl.length <= AVATAR_MAX_DATA_URL_LENGTH);
+
+    // compressPostImageFileToDataUrl preserves natural 2:1 aspect ratio and stays within POST_IMAGE_MAX_DATA_URL_LENGTH
+    assert.equal(POST_IMAGE_MAX_DATA_URL_LENGTH, 500000);
+    const postImgUrl = await compressPostImageFileToDataUrl(svgBlob, 240);
+    assert.ok(postImgUrl.length <= POST_IMAGE_MAX_DATA_URL_LENGTH);
+    const postDecodedImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Failed to decode compressed post image'));
+      el.src = postImgUrl;
+    });
+    assert.equal(postDecodedImg.naturalWidth, 240);
+    assert.equal(postDecodedImg.naturalHeight, 120);
   });
 }

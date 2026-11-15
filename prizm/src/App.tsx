@@ -180,6 +180,31 @@ function AppShell() {
 
         <main className="flex-1 min-w-0 px-4 sm:px-8 pt-6 sm:pt-8">
           <div className="max-w-7xl mx-auto">
+            {/* Desktop Top Workspace Bar (Active Color Picker) */}
+            <div className="hidden lg:flex items-center justify-between gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
+              <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] truncate">
+                {PAGE_TITLES[currentPage] || 'Prizm Studio'}
+              </div>
+              <button
+                type="button"
+                onClick={() => openColorPicker(activeColor, (chosen) => setActiveColor(chosen))}
+                title="Change active workspace color"
+                aria-label={`Active color ${activeColor}. Click to change`}
+                className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] transition-colors cursor-pointer text-left shrink-0"
+              >
+                <span
+                  className="w-4 h-4 rounded-md border border-[var(--border)] shrink-0 shadow-sm"
+                  style={{ backgroundColor: activeColor }}
+                />
+                <span className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  Active Color
+                </span>
+                <span className="text-xs font-mono font-semibold text-[var(--text)]">
+                  {activeColor}
+                </span>
+              </button>
+            </div>
+
             {siteStatus?.siteFrozen ? (
               <div className="mb-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[var(--text)]">

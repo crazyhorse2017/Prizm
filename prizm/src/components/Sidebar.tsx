@@ -76,9 +76,6 @@ export function Sidebar() {
   const {
     currentPage,
     navigate,
-    activeColor,
-    openColorPicker,
-    setActiveColor,
     user,
     friendRequests,
     planTier,
@@ -96,6 +93,7 @@ export function Sidebar() {
   const isStaff = isAdmin || isModerator || isMaggie;
   const isPaid = Boolean(user && !isOwner && isPaidTier(planTier));
   const hasPro = hasProAccess(entitlements);
+  const showUpgradeCta = !isOwner && !isStaff && !isPaid && !hasPro;
   const incomingFriendRequestsCount = user ? (friendRequests?.incoming?.length || 0) : 0;
 
   const NavBody = (
@@ -193,27 +191,8 @@ export function Sidebar() {
         ) : null}
       </nav>
 
-      {/* Active Color, Profile, Plan Upgrade & CSS Reference Footer */}
-      <div className="p-3 border-t border-[var(--border)] space-y-2 shrink-0 prizm-ui-noselect">
-        <button
-          type="button"
-          onClick={() => openColorPicker(activeColor, (chosen) => setActiveColor(chosen))}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] transition-colors cursor-pointer text-left prizm-ui-noselect"
-        >
-          <span
-            className="w-7 h-7 rounded-lg border border-white/15 shrink-0 shadow-sm"
-            style={{ backgroundColor: activeColor }}
-          />
-          <div className="min-w-0 flex-1">
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-              Active Color
-            </div>
-            <div className="text-xs font-mono font-semibold text-[var(--text)] truncate">
-              {activeColor}
-            </div>
-          </div>
-        </button>
-
+      {/* Profile, Upgrade CTA & Resource Links Footer */}
+      <div className="p-3 border-t border-[var(--border)] space-y-1.5 shrink-0 prizm-ui-noselect">
         <button
           type="button"
           onClick={() => navigate('profile')}
@@ -243,48 +222,7 @@ export function Sidebar() {
           </div>
         </button>
 
-        {isOwner ? (
-          <button
-            type="button"
-            onClick={() => navigate('profile')}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--owner-badge)]/35 bg-[var(--background)] hover:border-[var(--owner-badge)] transition-colors cursor-pointer text-left prizm-ui-noselect"
-          >
-            <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
-              Studio Access
-            </span>
-            <UserIdentityBadges user={user} size={15} showCrown={false} />
-          </button>
-        ) : isStaff ? (
-          <button
-            type="button"
-            onClick={() => navigate('profile')}
-            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border bg-[var(--background)] transition-colors cursor-pointer text-left prizm-ui-noselect ${
-              isMaggie
-                ? 'border-[#EC4899]/35 hover:border-[#EC4899]'
-                : isModerator
-                  ? 'border-[var(--moderator-badge)]/35 hover:border-[var(--moderator-badge)]'
-                  : 'border-[var(--admin-badge)]/35 hover:border-[var(--admin-badge)]'
-            }`}
-            title={`Active tier: ${user?.effectivePlanLabel || entitlements.label}`}
-          >
-            <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
-              {isPaid ? 'Plan Tier' : 'Studio Perks'}
-            </span>
-            <UserIdentityBadges user={user} size={14} crownSize={11} />
-          </button>
-        ) : isPaid || hasPro ? (
-          <button
-            type="button"
-            onClick={() => navigate('profile')}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--crown-gold)]/35 bg-[var(--background)] hover:border-[var(--crown-gold)] transition-colors cursor-pointer text-left prizm-ui-noselect"
-            title={`Active tier: ${user?.effectivePlanLabel || entitlements.label}`}
-          >
-            <span className="text-[11px] font-medium text-[var(--text-secondary)] truncate">
-              Plan Tier
-            </span>
-            <UserIdentityBadges user={user} size={14} crownSize={12} />
-          </button>
-        ) : (
+        {showUpgradeCta ? (
           <button
             type="button"
             onClick={() =>
@@ -299,7 +237,7 @@ export function Sidebar() {
             </span>
             <CrownBadge label="Pro" size={12} />
           </button>
-        )}
+        ) : null}
 
         <a
           href="/developer-portal"

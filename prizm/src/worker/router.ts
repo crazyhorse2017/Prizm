@@ -12,6 +12,7 @@ import {
   suggestHarmoniesForBase,
   synthesizeMoodPalette,
 } from '../utils/prizmIntelligence.ts';
+import { enhanceAssistantReplyWithCloudAi } from './aiBrain.ts';
 import {
   contrastRatio,
   getAllColorFormats,
@@ -753,6 +754,9 @@ function mapPostRow(r: any, env: any = {}, nowIso: string = new Date().toISOStri
     caption: r.caption,
     colors,
     tags,
+    imageDataUrl: r.image_data_url || null,
+    codeSnippet: r.code_snippet || null,
+    codeLanguage: r.code_language || null,
     createdAt: r.created_at,
     author: {
       id: r.author_id,
@@ -1124,7 +1128,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   }
 
   // 4. Prizm AI Studio Assistant Chatbox
-  if (path === '/api/chat' && method === 'POST') {
+  if ((path === '/api/chat' || path === '/api/ai/chat') && method === 'POST') {
     const body = await parseJson(request);
     const message = body?.message || '';
     const nowIso = getNowIso(env);
@@ -1192,13 +1196,25 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       activeColor: body?.activeColor || '#8B75C9',
       activePalette: body?.activePalette,
       history: body?.history || [],
+      extractedImageColors: Array.isArray(body?.extractedImageColors) ? body.extractedImageColors : [],
       allowProOutputs,
       planTier: tier,
       isAdmin: chatIsAdmin,
       adminRole: chatAdminRole,
     });
 
-    return json({ ok: true, ...result, aiQuota });
+    const enhanced = await enhanceAssistantReplyWithCloudAi({
+      env,
+      message,
+      activeColor: body?.activeColor || '#8B75C9',
+      activePalette: body?.activePalette,
+      history: body?.history || [],
+      imageDataUrl: body?.imageDataUrl || null,
+      extractedImageColors: Array.isArray(body?.extractedImageColors) ? body.extractedImageColors : [],
+      baseResult: result,
+    });
+
+    return json({ ok: true, ...enhanced, aiQuota });
   }
 
   // All remaining account/database endpoints require D1 binding
@@ -1318,7 +1334,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   if (path === '/api/posts' && method === 'GET') {
     const uid = currentUser ? currentUser.id : '';
     const filter = (url.searchParams.get('filter') || 'all').toLowerCase();
-    const query = (url.searchParams.get('q') || '').trim().toLowerCase();
+    const rawQuery = (url.searchParams.get('q') || '').trim();
     const nowIso = getNowIso(env);
 
     const announcements = env?.DB
@@ -1344,7 +1360,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     let posts = (rowsRes.results || []).map((r: any) => mapPostRow(r, env, nowIso));
     if (filter === 'palettes') posts = posts.filter((p) => p.kind === 'palette');
     else if (filter === 'colors') posts = posts.filter((p) => p.kind === 'color');
-    else if (filter === 'friends' && currentUser) {
+    else if (filter === 'projects') {
+      posts = posts.filter((p) => Boolean(p.imageDataUrl || p.codeSnippet || p.kind === 'note'));
+    } else if (filter === 'friends' && currentUser) {
       const fRes = await env.DB.prepare(
         `SELECT u.id FROM friends f JOIN users u ON u.id = f.friend_id WHERE f.user_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f.friend_id AND f2.friend_id = f.user_id)`
       )
@@ -1355,15 +1373,34 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       posts = posts.filter((p) => friendIds.has(p.author.id));
     }
 
-    if (query) {
-      posts = posts.filter(
-        (p) =>
-          p.title.toLowerCase().includes(query) ||
-          p.caption.toLowerCase().includes(query) ||
-          p.author.username.toLowerCase().includes(query) ||
-          p.author.displayName.toLowerCase().includes(query) ||
-          p.tags.some((t: string) => t.toLowerCase().includes(query))
-      );
+    if (rawQuery) {
+      if (rawQuery.startsWith('#')) {
+        const tagQuery = rawQuery.replace(/^#+/, '').trim().toLowerCase();
+        if (tagQuery.length > 0) {
+          posts = posts.filter((p) =>
+            p.tags.some((t: string) =>
+              String(t || '')
+                .replace(/^#+/, '')
+                .toLowerCase()
+                .includes(tagQuery)
+            )
+          );
+        } else {
+          posts = posts.filter((p) => p.tags.length > 0);
+        }
+      } else {
+        const kw = rawQuery.toLowerCase();
+        const userKw = kw.replace(/^@/, '');
+        posts = posts.filter(
+          (p) =>
+            p.title.toLowerCase().includes(kw) ||
+            p.caption.toLowerCase().includes(kw) ||
+            p.author.username.toLowerCase().includes(userKw) ||
+            p.author.displayName.toLowerCase().includes(kw) ||
+            String(p.codeSnippet || '').toLowerCase().includes(kw) ||
+            String(p.codeLanguage || '').toLowerCase().includes(kw)
+        );
+      }
     }
     return json({ ok: true, posts, announcements });
   }
@@ -2710,26 +2747,82 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   // 12. Community Feed Posts
   if (path === '/api/posts' && method === 'POST') {
     const body = await parseJson(request);
-    const kind = ['palette', 'color', 'note'].includes(body?.kind) ? body.kind : 'palette';
-    const title = String(body?.title || '').trim().slice(0, 80);
-    const caption = String(body?.caption || '').trim().slice(0, 500);
-    const colors = (Array.isArray(body?.colors) ? body.colors : []).map((c: any) => normalizeHex(c)).filter(Boolean).slice(0, 5);
-    const tags = (Array.isArray(body?.tags) ? body.tags : [])
-      .map((t: any) => String(t || '').trim().replace(/^#/, '').slice(0, 24))
-      .filter(Boolean)
-      .slice(0, 6);
+    const title = String(body?.title || '').trim().slice(0, 100);
+    const caption = String(body?.caption || '').trim().slice(0, 2000);
+    const colors = (Array.isArray(body?.colors) ? body.colors : [])
+      .map((c: any) => normalizeHex(c))
+      .filter((c: string | null): c is string => Boolean(c))
+      .slice(0, 8);
+
+    const rawTagsInput: string[] = Array.isArray(body?.tags)
+      ? body.tags.map((t: any) => String(t || ''))
+      : typeof body?.tags === 'string'
+        ? body.tags.split(/[\s,]+/)
+        : [];
+    const seenTags = new Set<string>();
+    const tags: string[] = [];
+    for (const rawTag of rawTagsInput) {
+      const cleaned = String(rawTag || '').trim().replace(/^#+/, '').trim().slice(0, 32);
+      if (!cleaned) continue;
+      const lower = cleaned.toLowerCase();
+      if (seenTags.has(lower)) continue;
+      seenTags.add(lower);
+      tags.push(cleaned);
+      if (tags.length >= 10) break;
+    }
+
+    let imageDataUrl: string | null = null;
+    if (body?.imageDataUrl !== undefined && body?.imageDataUrl !== null && String(body.imageDataUrl).trim() !== '') {
+      const rawImg = String(body.imageDataUrl).trim();
+      if (
+        rawImg.length > 500000 ||
+        !/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(rawImg)
+      ) {
+        return json(
+          {
+            ok: false,
+            error: 'Invalid or oversized image attachment. Upload a PNG, JPEG, WebP, or GIF image under 500 KB.',
+          },
+          400
+        );
+      }
+      imageDataUrl = rawImg;
+    }
+
+    const rawCodeSnippet = typeof body?.codeSnippet === 'string' ? body.codeSnippet.replace(/\r\n/g, '\n').slice(0, 12000) : '';
+    const codeSnippet = rawCodeSnippet.trim().length > 0 ? rawCodeSnippet : null;
+    const rawCodeLang = typeof body?.codeLanguage === 'string' ? body.codeLanguage.trim().toLowerCase().slice(0, 24) : '';
+    const codeLanguage = codeSnippet ? rawCodeLang || 'css' : null;
 
     if (!title) return json({ ok: false, error: 'Post title is required.' }, 400);
-    if ((kind === 'palette' || kind === 'color') && colors.length === 0) {
-      return json({ ok: false, error: 'Attach at least one valid color.' }, 400);
+
+    let kind: 'palette' | 'color' | 'note' = 'note';
+    if (colors.length === 0 || body?.kind === 'note') {
+      kind = 'note';
+    } else if (colors.length >= 2) {
+      kind = 'palette';
+    } else {
+      kind = 'color';
     }
 
     const postId = `post_${crypto.randomUUID()}`;
     const nowIso = getNowIso(env);
     await env.DB.prepare(
-      `INSERT INTO posts (id, author_id, kind, title, caption, colors_json, tags_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO posts (id, author_id, kind, title, caption, colors_json, tags_json, image_data_url, code_snippet, code_language, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(postId, currentUser.id, kind, title, caption, JSON.stringify(colors), JSON.stringify(tags), nowIso)
+      .bind(
+        postId,
+        currentUser.id,
+        kind,
+        title,
+        caption,
+        JSON.stringify(colors),
+        JSON.stringify(tags),
+        imageDataUrl,
+        codeSnippet,
+        codeLanguage,
+        nowIso
+      )
       .run();
 
     const post = {
@@ -2739,6 +2832,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       caption,
       colors,
       tags,
+      imageDataUrl,
+      codeSnippet,
+      codeLanguage,
       createdAt: nowIso,
       author: sanitizePublicAuthor(
         {

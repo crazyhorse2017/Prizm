@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Blend, Bookmark, Check, Compass, Copy, Eye, Search, X } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import {
@@ -133,7 +134,7 @@ function ColorDetailModal({
     onCopySuccess?.(row.label, row.value);
   };
 
-  return (
+  const modalNode = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm prizm-ui-noselect"
       role="dialog"
@@ -355,6 +356,11 @@ function ColorDetailModal({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(modalNode, document.body);
+  }
+  return modalNode;
 }
 
 export function ColorCatalogPage() {

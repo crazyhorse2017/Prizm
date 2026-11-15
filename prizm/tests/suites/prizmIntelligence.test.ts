@@ -8,6 +8,7 @@ import {
   buildFullDesignSystemTokens,
   extractPromptColors,
   detectRequestedConversionFormats,
+  computeApcaContrast,
 } from '../../src/utils/prizmIntelligence.ts';
 import { COLOR_CATALOG } from '../../src/data/colorCatalog.ts';
 import { hexToRgb, oklabDistance, relativeLuminance, rgbToLab, simulateColorblindness } from '../../src/utils/colorMath.ts';
@@ -646,5 +647,160 @@ export function register(test: any, assert: any): void {
     });
     assert.equal(greeting.mode, 'assistant');
     assert.deepEqual(greeting.swatches, []);
+
+    // Follow-up conversation context: "what about in OKLCH" refers to previous color (#FFFFFF), not activeColor (#8B75C9)
+    const followUpOklch = answerStudioAssistantMessage({
+      message: 'what about in OKLCH',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+      history: [
+        { role: 'assistant', text: 'Studio Assistant ready — synced with active color #8B75C9.' },
+        { role: 'user', text: 'What is #FFFFFF in RGB?' },
+        { role: 'assistant', text: '#FFFFFF in RGB is rgb(255, 255, 255).', swatches: ['#FFFFFF'] },
+        { role: 'user', text: 'what about in OKLCH' },
+      ],
+    });
+    assert.equal(followUpOklch.mode, 'conversion');
+    assert.ok(followUpOklch.reply.includes('#FFFFFF'), `Expected #FFFFFF in follow-up reply, got: ${followUpOklch.reply}`);
+    assert.ok(followUpOklch.reply.toLowerCase().includes('oklch(100% 0 0)'), `Expected oklch(100% 0 0), got: ${followUpOklch.reply}`);
+    assert.deepEqual(followUpOklch.swatches, ['#FFFFFF']);
+
+    const followUpNamedHsl = answerStudioAssistantMessage({
+      message: 'and in HSL?',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+      history: [
+        { role: 'user', text: 'What is White in RGB?' },
+        { role: 'assistant', text: 'White (#FFFFFF) in RGB is rgb(255, 255, 255).' },
+        { role: 'user', text: 'what about in OKLCH' },
+        { role: 'assistant', text: 'White (#FFFFFF) in OKLCH is oklch(100% 0 0).' },
+      ],
+    });
+    assert.equal(followUpNamedHsl.mode, 'conversion');
+    assert.ok(followUpNamedHsl.reply.includes('White (#FFFFFF)'));
+    assert.ok(followUpNamedHsl.reply.toLowerCase().includes('hsl(0deg, 0%, 100%)'));
+    assert.deepEqual(followUpNamedHsl.swatches, ['#FFFFFF']);
+
+    const explicitActiveOverride = answerStudioAssistantMessage({
+      message: 'what is my active color in OKLCH',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+      history: [
+        { role: 'user', text: 'What is #FFFFFF in RGB?' },
+        { role: 'assistant', text: '#FFFFFF in RGB is rgb(255, 255, 255).', swatches: ['#FFFFFF'] },
+      ],
+    });
+    assert.equal(explicitActiveOverride.mode, 'conversion');
+    assert.ok(explicitActiveOverride.reply.includes('#8B75C9'));
+    assert.deepEqual(explicitActiveOverride.swatches, ['#8B75C9']);
+  });
+
+  test('Supercharged Color Science: 700+ catalog named colors, manipulation/mixing, APCA contrast, palette critique, and UI component snippets', () => {
+    const workspacePalette = ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'];
+
+    // 1. 700+ catalog named color lookup
+    const ceruleanOklch = answerStudioAssistantMessage({
+      message: 'What is Cerulean Frost in OKLCH',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(ceruleanOklch.mode, 'conversion');
+    assert.ok(ceruleanOklch.reply.includes('Cerulean Frost'));
+    assert.ok(ceruleanOklch.reply.toLowerCase().includes('oklch('));
+    assert.equal(ceruleanOklch.swatches.length, 1);
+
+    const orchidRgb = answerStudioAssistantMessage({
+      message: 'What is Prizm Orchid in RGB',
+      activeColor: '#000000',
+      activePalette: workspacePalette,
+    });
+    assert.equal(orchidRgb.mode, 'conversion');
+    assert.ok(orchidRgb.reply.includes('Prizm Orchid (#8B75C9)'));
+    assert.ok(orchidRgb.reply.includes('rgb(139, 117, 201)'));
+    assert.deepEqual(orchidRgb.swatches, ['#8B75C9']);
+
+    // 2. Relative color manipulation & mixing
+    const darkerRes = answerStudioAssistantMessage({
+      message: 'make #8B75C9 20% darker',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(darkerRes.mode, 'manipulation');
+    assert.equal(darkerRes.swatches.length, 2);
+    assert.equal(darkerRes.swatches[0], '#8B75C9');
+    assert.ok(
+      relativeLuminance(darkerRes.swatches[1]) < relativeLuminance('#8B75C9'),
+      `Expected ${darkerRes.swatches[1]} to have lower luminance than #8B75C9`
+    );
+
+    // Follow-up on manipulated color uses the new modified hex
+    const followUpAfterManip = answerStudioAssistantMessage({
+      message: 'what about in OKLCH',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+      history: [
+        { role: 'user', text: 'make #8B75C9 20% darker' },
+        {
+          role: 'assistant',
+          mode: 'manipulation',
+          text: darkerRes.reply,
+          swatches: darkerRes.swatches,
+        },
+      ],
+    });
+    assert.equal(followUpAfterManip.mode, 'conversion');
+    assert.deepEqual(followUpAfterManip.swatches, [darkerRes.swatches[1]]);
+
+    const mixRes = answerStudioAssistantMessage({
+      message: 'mix #8B75C9 and #FF7F50',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(mixRes.mode, 'manipulation');
+    assert.equal(mixRes.swatches.length, 3);
+    assert.equal(mixRes.swatches[0], '#8B75C9');
+    assert.equal(mixRes.swatches[1], '#FF7F50');
+    assert.match(mixRes.swatches[2], /^#[0-9A-F]{6}$/);
+
+    // 3. APCA (WCAG 3.0 Lc) perceptual contrast & font-size advisor
+    const apcaWhiteOnDark = computeApcaContrast('#FFFFFF', '#0B0F19');
+    assert.ok(apcaWhiteOnDark.absLc >= 90, `Expected |Lc| >= 90, got ${apcaWhiteOnDark.absLc}`);
+    assert.equal(apcaWhiteOnDark.minFontSummary, '12px+ body text');
+
+    const contrastWithApca = answerStudioAssistantMessage({
+      message: 'Check WCAG contrast for #8B75C9 on #0B0F19',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(contrastWithApca.mode, 'contrast');
+    assert.ok(contrastWithApca.reply.includes('Lc'), `Expected APCA Lc in contrast reply: ${contrastWithApca.reply}`);
+
+    // 4. Palette critique & extractedImageColors analysis
+    const critiqueRes = answerStudioAssistantMessage({
+      message: 'Critique my palette #0B0F19 #8B75C9 #65BFA5',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(critiqueRes.mode, 'critique');
+    assert.ok(/\/100\b|score/i.test(critiqueRes.reply));
+    assert.ok(Array.isArray(critiqueRes.swatches) && critiqueRes.swatches.length >= 3);
+
+    const imgExtractRes = answerStudioAssistantMessage({
+      message: 'Analyze this uploaded screenshot',
+      activeColor: '#8B75C9',
+      extractedImageColors: ['#0F172A', '#1E293B', '#38BDF8', '#F43F5E', '#F8FAFC'],
+    });
+    assert.equal(imgExtractRes.mode, 'critique');
+    assert.ok(imgExtractRes.swatches.includes('#38BDF8'));
+
+    // 5. UI Component Code Snippets
+    const cardSnippetRes = answerStudioAssistantMessage({
+      message: 'Build CSS for a glassmorphic card',
+      activeColor: '#8B75C9',
+      activePalette: workspacePalette,
+    });
+    assert.equal(cardSnippetRes.mode, 'component');
+    assert.ok(cardSnippetRes.cssSnippet && cardSnippetRes.cssSnippet.includes('backdrop-filter'));
+    assert.ok(Array.isArray(cardSnippetRes.swatches) && cardSnippetRes.swatches.length >= 3);
   });
 }

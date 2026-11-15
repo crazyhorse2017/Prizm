@@ -7,13 +7,17 @@ import {
   Coins,
   Compass,
   Copy,
+  ExternalLink,
+  ImagePlus,
   Layers,
   Lock,
   Pipette,
   RotateCcw,
   Send,
+  Sliders,
   Sparkles,
   Wand2,
+  X,
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
@@ -30,6 +34,8 @@ import type {
 } from '../utils/prizmIntelligence.ts';
 import { hasProAccess, resolveIdentityBadges } from '../utils/plans.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
+import { compressPostImageFileToDataUrl } from '../utils/avatarGenerator.ts';
+import { extractPaletteKMeans } from '../utils/imageQuantizer.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 
@@ -66,9 +72,48 @@ interface ChatMessageItem {
   cssSnippet?: string | null;
   proLockedFormat?: string | null;
   creditCost?: number | null;
+  aiEngine?: 'gemini' | 'workers-ai' | 'prizm-core';
+  imageDataUrl?: string | null;
+  extractedImageColors?: string[];
   isQuotaNotice?: boolean;
   isErrorNotice?: boolean;
   needsSignIn?: boolean;
+}
+
+function extractDominantColorsFromDataUrl(dataUrl: string, count = 5): Promise<string[]> {
+  return new Promise((resolve) => {
+    if (typeof Image === 'undefined' || typeof document === 'undefined') {
+      resolve([]);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxSide = 120;
+        const naturalW = Math.max(1, img.naturalWidth || img.width || 64);
+        const naturalH = Math.max(1, img.naturalHeight || img.height || 64);
+        const scale = Math.min(1, maxSide / Math.max(naturalW, naturalH));
+        const w = Math.max(1, Math.round(naturalW * scale));
+        const h = Math.max(1, Math.round(naturalH * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve([]);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const entries = extractPaletteKMeans(imgData.data, w, h, count);
+        resolve(entries.map((e) => e.hex));
+      } catch {
+        resolve([]);
+      }
+    };
+    img.onerror = () => resolve([]);
+    img.src = dataUrl;
+  });
 }
 
 function createInitialGuestQuota(): GuestQuotaState {
@@ -152,16 +197,21 @@ export function PrizmAiPage() {
   const [chatQuotaError, setChatQuotaError] = useState('');
   const [copiedMsgIdx, setCopiedMsgIdx] = useState<number | null>(null);
   const [copiedSwatchKey, setCopiedSwatchKey] = useState<string | null>(null);
+  const [attachedImageDataUrl, setAttachedImageDataUrl] = useState<string | null>(null);
+  const [extractedImageColors, setExtractedImageColors] = useState<string[]>([]);
+  const [attachingImage, setAttachingImage] = useState(false);
+  const chatImageInputRef = useRef<HTMLInputElement | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
   const [messages, setMessages] = useState<ChatMessageItem[]>(() => [
     {
       role: 'assistant',
-      text: `Studio Assistant ready — synced with active color ${activeColor}. Ask for OKLCH 11-step ramps, perceptual Delta-E, CVD collision repair, nearest catalog pigments, WCAG remediation, or Light/Dark CSS tokens.`,
+      text: `Studio Assistant ready — synced with active color ${activeColor}. Ask for OKLCH 11-step ramps, perceptual Delta-E, CVD collision repair, nearest catalog pigments, WCAG + APCA Lc remediation, Palette Doctor critique, or UI component snippets.`,
       swatches: activePalette,
       cssSnippet: null,
       proLockedFormat: null,
       creditCost: null,
+      aiEngine: 'prizm-core',
     },
   ]);
 
@@ -246,9 +296,44 @@ export function PrizmAiPage() {
         prompt: 'Export Tailwind v4 @theme tokens for my palette',
         proTag: !canUseExport('tailwind'),
       },
+      {
+        id: 'palette-doctor',
+        label: 'Palette Doctor',
+        prompt: 'Critique and balance my palette for hierarchy and contrast',
+        proTag: false,
+      },
+      {
+        id: 'glass-card-css',
+        label: 'Glass Card CSS',
+        prompt: 'Build CSS for a glassmorphic card using my palette',
+        proTag: false,
+      },
     ],
     [activeColor, canUseExport]
   );
+
+  const handleChatImageUpload = async (file: File | null | undefined) => {
+    if (!file) return;
+    setAttachingImage(true);
+    try {
+      const dataUrl = await compressPostImageFileToDataUrl(file, 960);
+      const dominantHexes = await extractDominantColorsFromDataUrl(dataUrl, 5);
+      setAttachedImageDataUrl(dataUrl);
+      setExtractedImageColors(dominantHexes);
+      showToast(
+        dominantHexes.length > 0
+          ? `Attached image & extracted ${dominantHexes.length} dominant swatches`
+          : 'Attached image to Studio Assistant'
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Could not process image attachment.', 'error');
+    } finally {
+      setAttachingImage(false);
+      if (chatImageInputRef.current) {
+        chatImageInputRef.current.value = '';
+      }
+    }
+  };
 
   const livePromptCost = useMemo(() => scorePromptCreditCost(chatInput), [chatInput]);
 
@@ -356,7 +441,14 @@ export function PrizmAiPage() {
   };
 
   const sendAssistantMessage = async (textOverride?: string) => {
-    const content = String(textOverride ?? chatInput).trim();
+    const rawContent = String(textOverride ?? chatInput).trim();
+    const currentImageDataUrl = textOverride ? null : attachedImageDataUrl;
+    const currentExtractedColors = textOverride ? [] : extractedImageColors;
+    const content =
+      rawContent ||
+      (currentImageDataUrl
+        ? 'Analyze this image, extract its palette, and critique its color harmony and contrast'
+        : '');
     if (!content || chatBusy) return;
 
     const estimatedCost = scorePromptCreditCost(content);
@@ -370,19 +462,33 @@ export function PrizmAiPage() {
         return;
       }
 
-      if (!textOverride) setChatInput('');
-      const nextHistory: ChatMessageItem[] = [...messages, { role: 'user', text: content }];
+      if (!textOverride) {
+        setChatInput('');
+        setAttachedImageDataUrl(null);
+        setExtractedImageColors([]);
+      }
+      const nextHistory: ChatMessageItem[] = [
+        ...messages,
+        {
+          role: 'user',
+          text: content,
+          ...(currentImageDataUrl ? { imageDataUrl: currentImageDataUrl } : {}),
+          ...(currentExtractedColors.length > 0 ? { extractedImageColors: currentExtractedColors } : {}),
+        },
+      ];
       setMessages(nextHistory);
       setChatBusy(true);
 
       try {
-        let replyObj: AssistantReply | null = null;
+        let replyObj: any = null;
         try {
           const res = await apiClient.aiChat({
             message: content,
             activeColor,
             activePalette,
-            history: nextHistory.map((m) => ({ role: m.role, text: m.text })),
+            imageDataUrl: currentImageDataUrl,
+            extractedImageColors: currentExtractedColors,
+            history: nextHistory.map((m) => ({ role: m.role, text: m.text, swatches: m.swatches })),
           });
           if (res.ok && res.data?.reply) {
             replyObj = res.data;
@@ -396,6 +502,7 @@ export function PrizmAiPage() {
             message: content,
             activeColor,
             activePalette,
+            extractedImageColors: currentExtractedColors,
             history: nextHistory,
             allowProOutputs: false,
           });
@@ -417,6 +524,7 @@ export function PrizmAiPage() {
             cssSnippet: replyObj.cssSnippet || null,
             proLockedFormat: replyObj.proLockedFormat || null,
             creditCost: actualCost,
+            aiEngine: replyObj.aiEngine || 'prizm-core',
           },
         ]);
       } finally {
@@ -425,18 +533,32 @@ export function PrizmAiPage() {
       return;
     }
 
-    if (!textOverride) setChatInput('');
-    const nextHistory: ChatMessageItem[] = [...messages, { role: 'user', text: content }];
+    if (!textOverride) {
+      setChatInput('');
+      setAttachedImageDataUrl(null);
+      setExtractedImageColors([]);
+    }
+    const nextHistory: ChatMessageItem[] = [
+      ...messages,
+      {
+        role: 'user',
+        text: content,
+        ...(currentImageDataUrl ? { imageDataUrl: currentImageDataUrl } : {}),
+        ...(currentExtractedColors.length > 0 ? { extractedImageColors: currentExtractedColors } : {}),
+      },
+    ];
     setMessages(nextHistory);
     setChatBusy(true);
 
     try {
-      let replyObj: AssistantReply | null = null;
+      let replyObj: any = null;
       const res = await apiClient.aiChat({
         message: content,
         activeColor,
         activePalette,
-        history: nextHistory.map((m) => ({ role: m.role, text: m.text })),
+        imageDataUrl: currentImageDataUrl,
+        extractedImageColors: currentExtractedColors,
+        history: nextHistory.map((m) => ({ role: m.role, text: m.text, swatches: m.swatches })),
       });
 
       if (res.data?.aiQuota) {
@@ -494,6 +616,7 @@ export function PrizmAiPage() {
           message: content,
           activeColor,
           activePalette,
+          extractedImageColors: currentExtractedColors,
           history: nextHistory,
           allowProOutputs,
           planTier,
@@ -511,6 +634,7 @@ export function PrizmAiPage() {
           cssSnippet: replyObj.cssSnippet || null,
           proLockedFormat: replyObj.proLockedFormat || null,
           creditCost: replyObj.creditCost ?? estimatedCost,
+          aiEngine: replyObj.aiEngine || 'prizm-core',
         },
       ]);
     } catch {
@@ -518,6 +642,7 @@ export function PrizmAiPage() {
         message: content,
         activeColor,
         activePalette,
+        extractedImageColors: currentExtractedColors,
         history: nextHistory,
         allowProOutputs,
         planTier,
@@ -533,6 +658,7 @@ export function PrizmAiPage() {
           cssSnippet: fallback.cssSnippet || null,
           proLockedFormat: fallback.proLockedFormat || null,
           creditCost: fallback.creditCost ?? estimatedCost,
+          aiEngine: 'prizm-core',
         },
       ]);
     } finally {
@@ -542,14 +668,17 @@ export function PrizmAiPage() {
 
   const resetChatThread = () => {
     setChatQuotaError('');
+    setAttachedImageDataUrl(null);
+    setExtractedImageColors([]);
     setMessages([
       {
         role: 'assistant',
-        text: `Studio Assistant reset — synced with active color ${activeColor}. Ask for OKLCH ramps, Delta-E, CVD repair, nearest pigments, WCAG remediation, or design tokens.`,
+        text: `Studio Assistant reset — synced with active color ${activeColor}. Ask for OKLCH ramps, Delta-E, CVD repair, nearest pigments, WCAG + APCA Lc remediation, Palette Doctor critique, or design tokens.`,
         swatches: activePalette,
         cssSnippet: null,
         proLockedFormat: null,
         creditCost: null,
+        aiEngine: 'prizm-core',
       },
     ]);
   };
@@ -731,16 +860,56 @@ export function PrizmAiPage() {
                       : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--text)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-3 prizm-ui-noselect">
-                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                      {m.role === 'user' ? 'You' : 'Prizm Studio Assistant'}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 prizm-ui-noselect">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                        {m.role === 'user' ? 'You' : 'Prizm Studio Assistant'}
+                      </span>
+                      {m.role === 'assistant' && (
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)]">
+                          {m.aiEngine === 'gemini'
+                            ? 'Gemini AI'
+                            : m.aiEngine === 'workers-ai'
+                              ? 'Workers AI'
+                              : 'Prizm Core'}
+                        </span>
+                      )}
+                    </div>
                     {m.creditCost != null && m.role === 'assistant' && (
                       <span className="text-[10px] font-mono opacity-70">
                         {m.creditCost} credits
                       </span>
                     )}
                   </div>
+
+                  {m.imageDataUrl && (
+                    <div className="rounded-xl overflow-hidden border border-black/15 bg-black/10 p-2 space-y-2">
+                      <img
+                        src={m.imageDataUrl}
+                        alt="Attached reference"
+                        className="max-h-48 w-auto rounded-lg object-contain"
+                      />
+                      {Array.isArray(m.extractedImageColors) && m.extractedImageColors.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-semibold opacity-80 prizm-ui-noselect">
+                            Extracted:
+                          </span>
+                          {m.extractedImageColors.map((hex, cIdx) => (
+                            <span
+                              key={`${hex}_${cIdx}`}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/25 text-[10px] font-mono"
+                            >
+                              <span
+                                className="w-2.5 h-2.5 rounded-sm border border-white/25"
+                                style={{ backgroundColor: hex }}
+                              />
+                              {hex}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <p className="select-text whitespace-pre-wrap">{m.text}</p>
 
@@ -816,22 +985,31 @@ export function PrizmAiPage() {
                   {/* Copyable Code Snippet Block */}
                   {m.cssSnippet && (
                     <div className="rounded-xl bg-[var(--background)] border border-[var(--border)] overflow-hidden">
-                      <div className="flex items-center justify-between px-3 py-1.5 border-b border-[var(--border)] bg-[var(--panel)] prizm-ui-noselect">
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--border)] bg-[var(--panel)] prizm-ui-noselect">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                           {m.proLockedFormat ? 'Free Light + Dark CSS Preview' : 'Generated Snippet'}
                         </span>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await copyTextToClipboard(m.cssSnippet || '');
-                            setCopiedMsgIdx(idx);
-                            showToast('Copied code snippet');
-                          }}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent)] cursor-pointer prizm-ui-noselect"
-                        >
-                          {copiedMsgIdx === idx ? <Check size={12} /> : <Copy size={12} />}
-                          <span>{copiedMsgIdx === idx ? 'Copied' : 'Copy'}</span>
-                        </button>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await copyTextToClipboard(m.cssSnippet || '');
+                              setCopiedMsgIdx(idx);
+                              showToast('Copied code snippet');
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent)] cursor-pointer prizm-ui-noselect"
+                          >
+                            {copiedMsgIdx === idx ? <Check size={12} /> : <Copy size={12} />}
+                            <span>{copiedMsgIdx === idx ? 'Copied' : 'Copy Code'}</span>
+                          </button>
+                          <a
+                            href="/developer-portal"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--accent)] prizm-ui-noselect"
+                          >
+                            <span>Developer Portal IDE</span>
+                            <ExternalLink size={11} />
+                          </a>
+                        </div>
                       </div>
                       <pre className="p-3 font-mono text-[11px] text-[var(--text)] overflow-x-auto leading-relaxed select-text whitespace-pre-wrap">
                         {m.cssSnippet}
@@ -866,7 +1044,7 @@ export function PrizmAiPage() {
                             <code className="font-mono text-xs font-semibold text-[var(--text)] select-text">
                               {hex}
                             </code>
-                            <div className="flex items-center gap-1 prizm-ui-noselect">
+                            <div className="flex flex-wrap items-center gap-1 prizm-ui-noselect">
                               <button
                                 type="button"
                                 onClick={async () => {
@@ -885,6 +1063,18 @@ export function PrizmAiPage() {
                                 type="button"
                                 onClick={() => {
                                   setActiveColor(hex);
+                                  showToast(`Active color -> ${hex}`);
+                                }}
+                                title={`Set ${hex} as active studio color`}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] hover:border-[var(--accent)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                              >
+                                <Pipette size={12} />
+                                <span>Set Active</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveColor(hex);
                                   navigate('explorer');
                                 }}
                                 title={`Inspect ${hex} in Color Explorer`}
@@ -893,6 +1083,18 @@ export function PrizmAiPage() {
                               >
                                 <Compass size={12} />
                                 <span>Inspect</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveColor(hex);
+                                  navigate('contrast');
+                                }}
+                                title={`Check contrast for ${hex}`}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] hover:border-[var(--accent)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                              >
+                                <Sliders size={12} />
+                                <span>Contrast Checker</span>
                               </button>
                               <button
                                 type="button"
@@ -912,7 +1114,7 @@ export function PrizmAiPage() {
                   )}
 
                   {Array.isArray(m.swatches) && m.swatches.length >= 2 && (
-                    <div className="space-y-2 pt-1">
+                    <div className="space-y-2.5 pt-1">
                       <div
                         role="group"
                         aria-label="Assistant suggested color swatches"
@@ -979,6 +1181,42 @@ export function PrizmAiPage() {
                         })}
                       </div>
 
+                      {/* Live UI Mini-Preview Bar */}
+                      {(() => {
+                        const bgHex = m.swatches[0] || '#0B0F19';
+                        const surfaceHex = m.swatches[1] || m.swatches[0] || '#181F2E';
+                        const accentHex = m.swatches[2] || m.swatches[1] || '#8B75C9';
+                        const textHex = m.swatches[m.swatches.length - 1] || '#F8FAFC';
+                        return (
+                          <div
+                            className="p-3 rounded-xl border border-[var(--border)] flex flex-wrap items-center justify-between gap-3 prizm-ui-noselect"
+                            style={{ backgroundColor: bgHex }}
+                          >
+                            <div
+                              className="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-white/15 flex-1 min-w-[180px]"
+                              style={{ backgroundColor: surfaceHex, color: textHex }}
+                            >
+                              <span
+                                className="w-3 h-3 rounded-full shrink-0"
+                                style={{ backgroundColor: accentHex }}
+                              />
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-bold truncate">Live UI Mini-Preview</div>
+                                <div className="text-[10px] opacity-80 font-mono truncate">
+                                  {bgHex} &middot; {surfaceHex} &middot; {accentHex}
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              className="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0"
+                              style={{ backgroundColor: accentHex, color: bgHex }}
+                            >
+                              Primary CTA
+                            </span>
+                          </div>
+                        );
+                      })()}
+
                       <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
                         <button
                           type="button"
@@ -989,6 +1227,26 @@ export function PrizmAiPage() {
                           className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
                         >
                           Load in Palette Maker &rarr;
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (m.swatches?.[0]) setActiveColor(m.swatches[0]);
+                            navigate('contrast');
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
+                        >
+                          <Sliders size={11} /> Contrast Checker
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActivePalette((m.swatches || []).slice(0, 5));
+                            navigate('gradient-generator');
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
+                        >
+                          <Layers size={11} /> Gradient Generator
                         </button>
                         <button
                           type="button"
@@ -1007,26 +1265,93 @@ export function PrizmAiPage() {
             ))}
           </div>
 
-          {/* Chat Input Form + Live Credit Cost Preview */}
+          {/* Chat Input Form + Image Upload + Live Credit Cost Preview */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               sendAssistantMessage();
             }}
-            className="space-y-2"
+            className="space-y-2.5"
           >
-            <div className="flex flex-wrap sm:flex-nowrap gap-2.5">
+            {attachedImageDataUrl && (
+              <div className="p-2.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3 prizm-ui-noselect">
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={attachedImageDataUrl}
+                    alt="Attached chat preview"
+                    className="w-12 h-12 rounded-xl object-cover border border-[var(--border)] shrink-0"
+                  />
+                  <div className="space-y-1 min-w-0">
+                    <div className="text-[11px] font-semibold text-[var(--text)]">
+                      Attached Screenshot / Reference Image
+                    </div>
+                    {extractedImageColors.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {extractedImageColors.map((hex, cIdx) => (
+                          <button
+                            key={`${hex}_${cIdx}`}
+                            type="button"
+                            onClick={() => {
+                              setActiveColor(hex);
+                              showToast(`Active color -> ${hex}`);
+                            }}
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] text-[10px] font-mono text-[var(--text)] cursor-pointer"
+                          >
+                            <span
+                              className="w-2.5 h-2.5 rounded-sm border border-[var(--border)]"
+                              style={{ backgroundColor: hex }}
+                            />
+                            {hex}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttachedImageDataUrl(null);
+                    setExtractedImageColors([]);
+                  }}
+                  aria-label="Remove attached image"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                >
+                  <X size={13} /> Remove
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap sm:flex-nowrap gap-2">
+              <input
+                ref={chatImageInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="hidden"
+                onChange={(e) => handleChatImageUpload(e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                disabled={chatBusy || attachingImage}
+                onClick={() => chatImageInputRef.current?.click()}
+                title="Attach screenshot or image for palette extraction & critique"
+                aria-label="Upload image to chat"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-50 prizm-ui-noselect"
+              >
+                <ImagePlus size={15} className="text-[var(--accent)]" />
+                <span className="hidden sm:inline">{attachingImage ? 'Reading...' : 'Image'}</span>
+              </button>
               <input
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 aria-label="Ask Prizm AI Assistant"
-                placeholder="Ask for OKLCH 11-step ramps, Delta-E, CVD repair, WCAG fixes, or CSS tokens..."
+                placeholder="Ask for OKLCH ramps, APCA Lc, Palette Doctor critique, named colors, or UI snippets..."
                 className="flex-1 min-w-0 px-4 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"
               />
               <button
                 type="submit"
-                disabled={chatBusy || !chatInput.trim()}
+                disabled={chatBusy || (!chatInput.trim() && !attachedImageDataUrl)}
                 className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
                 style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
               >

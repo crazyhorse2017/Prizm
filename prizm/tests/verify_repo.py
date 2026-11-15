@@ -145,6 +145,9 @@ def _assert_v2_schema_and_queries(db: sqlite3.Connection, label: str, sql_matche
         "friend_requests",
         "custom_badge",
         "custom_badge_label",
+        "image_data_url",
+        "code_snippet",
+        "code_language",
     )
     for idx, stmt in enumerate(sql_matches, 1):
         if any(tok in stmt.lower() for tok in v3_or_v4_tokens):
@@ -230,6 +233,9 @@ def _assert_v3_schema_and_queries(db: sqlite3.Connection, label: str, sql_matche
         "friend_requests",
         "custom_badge",
         "custom_badge_label",
+        "image_data_url",
+        "code_snippet",
+        "code_language",
     )
     for idx, stmt in enumerate(sql_matches, 1):
         if any(v4_tok in stmt.lower() for v4_tok in v4_tokens):
@@ -281,6 +287,13 @@ def _assert_v4_schema_and_queries(db: sqlite3.Connection, label: str, sql_matche
         assert col in admin_cols, f"[{label}] Missing admin_users.{col} column"
         assert admin_cols[col][3] == 0, (
             f"[{label}] Expected admin_users.{col} nullable, got notnull={admin_cols[col][3]}"
+        )
+
+    post_cols = {r[1]: r for r in db.execute("PRAGMA table_info(posts)").fetchall()}
+    for col in ("image_data_url", "code_snippet", "code_language"):
+        assert col in post_cols, f"[{label}] Missing posts.{col} column"
+        assert post_cols[col][3] == 0, (
+            f"[{label}] Expected posts.{col} nullable, got notnull={post_cols[col][3]}"
         )
 
     draft_cols = {r[1]: r for r in db.execute("PRAGMA table_info(developer_ide_drafts)").fetchall()}

@@ -1,11 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react';
 import {
   Bookmark,
+  Code2,
   Compass,
+  Copy,
+  Hash,
   Heart,
+  ImagePlus,
   Layers,
   Layout,
+  Maximize2,
+  Palette,
   Plus,
   Search,
   Send,
@@ -15,6 +22,8 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
+import { normalizeHex } from '../utils/colorMath.ts';
+import { compressPostImageFileToDataUrl } from '../utils/avatarGenerator.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import type { FeedPost } from '../types/prizm.ts';
@@ -23,7 +32,21 @@ const FEED_FILTERS = [
   { id: 'all', label: 'All Posts' },
   { id: 'palettes', label: 'Palettes' },
   { id: 'colors', label: 'Colors' },
+  { id: 'projects', label: 'Projects & Code' },
   { id: 'friends', label: 'Friends' },
+];
+
+const CODE_LANGUAGES = [
+  { id: 'css', label: 'CSS' },
+  { id: 'html', label: 'HTML' },
+  { id: 'typescript', label: 'TypeScript' },
+  { id: 'javascript', label: 'JavaScript' },
+  { id: 'tailwind', label: 'Tailwind' },
+  { id: 'scss', label: 'SCSS' },
+  { id: 'json', label: 'JSON' },
+  { id: 'python', label: 'Python' },
+  { id: 'sql', label: 'SQL' },
+  { id: 'other', label: 'Other' },
 ];
 
 export function FeedPage() {
@@ -36,6 +59,7 @@ export function FeedPage() {
     setActivePalette,
     requireAuth,
     openConfirm,
+    openColorPicker,
     setSavedColors,
     setSavedPalettes,
     navigate,
@@ -49,11 +73,22 @@ export function FeedPage() {
 
   // Composer state
   const [composerOpen, setComposerOpen] = useState(false);
-  const [kind, setKind] = useState<'palette' | 'color' | 'note' | string>('palette');
+  const [colorMode, setColorMode] = useState<'palette' | 'color' | 'custom' | 'none'>('palette');
+  const [customColors, setCustomColors] = useState<string[]>(['#8B75C9', '#00F5D4']);
+  const [customHexInput, setCustomHexInput] = useState('#FF2E93');
   const [title, setTitle] = useState('');
   const [caption, setCaption] = useState('');
-  const [tagsText, setTagsText] = useState('ui, prizm');
+  const [tagList, setTagList] = useState<string[]>(['ui', 'prizm']);
+  const [tagInput, setTagInput] = useState('');
+  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
+  const [imageCompressing, setImageCompressing] = useState(false);
+  const [showCodeEditor, setShowCodeEditor] = useState(false);
+  const [codeLanguage, setCodeLanguage] = useState('css');
+  const [codeSnippet, setCodeSnippet] = useState('');
   const [publishing, setPublishing] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
+
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
@@ -131,6 +166,69 @@ export function FeedPage() {
     }
   };
 
+  const addTagFromInput = (raw: string) => {
+    const parts = raw
+      .split(/[\s,]+/)
+      .map((t) => t.trim().replace(/^#+/, '').trim().slice(0, 32))
+      .filter(Boolean);
+    if (parts.length === 0) return;
+    setTagList((prev) => {
+      const next = [...prev];
+      const existingLower = new Set(next.map((x) => x.toLowerCase()));
+      for (const p of parts) {
+        if (next.length >= 10) break;
+        if (!existingLower.has(p.toLowerCase())) {
+          existingLower.add(p.toLowerCase());
+          next.push(p);
+        }
+      }
+      return next;
+    });
+    setTagInput('');
+  };
+
+  const handleTagKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      if (tagInput.trim()) {
+        addTagFromInput(tagInput);
+      }
+    } else if (e.key === 'Backspace' && !tagInput && tagList.length > 0) {
+      setTagList((prev) => prev.slice(0, -1));
+    }
+  };
+
+  const handleAddCustomColor = (hexCandidate: string) => {
+    const norm = normalizeHex(hexCandidate);
+    if (!norm) {
+      showToast('Enter a valid HEX color (e.g., #8B75C9).', 'error');
+      return;
+    }
+    setCustomColors((prev) => {
+      if (prev.length >= 8) {
+        showToast('Up to 8 custom colors can be attached per post.', 'info');
+        return prev;
+      }
+      return [...prev, norm];
+    });
+  };
+
+  const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImageCompressing(true);
+    try {
+      const compressed = await compressPostImageFileToDataUrl(file);
+      setImageDataUrl(compressed);
+      showToast('Image attached to post', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not process image file.', 'error');
+    } finally {
+      setImageCompressing(false);
+    }
+  };
+
   const handlePublish = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!requireAuth('Sign in to publish to the Community Feed.')) return;
@@ -141,19 +239,44 @@ export function FeedPage() {
     setPublishing(true);
     try {
       const colorsPayload =
-        kind === 'palette' ? activePalette : kind === 'color' ? [activeColor] : [];
-      const tags = tagsText
-        .split(',')
-        .map((t) => t.trim().replace(/^#/, ''))
-        .filter(Boolean)
-        .slice(0, 6);
+        colorMode === 'palette'
+          ? activePalette
+          : colorMode === 'color'
+            ? [activeColor]
+            : colorMode === 'custom'
+              ? customColors
+              : [];
+
+      const pendingTags = tagInput
+        .split(/[\s,]+/)
+        .map((t) => t.trim().replace(/^#+/, '').trim().slice(0, 32))
+        .filter(Boolean);
+      const mergedTags: string[] = [];
+      const seen = new Set<string>();
+      for (const t of [...tagList, ...pendingTags]) {
+        const lower = t.toLowerCase();
+        if (!seen.has(lower) && mergedTags.length < 10) {
+          seen.add(lower);
+          mergedTags.push(t);
+        }
+      }
+
+      const kindPayload =
+        colorsPayload.length === 0
+          ? 'note'
+          : colorsPayload.length >= 2
+            ? 'palette'
+            : 'color';
 
       const res = await apiClient.createPost({
-        kind,
+        kind: kindPayload,
         title: title.trim(),
         caption: caption.trim(),
         colors: colorsPayload,
-        tags,
+        tags: mergedTags,
+        imageDataUrl: imageDataUrl || null,
+        codeSnippet: showCodeEditor && codeSnippet.trim() ? codeSnippet : null,
+        codeLanguage: showCodeEditor && codeSnippet.trim() ? codeLanguage : null,
       });
       if (!res.ok) {
         showToast(res.data?.error || 'Could not create post.', 'error');
@@ -163,11 +286,17 @@ export function FeedPage() {
       setComposerOpen(false);
       setTitle('');
       setCaption('');
+      setTagInput('');
+      setImageDataUrl(null);
+      setCodeSnippet('');
+      setShowCodeEditor(false);
       showToast('Published to Community Feed', 'success');
     } finally {
       setPublishing(false);
     }
   };
+
+  const isTagSearch = search.trim().startsWith('#');
 
   return (
     <div className="prizm-page-enter space-y-6 pb-12">
@@ -175,14 +304,14 @@ export function FeedPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Community Feed</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Browse palettes, inspect colors, or load setups directly into the workspace — sign in to publish or collect.
+            Share palettes, colors, UI screenshots, code snippets, or design notes — search keywords or type #tag to filter by tag.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => {
-            if (!requireAuth('Sign in to publish your palettes, colors, or notes.')) return;
+            if (!requireAuth('Sign in to publish your palettes, colors, projects, or notes.')) return;
             setComposerOpen((o) => !o);
           }}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer shadow-md"
@@ -197,85 +326,301 @@ export function FeedPage() {
       {composerOpen && user && (
         <form
           onSubmit={handlePublish}
-          className="rounded-3xl border border-[var(--accent)] bg-[var(--surface)] p-6 space-y-4 prizm-modal-enter"
+          className="rounded-3xl border border-[var(--accent)] bg-[var(--surface)] p-6 space-y-5 prizm-modal-enter"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex p-1 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-              {[
-                { id: 'palette', label: 'Active Palette' },
-                { id: 'color', label: 'Active Color' },
-                { id: 'note', label: 'Note' },
-              ].map((k) => (
-                <button
-                  key={k.id}
-                  type="button"
-                  onClick={() => setKind(k.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                    kind === k.id
-                      ? 'bg-[var(--panel)] text-[var(--accent)]'
-                      : 'text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {k.label}
-                </button>
-              ))}
-            </div>
-
-            {kind === 'palette' && (
-              <div className="flex items-center gap-1.5">
-                {activePalette.map((c, idx) => (
-                  <span
-                    key={`${c}_${idx}`}
-                    className="w-6 h-6 rounded-md border border-white/15"
-                    style={{ backgroundColor: c }}
-                    title={c}
-                  />
+          {/* Color Attachment Mode */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex flex-wrap p-1 rounded-xl bg-[var(--background)] border border-[var(--border)] gap-1">
+                {[
+                  { id: 'palette', label: 'Active Palette' },
+                  { id: 'color', label: 'Active Color' },
+                  { id: 'custom', label: 'Custom Colors' },
+                  { id: 'none', label: 'No Colors' },
+                ].map((k) => (
+                  <button
+                    key={k.id}
+                    type="button"
+                    onClick={() => setColorMode(k.id as 'palette' | 'color' | 'custom' | 'none')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      colorMode === k.id
+                        ? 'bg-[var(--panel)] text-[var(--accent)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    {k.label}
+                  </button>
                 ))}
               </div>
-            )}
-            {kind === 'color' && (
-              <div className="flex items-center gap-2 text-xs font-mono text-[var(--text)]">
-                <span
-                  className="w-6 h-6 rounded-md border border-white/15"
-                  style={{ backgroundColor: activeColor }}
-                />
-                {activeColor}
+
+              {colorMode === 'palette' && (
+                <div className="flex items-center gap-1.5">
+                  {activePalette.map((c, idx) => (
+                    <span
+                      key={`${c}_${idx}`}
+                      className="w-6 h-6 rounded-md border border-white/15"
+                      style={{ backgroundColor: c }}
+                      title={c}
+                    />
+                  ))}
+                </div>
+              )}
+              {colorMode === 'color' && (
+                <div className="flex items-center gap-2 text-xs font-mono text-[var(--text)]">
+                  <span
+                    className="w-6 h-6 rounded-md border border-white/15"
+                    style={{ backgroundColor: activeColor }}
+                  />
+                  {activeColor}
+                </div>
+              )}
+              {colorMode === 'none' && (
+                <span className="text-xs text-[var(--text-secondary)]">
+                  Posting without color swatches (pure note, image, or code post)
+                </span>
+              )}
+            </div>
+
+            {colorMode === 'custom' && (
+              <div className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={customHexInput}
+                    onChange={(e) => setCustomHexInput(e.target.value)}
+                    placeholder="#8B75C9"
+                    maxLength={7}
+                    className="w-28 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-mono text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleAddCustomColor(customHexInput)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                  >
+                    <Plus size={13} /> Add Hex
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openColorPicker(normalizeHex(customHexInput) || activeColor, (chosen) => {
+                        setCustomHexInput(chosen);
+                        handleAddCustomColor(chosen);
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-semibold cursor-pointer"
+                  >
+                    <Palette size={13} /> Color Picker
+                  </button>
+                  <span className="text-[11px] text-[var(--text-secondary)]">
+                    {customColors.length}/8 colors
+                  </span>
+                </div>
+
+                {customColors.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {customColors.map((hex, idx) => (
+                      <span
+                        key={`${hex}_${idx}`}
+                        className="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-sm border border-white/20"
+                          style={{ backgroundColor: hex }}
+                        />
+                        {hex}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomColors((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          aria-label={`Remove ${hex}`}
+                          className="p-0.5 rounded hover:bg-[var(--panel)] text-[var(--text-secondary)] hover:text-[var(--danger)] cursor-pointer"
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    No custom colors added — add up to 8 hex swatches or leave empty to publish as a note.
+                  </p>
+                )}
               </div>
             )}
           </div>
 
+          {/* Title & Custom #tags Builder */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Post title (e.g., Midnight Violet Dashboard)"
-              maxLength={80}
+              placeholder="Post title (e.g., Midnight Violet Dashboard or Glass Card)"
+              maxLength={100}
               required
               className="px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
             />
-            <input
-              type="text"
-              value={tagsText}
-              onChange={(e) => setTagsText(e.target.value)}
-              placeholder="Comma-separated tags (e.g., dark, editorial, accessible)"
-              className="px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-            />
+
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Hash
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
+                />
+                <input
+                  type="text"
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={handleTagKeyDown}
+                  placeholder="Add custom #tag (press Enter or comma)..."
+                  maxLength={32}
+                  className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => addTagFromInput(tagInput)}
+                disabled={!tagInput.trim() || tagList.length >= 10}
+                className="px-3 py-2.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] disabled:opacity-40 cursor-pointer shrink-0"
+              >
+                Add #tag
+              </button>
+            </div>
           </div>
 
+          {/* Active #tag Chips */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {tagList.map((t) => (
+              <span
+                key={t}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-xs font-mono text-[var(--accent)]"
+              >
+                #{t}
+                <button
+                  type="button"
+                  onClick={() => setTagList((prev) => prev.filter((x) => x !== t))}
+                  aria-label={`Remove tag #${t}`}
+                  className="hover:opacity-75 cursor-pointer"
+                >
+                  <X size={12} />
+                </button>
+              </span>
+            ))}
+            <span className="text-[11px] text-[var(--text-secondary)] ml-1">
+              {tagList.length}/10 tags
+            </span>
+          </div>
+
+          {/* Caption */}
           <textarea
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
-            rows={2}
-            maxLength={500}
-            placeholder="Share inspiration, pairing notes, or contrast takeaways..."
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none resize-none"
+            rows={3}
+            maxLength={2000}
+            placeholder="Share inspiration, project architecture, pairing notes, or implementation details..."
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none resize-y select-text"
           />
+
+          {/* Image & Code Attachments Bar */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={handleImageFileChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => imageInputRef.current?.click()}
+                disabled={imageCompressing}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--background)] hover:bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-50"
+              >
+                <ImagePlus size={14} className="text-[var(--accent)]" />
+                {imageCompressing
+                  ? 'Optimizing Image...'
+                  : imageDataUrl
+                    ? 'Replace Image'
+                    : 'Upload Image'}
+              </button>
+
+              {imageDataUrl && (
+                <button
+                  type="button"
+                  onClick={() => setImageDataUrl(null)}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[var(--background)] hover:bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--danger)] cursor-pointer"
+                >
+                  <Trash2 size={13} /> Remove Image
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowCodeEditor((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                  showCodeEditor
+                    ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
+                    : 'bg-[var(--background)] hover:bg-[var(--panel)] border-[var(--border)] text-[var(--text)]'
+                }`}
+              >
+                <Code2 size={14} />
+                {showCodeEditor ? 'Hide Code Block' : 'Add Code Block'}
+              </button>
+            </div>
+
+            {imageDataUrl && (
+              <div className="relative rounded-2xl border border-[var(--border)] bg-[var(--background)] p-2 max-w-md">
+                <img
+                  src={imageDataUrl}
+                  alt="Post upload preview"
+                  className="max-h-56 w-auto mx-auto rounded-xl object-contain"
+                />
+              </div>
+            )}
+
+            {showCodeEditor && (
+              <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                    Code Language
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {CODE_LANGUAGES.map((lang) => (
+                      <button
+                        key={lang.id}
+                        type="button"
+                        onClick={() => setCodeLanguage(lang.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer ${
+                          codeLanguage === lang.id
+                            ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                            : 'bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text)]'
+                        }`}
+                      >
+                        {lang.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <textarea
+                  value={codeSnippet}
+                  onChange={(e) => setCodeSnippet(e.target.value)}
+                  spellCheck={false}
+                  rows={6}
+                  maxLength={12000}
+                  placeholder="Paste CSS variables, Tailwind config, React/TSX component, shader code, or JSON tokens..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] font-mono text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none resize-y select-text"
+                />
+              </div>
+            )}
+          </div>
 
           <div className="flex justify-end">
             <button
               type="submit"
-              disabled={publishing}
+              disabled={publishing || imageCompressing}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
               style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
             >
@@ -296,9 +641,26 @@ export function FeedPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search posts by title, @author, or #tag..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
+            placeholder="Search keywords in @usernames & posts, or type #tag to search tags..."
+            className="w-full pl-10 pr-28 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
           />
+          {search && (
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+              {isTagSearch && (
+                <span className="px-2 py-0.5 rounded-md bg-[var(--accent-soft)] border border-[var(--accent)]/40 text-[10px] font-mono font-semibold text-[var(--accent)]">
+                  Tag Search
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -412,21 +774,69 @@ export function FeedPage() {
                   <div>
                     <h3 className="text-base font-bold text-[var(--text)]">{post.title}</h3>
                     {post.caption && (
-                      <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                      <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed whitespace-pre-wrap select-text">
                         {post.caption}
                       </p>
                     )}
                   </div>
 
+                  {/* Attached Image */}
+                  {post.imageDataUrl && (
+                    <div className="relative group rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--background)]">
+                      <img
+                        src={post.imageDataUrl}
+                        alt={post.title}
+                        onClick={() => setLightboxImage({ url: post.imageDataUrl!, title: post.title })}
+                        className="w-full max-h-72 object-cover cursor-pointer transition-transform duration-200 group-hover:scale-[1.01]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setLightboxImage({ url: post.imageDataUrl!, title: post.title })}
+                        aria-label="Expand image"
+                        className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-black/65 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        <Maximize2 size={13} />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Attached Code Snippet */}
+                  {post.codeSnippet && (
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+                      <div className="px-3.5 py-2 border-b border-[var(--border)] bg-[var(--panel)]/60 flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-[var(--accent)]">
+                          <Code2 size={12} />
+                          {post.codeLanguage || 'code'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await copyTextToClipboard(post.codeSnippet!);
+                            showToast('Copied code snippet to clipboard', 'success');
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text)] cursor-pointer"
+                        >
+                          <Copy size={11} /> Copy Code
+                        </button>
+                      </div>
+                      <pre className="p-3.5 text-xs font-mono text-[var(--text)] overflow-x-auto max-h-64 select-text">
+                        <code>{post.codeSnippet}</code>
+                      </pre>
+                    </div>
+                  )}
+
                   {Array.isArray(post.tags) && post.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {post.tags.map((tag) => (
-                        <span
+                        <button
                           key={tag}
-                          className="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-[10px] font-mono text-[var(--text-secondary)]"
+                          type="button"
+                          onClick={() => setSearch(`#${tag}`)}
+                          title={`Filter by #${tag}`}
+                          className="px-2 py-0.5 rounded-md bg-[var(--background)] hover:bg-[var(--accent-soft)] border border-[var(--border)] hover:border-[var(--accent)]/40 text-[10px] font-mono text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
                         >
                           #{tag}
-                        </span>
+                        </button>
                       ))}
                     </div>
                   )}
@@ -506,6 +916,40 @@ export function FeedPage() {
           ))}
         </div>
       )}
+
+      {/* Lightbox Image Modal */}
+      {lightboxImage &&
+        typeof document !== 'undefined' &&
+        document.body &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 prizm-modal-enter"
+            onClick={() => setLightboxImage(null)}
+          >
+            <div
+              className="relative max-w-4xl w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2 px-2">
+                <h3 className="text-sm font-bold text-[var(--text)] truncate">{lightboxImage.title}</h3>
+                <button
+                  type="button"
+                  onClick={() => setLightboxImage(null)}
+                  aria-label="Close image preview"
+                  className="p-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <img
+                src={lightboxImage.url}
+                alt={lightboxImage.title}
+                className="max-h-[78vh] w-auto mx-auto rounded-2xl object-contain"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
