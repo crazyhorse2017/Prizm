@@ -37,8 +37,8 @@ export function UserIdentityBadges({
   return (
     <span className={`inline-flex items-center gap-1 shrink-0 ${className}`}>
       {crest === 'owner' ? <OwnerGemBadge size={size} /> : null}
-      {crest === 'maggie_rose' ? (
-        <MaggieRoseBadge size={size} label={crestLabel || 'Maggie'} />
+      {crest === 'maggie_rose' || crest === 'custom_shark' ? (
+        <MaggieSharkBadge size={size} label={crestLabel || 'Maggie'} />
       ) : null}
       {crest === 'moderator' ? <AdminShieldBadge size={size} variant="moderator" /> : null}
       {crest === 'admin' ? <AdminShieldBadge size={size} variant="admin" /> : null}

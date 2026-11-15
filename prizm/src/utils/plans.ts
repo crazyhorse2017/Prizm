@@ -656,11 +656,17 @@ export function normalizeCustomBadge(
   badge?: unknown,
   label?: unknown
 ): { customBadge: CustomBadgeId; customBadgeLabel: string | null } {
+  const trimmed = typeof label === 'string' ? label.trim().slice(0, 24).trim() : '';
   if (badge === 'maggie_rose') {
-    const trimmed = typeof label === 'string' ? label.trim().slice(0, 24).trim() : '';
     return {
       customBadge: 'maggie_rose',
       customBadgeLabel: trimmed || 'Maggie',
+    };
+  }
+  if (badge === 'custom_shark') {
+    return {
+      customBadge: 'custom_shark',
+      customBadgeLabel: trimmed || 'Shark',
     };
   }
   return {
@@ -758,7 +764,7 @@ export function canUseExportFormat(
   return false;
 }
 
-export type IdentityCrestType = 'owner' | 'maggie_rose' | 'moderator' | 'admin' | null;
+export type IdentityCrestType = 'owner' | 'maggie_rose' | 'custom_shark' | 'moderator' | 'admin' | null;
 
 export interface IdentityBadgesResolution {
   crest: IdentityCrestType;
@@ -835,6 +841,15 @@ export function resolveIdentityBadges(
     };
   }
 
+  if (customBadge === 'custom_shark') {
+    return {
+      crest: 'custom_shark',
+      crestLabel: customBadgeLabel || 'Shark',
+      showCrown: false,
+      crownLabel: null,
+    };
+  }
+
   const isModerator = Boolean(
     userLike.isModerator || userLike.is_moderator || rawRoleCandidate === 'moderator'
   );
@@ -889,4 +904,12 @@ export function resolveIdentityBadges(
     showCrown: true,
     crownLabel,
   };
+}
+
+/**
+ * Return true when the user-like object resolves to Maggie's custom shark crest.
+ */
+export function isMaggieCrestUser(userLike: any): boolean {
+  const { crest } = resolveIdentityBadges(userLike);
+  return crest === 'maggie_rose' || crest === 'custom_shark';
 }

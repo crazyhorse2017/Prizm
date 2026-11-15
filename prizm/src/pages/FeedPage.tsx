@@ -31,6 +31,7 @@ import {
 } from '../utils/codeFormatter.ts';
 import { compressPostImageFileToDataUrl } from '../utils/avatarGenerator.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
+import { isMaggieCrestUser } from '../utils/plans.ts';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import type { FeedPost, WebpagePaletteRoles } from '../types/prizm.ts';
 
@@ -1084,7 +1085,13 @@ export function FeedPage() {
                       )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-xs font-bold text-[var(--text)] truncate">
+                          <span
+                            className={
+                              isMaggieCrestUser(post.author)
+                                ? 'px-2 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-xs font-bold truncate'
+                                : 'text-xs font-bold text-[var(--text)] truncate'
+                            }
+                          >
                             {post.author?.displayName || post.author?.username}
                           </span>
                           {post.author && (

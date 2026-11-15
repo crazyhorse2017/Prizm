@@ -204,7 +204,7 @@ export interface SavedPaymentMethod {
 // Admin & Administrator Tools Types
 export type AdminRole = 'owner' | 'admin' | 'moderator';
 
-export type CustomBadgeId = 'maggie_rose' | null;
+export type CustomBadgeId = 'maggie_rose' | 'custom_shark' | null;
 
 export type AdminPermissionKey =
   | 'analytics'

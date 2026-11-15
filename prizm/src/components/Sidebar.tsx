@@ -90,7 +90,9 @@ export function Sidebar() {
   } = usePrizm();
 
   const isOwner = Boolean(user && (user.isOwner || planTier === 'owner'));
-  const isMaggie = Boolean(user && !isOwner && user.customBadge === 'maggie_rose');
+  const isMaggie = Boolean(
+    user && !isOwner && (user.customBadge === 'maggie_rose' || user.customBadge === 'custom_shark')
+  );
   const isStaff = isAdmin || isModerator || isMaggie;
   const isPaid = Boolean(user && !isOwner && isPaidTier(planTier));
   const hasPro = hasProAccess(entitlements);
@@ -212,7 +214,13 @@ export function Sidebar() {
           )}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-xs font-semibold text-[var(--text)] truncate">
+              <span
+                className={
+                  isMaggie
+                    ? 'px-2 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-xs font-bold truncate'
+                    : 'text-xs font-semibold text-[var(--text)] truncate'
+                }
+              >
                 {user ? user.displayName || user.username : 'Guest Mode'}
               </span>
               {user && <UserIdentityBadges user={user} size={14} crownSize={10} />}

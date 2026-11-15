@@ -21,6 +21,7 @@ import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import {
   getTierGroup,
   hasProAccess,
+  isMaggieCrestUser,
   isPaidTier,
   isRecurringTier,
 } from '../utils/plans.ts';
@@ -50,12 +51,19 @@ function PeerAvatar({ peer }: { peer: { username: string; avatarDataUrl?: string
 }
 
 function FriendPeerInfo({ peer }: { peer: FriendRecord | FriendRequestRecord }) {
+  const isPeerMaggie = isMaggieCrestUser(peer);
   return (
     <div className="flex items-center gap-2.5 min-w-0">
       <PeerAvatar peer={peer} />
       <div className="min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-xs font-bold text-[var(--text)] truncate">
+          <span
+            className={
+              isPeerMaggie
+                ? 'px-2 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-xs font-bold truncate'
+                : 'text-xs font-bold text-[var(--text)] truncate'
+            }
+          >
             {peer.displayName || peer.username}
           </span>
           <UserIdentityBadges user={peer} size={14} crownSize={10} />
@@ -487,7 +495,9 @@ export function ProfilePage() {
   };
 
   const isOwner = Boolean(user.isOwner || planTier === 'owner');
-  const isMaggie = Boolean(!isOwner && user.customBadge === 'maggie_rose');
+  const isMaggie = Boolean(
+    !isOwner && (user.customBadge === 'maggie_rose' || user.customBadge === 'custom_shark')
+  );
   const isStaff = Boolean(!isOwner && (isAdmin || isModerator || isMaggie));
   const hasPro = hasProAccess(entitlements);
 
@@ -560,7 +570,15 @@ export function ProfilePage() {
 
             <div className="flex-1 min-w-[200px] space-y-2">
               <div className="flex flex-wrap items-center gap-2 select-text">
-                <span className="text-base font-bold text-[var(--text)]">@{user.username}</span>
+                <span
+                  className={
+                    isMaggie
+                      ? 'px-2.5 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-base font-bold'
+                      : 'text-base font-bold text-[var(--text)]'
+                  }
+                >
+                  {user.displayName ? `${user.displayName} (@${user.username})` : `@${user.username}`}
+                </span>
                 <UserIdentityBadges user={user} size={16} crownSize={11} />
                 {user.verifiedEmail && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-[var(--success)] text-[10px] font-bold">

@@ -2109,13 +2109,21 @@ export async function handleAdminRequest(
     const hasLabelField = Boolean(body && typeof body === 'object' && 'customBadgeLabel' in body);
 
     if (hasBadgeField) {
-      if (body.customBadge !== null && body.customBadge !== '' && body.customBadge !== 'maggie_rose') {
+      if (
+        body.customBadge !== null &&
+        body.customBadge !== '' &&
+        body.customBadge !== 'maggie_rose' &&
+        body.customBadge !== 'custom_shark'
+      ) {
         return json({ ok: false, error: 'Unsupported custom badge.' }, 400);
       }
       ({ customBadge, customBadgeLabel } = normalizeCustomBadge(body.customBadge, body?.customBadgeLabel));
-    } else if (existingAdminRow?.custom_badge === 'maggie_rose') {
+    } else if (
+      existingAdminRow?.custom_badge === 'maggie_rose' ||
+      existingAdminRow?.custom_badge === 'custom_shark'
+    ) {
       ({ customBadge, customBadgeLabel } = normalizeCustomBadge(
-        'maggie_rose',
+        existingAdminRow.custom_badge,
         hasLabelField ? body?.customBadgeLabel : existingAdminRow.custom_badge_label
       ));
     }

@@ -10,6 +10,7 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { normalizeHex } from '../utils/colorMath.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
+import { isMaggieCrestUser } from '../utils/plans.ts';
 import {
   filterVisibleAnnouncements,
   isSafeAnnouncementUrl,
@@ -308,7 +309,13 @@ export function AnnouncementBanner({
                           </div>
                         )}
                         <div className="flex items-center gap-1.5 text-xs min-w-0">
-                          <span className="font-medium truncate">
+                          <span
+                            className={
+                              isMaggieCrestUser(item.author)
+                                ? 'px-2 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 font-bold truncate'
+                                : 'font-medium truncate'
+                            }
+                          >
                             {item.author.displayName || item.author.username}
                           </span>
                           <UserIdentityBadges user={item.author} size={12} crownSize={10} />

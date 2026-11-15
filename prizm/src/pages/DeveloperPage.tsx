@@ -49,6 +49,7 @@ import {
   ADMIN_PERMISSION_KEYS,
   getDefaultAdminPermissions,
   getEffectivePlanLabel,
+  isMaggieCrestUser,
   isPaidTier,
 } from '../utils/plans.ts';
 import {
@@ -348,7 +349,7 @@ export function DeveloperPage() {
     getDefaultAdminPermissions('admin')
   );
   const [teamNotesDraft, setTeamNotesDraft] = useState<string>('');
-  const [teamCustomBadge, setTeamCustomBadge] = useState<'maggie_rose' | null>(null);
+  const [teamCustomBadge, setTeamCustomBadge] = useState<'maggie_rose' | 'custom_shark' | null>(null);
   const [teamCustomBadgeLabel, setTeamCustomBadgeLabel] = useState<string>('Maggie');
 
   // Site Controls state
@@ -1122,7 +1123,11 @@ export function DeveloperPage() {
       ? {
           customBadge: teamCustomBadge,
           customBadgeLabel:
-            teamCustomBadge === 'maggie_rose' ? teamCustomBadgeLabel.trim() || 'Maggie' : null,
+            teamCustomBadge === 'maggie_rose'
+              ? teamCustomBadgeLabel.trim() || 'Maggie'
+              : teamCustomBadge === 'custom_shark'
+                ? teamCustomBadgeLabel.trim() || 'Shark'
+                : null,
         }
       : {};
     const payload = teamEditingUserId
@@ -1935,7 +1940,13 @@ export function DeveloperPage() {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-semibold text-[var(--text)] truncate">
+                          <span
+                            className={
+                              isMaggieCrestUser(u)
+                                ? 'px-2 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-xs font-bold truncate'
+                                : 'text-xs font-semibold text-[var(--text)] truncate'
+                            }
+                          >
                             {u.display_name || u.username}
                           </span>
                           <UserIdentityBadges user={u} size={13} crownSize={10} />
@@ -2011,7 +2022,13 @@ export function DeveloperPage() {
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <h3 className="text-sm font-bold text-[var(--text)]">
+                        <h3
+                          className={
+                            isMaggieCrestUser(selectedUserDossier.user)
+                              ? 'px-2.5 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-sm font-bold'
+                              : 'text-sm font-bold text-[var(--text)]'
+                          }
+                        >
                           {selectedUserDossier.user.displayName || selectedUserDossier.user.username}
                         </h3>
                         <UserIdentityBadges user={selectedUserDossier.user} size={14} crownSize={10} />
@@ -2967,7 +2984,13 @@ export function DeveloperPage() {
                         )}
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-semibold text-[var(--text)] truncate">
+                            <span
+                              className={
+                                isMaggieCrestUser(member)
+                                  ? 'px-2 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-xs font-bold truncate'
+                                  : 'text-xs font-semibold text-[var(--text)] truncate'
+                              }
+                            >
                               {member.displayName || member.username}
                             </span>
                             <UserIdentityBadges
@@ -3004,9 +3027,16 @@ export function DeveloperPage() {
                               });
                               setTeamNotesDraft(member.notes || '');
                               setTeamCustomBadge(
-                                member.customBadge === 'maggie_rose' ? 'maggie_rose' : null
+                                member.customBadge === 'maggie_rose'
+                                  ? 'maggie_rose'
+                                  : member.customBadge === 'custom_shark'
+                                    ? 'custom_shark'
+                                    : null
                               );
-                              setTeamCustomBadgeLabel(member.customBadgeLabel || 'Maggie');
+                              setTeamCustomBadgeLabel(
+                                member.customBadgeLabel ||
+                                  (member.customBadge === 'custom_shark' ? 'Shark' : 'Maggie')
+                              );
                             }}
                             className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--text)] cursor-pointer"
                           >
@@ -3140,15 +3170,15 @@ export function DeveloperPage() {
                         }
                       }}
                     />
-                    <span>Assign Maggie Rose Crest</span>
+                    <span>Assign Maggie Shark Crest</span>
                   </span>
-                  <MaggieRoseBadge size={15} label={teamCustomBadgeLabel || 'Maggie'} />
+                  <MaggieSharkBadge size={15} label={teamCustomBadgeLabel || 'Maggie'} />
                 </label>
 
                 {teamCustomBadge === 'maggie_rose' && (
                   <div>
                     <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
-                      Custom Rose Tooltip Label
+                      Custom Shark Tooltip Label
                     </label>
                     <input
                       type="text"
