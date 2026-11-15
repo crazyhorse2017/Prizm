@@ -19,6 +19,11 @@ import {
   CONSTRUCTION_ROUTE_OPTIONS,
   resolveNextSessionPreferences,
 } from '../../src/utils/siteStateHelpers.ts';
+import {
+  normalizeBadgeSvgMarkup,
+  sanitizeBadgeSvg,
+  parseBadgeSvgSpec,
+} from '../../src/utils/svgBadge.ts';
 import { normalizeHex } from '../../src/utils/colorMath.ts';
 import type { AnnouncementRecord, SiteControlsState, UserProfile } from '../../src/types/prizm.ts';
 
@@ -442,5 +447,72 @@ export function register(test: any, assert: any): void {
     });
     assert.deepEqual(invalidPrefs, DEFAULT_SITE_SETTINGS);
     assert.equal(invalidPrefs.accent, 'purple');
+  });
+
+  test('normalizeBadgeSvgMarkup, sanitizeBadgeSvg, and parseBadgeSvgSpec support concatenated JSX Lucide SVGs, solid defaults, groups, and XSS stripping', () => {
+    const pastedSharkSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"strokeWidth="2"strokeLinecap="round"strokeLinejoin="round"className="lucide lucide-shark preview-icon"><path d="M3.6 15a9.07 9.07 0 0 0 11.7 5.3S19 22 22 22c0 0-1-3-3-4.5 1.1-1.5 1.9-3.3 2-5.3l-8 4.6a1.94 1.94 0 1 1-2-3.4l6-3.5s5-2.8 5-6.8c0-.6-.4-1-1-1h-9c-1.8 0-3.4.5-4.8 1.5C5.7 2.5 3.9 2 2 2c0 0 1.4 2.1 2.3 4.5A10.63 10.63 0 0 0 3.1 13" /><path d="M13.8 7 13 6" /><path d="M21.12 6h-3.5c-1.1 0-2.8.5-3.82 1L9 9.8C3 11 2 15 2 15h4" /><circle cx="6.5" cy="12" r="0.5" fill="currentColor" /><path d="M10 11.2c-.3.9-.3 1.7 0 2.6" /><path d="M12 10.7c-.3.9-.3 1.7 0 2.6" /><path d="M14 10.2c-.3.9-.3 1.7 0 2.6" /></svg>';
+
+    const normalized = normalizeBadgeSvgMarkup(pastedSharkSvg);
+    assert.ok(normalized.includes('" width="24"'), 'Expected space restored before width');
+    assert.ok(normalized.includes('stroke-width="2"'), 'Expected strokeWidth -> stroke-width');
+    assert.ok(normalized.includes('stroke-linecap="round"'), 'Expected strokeLinecap -> stroke-linecap');
+    assert.ok(normalized.includes('stroke-linejoin="round"'), 'Expected strokeLinejoin -> stroke-linejoin');
+    assert.ok(normalized.includes('class="lucide lucide-shark preview-icon"'), 'Expected className -> class');
+
+    const sanitizedShark = sanitizeBadgeSvg(pastedSharkSvg);
+    assert.ok(sanitizedShark.startsWith('<svg '), 'Sanitized SVG should start with <svg ');
+    assert.ok(sanitizedShark.includes('stroke-width="2"'));
+
+    const sharkSpec = parseBadgeSvgSpec(pastedSharkSvg);
+    assert.ok(sharkSpec !== null, 'Expected pasted Lucide Shark SVG to parse cleanly');
+    assert.equal(sharkSpec.viewBox, '0 0 24 24');
+    assert.equal(sharkSpec.shapes.length, 7);
+    assert.equal(sharkSpec.rootProps.fill, 'none');
+    assert.equal(sharkSpec.rootProps.stroke, 'currentColor');
+    assert.equal(sharkSpec.rootProps.strokeWidth, '2');
+    assert.equal(sharkSpec.rootProps.strokeLinecap, 'round');
+    assert.equal(sharkSpec.rootProps.strokeLinejoin, 'round');
+
+    const pathShapes = sharkSpec.shapes.filter((s) => s.tag === 'path');
+    const circleShapes = sharkSpec.shapes.filter((s) => s.tag === 'circle');
+    assert.equal(pathShapes.length, 6);
+    assert.equal(circleShapes.length, 1);
+    assert.equal(pathShapes[0].props.fill, undefined, 'Outline path should inherit root fill=none, not be forced solid');
+    assert.equal(circleShapes[0].props.fill, 'currentColor');
+    assert.equal(circleShapes[0].props.cx, '6.5');
+    assert.equal(circleShapes[0].props.cy, '12');
+    assert.equal(circleShapes[0].props.r, '0.5');
+
+    // Solid single-path SVG without fill or stroke still defaults to fill="currentColor"
+    const solidSpec = parseBadgeSvgSpec('<svg viewBox="0 0 24 24"><path d="M2 2h20v20H2z"/></svg>');
+    assert.ok(solidSpec !== null);
+    assert.equal(solidSpec.shapes.length, 1);
+    assert.equal(solidSpec.shapes[0].props.fill, 'currentColor');
+
+    // Nested <g> propagates attributes cleanly
+    const groupSpec = parseBadgeSvgSpec(
+      '<svg viewBox="0 0 24 24" fill="none"><g stroke="currentColor" strokeWidth={1.5}><path d="M4 12h16" /><line x1="12" y1="4" x2="12" y2="20" /></g></svg>'
+    );
+    assert.ok(groupSpec !== null);
+    assert.equal(groupSpec.shapes.length, 2);
+    assert.equal(groupSpec.shapes[0].props.stroke, 'currentColor');
+    assert.equal(groupSpec.shapes[0].props.strokeWidth, '1.5');
+    assert.equal(groupSpec.shapes[1].tag, 'line');
+    assert.equal(groupSpec.shapes[1].props.stroke, 'currentColor');
+
+    // Unsafe markup stripped
+    const dirtySvg =
+      '<svg viewBox="0 0 24 24" onload="alert(1)"><script>alert(1)</script><foreignObject><div>bad</div></foreignObject><path d="javascript:bad" onclick="alert(2)" /><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>';
+    const cleanDirty = sanitizeBadgeSvg(dirtySvg);
+    assert.equal(cleanDirty.includes('<script'), false);
+    assert.equal(cleanDirty.includes('foreignObject'), false);
+    assert.equal(cleanDirty.includes('onload='), false);
+    assert.equal(cleanDirty.includes('onclick='), false);
+    assert.equal(cleanDirty.includes('javascript:'), false);
+
+    const cleanSpec = parseBadgeSvgSpec(dirtySvg);
+    assert.ok(cleanSpec !== null);
+    assert.equal(cleanSpec.shapes.some((s) => s.tag === 'circle'), true);
   });
 }

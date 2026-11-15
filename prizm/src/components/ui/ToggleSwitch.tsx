@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export interface ToggleSwitchProps {
   checked: boolean;
@@ -13,8 +13,8 @@ export interface ToggleSwitchProps {
 }
 
 /**
- * Accessible pill toggle switch replacing native checkboxes in admin permissions,
- * moderation toggles, and studio settings.
+ * Accessible borderless pill toggle switch matching Prizm's clean settings switch styling
+ * across admin permissions, moderation toggles, and studio settings.
  */
 export function ToggleSwitch({
   checked,
@@ -27,20 +27,22 @@ export function ToggleSwitch({
   className = '',
   ariaLabel,
 }: ToggleSwitchProps) {
+  const generatedId = useId();
+  const switchId = id || generatedId;
   const isSm = size === 'sm';
-  const trackCls = isSm ? 'w-9 h-5' : 'w-11 h-6';
-  const thumbCls = isSm ? 'w-3.5 h-3.5' : 'w-4.5 h-4.5 w-[18px] h-[18px]';
+  const trackCls = isSm ? 'w-9 h-5' : 'w-10 h-6';
+  const thumbCls = isSm ? 'w-3.5 h-3.5' : 'w-4 h-4';
   const thumbTranslate = isSm
     ? checked
-      ? 'translate-x-[18px]'
+      ? 'translate-x-[19px]'
       : 'translate-x-[3px]'
     : checked
-      ? 'translate-x-[22px]'
-      : 'translate-x-[3px]';
+      ? 'translate-x-5'
+      : 'translate-x-1';
 
   const buttonNode = (
     <button
-      id={id}
+      id={switchId}
       type="button"
       role="switch"
       aria-checked={checked}
@@ -49,15 +51,13 @@ export function ToggleSwitch({
       onClick={() => {
         if (!disabled) onChange(!checked);
       }}
-      className={`relative inline-flex shrink-0 items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${trackCls} ${
-        checked
-          ? 'bg-[var(--color-primary)] border-[var(--color-primary)]'
-          : 'bg-[var(--color-surface-3)] border-[var(--color-border-strong)]'
+      className={`relative inline-flex shrink-0 items-center rounded-full border-0 transition-colors duration-150 prizm-ui-noselect focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] ${trackCls} ${
+        checked ? 'bg-[var(--accent)]' : 'bg-[var(--border)]'
       } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
     >
       <span
         aria-hidden="true"
-        className={`inline-block rounded-full bg-white shadow-sm transition-transform duration-150 ${thumbCls} ${thumbTranslate}`}
+        className={`pointer-events-none inline-block rounded-full bg-white shadow-sm transition-transform duration-150 ${thumbCls} ${thumbTranslate}`}
       />
     </button>
   );
@@ -74,19 +74,17 @@ export function ToggleSwitch({
     >
       <div className="min-w-0 flex-1">
         {label ? (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => {
-              if (!disabled) onChange(!checked);
-            }}
-            className="text-left text-xs sm:text-sm font-medium text-[var(--color-text-primary)] hover:opacity-90 disabled:cursor-not-allowed"
+          <label
+            htmlFor={switchId}
+            className={`block text-left text-xs sm:text-sm font-medium text-[var(--text)] prizm-ui-noselect ${
+              disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:opacity-90'
+            }`}
           >
             {label}
-          </button>
+          </label>
         ) : null}
         {description ? (
-          <p className="text-[11px] text-[var(--color-text-muted)] leading-snug mt-0.5">
+          <p className="text-[11px] text-[var(--text-secondary)] leading-snug mt-0.5">
             {description}
           </p>
         ) : null}

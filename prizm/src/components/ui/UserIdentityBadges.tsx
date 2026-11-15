@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { resolveIdentityBadges, sortAssignedBadges } from '../../utils/plans.ts';
+import { parseBadgeSvgSpec } from '../../utils/svgBadge.ts';
 import type { UserAssignedBadge } from '../../types/prizm.ts';
 import { OwnerGemBadge } from './OwnerGemBadge.tsx';
 import { AdminShieldBadge } from './AdminShieldBadge.tsx';
@@ -46,98 +47,22 @@ function SafeBadgeGraphic({
   badge: UserAssignedBadge;
   size: number;
 }) {
-  if (badge.svgMarkup && typeof DOMParser !== 'undefined') {
-    try {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(badge.svgMarkup, 'image/svg+xml');
-      const svgEl = doc.documentElement;
-      if (svgEl && svgEl.tagName.toLowerCase() === 'svg') {
-        const viewBox = svgEl.getAttribute('viewBox') || '0 0 24 24';
-        const allowedTags = new Set(['path', 'circle', 'rect', 'polygon', 'polyline', 'line']);
-        const nodes: React.ReactNode[] = [];
-        let idx = 0;
-        svgEl.childNodes.forEach((child) => {
-          if (child.nodeType !== 1) return;
-          const el = child as Element;
-          const tag = el.tagName.toLowerCase();
-          if (!allowedTags.has(tag)) return;
-          const commonProps: Record<string, any> = { key: idx++ };
-          for (const attr of ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity']) {
-            const val = el.getAttribute(attr);
-            if (val !== null) {
-              const reactKey =
-                attr === 'stroke-width'
-                  ? 'strokeWidth'
-                  : attr === 'stroke-linecap'
-                    ? 'strokeLinecap'
-                    : attr === 'stroke-linejoin'
-                      ? 'strokeLinejoin'
-                      : attr;
-              commonProps[reactKey] = val;
-            }
-          }
-          if (!commonProps.fill && !commonProps.stroke) {
-            commonProps.fill = 'currentColor';
-          }
-          if (tag === 'path') {
-            const d = el.getAttribute('d');
-            if (d) nodes.push(<path {...commonProps} d={d} />);
-          } else if (tag === 'circle') {
-            nodes.push(
-              <circle
-                {...commonProps}
-                cx={el.getAttribute('cx') || '12'}
-                cy={el.getAttribute('cy') || '12'}
-                r={el.getAttribute('r') || '4'}
-              />
-            );
-          } else if (tag === 'rect') {
-            nodes.push(
-              <rect
-                {...commonProps}
-                x={el.getAttribute('x') || '0'}
-                y={el.getAttribute('y') || '0'}
-                width={el.getAttribute('width') || '12'}
-                height={el.getAttribute('height') || '12'}
-                rx={el.getAttribute('rx') || undefined}
-              />
-            );
-          } else if (tag === 'polygon') {
-            const pts = el.getAttribute('points');
-            if (pts) nodes.push(<polygon {...commonProps} points={pts} />);
-          } else if (tag === 'polyline') {
-            const pts = el.getAttribute('points');
-            if (pts) nodes.push(<polyline {...commonProps} points={pts} />);
-          } else if (tag === 'line') {
-            nodes.push(
-              <line
-                {...commonProps}
-                x1={el.getAttribute('x1') || '0'}
-                y1={el.getAttribute('y1') || '0'}
-                x2={el.getAttribute('x2') || '24'}
-                y2={el.getAttribute('y2') || '24'}
-              />
-            );
-          }
-        });
-        if (nodes.length > 0) {
-          return (
-            <svg
-              width={size}
-              height={size}
-              viewBox={viewBox}
-              fill="none"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              {nodes}
-            </svg>
-          );
-        }
-      }
-    } catch {
-      // fallback to Lucide icon
-    }
+  const spec = badge.svgMarkup ? parseBadgeSvgSpec(badge.svgMarkup) : null;
+  if (spec) {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox={spec.viewBox}
+        {...spec.rootProps}
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        {spec.shapes.map((shape, idx) =>
+          React.createElement(shape.tag, { key: idx, ...shape.props })
+        )}
+      </svg>
+    );
   }
 
   const IconComp = BADGE_ICON_COMPONENTS[String(badge.iconName || 'award').toLowerCase()] || Award;

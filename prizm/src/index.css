@@ -258,6 +258,10 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+
+  button[role="switch"] {
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 /* Custom utility tokens */
@@ -529,16 +533,24 @@ html[data-high-contrast="true"] .border-l {
   border-left-width: 2px !important;
 }
 
-html[data-high-contrast="true"] button,
+html[data-high-contrast="true"] button:not([role="switch"]),
 html[data-high-contrast="true"] input,
 html[data-high-contrast="true"] textarea {
   border-width: 2px !important;
 }
 
-html[data-high-contrast="true"] button,
+html[data-high-contrast="true"] button:not([role="switch"]),
 html[data-high-contrast="true"] input,
 html[data-high-contrast="true"] textarea,
 html[data-high-contrast="true"] .border,
 html[data-high-contrast="true"] [class*="border-"] {
   border-color: var(--border) !important;
+}
+
+html[data-high-contrast="true"] button[role="switch"] {
+  border-width: 0 !important;
+}
+
+html.dark[data-high-contrast="true"] button[role="switch"][aria-checked="false"] {
+  background-color: #334155 !important;
 }

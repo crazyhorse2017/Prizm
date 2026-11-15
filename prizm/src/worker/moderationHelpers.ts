@@ -11,31 +11,9 @@ import type {
 import { normalizeHex } from '../utils/colorMath.ts';
 import { sortAssignedBadges } from '../utils/plans.ts';
 import { extractUsernameModerationKeywords } from './keywordModeration.ts';
+import { sanitizeBadgeSvg } from '../utils/svgBadge.ts';
 
-/**
- * Strip unsafe tags, event attributes, and scriptable URIs from custom badge SVGs.
- */
-export function sanitizeBadgeSvg(rawSvg: unknown): string {
-  if (typeof rawSvg !== 'string') return '';
-  let svg = rawSvg.trim();
-  if (!svg || svg.length > 16000) return '';
-  if (!/^<svg[\s>]/i.test(svg) || !/<\/svg>\s*$/i.test(svg)) {
-    return '';
-  }
-
-  // Remove script, foreignObject, iframe, object, embed, style elements with expressions
-  svg = svg
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
-    .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
-    .replace(/<object[\s\S]*?<\/object>/gi, '')
-    .replace(/<embed[\s\S]*?>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/javascript:/gi, '')
-    .replace(/data:text\/html/gi, '');
-
-  return svg.trim();
-}
+export { sanitizeBadgeSvg };
 
 /**
  * Validate and normalize custom post styling (allowed exclusively for Owners/Admins/Moderators).

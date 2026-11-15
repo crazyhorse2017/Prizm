@@ -13,6 +13,7 @@ import {
 import { apiClient } from '../../utils/apiClient.ts';
 import { normalizeHex } from '../../utils/colorMath.ts';
 import { MAX_USER_ASSIGNED_BADGES } from '../../utils/plans.ts';
+import { parseBadgeSvgSpec } from '../../utils/svgBadge.ts';
 import { CustomSelect } from '../ui/CustomSelect.tsx';
 import { UserIdentityBadges } from '../ui/UserIdentityBadges.tsx';
 import type { BadgeDefinition, UserAssignedBadge } from '../../types/prizm.ts';
@@ -251,13 +252,16 @@ export function AdminBadgesTab({
     }
   };
 
+  const trimmedSvg = svgMarkup.trim();
+  const parsedCustomSvg = trimmedSvg ? parseBadgeSvgSpec(trimmedSvg) : null;
+
   const previewBadge: UserAssignedBadge = {
     id: editingId || 'preview',
     badgeId: editingId || 'preview',
     slug: slug.trim() || 'preview-badge',
     name: name.trim() || 'Preview Badge',
     description: description.trim(),
-    svgMarkup: svgMarkup.trim(),
+    svgMarkup: trimmedSvg,
     iconName,
     colorHex: normalizeHex(colorHex) || '#8B75C9',
     bgHex: normalizeHex(bgHex) || '#1F1B33',
@@ -503,6 +507,17 @@ export function AdminBadgesTab({
               placeholder='<svg viewBox="0 0 24 24"><path d="..." fill="currentColor"/></svg>'
               className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"
             />
+            {trimmedSvg && typeof DOMParser !== 'undefined' && (
+              <p
+                className={`mt-1 text-[11px] ${
+                  parsedCustomSvg ? 'text-emerald-400' : 'text-amber-400'
+                }`}
+              >
+                {parsedCustomSvg
+                  ? `Custom SVG active (${parsedCustomSvg.shapes.length} shape${parsedCustomSvg.shapes.length === 1 ? '' : 's'}) — overriding built-in icon.`
+                  : 'Could not parse valid <svg> shapes — falling back to built-in icon.'}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
