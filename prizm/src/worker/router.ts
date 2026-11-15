@@ -18,6 +18,7 @@ import {
   getAllColorFormats,
   normalizeHex,
 } from '../utils/colorMath.ts';
+import { formatCodeSnippet } from '../utils/codeFormatter.ts';
 import { COLOR_CATALOG } from '../data/colorCatalog.ts';
 import {
   DAILY_COOLDOWN_DAYS,
@@ -2790,9 +2791,18 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     }
 
     const rawCodeSnippet = typeof body?.codeSnippet === 'string' ? body.codeSnippet.replace(/\r\n/g, '\n').slice(0, 12000) : '';
-    const codeSnippet = rawCodeSnippet.trim().length > 0 ? rawCodeSnippet : null;
+    const hasCodeSnippet = rawCodeSnippet.trim().length > 0;
     const rawCodeLang = typeof body?.codeLanguage === 'string' ? body.codeLanguage.trim().toLowerCase().slice(0, 24) : '';
-    const codeLanguage = codeSnippet ? rawCodeLang || 'css' : null;
+    const customCodeLang = typeof body?.customCodeLanguage === 'string' ? body.customCodeLanguage.trim().slice(0, 24) : '';
+    const shouldAutoFormat = body?.autoFormat !== false;
+
+    let codeSnippet: string | null = null;
+    let codeLanguage: string | null = null;
+    if (hasCodeSnippet) {
+      const formatRes = formatCodeSnippet(rawCodeSnippet, rawCodeLang || 'other', customCodeLang);
+      codeSnippet = (shouldAutoFormat ? formatRes.formatted : rawCodeSnippet).slice(0, 12000);
+      codeLanguage = (formatRes.resolvedBadgeLabel || rawCodeLang || 'css').toLowerCase().slice(0, 24);
+    }
 
     if (!title) return json({ ok: false, error: 'Post title is required.' }, 400);
 

@@ -6398,7 +6398,10 @@ export function register(test: any, assert: any): void {
     assert.deepEqual(projectPostBody.post.colors, []);
     assert.deepEqual(projectPostBody.post.tags, ['webgl', 'glass-ui', 'typescript']);
     assert.equal(projectPostBody.post.imageDataUrl, tinyPngDataUrl);
-    assert.equal(projectPostBody.post.codeSnippet, 'export const glassCard = { backdropFilter: "blur(16px)" };');
+    assert.equal(
+      projectPostBody.post.codeSnippet,
+      'export const glassCard = {\n  backdropFilter: "blur(16px)"\n};'
+    );
     assert.equal(projectPostBody.post.codeLanguage, 'typescript');
 
     // 2. Create a palette post that mentions "webgl" in caption ONLY (not in tags) and has tag #neon-grid

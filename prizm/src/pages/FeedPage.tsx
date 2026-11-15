@@ -16,6 +16,7 @@ import {
   Plus,
   Search,
   Send,
+  Sparkles,
   Trash2,
   Users,
   X,
@@ -23,6 +24,11 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { normalizeHex } from '../utils/colorMath.ts';
+import {
+  detectCodeLanguage,
+  formatCodeSnippet,
+  tokenizeCodeForHighlight,
+} from '../utils/codeFormatter.ts';
 import { compressPostImageFileToDataUrl } from '../utils/avatarGenerator.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
@@ -84,6 +90,8 @@ export function FeedPage() {
   const [imageCompressing, setImageCompressing] = useState(false);
   const [showCodeEditor, setShowCodeEditor] = useState(false);
   const [codeLanguage, setCodeLanguage] = useState('css');
+  const [customCodeLanguage, setCustomCodeLanguage] = useState('');
+  const [autoFormatCode, setAutoFormatCode] = useState(true);
   const [codeSnippet, setCodeSnippet] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
@@ -229,6 +237,52 @@ export function FeedPage() {
     }
   };
 
+  const handleSelectCodeLanguage = (langId: string) => {
+    setCodeLanguage(langId);
+    if (autoFormatCode && codeSnippet.trim()) {
+      const res = formatCodeSnippet(
+        codeSnippet,
+        langId,
+        langId === 'other' ? customCodeLanguage : ''
+      );
+      setCodeSnippet(res.formatted);
+    }
+  };
+
+  const handleManualFormatCode = () => {
+    if (!codeSnippet.trim()) return;
+    const res = formatCodeSnippet(
+      codeSnippet,
+      codeLanguage,
+      codeLanguage === 'other' ? customCodeLanguage : ''
+    );
+    setCodeSnippet(res.formatted);
+    showToast(
+      `Formatted as ${(res.resolvedBadgeLabel || res.detectedLanguage).toUpperCase()}`,
+      'success'
+    );
+  };
+
+  const handleCodeTextareaKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const target = e.currentTarget;
+      const start = target.selectionStart ?? 0;
+      const end = target.selectionEnd ?? 0;
+      const indent = codeLanguage === 'python' ? '    ' : '  ';
+      const nextVal = codeSnippet.slice(0, start) + indent + codeSnippet.slice(end);
+      setCodeSnippet(nextVal);
+      requestAnimationFrame(() => {
+        try {
+          target.selectionStart = start + indent.length;
+          target.selectionEnd = start + indent.length;
+        } catch {
+          // Ignore selection restore errors in headless tests
+        }
+      });
+    }
+  };
+
   const handlePublish = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!requireAuth('Sign in to publish to the Community Feed.')) return;
@@ -268,6 +322,15 @@ export function FeedPage() {
             ? 'palette'
             : 'color';
 
+      const hasCode = showCodeEditor && Boolean(codeSnippet.trim());
+      const formattedResult = hasCode
+        ? formatCodeSnippet(
+            codeSnippet,
+            codeLanguage,
+            codeLanguage === 'other' ? customCodeLanguage : ''
+          )
+        : null;
+
       const res = await apiClient.createPost({
         kind: kindPayload,
         title: title.trim(),
@@ -275,8 +338,17 @@ export function FeedPage() {
         colors: colorsPayload,
         tags: mergedTags,
         imageDataUrl: imageDataUrl || null,
-        codeSnippet: showCodeEditor && codeSnippet.trim() ? codeSnippet : null,
-        codeLanguage: showCodeEditor && codeSnippet.trim() ? codeLanguage : null,
+        codeSnippet: hasCode
+          ? autoFormatCode && formattedResult
+            ? formattedResult.formatted
+            : codeSnippet
+          : null,
+        codeLanguage: hasCode
+          ? formattedResult?.resolvedBadgeLabel || codeLanguage
+          : null,
+        customCodeLanguage:
+          hasCode && codeLanguage === 'other' ? customCodeLanguage.trim() : undefined,
+        autoFormat: autoFormatCode,
       });
       if (!res.ok) {
         showToast(res.data?.error || 'Could not create post.', 'error');
@@ -289,6 +361,7 @@ export function FeedPage() {
       setTagInput('');
       setImageDataUrl(null);
       setCodeSnippet('');
+      setCustomCodeLanguage('');
       setShowCodeEditor(false);
       showToast('Published to Community Feed', 'success');
     } finally {
@@ -583,15 +656,36 @@ export function FeedPage() {
             {showCodeEditor && (
               <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                    Code Language
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                      Code Language
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setAutoFormatCode((v) => !v)}
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border cursor-pointer ${
+                        autoFormatCode
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent)]/40 text-[var(--accent)]'
+                          : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      Auto-format: {autoFormatCode ? 'ON' : 'OFF'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleManualFormatCode}
+                      disabled={!codeSnippet.trim()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--panel)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text)] disabled:opacity-40 cursor-pointer"
+                    >
+                      <Sparkles size={11} className="text-[var(--accent)]" /> Format Now
+                    </button>
+                  </div>
                   <div className="flex flex-wrap gap-1">
                     {CODE_LANGUAGES.map((lang) => (
                       <button
                         key={lang.id}
                         type="button"
-                        onClick={() => setCodeLanguage(lang.id)}
+                        onClick={() => handleSelectCodeLanguage(lang.id)}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer ${
                           codeLanguage === lang.id
                             ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
@@ -604,9 +698,44 @@ export function FeedPage() {
                   </div>
                 </div>
 
+                {codeLanguage === 'other' && (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                    <div className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+                      <Sparkles size={12} className="text-[var(--accent)] shrink-0" />
+                      <span>
+                        Smart Detector:{' '}
+                        <strong className="font-mono uppercase text-[var(--accent)]">
+                          {codeSnippet.trim()
+                            ? detectCodeLanguage(codeSnippet)
+                            : 'Waiting for code...'}
+                        </strong>
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      value={customCodeLanguage}
+                      onChange={(e) => setCustomCodeLanguage(e.target.value)}
+                      maxLength={24}
+                      placeholder="Optional custom label (e.g. GLSL, Rust, Go, Swift, Bash, YAML)..."
+                      className="sm:w-72 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+                )}
+
                 <textarea
                   value={codeSnippet}
                   onChange={(e) => setCodeSnippet(e.target.value)}
+                  onKeyDown={handleCodeTextareaKeyDown}
+                  onBlur={() => {
+                    if (autoFormatCode && codeSnippet.trim()) {
+                      const res = formatCodeSnippet(
+                        codeSnippet,
+                        codeLanguage,
+                        codeLanguage === 'other' ? customCodeLanguage : ''
+                      );
+                      setCodeSnippet(res.formatted);
+                    }
+                  }}
                   spellCheck={false}
                   rows={6}
                   maxLength={12000}
@@ -801,29 +930,95 @@ export function FeedPage() {
                   )}
 
                   {/* Attached Code Snippet */}
-                  {post.codeSnippet && (
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] overflow-hidden">
-                      <div className="px-3.5 py-2 border-b border-[var(--border)] bg-[var(--panel)]/60 flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-[var(--accent)]">
-                          <Code2 size={12} />
-                          {post.codeLanguage || 'code'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await copyTextToClipboard(post.codeSnippet!);
-                            showToast('Copied code snippet to clipboard', 'success');
-                          }}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text)] cursor-pointer"
-                        >
-                          <Copy size={11} /> Copy Code
-                        </button>
-                      </div>
-                      <pre className="p-3.5 text-xs font-mono text-[var(--text)] overflow-x-auto max-h-64 select-text">
-                        <code>{post.codeSnippet}</code>
-                      </pre>
-                    </div>
-                  )}
+                  {post.codeSnippet &&
+                    (() => {
+                      const formattedDisplay = formatCodeSnippet(
+                        post.codeSnippet,
+                        post.codeLanguage || 'other'
+                      );
+                      const highlightedLines = tokenizeCodeForHighlight(
+                        formattedDisplay.formatted
+                      );
+                      return (
+                        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+                          <div className="px-3.5 py-2 border-b border-[var(--border)] bg-[var(--panel)]/60 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-[var(--accent)]">
+                                <Code2 size={12} />
+                                {formattedDisplay.resolvedBadgeLabel || post.codeLanguage || 'code'}
+                              </span>
+                              <span className="text-[10px] font-mono text-[var(--text-secondary)]">
+                                {highlightedLines.length}{' '}
+                                {highlightedLines.length === 1 ? 'line' : 'lines'}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await copyTextToClipboard(formattedDisplay.formatted);
+                                showToast('Copied formatted code snippet to clipboard', 'success');
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text)] cursor-pointer"
+                            >
+                              <Copy size={11} /> Copy Code
+                            </button>
+                          </div>
+                          <pre className="p-3.5 text-xs font-mono text-[var(--text)] overflow-x-auto max-h-72 leading-relaxed select-text">
+                            <code>
+                              {highlightedLines.map((tokens, lineIdx) => (
+                                <div key={lineIdx} className="table-row">
+                                  <span className="table-cell pr-3 text-right text-[10px] text-[var(--text-secondary)]/50 select-none prizm-ui-noselect">
+                                    {lineIdx + 1}
+                                  </span>
+                                  <span className="table-cell whitespace-pre">
+                                    {tokens.map((tok, tokIdx) => {
+                                      if (tok.type === 'hex' && tok.hexValue) {
+                                        return (
+                                          <button
+                                            key={tokIdx}
+                                            type="button"
+                                            onClick={async () => {
+                                              await copyTextToClipboard(tok.hexValue!);
+                                              setActiveColor(tok.hexValue!);
+                                              showToast(`Copied ${tok.hexValue} & set active`);
+                                            }}
+                                            title={`Copy ${tok.hexValue} & set active`}
+                                            className="inline-flex items-center gap-1 px-1 py-0.2 rounded bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] font-semibold text-[var(--text)] cursor-pointer align-baseline mx-0.5"
+                                          >
+                                            <span
+                                              className="w-2.5 h-2.5 rounded-xs border border-white/25 inline-block shrink-0"
+                                              style={{ backgroundColor: tok.hexValue }}
+                                            />
+                                            <span>{tok.text}</span>
+                                          </button>
+                                        );
+                                      }
+                                      const colorClass =
+                                        tok.type === 'comment'
+                                          ? 'text-[var(--text-secondary)] italic opacity-75'
+                                          : tok.type === 'string'
+                                            ? 'text-emerald-400'
+                                            : tok.type === 'keyword' || tok.type === 'tag'
+                                              ? 'text-[var(--accent)] font-semibold'
+                                              : tok.type === 'property'
+                                                ? 'text-sky-400'
+                                                : tok.type === 'number'
+                                                  ? 'text-amber-400'
+                                                  : 'text-[var(--text)]';
+                                      return (
+                                        <span key={tokIdx} className={colorClass}>
+                                          {tok.text}
+                                        </span>
+                                      );
+                                    })}
+                                  </span>
+                                </div>
+                              ))}
+                            </code>
+                          </pre>
+                        </div>
+                      );
+                    })()}
 
                   {Array.isArray(post.tags) && post.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">

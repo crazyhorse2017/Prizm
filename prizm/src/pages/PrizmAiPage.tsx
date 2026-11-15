@@ -237,7 +237,7 @@ export function PrizmAiPage() {
     if (chatScrollRef.current) {
       chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
     }
-  }, [messages.length]);
+  }, [messages.length, chatBusy]);
 
   useEffect(() => {
     if (copiedMsgIdx === null) return undefined;
@@ -478,6 +478,7 @@ export function PrizmAiPage() {
       ];
       setMessages(nextHistory);
       setChatBusy(true);
+      const minTypingBeat = new Promise<void>((resolve) => setTimeout(resolve, 380));
 
       try {
         let replyObj: any = null;
@@ -496,6 +497,8 @@ export function PrizmAiPage() {
         } catch {
           // Offline deterministic fallback
         }
+
+        await minTypingBeat;
 
         if (!replyObj) {
           replyObj = answerStudioAssistantMessage({
@@ -549,17 +552,21 @@ export function PrizmAiPage() {
     ];
     setMessages(nextHistory);
     setChatBusy(true);
+    const minTypingBeat = new Promise<void>((resolve) => setTimeout(resolve, 380));
 
     try {
       let replyObj: any = null;
-      const res = await apiClient.aiChat({
-        message: content,
-        activeColor,
-        activePalette,
-        imageDataUrl: currentImageDataUrl,
-        extractedImageColors: currentExtractedColors,
-        history: nextHistory.map((m) => ({ role: m.role, text: m.text, swatches: m.swatches })),
-      });
+      const [res] = await Promise.all([
+        apiClient.aiChat({
+          message: content,
+          activeColor,
+          activePalette,
+          imageDataUrl: currentImageDataUrl,
+          extractedImageColors: currentExtractedColors,
+          history: nextHistory.map((m) => ({ role: m.role, text: m.text, swatches: m.swatches })),
+        }),
+        minTypingBeat,
+      ]);
 
       if (res.data?.aiQuota) {
         setAiQuota(res.data.aiQuota);
@@ -1263,6 +1270,42 @@ export function PrizmAiPage() {
                 </div>
               </div>
             ))}
+
+            {chatBusy && (
+              <div
+                role="status"
+                aria-live="polite"
+                aria-label="Prizm Studio Assistant is thinking"
+                className="flex flex-col items-start prizm-modal-enter"
+              >
+                <div className="max-w-md rounded-2xl px-4 py-3 text-xs bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] space-y-2 shadow-sm prizm-ui-noselect">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                      Prizm Studio Assistant
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)]">
+                      Thinking
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 py-0.5">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                      <span
+                        className="w-2 h-2 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-1"
+                      />
+                      <span
+                        className="w-2 h-2 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-2"
+                      />
+                      <span
+                        className="w-2 h-2 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-3"
+                      />
+                    </div>
+                    <span className="text-[11px] text-[var(--text-secondary)]">
+                      Computing perceptual color math &amp; synthesizing response...
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Chat Input Form + Image Upload + Live Credit Cost Preview */}
