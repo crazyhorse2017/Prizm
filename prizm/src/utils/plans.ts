@@ -921,7 +921,6 @@ export function isMaggieCrestUser(userLike: any): boolean {
 }
 
 export const MAX_USER_ASSIGNED_BADGES = 3;
-export const MAX_OWNER_ASSIGNED_BADGES = Infinity;
 
 /**
  * Sort assigned custom badges by ascending rank priority (lower rank renders first)
@@ -950,5 +949,4 @@ export function sortAssignedBadges(
     return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
   });
   return cleaned.slice(0, MAX_USER_ASSIGNED_BADGES);
-  return cleaned.slice(0, MAX_OWNER_ASSIGNED_BADGES);
 }
