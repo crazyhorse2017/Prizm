@@ -32,8 +32,10 @@ import {
 import { COLOR_CATALOG } from '../data/colorCatalog.ts';
 import {
   DAILY_COOLDOWN_DAYS,
+  generateUniquePaletteTitle,
   getEligibleDailyCatalog,
   pickUniformRandomColor,
+  pickUniformRandomPalette,
   subtractDaysIso,
 } from '../utils/dailyColor.ts';
 import { normalizeHex } from '../utils/colorMath.ts';
@@ -375,6 +377,112 @@ async function recordAuditLog(
   } catch {
     // Non-fatal audit log failure
   }
+}
+
+export interface DailyPaletteColorSlot {
+  hex: string;
+  name: string;
+  family?: string;
+}
+
+export interface DailyPalettePick {
+  id: string;
+  title: string;
+  colors: DailyPaletteColorSlot[];
+  createdAt: string;
+  isManualOverride: boolean;
+  resetCount: number;
+}
+
+export interface DailyPaletteState {
+  current: DailyPalettePick;
+  history: DailyPalettePick[];
+}
+
+function drawFreshDailyPalettePick(
+  nowIso: string,
+  existingTitles: string[] = [],
+  excludeHexes: string[] = [],
+  resetCount: number = 0
+): DailyPalettePick {
+  const picked = pickUniformRandomPalette(COLOR_CATALOG, 5, undefined, excludeHexes);
+  const colors: DailyPaletteColorSlot[] = picked.map((c) => ({
+    hex: c.hex,
+    name: c.name,
+    family: c.family,
+  }));
+  const title = generateUniquePaletteTitle(colors, existingTitles);
+  return {
+    id: `dp_${crypto.randomUUID()}`,
+    title,
+    colors,
+    createdAt: nowIso,
+    isManualOverride: false,
+    resetCount,
+  };
+}
+
+export async function getOrInitDailyPaletteState(
+  db: any,
+  nowIso: string
+): Promise<DailyPaletteState> {
+  if (!db || typeof db.prepare !== 'function') {
+    const fallback = drawFreshDailyPalettePick(nowIso);
+    return { current: fallback, history: [fallback] };
+  }
+
+  const row = await db
+    .prepare(`SELECT value_json FROM site_settings WHERE key = ? LIMIT 1`)
+    .bind('daily_palette_state')
+    .first();
+
+  if (row?.value_json) {
+    try {
+      const parsed = JSON.parse(row.value_json);
+      if (
+        parsed?.current &&
+        Array.isArray(parsed.current.colors) &&
+        parsed.current.colors.length === 5 &&
+        new Set(parsed.current.colors.map((c: any) => normalizeHex(c?.hex))).size === 5
+      ) {
+        return {
+          current: parsed.current,
+          history: Array.isArray(parsed.history) ? parsed.history : [parsed.current],
+        };
+      }
+    } catch {
+      // Fall through to re-initialize
+    }
+  }
+
+  const initialPick = drawFreshDailyPalettePick(nowIso);
+  const initialState: DailyPaletteState = {
+    current: initialPick,
+    history: [initialPick],
+  };
+
+  await db
+    .prepare(
+      `INSERT INTO site_settings (key, value_json, updated_by, updated_at) VALUES (?, ?, NULL, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`
+    )
+    .bind('daily_palette_state', JSON.stringify(initialState), nowIso)
+    .run();
+
+  return initialState;
+}
+
+async function saveDailyPaletteState(
+  db: any,
+  state: DailyPaletteState,
+  actorUserId: string | null,
+  nowIso: string
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO site_settings (key, value_json, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_by = excluded.updated_by, updated_at = excluded.updated_at`
+    )
+    .bind('daily_palette_state', JSON.stringify(state), actorUserId, nowIso)
+    .run();
 }
 
 export function escapeCsvCell(cell: any): string {
@@ -1484,6 +1592,179 @@ export async function handleAdminRequest(
     );
 
     return json({ ok: true, cleared: true, scope });
+  }
+
+  // ==========================================
+  // Palette of the Day Admin / Moderator Actions
+  // ==========================================
+  if (path === '/api/admin/daily-palette' && method === 'GET') {
+    if (!checkPerm('daily_color')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing daily_color permission.' }, 403);
+    }
+    const state = await getOrInitDailyPaletteState(env.DB, nowIso);
+    return json({
+      ok: true,
+      today: state.current,
+      history: state.history,
+    });
+  }
+
+  if (path === '/api/admin/daily-palette/reset' && method === 'POST') {
+    if (!checkPerm('daily_color')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing daily_color permission.' }, 403);
+    }
+    const state = await getOrInitDailyPaletteState(env.DB, nowIso);
+    const existingTitles = state.history.map((h) => h.title);
+    const outgoingHexes = state.current.colors.map((c) => c.hex);
+    const nextResetCount = (state.current.resetCount || 0) + 1;
+    const nextPick = drawFreshDailyPalettePick(nowIso, existingTitles, outgoingHexes, nextResetCount);
+    const nextHistory = [nextPick, ...state.history.filter((h) => h.id !== nextPick.id)].slice(0, 24);
+    const nextState: DailyPaletteState = {
+      current: nextPick,
+      history: nextHistory,
+    };
+
+    await saveDailyPaletteState(env.DB, nextState, currentUser.id, nowIso);
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'daily_palette.reset',
+      'daily_palette',
+      nextPick.id,
+      {
+        oldTitle: state.current.title,
+        newTitle: nextPick.title,
+        colors: nextPick.colors.map((c) => c.hex),
+      },
+      nowIso
+    );
+
+    return json({
+      ok: true,
+      today: nextPick,
+      history: nextHistory,
+    });
+  }
+
+  if (path === '/api/admin/daily-palette/override' && method === 'POST') {
+    if (!checkPerm('daily_color')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing daily_color permission.' }, 403);
+    }
+    const body = await parseJsonBody(request);
+    const rawColors = Array.isArray(body?.colors) ? body.colors : [];
+    if (rawColors.length !== 5) {
+      return json({ ok: false, error: 'Palette of the Day requires exactly 5 colors.' }, 400);
+    }
+
+    const validatedSlots: DailyPaletteColorSlot[] = [];
+    const seenHex = new Set<string>();
+    for (const raw of rawColors) {
+      const hexCandidate = typeof raw === 'string' ? raw : raw?.hex;
+      const norm = normalizeHex(hexCandidate);
+      if (!norm) {
+        return json({ ok: false, error: `Invalid HEX color: ${hexCandidate}` }, 400);
+      }
+      if (seenHex.has(norm)) {
+        return json(
+          { ok: false, error: `Duplicate color ${norm} is not allowed. All 5 slots must be distinct.` },
+          400
+        );
+      }
+      seenHex.add(norm);
+      const catalogMatch = COLOR_CATALOG.find((c) => normalizeHex(c.hex) === norm);
+      validatedSlots.push({
+        hex: norm,
+        name: catalogMatch?.name || norm,
+        family: catalogMatch?.family || 'Custom',
+      });
+    }
+
+    const state = await getOrInitDailyPaletteState(env.DB, nowIso);
+    const existingTitles = state.history.map((h) => h.title);
+    const customTitle = typeof body?.title === 'string' ? body.title.trim().slice(0, 80) : '';
+    const resolvedTitle = customTitle || generateUniquePaletteTitle(validatedSlots, existingTitles);
+
+    const overridePick: DailyPalettePick = {
+      id: `dp_${crypto.randomUUID()}`,
+      title: resolvedTitle,
+      colors: validatedSlots,
+      createdAt: nowIso,
+      isManualOverride: true,
+      resetCount: state.current.resetCount || 0,
+    };
+    const nextHistory = [overridePick, ...state.history].slice(0, 24);
+    const nextState: DailyPaletteState = {
+      current: overridePick,
+      history: nextHistory,
+    };
+
+    await saveDailyPaletteState(env.DB, nextState, currentUser.id, nowIso);
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'daily_palette.override',
+      'daily_palette',
+      overridePick.id,
+      {
+        title: resolvedTitle,
+        colors: validatedSlots.map((c) => c.hex),
+      },
+      nowIso
+    );
+
+    return json({
+      ok: true,
+      today: overridePick,
+      history: nextHistory,
+      isManualOverride: true,
+    });
+  }
+
+  if (path === '/api/admin/daily-palette/clear-history' && method === 'POST') {
+    if (!checkPerm('daily_color')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing daily_color permission.' }, 403);
+    }
+    const body = await parseJsonBody(request);
+    const scope = body?.scope === 'all' ? 'all' : 'past';
+    const state = await getOrInitDailyPaletteState(env.DB, nowIso);
+
+    let nextState: DailyPaletteState;
+    if (scope === 'all') {
+      const freshPick = drawFreshDailyPalettePick(
+        nowIso,
+        [],
+        state.current.colors.map((c) => c.hex),
+        0
+      );
+      nextState = {
+        current: freshPick,
+        history: [freshPick],
+      };
+    } else {
+      nextState = {
+        current: state.current,
+        history: [state.current],
+      };
+    }
+
+    await saveDailyPaletteState(env.DB, nextState, currentUser.id, nowIso);
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'daily_palette.clear_history',
+      'daily_palette',
+      scope,
+      {},
+      nowIso
+    );
+
+    return json({
+      ok: true,
+      cleared: true,
+      scope,
+      today: nextState.current,
+      history: nextState.history,
+    });
   }
 
   // ==========================================

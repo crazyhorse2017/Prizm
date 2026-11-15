@@ -224,6 +224,22 @@ export function register(test: any, assert: any): void {
     assert.equal(radial.cx, 800);
     assert.equal(radial.cy, 450);
     assert.ok(radial.rx === radial.ry && radial.rx > 0);
+    assert.equal(radial.rx, 450, 'Centered circle closest-side radius in 1600x900 must be 450px so circle is not clipped');
+
+    const radialScaled = computeRadialGradientParams('circle', 50, 50, 1600, 900, 150);
+    assert.equal(radialScaled.rx, 675);
+
+    const radialHalfCss = buildGradientCss({
+      type: 'radial',
+      radialShape: 'circle',
+      centerX: 50,
+      centerY: 50,
+      radialSize: 50,
+      space: 'oklch',
+      stops: baseStops,
+    });
+    assert.ok(radialHalfCss.includes('closest-side'));
+    assert.ok(radialHalfCss.endsWith('#FF0000 10%, #00FF00 40%)'));
   });
 
   test('CVD_LINEAR_MATRICES exports Machado 3x3 matrices and BT.709 achromatopsia weights', () => {

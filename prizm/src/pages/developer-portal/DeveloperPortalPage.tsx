@@ -460,7 +460,7 @@ export function DeveloperPortalPage() {
                   </div>
                   <h2 className="text-xs font-bold text-[#0F172A]">Cloud Drafts & Pro Bundle</h2>
                   <p className="mt-1 text-[11px] leading-relaxed text-[#64748B]">
-                    Sync IDE workspaces to D1 automatically or unlock single items and the full 14-asset bundle with Prizm Pro.
+                    Sync IDE workspaces automatically or unlock single items and the full 14-asset bundle with Prizm Pro.
                   </p>
                 </div>
               </div>

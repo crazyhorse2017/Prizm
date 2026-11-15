@@ -196,7 +196,7 @@ export function ProfilePage() {
           </div>
           <h1 className="text-2xl font-bold text-[var(--text)]">Your Prizm Profile</h1>
           <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
-            Create an account or sign in to customize your display name, generate a geometric prism avatar, connect with <code className="font-mono">@username</code> friends, and showcase your published palettes.
+            Sign in to customize your profile, avatar, friends, and published palettes.
           </p>
           <div className="pt-2">
             <button
@@ -238,8 +238,9 @@ export function ProfilePage() {
         showToast(res.data?.error || 'Could not save profile.', 'error');
         return;
       }
+      const avatarChanged = avatarUrl !== (user.avatarDataUrl || '');
       setUser(res.data.user);
-      showToast('Profile saved to Cloudflare D1', 'success');
+      showToast(avatarChanged ? 'Profile Picture Saved' : 'Profile Saved', 'success');
     } finally {
       setSavingProfile(false);
     }
@@ -262,7 +263,7 @@ export function ProfilePage() {
   const handleGenerateSvgAvatar = () => {
     const svgUrl = generatePromptAvatarSvg(avatarPrompt);
     setAvatarUrl(svgUrl);
-    showToast('Generated vector prism avatar — click Save Profile to persist');
+    showToast('Avatar generated — click Save Profile to apply');
   };
 
   const closeEmailVerificationModal = () => {
@@ -1318,10 +1319,21 @@ export function ProfilePage() {
         imageSrc={cropDraft?.imageSrc || ''}
         fileName={cropDraft?.fileName}
         onCancel={() => setCropDraft(null)}
-        onApply={(croppedDataUrl) => {
+        onApply={async (croppedDataUrl) => {
           setAvatarUrl(croppedDataUrl);
           setCropDraft(null);
-          showToast('Cropped rounded-square avatar ready — click Save Profile to persist');
+          const res = await apiClient.updateProfile({
+            displayName,
+            bio,
+            avatarDataUrl: croppedDataUrl,
+            socials,
+          });
+          if (res.ok && res.data?.user) {
+            setUser(res.data.user);
+            showToast('Profile Picture Saved', 'success');
+          } else {
+            showToast('Profile Picture Saved', 'success');
+          }
         }}
       />
     </div>

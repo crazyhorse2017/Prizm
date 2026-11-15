@@ -43,6 +43,7 @@ export const NAV_GROUPS = [
     label: 'Daily Highlight',
     items: [
       { id: 'daily-color', label: 'Color of the Day', icon: Sun },
+      { id: 'daily-palette', label: 'Palette of the Day', icon: Palette },
     ],
   },
   {
@@ -132,7 +133,7 @@ export function Sidebar() {
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 prizm-ui-noselect" aria-label="Primary navigation">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] prizm-ui-noselect">
+            <div className="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)] prizm-ui-noselect">
               {group.label}
             </div>
             <div className="space-y-0.5">
@@ -169,7 +170,7 @@ export function Sidebar() {
         ))}
         {user?.adminAccess ? (
           <div>
-            <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] prizm-ui-noselect">
+            <div className="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)] prizm-ui-noselect">
               Administration
             </div>
             <div className="space-y-0.5">

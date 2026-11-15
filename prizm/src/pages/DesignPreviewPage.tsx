@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Code2, RotateCcw, Sliders } from 'lucide-react';
+import { Code2, RotateCcw, Share2, Sliders } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { assignPaletteRoles, recommendedTextColor } from '../utils/colorMath.ts';
 import type { PaletteRoles } from '../utils/colorMath.ts';
@@ -15,17 +15,39 @@ const ROLE_KEYS: { key: keyof PaletteRoles; label: string }[] = [
 ];
 
 export function DesignPreviewPage() {
-  const { activePalette, navigate } = usePrizm();
+  const {
+    activePalette,
+    navigate,
+    openColorPicker,
+    requireAuth,
+    designPreviewRoles,
+    setDesignPreviewRoles,
+    shareWebpagePaletteToFeed,
+  } = usePrizm();
 
-  const [roles, setRoles] = useState<PaletteRoles>(() => assignPaletteRoles(activePalette));
+  const [roles, setRoles] = useState<PaletteRoles>(() =>
+    designPreviewRoles ? { ...designPreviewRoles } : assignPaletteRoles(activePalette)
+  );
 
   useEffect(() => {
+    if (designPreviewRoles) {
+      setRoles({ ...designPreviewRoles });
+      setDesignPreviewRoles(null);
+      return;
+    }
     setRoles(assignPaletteRoles(activePalette));
-  }, [activePalette]);
+  }, [activePalette, designPreviewRoles, setDesignPreviewRoles]);
 
-  const swatchOptions = [...new Set([...activePalette, '#FFFFFF', '#0B0F19'])].map((hex, i) => ({
+  const roleValues = Object.values(roles);
+  const allSwatches = [...new Set([...activePalette, '#FFFFFF', '#0B0F19', ...roleValues])];
+  const swatchOptions = allSwatches.map((hex, i) => ({
     value: hex,
-    label: i < activePalette.length ? `Palette #${i + 1} (${hex})` : `Utility (${hex})`,
+    label:
+      i < activePalette.length
+        ? `Palette #${i + 1} (${hex})`
+        : hex === '#FFFFFF' || hex === '#0B0F19'
+          ? `Utility (${hex})`
+          : `Custom (${hex})`,
   }));
 
   return (
@@ -34,7 +56,7 @@ export function DesignPreviewPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Design Preview</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Inspect how your active palette maps onto a real SaaS interface — manually swap any semantic role anytime.
+            Preview how your colors map to webpage roles and share your Webpage Palette creation.
           </p>
         </div>
 
@@ -55,6 +77,18 @@ export function DesignPreviewPage() {
           </button>
           <button
             type="button"
+            onClick={() => {
+              if (!requireAuth('Sign in to post your Webpage Palette creation to the Community Feed.')) {
+                return;
+              }
+              shareWebpagePaletteToFeed(roles);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-semibold hover:opacity-90 cursor-pointer"
+          >
+            <Share2 size={14} /> Post Webpage Palette
+          </button>
+          <button
+            type="button"
             onClick={() => navigate('css-generator')}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
             style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
@@ -68,8 +102,15 @@ export function DesignPreviewPage() {
       <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {ROLE_KEYS.map((rk) => (
           <div key={rk.key} className="flex items-end gap-2.5">
-            <span
-              className="w-10 h-10 rounded-xl border border-[var(--border)] shrink-0"
+            <button
+              type="button"
+              onClick={() =>
+                openColorPicker(roles[rk.key], (chosen) =>
+                  setRoles((prev) => ({ ...prev, [rk.key]: chosen }))
+                )
+              }
+              title={`Click to pick custom color for ${rk.label}`}
+              className="w-10 h-10 rounded-xl border border-[var(--border)] hover:border-[var(--accent)] shrink-0 cursor-pointer transition-transform hover:scale-105"
               style={{ backgroundColor: roles[rk.key] }}
             />
             <div className="flex-1 min-w-0">

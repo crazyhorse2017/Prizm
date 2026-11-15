@@ -17,6 +17,7 @@ import type {
   SiteControlsState,
   ThemeMode,
   UserProfile,
+  WebpagePaletteRoles,
 } from '../types/prizm.ts';
 import { apiClient } from '../utils/apiClient.ts';
 import {
@@ -102,6 +103,7 @@ const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
   'pairing',
   'catalog',
   'daily-color',
+  'daily-palette',
   'quick-create',
   'palette-maker',
   'gradient-generator',
@@ -117,10 +119,98 @@ const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
   'developer',
 ]);
 
+export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.freeze({
+  home: '/',
+  explorer: '/explorer',
+  harmony: '/harmony',
+  pairing: '/pairing',
+  catalog: '/catalog',
+  'daily-color': '/daily-color',
+  'daily-palette': '/daily-palette',
+  'quick-create': '/quick-create',
+  'palette-maker': '/palette-maker',
+  'gradient-generator': '/gradient-generator',
+  eyedropper: '/eyedropper',
+  contrast: '/contrast',
+  'design-preview': '/design-preview',
+  'css-generator': '/css-generator',
+  feed: '/feed',
+  saved: '/saved',
+  ai: '/prizm-ai',
+  profile: '/profile',
+  settings: '/settings',
+  developer: '/administrator-tools',
+});
+
+export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.freeze({
+  '/': 'home',
+  '/home': 'home',
+  '/explorer': 'explorer',
+  '/color-explorer': 'explorer',
+  '/harmony': 'harmony',
+  '/color-harmony': 'harmony',
+  '/pairing': 'pairing',
+  '/color-pairing': 'pairing',
+  '/catalog': 'catalog',
+  '/color-catalog': 'catalog',
+  '/daily-color': 'daily-color',
+  '/color-of-the-day': 'daily-color',
+  '/cotd': 'daily-color',
+  '/daily-palette': 'daily-palette',
+  '/palette-of-the-day': 'daily-palette',
+  '/quick-create': 'quick-create',
+  '/palette-maker': 'palette-maker',
+  '/gradient-generator': 'gradient-generator',
+  '/gradients': 'gradient-generator',
+  '/eyedropper': 'eyedropper',
+  '/image-eyedropper': 'eyedropper',
+  '/contrast': 'contrast',
+  '/contrast-checker': 'contrast',
+  '/design-preview': 'design-preview',
+  '/css-generator': 'css-generator',
+  '/feed': 'feed',
+  '/community': 'feed',
+  '/saved': 'saved',
+  '/saved-palettes': 'saved',
+  '/prizm-ai': 'ai',
+  '/ai': 'ai',
+  '/profile': 'profile',
+  '/settings': 'settings',
+  '/administrator-tools': 'developer',
+  '/admin': 'developer',
+  '/developer': 'developer',
+});
+
 export function resolveStudioTargetPage(pageId: string | null | undefined): string {
   const trimmed = String(pageId || '').trim().toLowerCase();
   if (!trimmed || trimmed === 'theory') return 'home';
+  const asPath = trimmed.startsWith('/') ? trimmed.replace(/\/+$/, '') || '/' : `/${trimmed}`;
+  if (STUDIO_PATH_TO_PAGE[asPath]) {
+    return STUDIO_PATH_TO_PAGE[asPath];
+  }
   return VALID_STUDIO_PAGES.has(trimmed) ? trimmed : 'home';
+}
+
+export function getStudioPagePath(pageId: string | null | undefined): string {
+  const resolved = resolveStudioTargetPage(pageId);
+  return STUDIO_PAGE_TO_PATH[resolved] || '/';
+}
+
+export function resolveStudioPageFromLocation(
+  pathname: string = typeof window !== 'undefined' ? window.location.pathname : '/',
+  search: string = typeof window !== 'undefined' ? window.location.search : ''
+): string {
+  const normalizedPath = (String(pathname || '/').trim().toLowerCase().replace(/\/+$/, '')) || '/';
+  if (normalizedPath !== '/' && STUDIO_PATH_TO_PAGE[normalizedPath]) {
+    return STUDIO_PATH_TO_PAGE[normalizedPath];
+  }
+  if (search) {
+    const pageParam = new URLSearchParams(search).get('page');
+    if (pageParam) {
+      return resolveStudioTargetPage(pageParam);
+    }
+  }
+  return STUDIO_PATH_TO_PAGE[normalizedPath] || 'home';
 }
 
 export interface ModalReasonState {
@@ -218,6 +308,12 @@ export interface PrizmContextValue {
   setShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   mobileDrawerOpen: boolean;
   setMobileDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  webpagePostDraft: WebpagePaletteRoles | null;
+  setWebpagePostDraft: React.Dispatch<React.SetStateAction<WebpagePaletteRoles | null>>;
+  designPreviewRoles: WebpagePaletteRoles | null;
+  setDesignPreviewRoles: React.Dispatch<React.SetStateAction<WebpagePaletteRoles | null>>;
+  shareWebpagePaletteToFeed: (roles: WebpagePaletteRoles) => void;
+  openWebpagePaletteInPreview: (roles: WebpagePaletteRoles) => void;
 }
 
 const PrizmContext = createContext<PrizmContextValue | null>(null);
@@ -239,8 +335,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     if (typeof window === 'undefined' || isDeveloperPortalRoute()) {
       return 'home';
     }
-    const pageParam = new URLSearchParams(window.location.search || '').get('page');
-    return resolveStudioTargetPage(pageParam);
+    return resolveStudioPageFromLocation(window.location.pathname, window.location.search);
   });
   const [activeColor, setActiveColorState] = useState<string>(initialGuest.activeColor);
   const [activePalette, setActivePaletteState] = useState<string[]>(initialGuest.activePalette);
@@ -280,12 +375,34 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const [checkoutModal, setCheckoutModal] = useState<CheckoutModalState>({ open: false, reason: '' });
   const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
+  const [webpagePostDraft, setWebpagePostDraft] = useState<WebpagePaletteRoles | null>(null);
+  const [designPreviewRoles, setDesignPreviewRoles] = useState<WebpagePaletteRoles | null>(null);
   const [isPortalRoute, setIsPortalRoute] = useState<boolean>(() => isDeveloperPortalRoute());
 
   useEffect(() => {
-    const syncPortalRoute = () => setIsPortalRoute(isDeveloperPortalRoute());
-    window.addEventListener('popstate', syncPortalRoute);
-    return () => window.removeEventListener('popstate', syncPortalRoute);
+    if (typeof window === 'undefined') return;
+    if (!isDeveloperPortalRoute()) {
+      const targetPath = getStudioPagePath(currentPage);
+      const params = new URLSearchParams(window.location.search || '');
+      if (params.has('page')) {
+        params.delete('page');
+        const nextSearch = params.toString();
+        window.history?.replaceState?.(
+          { page: currentPage },
+          '',
+          `${targetPath}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`
+        );
+      }
+    }
+    const syncPortalAndStudioRoute = () => {
+      const portal = isDeveloperPortalRoute();
+      setIsPortalRoute(portal);
+      if (!portal) {
+        setCurrentPage(resolveStudioPageFromLocation(window.location.pathname, window.location.search));
+      }
+    };
+    window.addEventListener('popstate', syncPortalAndStudioRoute);
+    return () => window.removeEventListener('popstate', syncPortalAndStudioRoute);
   }, []);
 
   // Derive resolved plan tier & exact entitlements (with real Infinity quotas)
@@ -685,15 +802,37 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
 
   const navigate = useCallback((pageId: string) => {
     const target = resolveStudioTargetPage(pageId);
+    const targetPath = getStudioPagePath(target);
     if (isDeveloperPortalRoute()) {
-      const nextHref = target !== 'home' ? `/?page=${encodeURIComponent(target)}` : '/';
-      window.location.assign(nextHref);
+      window.location.assign(targetPath);
       return;
     }
     setCurrentPage(target);
+    if (typeof window !== 'undefined') {
+      const currentNormalized = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+      if (currentNormalized !== targetPath || window.location.search) {
+        window.history?.pushState?.({ page: target }, '', targetPath);
+      }
+    }
     setMobileDrawerOpen(false);
     window.scrollTo?.({ top: 0, behavior: 'smooth' });
   }, []);
+
+  const shareWebpagePaletteToFeed = useCallback(
+    (roles: WebpagePaletteRoles) => {
+      setWebpagePostDraft(roles);
+      navigate('feed');
+    },
+    [navigate]
+  );
+
+  const openWebpagePaletteInPreview = useCallback(
+    (roles: WebpagePaletteRoles) => {
+      setDesignPreviewRoles(roles);
+      navigate('design-preview');
+    },
+    [navigate]
+  );
 
   const openConfirm = useCallback((config: ConfirmDialogConfig): Promise<boolean> => {
     return new Promise((resolve) => {
@@ -1051,6 +1190,12 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     setShortcutsOpen,
     mobileDrawerOpen,
     setMobileDrawerOpen,
+    webpagePostDraft,
+    setWebpagePostDraft,
+    designPreviewRoles,
+    setDesignPreviewRoles,
+    shareWebpagePaletteToFeed,
+    openWebpagePaletteInPreview,
   };
 
   return <PrizmContext.Provider value={value}>{children}</PrizmContext.Provider>;

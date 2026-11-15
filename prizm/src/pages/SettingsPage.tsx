@@ -141,7 +141,7 @@ export function SettingsPage() {
           <Settings className="text-[var(--accent)]" size={26} /> Settings &amp; Accessibility Controls
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-          Customize workspace polarity, dynamic accent themes, WCAG AAA high contrast, colorblindness tools, cookies, and keyboard controls.
+          Customize theme polarity, accent colors, contrast, colorblindness tools, and shortcuts.
         </p>
       </div>
 
@@ -245,12 +245,7 @@ export function SettingsPage() {
                   )}
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Mirrors your live workspace <strong className="text-[var(--text)]">Active Color</strong> across UI buttons &amp; rings (automatically enforced to WCAG AAA &ge; 7:1 when High Contrast is enabled).{' '}
-                  {user
-                    ? `Signed in as @${user.username}: preference mode persists per-account in Cloudflare D1 across sessions.`
-                    : cookieConsent?.preferences
-                      ? 'Guest mode: local preference cookies are enabled so your theme choice persists in this browser.'
-                      : 'Guest mode: preference storage cookies are declined/pending, so theme choices stay in session RAM only.'}
+                  Uses your live <strong className="text-[var(--text)]">Active Color</strong> across UI buttons and focus rings.
                 </p>
               </div>
             </div>
@@ -292,7 +287,7 @@ export function SettingsPage() {
               </span>
             </div>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Enforces WCAG AAA polarity (#000000 / #FFFFFF surfaces), crisp 2px borders, 3px keyboard focus rings, underlined links, and &ge; 7:1 accent contrast.
+              Maximizes surface contrast with crisp 2px borders and bold focus rings.
             </p>
           </div>
 
@@ -335,7 +330,7 @@ export function SettingsPage() {
             <Eye size={18} className="text-[var(--accent)]" /> Colorblindness (CVD) Accessibility
           </h2>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Select a color-vision profile and combine Okabe–Ito Color Universal Design (CUD) semantic re-coloring with whole-app linear-RGB simulation.
+            Select a color-vision profile to adjust status colors or preview a full-screen vision filter.
           </p>
         </div>
 
@@ -413,7 +408,7 @@ export function SettingsPage() {
                 </button>
               </div>
               <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                Remaps semantic success, warning, and danger alerts to Okabe–Ito Color Universal Design (CUD) safe hues (plus solid/dashed/double border cues for Achromatopsia). Enabled by default when a CVD mode is active.
+                Uses colorblind-safe status colors with distinct border styles.
               </p>
             </div>
 
@@ -463,8 +458,7 @@ export function SettingsPage() {
                 </button>
               </div>
               <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                Applies the real-time linear-RGB Machado (2009) / BT.709 SVG{' '}
-                <code className="font-mono">&lt;filter&gt;</code> matrix across the entire workspace to verify UI distinguishability first-hand.
+                Applies a real-time color-vision simulation filter across the entire workspace.
               </p>
             </div>
 

@@ -456,7 +456,7 @@ export function PrizmAiPage() {
 
     if (!user) {
       if (guestQuota.creditsRemaining < estimatedCost) {
-        const msg = `Guest RAM preview quota exhausted (${guestQuota.creditsRemaining} credits left, ${estimatedCost} needed). Sign in for cloud daily persistence or upgrade to Pro.`;
+        const msg = `Guest preview quota exhausted (${guestQuota.creditsRemaining} credits left, ${estimatedCost} needed). Sign in or upgrade to Pro.`;
         setChatQuotaError(msg);
         showToast(msg, 'warning');
         return;
@@ -699,7 +699,7 @@ export function PrizmAiPage() {
             <Bot className="text-[var(--accent)]" size={28} /> Prizm AI Color Intelligence
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Zero-API-key algorithmic studio assistant for OKLCH ramps, perceptual Delta-E, CVD collision repair, and design tokens.
+            Intelligent studio assistant for OKLCH ramps, contrast fixes, palette critiques, and design tokens.
           </p>
         </div>
       </div>
@@ -711,7 +711,7 @@ export function PrizmAiPage() {
             <UserIdentityBadges user={user} size={15} crownSize={13} />
           ) : (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
-              {user ? 'Free Tier' : 'Guest RAM Preview'}
+              {user ? 'Free Tier' : 'Guest Preview'}
             </span>
           )}
 

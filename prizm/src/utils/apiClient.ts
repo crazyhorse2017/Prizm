@@ -86,6 +86,7 @@ function buildQueryString(params: Record<string, string | number | undefined | n
 export const apiClient = {
   health: () => requestJson('/api/health', { method: 'GET' }),
   getDailyColor: () => requestJson('/api/daily-color', { method: 'GET' }),
+  getDailyPalette: () => requestJson('/api/daily-palette', { method: 'GET' }),
   getMe: () => requestJson('/api/auth/me', { method: 'GET' }),
   register: (payload: any) => requestJson('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload: any) => requestJson('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
@@ -263,6 +264,19 @@ export const apiClient = {
     }),
   adminClearDailyColorHistory: (scope: 'past' | 'all' = 'past') =>
     requestJson('/api/admin/daily-color/clear-history', {
+      method: 'POST',
+      body: JSON.stringify({ scope }),
+    }),
+  adminDailyPalette: () => requestJson('/api/admin/daily-palette', { method: 'GET' }),
+  adminResetDailyPalette: () =>
+    requestJson('/api/admin/daily-palette/reset', { method: 'POST', body: JSON.stringify({}) }),
+  adminOverrideDailyPalette: (payload: { title?: string; colors: string[] }) =>
+    requestJson('/api/admin/daily-palette/override', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  adminClearDailyPaletteHistory: (scope: 'past' | 'all' = 'past') =>
+    requestJson('/api/admin/daily-palette/clear-history', {
       method: 'POST',
       body: JSON.stringify({ scope }),
     }),

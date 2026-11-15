@@ -63,7 +63,7 @@ export function SavedPalettesPage() {
           </div>
           <h1 className="text-2xl font-bold text-[var(--text)]">Saved Colors &amp; Palettes</h1>
           <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
-            Every creation and analysis instrument works immediately while signed out. Sign in or create a free Prizm account to build and export your personal saved library.
+            Sign in or create a free account to save and export your personal color library.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <button

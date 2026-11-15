@@ -22,6 +22,7 @@ import { ColorHarmonyPage } from './pages/ColorHarmonyPage.tsx';
 import { ColorPairingPage } from './pages/ColorPairingPage.tsx';
 import { ColorCatalogPage } from './pages/ColorCatalogPage.tsx';
 import { ColorOfTheDayPage } from './pages/ColorOfTheDayPage.tsx';
+import { PaletteOfTheDayPage } from './pages/PaletteOfTheDayPage.tsx';
 import { QuickCreatePage } from './pages/QuickCreatePage.tsx';
 import { PaletteMakerPage } from './pages/PaletteMakerPage.tsx';
 import { GradientGeneratorPage } from './pages/GradientGeneratorPage.tsx';
@@ -53,6 +54,8 @@ function PageView() {
       return <ColorCatalogPage />;
     case 'daily-color':
       return <ColorOfTheDayPage />;
+    case 'daily-palette':
+      return <PaletteOfTheDayPage />;
     case 'quick-create':
       return <QuickCreatePage />;
     case 'palette-maker':
@@ -91,6 +94,7 @@ const PAGE_TITLES: Record<string, string> = {
   pairing: 'Color Pairing',
   catalog: 'Color Catalog',
   'daily-color': 'Color of the Day',
+  'daily-palette': 'Palette of the Day',
   'quick-create': 'Quick Create',
   'palette-maker': 'Palette Maker',
   'gradient-generator': 'Gradient Generator',

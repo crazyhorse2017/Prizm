@@ -27,6 +27,7 @@ interface GradientPresetConfig {
   type: 'linear' | 'radial' | string;
   angle: number;
   radialShape: 'ellipse' | 'circle' | string;
+  radialSize?: number;
   centerX: number;
   centerY: number;
   space: 'oklch' | 'lab' | 'srgb' | string;
@@ -39,6 +40,7 @@ const GRADIENT_PRESETS: GradientPresetConfig[] = [
     type: 'linear',
     angle: 135,
     radialShape: 'ellipse',
+    radialSize: 100,
     centerX: 50,
     centerY: 50,
     space: 'oklch',
@@ -53,6 +55,7 @@ const GRADIENT_PRESETS: GradientPresetConfig[] = [
     type: 'linear',
     angle: 120,
     radialShape: 'ellipse',
+    radialSize: 100,
     centerX: 50,
     centerY: 50,
     space: 'oklch',
@@ -67,12 +70,13 @@ const GRADIENT_PRESETS: GradientPresetConfig[] = [
     type: 'radial',
     angle: 0,
     radialShape: 'circle',
+    radialSize: 100,
     centerX: 50,
-    centerY: 38,
+    centerY: 50,
     space: 'oklch',
     stops: [
       { id: 'r1', color: '#E0AF68', position: 0 },
-      { id: 'r2', color: '#8B75C9', position: 48 },
+      { id: 'r2', color: '#8B75C9', position: 52 },
       { id: 'r3', color: '#0B0F19', position: 100 },
     ],
   },
@@ -81,6 +85,7 @@ const GRADIENT_PRESETS: GradientPresetConfig[] = [
     type: 'linear',
     angle: 90,
     radialShape: 'ellipse',
+    radialSize: 100,
     centerX: 50,
     centerY: 50,
     space: 'oklch',
@@ -98,6 +103,7 @@ const GRADIENT_PRESETS: GradientPresetConfig[] = [
     type: 'linear',
     angle: 90,
     radialShape: 'ellipse',
+    radialSize: 100,
     centerX: 50,
     centerY: 50,
     space: 'oklch',
@@ -233,14 +239,14 @@ export function GradientGeneratorPage() {
 
       {/* Live Preview Banner */}
       <div
-        className="w-full h-60 sm:h-72 rounded-3xl border border-[var(--border)] shadow-xl relative overflow-hidden prizm-ui-noselect"
+        className="w-full h-80 sm:h-96 lg:h-[420px] rounded-3xl border border-[var(--border)] shadow-xl relative overflow-hidden prizm-ui-noselect"
         style={{ background: cssValue }}
       >
         <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 prizm-ui-noselect">
           <span className="px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-xs font-mono prizm-ui-noselect">
             {config.type === 'linear'
               ? `Linear ${config.angle}° · ${spaceLabel} · ${config.stops.length} stops`
-              : `Radial ${config.radialShape} (${config.centerX}%, ${config.centerY}%) · ${spaceLabel}`}
+              : `Radial ${config.radialShape} · ${config.radialSize ?? 100}% size · (${config.centerX}%, ${config.centerY}%) · ${spaceLabel}`}
           </span>
           <button
             type="button"
@@ -352,23 +358,33 @@ export function GradientGeneratorPage() {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-4">
                 <CustomSlider
-                  label="Center X"
-                  value={config.centerX}
-                  min={0}
-                  max={100}
+                  label={config.radialShape === 'circle' ? 'Circle Size' : 'Ellipse Size'}
+                  value={config.radialSize ?? 100}
+                  min={20}
+                  max={200}
                   unit="%"
-                  onChange={(centerX) => setConfig((p) => ({ ...p, centerX }))}
+                  onChange={(radialSize) => setConfig((p) => ({ ...p, radialSize }))}
                 />
-                <CustomSlider
-                  label="Center Y"
-                  value={config.centerY}
-                  min={0}
-                  max={100}
-                  unit="%"
-                  onChange={(centerY) => setConfig((p) => ({ ...p, centerY }))}
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <CustomSlider
+                    label="Center X"
+                    value={config.centerX}
+                    min={0}
+                    max={100}
+                    unit="%"
+                    onChange={(centerX) => setConfig((p) => ({ ...p, centerX }))}
+                  />
+                  <CustomSlider
+                    label="Center Y"
+                    value={config.centerY}
+                    min={0}
+                    max={100}
+                    unit="%"
+                    onChange={(centerY) => setConfig((p) => ({ ...p, centerY }))}
+                  />
+                </div>
               </div>
             )}
           </section>

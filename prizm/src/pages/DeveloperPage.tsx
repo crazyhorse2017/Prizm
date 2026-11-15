@@ -38,7 +38,12 @@ import { CustomSelect } from '../components/ui/CustomSelect.tsx';
 import { MaggieRoseBadge } from '../components/ui/MaggieRoseBadge.tsx';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import { apiClient } from '../utils/apiClient.ts';
+import { COLOR_CATALOG } from '../data/colorCatalog.ts';
 import { normalizeHex } from '../utils/colorMath.ts';
+import {
+  generateUniquePaletteTitle,
+  pickUniformRandomPalette,
+} from '../utils/dailyColor.ts';
 import { downloadTextFile } from '../utils/exportHelpers.ts';
 import {
   ADMIN_PERMISSION_KEYS,
@@ -310,11 +315,21 @@ export function DeveloperPage() {
   const [planTierDraft, setPlanTierDraft] = useState<PlanTier>('free');
   const [planExpiryDraft, setPlanExpiryDraft] = useState<string>('');
 
-  // Daily Color state
+  // Daily Color & Palette state
   const [dailyColorData, setDailyColorData] = useState<any>(null);
   const [dailyColorLoading, setDailyColorLoading] = useState<boolean>(false);
   const [overrideHex, setOverrideHex] = useState<string>('#8B75C9');
   const [overrideName, setOverrideName] = useState<string>('');
+  const [dailyPaletteData, setDailyPaletteData] = useState<any>(null);
+  const [dailyPaletteLoading, setDailyPaletteLoading] = useState<boolean>(false);
+  const [overridePaletteTitle, setOverridePaletteTitle] = useState<string>('');
+  const [overridePaletteColors, setOverridePaletteColors] = useState<string[]>([
+    '#1E1B4B',
+    '#312E81',
+    '#6D28D9',
+    '#A78BFA',
+    '#EDE9FE',
+  ]);
 
   // Announcements Studio state
   const [adminAnnouncements, setAdminAnnouncements] = useState<AnnouncementRecord[]>([]);
@@ -466,18 +481,35 @@ export function DeveloperPage() {
 
   const loadDailyColor = useCallback(async () => {
     setDailyColorLoading(true);
+    setDailyPaletteLoading(true);
     try {
-      const res = await apiClient.adminDailyColor();
-      if (res.ok) {
-        setDailyColorData(res.data);
-        if (res.data?.today?.hex) {
-          setOverrideHex(res.data.today.hex);
+      const [colorRes, paletteRes] = await Promise.all([
+        apiClient.adminDailyColor(),
+        apiClient.adminDailyPalette(),
+      ]);
+      if (colorRes.ok) {
+        setDailyColorData(colorRes.data);
+        if (colorRes.data?.today?.hex) {
+          setOverrideHex(colorRes.data.today.hex);
         }
       } else {
-        showToast(res.data?.error || 'Could not load daily color status.', 'error');
+        showToast(colorRes.data?.error || 'Could not load daily color status.', 'error');
+      }
+
+      if (paletteRes.ok) {
+        setDailyPaletteData(paletteRes.data);
+        if (Array.isArray(paletteRes.data?.today?.colors) && paletteRes.data.today.colors.length === 5) {
+          setOverridePaletteColors(
+            paletteRes.data.today.colors.map((c: any) => c.hex)
+          );
+        }
+        if (paletteRes.data?.today?.title) {
+          setOverridePaletteTitle(paletteRes.data.today.title);
+        }
       }
     } finally {
       setDailyColorLoading(false);
+      setDailyPaletteLoading(false);
     }
   }, [showToast]);
 
@@ -890,6 +922,87 @@ export function DeveloperPage() {
       return;
     }
     showToast(`Cleared ${scope} daily color history.`, 'success');
+    loadDailyColor();
+  };
+
+  // Palette of the Day handlers
+  const handleResetDailyPalette = async () => {
+    const ok = await openConfirm({
+      title: 'Reset Palette of the Day?',
+      message:
+        'Draws a new harmonically cohesive 5-color palette with 5 distinct catalog colors and a unique title.',
+      confirmLabel: 'Reset Palette',
+    });
+    if (!ok) return;
+    const res = await apiClient.adminResetDailyPalette();
+    if (!res.ok) {
+      showToast(res.data?.error || 'Could not reset Palette of the Day.', 'error');
+      return;
+    }
+    showToast(`Palette of the Day reset to "${res.data.today?.title}"`, 'success');
+    loadDailyColor();
+  };
+
+  const handleRandomizePaletteDraft = () => {
+    const entries = pickUniformRandomPalette(COLOR_CATALOG, 5, undefined, overridePaletteColors);
+    const existingTitles = (dailyPaletteData?.history || []).map((h: any) => String(h.title || ''));
+    const nextTitle = generateUniquePaletteTitle(entries, existingTitles);
+    setOverridePaletteColors(entries.map((e) => e.hex));
+    setOverridePaletteTitle(nextTitle);
+  };
+
+  const handleOverrideDailyPalette = async () => {
+    const cleaned: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of overridePaletteColors) {
+      const norm = normalizeHex(raw);
+      if (!norm) {
+        showToast('All 5 palette slots must be valid #RRGGBB hex codes.', 'error');
+        return;
+      }
+      if (seen.has(norm)) {
+        showToast('All 5 palette slots must be distinct colors (no duplicate hex codes).', 'error');
+        return;
+      }
+      seen.add(norm);
+      cleaned.push(norm);
+    }
+    if (cleaned.length !== 5) {
+      showToast('Exactly 5 distinct colors are required.', 'error');
+      return;
+    }
+    const res = await apiClient.adminOverrideDailyPalette({
+      title: overridePaletteTitle.trim() || undefined,
+      colors: cleaned,
+    });
+    if (!res.ok) {
+      showToast(res.data?.error || 'Could not override Palette of the Day.', 'error');
+      return;
+    }
+    showToast(`Set Palette of the Day to "${res.data.today?.title}"`, 'success');
+    loadDailyColor();
+  };
+
+  const handleClearDailyPaletteHistory = async (scope: 'past' | 'all') => {
+    const ok = await openConfirm({
+      title:
+        scope === 'all'
+          ? 'Clear ALL Palette of the Day history?'
+          : 'Clear past Palette of the Day history?',
+      message:
+        scope === 'all'
+          ? 'Clears past palettes and regenerates a fresh cohesive 5-color Palette of the Day.'
+          : 'Clears archived past palettes while keeping the current Palette of the Day active.',
+      confirmLabel: 'Clear Palette History',
+      destructive: scope === 'all',
+    });
+    if (!ok) return;
+    const res = await apiClient.adminClearDailyPaletteHistory(scope);
+    if (!res.ok) {
+      showToast(res.data?.error || 'Failed to clear palette history.', 'error');
+      return;
+    }
+    showToast(`Cleared ${scope} Palette of the Day history.`, 'success');
     loadDailyColor();
   };
 
@@ -1346,7 +1459,7 @@ export function DeveloperPage() {
       {activeTab === 'tables' && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2.5">
-            <h2 className="text-sm font-semibold text-[var(--text)]">D1 Tables</h2>
+            <h2 className="text-sm font-semibold text-[var(--text)]">Database Tables</h2>
             <div className="space-y-1.5">
               {tablesList.map((t: any) => (
                 <button
@@ -1506,7 +1619,7 @@ export function DeveloperPage() {
                         colSpan={Math.max(1, tableColumns.length)}
                         className="px-4 py-6 text-center text-[var(--text-secondary)]"
                       >
-                        Running D1 query...
+                        Running query...
                       </td>
                     </tr>
                   ) : tableRows.length === 0 ? (
@@ -2286,6 +2399,175 @@ export function DeveloperPage() {
               ))}
               {(!dailyColorData?.history || dailyColorData.history.length === 0) && (
                 <div className="text-xs text-[var(--text-secondary)]">No recorded history entries yet.</div>
+              )}
+            </div>
+          </div>
+
+          {/* PALETTE OF THE DAY MODERATION */}
+          <div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-[var(--text)]">
+                Featured Palette of the Day
+              </h2>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--accent-soft)] text-[var(--accent)]">
+                5 Distinct Colors
+              </span>
+            </div>
+
+            {dailyPaletteLoading && !dailyPaletteData ? (
+              <div className="text-xs text-[var(--text-secondary)]">Loading daily palette...</div>
+            ) : (
+              <>
+                <div className="p-4 rounded-xl bg-[var(--panel)] border border-[var(--border)] space-y-3">
+                  <div className="flex h-12 rounded-xl overflow-hidden border border-white/15">
+                    {(dailyPaletteData?.today?.colors || []).map((slot: any, idx: number) => (
+                      <div
+                        key={`current-dp-${slot.hex}-${idx}`}
+                        className="flex-1 h-full"
+                        style={{ backgroundColor: slot.hex }}
+                        title={`${slot.name} (${slot.hex})`}
+                      />
+                    ))}
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-sm font-bold text-[var(--text)]">
+                      {dailyPaletteData?.today?.title || 'Harmonically Cohesive 5-Color Pick'}
+                    </div>
+                    <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                      {(dailyPaletteData?.today?.colors || [])
+                        .map((c: any) => c.hex)
+                        .join(' · ')}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-secondary)]">
+                      Updated: {formatDateTime(dailyPaletteData?.today?.createdAt)} &middot; Resets:{' '}
+                      {dailyPaletteData?.today?.resetCount ?? 0}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-3 pt-2 border-t border-[var(--border)]">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-semibold text-[var(--text)]">
+                      Manual 5-Color Override
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRandomizePaletteDraft}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
+                    >
+                      <Sparkles size={11} className="text-[var(--accent)]" />
+                      Auto-Roll Cohesive 5
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                      Unique Palette Title (leave blank to auto-generate)
+                    </label>
+                    <input
+                      type="text"
+                      value={overridePaletteTitle}
+                      onChange={(e) => setOverridePaletteTitle(e.target.value)}
+                      placeholder="e.g. Velvet Orchid & Lagoon"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {overridePaletteColors.map((hexVal, idx) => (
+                      <ColorTokenInput
+                        key={`dp-slot-${idx}`}
+                        label={`Slot #${idx + 1}`}
+                        value={hexVal}
+                        onChange={(nextHex) => {
+                          setOverridePaletteColors((prev) =>
+                            prev.map((item, i) => (i === idx ? nextHex : item))
+                          );
+                        }}
+                        onOpenPicker={openColorPicker}
+                      />
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleOverrideDailyPalette}
+                    className="w-full py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                  >
+                    Set Palette of the Day Override
+                  </button>
+                </div>
+
+                <div className="space-y-2 pt-3 border-t border-[var(--border)]">
+                  <div className="text-xs font-semibold text-[var(--text)]">
+                    Reset & Palette Archive Controls
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleResetDailyPalette}
+                      className="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer"
+                    >
+                      Reset & Re-Pick Palette
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleClearDailyPaletteHistory('past')}
+                      className="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer"
+                    >
+                      Clear Past Palettes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleClearDailyPaletteHistory('all')}
+                      className="px-3 py-1.5 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger)]/10 text-xs font-medium text-[var(--danger)] cursor-pointer"
+                    >
+                      Clear All Palettes
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--text)]">
+              Recent Palette of the Day History
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {(dailyPaletteData?.history || []).map((item: any) => (
+                <div
+                  key={item.id}
+                  className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] space-y-2"
+                >
+                  <div className="flex h-8 rounded-lg overflow-hidden border border-white/10">
+                    {(item.colors || []).map((c: any, idx: number) => (
+                      <div
+                        key={`${item.id}-${c.hex}-${idx}`}
+                        className="flex-1 h-full"
+                        style={{ backgroundColor: c.hex }}
+                        title={`${c.name} (${c.hex})`}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-semibold text-[var(--text)] truncate">
+                      {item.title}
+                    </div>
+                    <span className="text-[10px] font-mono text-[var(--text-secondary)] shrink-0">
+                      {String(item.createdAt || '').slice(0, 10)}
+                    </span>
+                  </div>
+                  <div className="text-[10px] font-mono text-[var(--text-secondary)] truncate">
+                    {(item.colors || []).map((c: any) => c.hex).join(' · ')}
+                  </div>
+                </div>
+              ))}
+              {(!dailyPaletteData?.history || dailyPaletteData.history.length === 0) && (
+                <div className="text-xs text-[var(--text-secondary)]">
+                  No recorded palette history entries yet.
+                </div>
               )}
             </div>
           </div>
@@ -3154,7 +3436,7 @@ export function DeveloperPage() {
                     <span>Emergency Session Purge</span>
                   </div>
                   <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                    Immediately invalidate all active non-admin sessions across D1.
+                    Immediately invalidate all active non-admin sessions.
                   </p>
                 </div>
                 <button

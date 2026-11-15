@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
-import { normalizeHex } from '../utils/colorMath.ts';
+import { assignPaletteRoles, normalizeHex, recommendedTextColor } from '../utils/colorMath.ts';
 import {
   detectCodeLanguage,
   formatCodeSnippet,
@@ -32,7 +32,16 @@ import {
 import { compressPostImageFileToDataUrl } from '../utils/avatarGenerator.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
-import type { FeedPost } from '../types/prizm.ts';
+import type { FeedPost, WebpagePaletteRoles } from '../types/prizm.ts';
+
+const WEBPAGE_ROLE_META: { key: keyof WebpagePaletteRoles; label: string; shortLabel: string }[] = [
+  { key: 'background', label: 'Background', shortLabel: 'BG' },
+  { key: 'surface', label: 'Surface', shortLabel: 'Surface' },
+  { key: 'primary', label: 'Primary', shortLabel: 'Primary' },
+  { key: 'secondary', label: 'Secondary', shortLabel: 'Secondary' },
+  { key: 'accent', label: 'Accent', shortLabel: 'Accent' },
+  { key: 'text', label: 'Text', shortLabel: 'Text' },
+];
 
 const FEED_FILTERS = [
   { id: 'all', label: 'All Posts' },
@@ -70,6 +79,9 @@ export function FeedPage() {
     setSavedPalettes,
     navigate,
     showToast,
+    webpagePostDraft,
+    setWebpagePostDraft,
+    openWebpagePaletteInPreview,
   } = usePrizm();
 
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -79,7 +91,10 @@ export function FeedPage() {
 
   // Composer state
   const [composerOpen, setComposerOpen] = useState(false);
-  const [colorMode, setColorMode] = useState<'palette' | 'color' | 'custom' | 'none'>('palette');
+  const [colorMode, setColorMode] = useState<'palette' | 'webpage' | 'color' | 'custom' | 'none'>('palette');
+  const [webpageRoles, setWebpageRoles] = useState<WebpagePaletteRoles>(() =>
+    assignPaletteRoles(activePalette)
+  );
   const [customColors, setCustomColors] = useState<string[]>(['#8B75C9', '#00F5D4']);
   const [customHexInput, setCustomHexInput] = useState('#FF2E93');
   const [title, setTitle] = useState('');
@@ -119,6 +134,19 @@ export function FeedPage() {
   useEffect(() => {
     loadFeed();
   }, [loadFeed]);
+
+  useEffect(() => {
+    if (!webpagePostDraft) return;
+    setWebpageRoles({ ...webpagePostDraft });
+    setColorMode('webpage');
+    setTagList((prev) =>
+      prev.some((t) => t.toLowerCase() === 'webpage-palette')
+        ? prev
+        : ['webpage-palette', ...prev].slice(0, 10)
+    );
+    setComposerOpen(true);
+    setWebpagePostDraft(null);
+  }, [webpagePostDraft, setWebpagePostDraft]);
 
   const handleLike = async (postId: string) => {
     if (!requireAuth('Sign in to like community palettes and colors.')) return;
@@ -295,19 +323,23 @@ export function FeedPage() {
       const colorsPayload =
         colorMode === 'palette'
           ? activePalette
-          : colorMode === 'color'
-            ? [activeColor]
-            : colorMode === 'custom'
-              ? customColors
-              : [];
+          : colorMode === 'webpage'
+            ? WEBPAGE_ROLE_META.map((r) => webpageRoles[r.key])
+            : colorMode === 'color'
+              ? [activeColor]
+              : colorMode === 'custom'
+                ? customColors
+                : [];
 
       const pendingTags = tagInput
         .split(/[\s,]+/)
         .map((t) => t.trim().replace(/^#+/, '').trim().slice(0, 32))
         .filter(Boolean);
+      const baseTags =
+        colorMode === 'webpage' ? ['webpage-palette', ...tagList] : tagList;
       const mergedTags: string[] = [];
       const seen = new Set<string>();
-      for (const t of [...tagList, ...pendingTags]) {
+      for (const t of [...baseTags, ...pendingTags]) {
         const lower = t.toLowerCase();
         if (!seen.has(lower) && mergedTags.length < 10) {
           seen.add(lower);
@@ -377,22 +409,43 @@ export function FeedPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Community Feed</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Share palettes, colors, UI screenshots, code snippets, or design notes — search keywords or type #tag to filter by tag.
+            Share palettes, webpage themes, code snippets, and screenshots. Type #tag to search tags.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (!requireAuth('Sign in to publish your palettes, colors, projects, or notes.')) return;
-            setComposerOpen((o) => !o);
-          }}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer shadow-md"
-          style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-        >
-          {composerOpen ? <X size={15} /> : <Plus size={15} />}
-          {composerOpen ? 'Cancel Post' : 'New Post'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (!requireAuth('Sign in to post your Webpage Palette creation.')) return;
+              setWebpageRoles(assignPaletteRoles(activePalette));
+              setColorMode('webpage');
+              setTagList((prev) =>
+                prev.some((t) => t.toLowerCase() === 'webpage-palette')
+                  ? prev
+                  : ['webpage-palette', ...prev].slice(0, 10)
+              );
+              setComposerOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-semibold hover:opacity-90 cursor-pointer"
+          >
+            <Layout size={14} />
+            Post Webpage Palette
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!requireAuth('Sign in to publish your palettes, colors, projects, or notes.')) return;
+              setComposerOpen((o) => !o);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer shadow-md"
+            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+          >
+            {composerOpen ? <X size={15} /> : <Plus size={15} />}
+            {composerOpen ? 'Cancel Post' : 'New Post'}
+          </button>
+        </div>
       </div>
 
       {/* Post Composer (Signed-In) */}
@@ -407,6 +460,7 @@ export function FeedPage() {
               <div className="inline-flex flex-wrap p-1 rounded-xl bg-[var(--background)] border border-[var(--border)] gap-1">
                 {[
                   { id: 'palette', label: 'Active Palette' },
+                  { id: 'webpage', label: 'Webpage Palette' },
                   { id: 'color', label: 'Active Color' },
                   { id: 'custom', label: 'Custom Colors' },
                   { id: 'none', label: 'No Colors' },
@@ -414,7 +468,17 @@ export function FeedPage() {
                   <button
                     key={k.id}
                     type="button"
-                    onClick={() => setColorMode(k.id as 'palette' | 'color' | 'custom' | 'none')}
+                    onClick={() => {
+                      const nextMode = k.id as 'palette' | 'webpage' | 'color' | 'custom' | 'none';
+                      setColorMode(nextMode);
+                      if (nextMode === 'webpage') {
+                        setTagList((prev) =>
+                          prev.some((t) => t.toLowerCase() === 'webpage-palette')
+                            ? prev
+                            : ['webpage-palette', ...prev].slice(0, 10)
+                        );
+                      }
+                    }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                       colorMode === k.id
                         ? 'bg-[var(--panel)] text-[var(--accent)]'
@@ -449,10 +513,123 @@ export function FeedPage() {
               )}
               {colorMode === 'none' && (
                 <span className="text-xs text-[var(--text-secondary)]">
-                  Posting without color swatches (pure note, image, or code post)
+                  Posting without color swatches
                 </span>
               )}
             </div>
+
+            {colorMode === 'webpage' && (
+              <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text)]">
+                    Webpage Role Assignment (click any swatch to customize)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setWebpageRoles(assignPaletteRoles(activePalette))}
+                    className="px-2.5 py-1 rounded-lg bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                  >
+                    Reset from Active Palette
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                  {WEBPAGE_ROLE_META.map((role) => (
+                    <button
+                      key={role.key}
+                      type="button"
+                      onClick={() =>
+                        openColorPicker(webpageRoles[role.key], (chosen) =>
+                          setWebpageRoles((prev) => ({ ...prev, [role.key]: chosen }))
+                        )
+                      }
+                      className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-left transition-colors cursor-pointer space-y-1.5"
+                    >
+                      <div
+                        className="w-full h-9 rounded-lg border border-white/15"
+                        style={{ backgroundColor: webpageRoles[role.key] }}
+                      />
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                        {role.label}
+                      </div>
+                      <div className="text-xs font-mono font-semibold text-[var(--text)]">
+                        {webpageRoles[role.key]}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Live Mini Webpage Preview inside Composer */}
+                <div
+                  className="rounded-2xl border border-[var(--border)] overflow-hidden p-4 space-y-3"
+                  style={{ backgroundColor: webpageRoles.background, color: webpageRoles.text }}
+                >
+                  <div
+                    className="px-3.5 py-2 rounded-xl flex items-center justify-between text-xs"
+                    style={{ backgroundColor: webpageRoles.surface }}
+                  >
+                    <div className="flex items-center gap-2 font-bold">
+                      <span
+                        className="w-3 h-3 rounded-sm"
+                        style={{ backgroundColor: webpageRoles.primary }}
+                      />
+                      <span>Webpage Preview</span>
+                    </div>
+                    <span
+                      className="px-2 py-0.5 rounded text-[10px] font-bold"
+                      style={{
+                        backgroundColor: webpageRoles.accent,
+                        color: recommendedTextColor(webpageRoles.accent),
+                      }}
+                    >
+                      Accent
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div
+                      className="p-3 rounded-xl space-y-2"
+                      style={{ backgroundColor: webpageRoles.surface }}
+                    >
+                      <div className="text-xs font-bold">Primary Card Surface</div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="px-2.5 py-1 rounded-lg text-[10px] font-semibold"
+                          style={{
+                            backgroundColor: webpageRoles.primary,
+                            color: recommendedTextColor(webpageRoles.primary),
+                          }}
+                        >
+                          Primary Action
+                        </span>
+                        <span
+                          className="px-2.5 py-1 rounded-lg text-[10px] font-semibold"
+                          style={{
+                            backgroundColor: webpageRoles.secondary,
+                            color: recommendedTextColor(webpageRoles.secondary),
+                          }}
+                        >
+                          Secondary
+                        </span>
+                      </div>
+                    </div>
+                    <div
+                      className="p-3 rounded-xl flex flex-col justify-between"
+                      style={{
+                        backgroundColor: webpageRoles.secondary,
+                        color: recommendedTextColor(webpageRoles.secondary),
+                      }}
+                    >
+                      <span className="text-[10px] uppercase font-bold opacity-80">
+                        Secondary Panel
+                      </span>
+                      <span className="text-xs font-semibold">
+                        6-role semantic layout ready to share
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {colorMode === 'custom' && (
               <div className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-3">
@@ -818,46 +995,78 @@ export function FeedPage() {
 
       {/* Empty State or Feed Cards */}
       {!loading && posts.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center space-y-3">
+        <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center space-y-2">
           <div className="w-12 h-12 mx-auto rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
             <Users size={22} />
           </div>
           <h2 className="text-lg font-bold text-[var(--text)]">No community posts yet</h2>
-          <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto">
-            {backendStatus.d1Bound
-              ? 'This Prizm community database starts completely clean with zero pre-seeded content. Create an account and publish the first palette or color!'
-              : 'Link your Cloudflare D1 database (DEPLOY.md) to enable live community posts and real user accounts.'}
-          </p>
+          <p className="text-sm text-[var(--text-secondary)]">Be the first!</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {posts.map((post) => (
-            <article
-              key={post.id}
-              className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col justify-between shadow-sm"
-            >
-              <div>
-                {/* Swatch Strip */}
-                {Array.isArray(post.colors) && post.colors.length > 0 && (
-                  <div className="flex h-24 w-full border-b border-[var(--border)] rounded-t-[calc(1.5rem-1px)] overflow-hidden">
-                    {post.colors.map((hex, i) => (
-                      <button
-                        key={`${hex}_${i}`}
-                        type="button"
-                        onClick={async () => {
-                          await copyTextToClipboard(hex);
-                          setActiveColor(hex);
-                          showToast(`Copied ${hex} & set active`);
-                        }}
-                        title={`Click to copy ${hex}`}
-                        className="flex-1 h-full flex items-end justify-center pb-1.5 font-mono text-[10px] font-bold opacity-90 hover:opacity-100 cursor-pointer"
-                        style={{ backgroundColor: hex, color: '#FFFFFF', textShadow: '0 1px 2px rgba(0,0,0,0.65)' }}
-                      >
-                        {hex}
-                      </button>
-                    ))}
-                  </div>
-                )}
+          {posts.map((post) => {
+            const isWebpagePost = Boolean(
+              Array.isArray(post.colors) &&
+                post.colors.length === 6 &&
+                Array.isArray(post.tags) &&
+                post.tags.some((t) => String(t).toLowerCase() === 'webpage-palette')
+            );
+            const postWebpageRoles: WebpagePaletteRoles | null = isWebpagePost
+              ? {
+                  background: post.colors[0],
+                  surface: post.colors[1],
+                  primary: post.colors[2],
+                  secondary: post.colors[3],
+                  accent: post.colors[4],
+                  text: post.colors[5],
+                }
+              : null;
+
+            return (
+              <article
+                key={post.id}
+                className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col justify-between shadow-sm"
+              >
+                <div>
+                  {/* Swatch Strip */}
+                  {Array.isArray(post.colors) && post.colors.length > 0 && (
+                    <div className="flex h-24 w-full border-b border-[var(--border)] rounded-t-[calc(1.5rem-1px)] overflow-hidden">
+                      {post.colors.map((hex, i) => {
+                        const roleMeta = isWebpagePost ? WEBPAGE_ROLE_META[i] : null;
+                        return (
+                          <button
+                            key={`${hex}_${i}`}
+                            type="button"
+                            onClick={async () => {
+                              await copyTextToClipboard(hex);
+                              setActiveColor(hex);
+                              showToast(`Copied ${hex} & set active`);
+                            }}
+                            title={
+                              roleMeta
+                                ? `${roleMeta.label}: ${hex} (click to copy)`
+                                : `Click to copy ${hex}`
+                            }
+                            className="flex-1 h-full flex flex-col items-center justify-between py-2 font-mono text-[10px] font-bold opacity-95 hover:opacity-100 cursor-pointer"
+                            style={{
+                              backgroundColor: hex,
+                              color: '#FFFFFF',
+                              textShadow: '0 1px 2px rgba(0,0,0,0.75)',
+                            }}
+                          >
+                            {roleMeta ? (
+                              <span className="px-1.5 py-0.5 rounded bg-black/35 text-[9px] uppercase tracking-wider">
+                                {roleMeta.shortLabel}
+                              </span>
+                            ) : (
+                              <span />
+                            )}
+                            <span>{hex}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
 
                 <div className="p-5 space-y-3">
                   <div className="flex items-start justify-between gap-2">
@@ -908,6 +1117,65 @@ export function FeedPage() {
                       </p>
                     )}
                   </div>
+
+                  {/* Webpage Palette Mini Layout Preview */}
+                  {postWebpageRoles && (
+                    <div
+                      className="rounded-2xl border border-[var(--border)] p-3.5 space-y-2.5"
+                      style={{
+                        backgroundColor: postWebpageRoles.background,
+                        color: postWebpageRoles.text,
+                      }}
+                    >
+                      <div
+                        className="px-3 py-2 rounded-xl flex items-center justify-between text-[11px]"
+                        style={{ backgroundColor: postWebpageRoles.surface }}
+                      >
+                        <div className="flex items-center gap-2 font-bold">
+                          <span
+                            className="w-2.5 h-2.5 rounded-xs"
+                            style={{ backgroundColor: postWebpageRoles.primary }}
+                          />
+                          <span>Webpage Palette</span>
+                        </div>
+                        <span
+                          className="px-2 py-0.5 rounded text-[9px] font-bold uppercase"
+                          style={{
+                            backgroundColor: postWebpageRoles.accent,
+                            color: recommendedTextColor(postWebpageRoles.accent),
+                          }}
+                        >
+                          Accent
+                        </span>
+                      </div>
+                      <div
+                        className="p-3 rounded-xl flex items-center justify-between gap-2"
+                        style={{ backgroundColor: postWebpageRoles.surface }}
+                      >
+                        <div className="text-[11px] font-semibold">Surface & Buttons</div>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="px-2 py-0.5 rounded text-[10px] font-semibold"
+                            style={{
+                              backgroundColor: postWebpageRoles.primary,
+                              color: recommendedTextColor(postWebpageRoles.primary),
+                            }}
+                          >
+                            Primary
+                          </span>
+                          <span
+                            className="px-2 py-0.5 rounded text-[10px] font-semibold"
+                            style={{
+                              backgroundColor: postWebpageRoles.secondary,
+                              color: recommendedTextColor(postWebpageRoles.secondary),
+                            }}
+                          >
+                            Secondary
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Attached Image */}
                   {post.imageDataUrl && (
@@ -1084,12 +1352,16 @@ export function FeedPage() {
                       <button
                         type="button"
                         onClick={() => {
+                          if (postWebpageRoles) {
+                            openWebpagePaletteInPreview(postWebpageRoles);
+                            return;
+                          }
                           setActivePalette(post.colors);
                           navigate('design-preview');
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
                       >
-                        <Layout size={12} /> Preview
+                        <Layout size={12} /> {postWebpageRoles ? 'Open Webpage' : 'Preview'}
                       </button>
                     </>
                   )}
@@ -1108,7 +1380,8 @@ export function FeedPage() {
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
 

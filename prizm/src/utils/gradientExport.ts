@@ -48,7 +48,8 @@ function writeGradientPixels(
       config.centerX ?? 50,
       config.centerY ?? 50,
       width,
-      height
+      height,
+      config.radialSize ?? 100
     );
     const invRx = 1 / Math.max(params.rx, 1e-6);
     const invRy = 1 / Math.max(params.ry, 1e-6);
@@ -108,7 +109,8 @@ function renderSrgbCanvasGradient(
       config.centerX ?? 50,
       config.centerY ?? 50,
       width,
-      height
+      height,
+      config.radialSize ?? 100
     );
     ctx.save();
     if (params.rx !== params.ry) {

@@ -288,7 +288,7 @@ export function AuthPromptModal() {
 
         {!backendStatus.d1Bound && (
           <div className="mt-4 p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text-secondary)] leading-relaxed">
-            Cloudflare D1 database is not linked yet on this deployment (`DB` binding missing). Guest color tools remain unlocked; link `prizm-db` via `DEPLOY.md` to enable persistent accounts.
+            Account database is currently offline. Guest color tools remain available.
           </div>
         )}
 

@@ -500,10 +500,8 @@ export function ColorOfTheDayPage() {
             Fair Random Draw Rule
           </h2>
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed select-text">
-            Every unblocked color in the {totalCount}-color catalog holds an equal random probability
-            via rejection-sampled Web Crypto randomness. Once picked, a color is blocked until{' '}
-            <strong className="text-[var(--text)]">{cooldownDays} days</strong> elapse, then re-enters
-            the hat with zero forced or pre-scheduled picks.
+            Every eligible color in the {totalCount}-color catalog has an equal chance each day, with a{' '}
+            <strong className="text-[var(--text)]">{cooldownDays}-day</strong> repeat cooldown.
           </p>
           <div className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs prizm-ui-noselect">
             <div className="flex items-center justify-between">
@@ -540,9 +538,7 @@ export function ColorOfTheDayPage() {
 
         {recentHistory.length === 0 ? (
           <div className="p-6 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-center text-xs text-[var(--text-secondary)]">
-            {isOfflinePreview
-              ? 'Offline deterministic preview active — connect to Cloudflare D1 to browse the shared daily archive.'
-              : 'No prior archive entries recorded yet. Each UTC day adds a permanent pick to this strip.'}
+            No prior archive entries recorded yet.
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3">

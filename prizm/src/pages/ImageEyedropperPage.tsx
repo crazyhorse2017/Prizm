@@ -538,7 +538,7 @@ export function ImageEyedropperPage() {
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-[var(--text)] truncate">
-                  Drop an image anywhere here — processed locally in browser RAM
+                  Drop an image here or click Browse File to inspect pixels
                 </div>
                 <div className="text-xs text-[var(--text-secondary)] truncate">
                   Active canvas: <span className="font-semibold text-[var(--text)]">{imageMeta.name}</span> ({imageMeta.width}&times;{imageMeta.height}px, capped &le; {MAX_CANVAS_SIDE}px)

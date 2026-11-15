@@ -24,6 +24,7 @@ import {
   DAILY_COOLDOWN_DAYS,
   getEligibleDailyCatalog,
   getDeterministicPreviewDailyColor,
+  getDeterministicPreviewDailyPalette,
   pickUniformRandomColor,
   subtractDaysIso,
 } from '../utils/dailyColor.ts';
@@ -54,6 +55,7 @@ import {
   DEFAULT_SITE_CONTROLS,
   getAdminAccessForUser,
   getDailyColorMeta,
+  getOrInitDailyPaletteState,
   getSiteControls,
   handleAdminRequest,
   listActivePublicAnnouncements,
@@ -1031,6 +1033,39 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       resetAt,
       resetCount,
       isManualOverride,
+    });
+  }
+
+  // 2b. Palette of the Day (Public Shared Endpoint)
+  if (path === '/api/daily-palette' && method === 'GET') {
+    const todayIso = getUsageDate(env);
+    const nowIso = getNowIso(env);
+    if (!env?.DB) {
+      const preview = getDeterministicPreviewDailyPalette(COLOR_CATALOG, todayIso);
+      const fallbackPick = {
+        id: `dp_preview_${todayIso}`,
+        title: preview.title,
+        colors: preview.colors.map((c) => ({
+          hex: c.hex,
+          name: c.name,
+          family: c.family,
+        })),
+        createdAt: nowIso,
+        isManualOverride: false,
+        resetCount: 0,
+      };
+      return json({
+        ok: true,
+        offline: true,
+        today: fallbackPick,
+        history: [fallbackPick],
+      });
+    }
+    const state = await getOrInitDailyPaletteState(env.DB, nowIso);
+    return json({
+      ok: true,
+      today: state.current,
+      history: state.history,
     });
   }
 

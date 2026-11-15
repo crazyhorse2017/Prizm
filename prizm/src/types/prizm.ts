@@ -41,6 +41,7 @@ export type RouteId =
   | 'pairing'
   | 'catalog'
   | 'cotd'
+  | 'daily-palette'
   | 'eyedropper'
   | 'quick-create'
   | 'palette-maker'
@@ -120,6 +121,15 @@ export interface PaletteEntry {
   updatedAt?: string;
   author?: string;
   tags?: string[];
+}
+
+export interface WebpagePaletteRoles {
+  background: string;
+  surface: string;
+  primary: string;
+  secondary: string;
+  accent: string;
+  text: string;
 }
 
 export interface SavedColorEntry {

@@ -4,7 +4,10 @@ import {
   subtractDaysIso,
   getEligibleDailyCatalog,
   pickUniformRandomColor,
+  pickUniformRandomPalette,
+  generateUniquePaletteTitle,
   getDeterministicPreviewDailyColor,
+  getDeterministicPreviewDailyPalette,
   formatUtcCountdown,
   formatUtcResetTime,
 } from '../../src/utils/dailyColor.ts';
@@ -232,5 +235,31 @@ export function register(test: any, assert: any): void {
     assert.equal(formatUtcResetTime(null), '');
     assert.equal(formatUtcResetTime('invalid-date'), '');
     assert.equal(formatUtcResetTime('2026-11-14T08:05:30.000Z'), '08:05 UTC');
+  });
+
+  test('test_pickUniformRandomPalette_and_unique_title: samples 5 strictly distinct catalog colors without replacement and generates unique titles', () => {
+    const usedTitles = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const palette = pickUniformRandomPalette(COLOR_CATALOG, 5);
+      assert.equal(palette.length, 5, 'Should return 5 colors');
+      const uniqueHexes = new Set(palette.map((c) => c.hex.toUpperCase()));
+      assert.equal(uniqueHexes.size, 5, 'All 5 slots must have strictly distinct HEX codes');
+      const title = generateUniquePaletteTitle(palette, usedTitles);
+      assert.ok(title && title.length >= 5, 'Should generate a non-empty evocative title');
+      assert.equal(usedTitles.has(title.toLowerCase()), false, 'Title must not collide with usedTitles');
+      usedTitles.add(title.toLowerCase());
+    }
+
+    // Verify collision avoidance when given the exact same 5 colors twice
+    const sample = pickUniformRandomPalette(COLOR_CATALOG, 5);
+    const t1 = generateUniquePaletteTitle(sample, []);
+    const t2 = generateUniquePaletteTitle(sample, [t1]);
+    assert.notEqual(t1.toLowerCase(), t2.toLowerCase(), 'Must avoid existing title collisions');
+
+    // Verify deterministic preview daily palette
+    const det = getDeterministicPreviewDailyPalette(COLOR_CATALOG, '2026-11-14');
+    assert.equal(det.colors.length, 5);
+    assert.equal(new Set(det.colors.map((c) => c.hex)).size, 5);
+    assert.ok(det.title.length > 0);
   });
 }

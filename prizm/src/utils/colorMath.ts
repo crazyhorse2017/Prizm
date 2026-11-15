@@ -786,6 +786,11 @@ export function buildGradientCss(config: any): string {
   const radialShape = config?.radialShape === 'circle' ? 'circle' : 'ellipse';
   const cx = clamp(Number.isFinite(Number(config?.centerX)) ? Number(config.centerX) : 50, 0, 100);
   const cy = clamp(Number.isFinite(Number(config?.centerY)) ? Number(config.centerY) : 50, 0, 100);
+  const radialSize = clamp(
+    Number.isFinite(Number(config?.radialSize)) ? Number(config.radialSize) : 100,
+    20,
+    200
+  );
   const space = normalizeGradientSpace(config?.space);
   const spaceClause = space === 'srgb' ? '' : ` in ${space}`;
   const rawStops = Array.isArray(config?.stops) && config.stops.length >= 2
@@ -795,13 +800,17 @@ export function buildGradientCss(config: any): string {
         { id: '2', color: '#65BFA5', position: 100 },
       ];
   const sorted = normalizeGradientStops(rawStops);
+
+  if (type === 'radial') {
+    const scale = radialSize / 100;
+    const stopStr = sorted
+      .map((s) => `${s.color} ${Math.round(s.position * scale)}%`)
+      .join(', ');
+    return `radial-gradient(${radialShape} closest-side at ${cx}% ${cy}%${spaceClause}, ${stopStr})`;
+  }
   const stopStr = sorted
     .map((s) => `${s.color} ${Math.round(s.position)}%`)
     .join(', ');
-
-  if (type === 'radial') {
-    return `radial-gradient(${radialShape} at ${cx}% ${cy}%${spaceClause}, ${stopStr})`;
-  }
   return `linear-gradient(${angle}deg${spaceClause}, ${stopStr})`;
 }
 
@@ -820,17 +829,27 @@ export function computeLinearGradientCoords(angleDeg: number, width: number, hei
   };
 }
 
-export function computeRadialGradientParams(shape: string, centerXPercent: number, centerYPercent: number, width: number, height: number): { cx: number; cy: number; rx: number; ry: number } {
+export function computeRadialGradientParams(
+  shape: string,
+  centerXPercent: number,
+  centerYPercent: number,
+  width: number,
+  height: number,
+  radialSizePercent: number = 100
+): { cx: number; cy: number; rx: number; ry: number } {
   const cx = (clamp(centerXPercent, 0, 100) / 100) * width;
   const cy = (clamp(centerYPercent, 0, 100) / 100) * height;
-  const dx = Math.max(cx, width - cx);
-  const dy = Math.max(cy, height - cy);
+  const scale =
+    clamp(Number.isFinite(Number(radialSizePercent)) ? Number(radialSizePercent) : 100, 20, 200) /
+    100;
+  const dx = Math.max(Math.min(cx, width - cx), Math.max(cx, width - cx) * 0.25, 1);
+  const dy = Math.max(Math.min(cy, height - cy), Math.max(cy, height - cy) * 0.25, 1);
   if (shape === 'circle') {
-    const r = Math.hypot(dx, dy);
+    const r = Math.max(Math.min(dx, dy) * scale, 1);
     return { cx, cy, rx: r, ry: r };
   }
-  const rx = Math.max(dx * 1.15, 1);
-  const ry = Math.max(dy * 1.15, 1);
+  const rx = Math.max(dx * scale, 1);
+  const ry = Math.max(dy * scale, 1);
   return { cx, cy, rx, ry };
 }
 
