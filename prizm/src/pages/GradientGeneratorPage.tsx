@@ -6,6 +6,7 @@ import {
   Download,
   Palette,
   Plus,
+  Send,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -124,7 +125,7 @@ const INTERPOLATION_SPACES = [
 const QUICK_ANGLES = [0, 45, 90, 135, 180, 225, 270];
 
 export function GradientGeneratorPage() {
-  const { openColorPicker, savePaletteToAccount, showToast } = usePrizm();
+  const { openColorPicker, savePaletteToAccount, requireAuth, openDmShare, showToast } = usePrizm();
 
   const [config, setConfig] = useState<GradientPresetConfig>(GRADIENT_PRESETS[0]);
 
@@ -214,6 +215,22 @@ export function GradientGeneratorPage() {
         </div>
 
         <div className="flex flex-wrap gap-2 prizm-ui-noselect">
+          <button
+            type="button"
+            onClick={() => {
+              if (!requireAuth('Sign in to send gradients in Direct Messages.')) return;
+              openDmShare({
+                type: 'gradient',
+                name: config.name || 'Custom Gradient',
+                css: cssValue,
+                gradientType: config.type === 'radial' ? 'radial' : 'linear',
+                angle: config.angle,
+              });
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer prizm-ui-noselect"
+          >
+            <Send size={14} /> Send in DM
+          </button>
           <button
             type="button"
             onClick={() =>

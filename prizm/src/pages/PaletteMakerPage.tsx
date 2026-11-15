@@ -8,6 +8,7 @@ import {
   Code2,
   Copy,
   Plus,
+  Send,
   Share2,
   Shuffle,
   Sliders,
@@ -34,6 +35,7 @@ export function PaletteMakerPage() {
     openColorPicker,
     savePaletteToAccount,
     requireAuth,
+    openDmShare,
     navigate,
     showToast,
   } = usePrizm();
@@ -143,6 +145,20 @@ export function PaletteMakerPage() {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
           >
             <Share2 size={14} /> Share to Feed
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!requireAuth('Sign in to send palettes in Direct Messages.')) return;
+              openDmShare({
+                type: 'palette',
+                name: paletteName || 'Studio Palette',
+                colors: [...activePalette],
+              });
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+          >
+            <Send size={14} /> Send in DM
           </button>
           <button
             type="button"

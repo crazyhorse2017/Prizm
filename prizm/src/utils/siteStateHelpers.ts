@@ -114,6 +114,12 @@ export const DEFAULT_SITE_STATUS: SiteControlsState = {
   freezeMessage: '',
   underConstructionAll: false,
   underConstructionPages: [],
+  comingSoonPages: [],
+  comingSoonLockAccess: true,
+  comingSoonTitle: 'Coming Soon',
+  comingSoonMessage:
+    'This studio page is currently in the works and will launch soon. Check back shortly.',
+  comingSoonEta: '',
   constructionTitle: 'Under Construction',
   constructionMessage:
     'This studio workspace is currently undergoing scheduled maintenance. Check back shortly.',
@@ -135,11 +141,14 @@ export interface ConstructionRouteOption {
 export const CONSTRUCTION_ROUTE_OPTIONS: ConstructionRouteOption[] = [
   { id: 'home', label: 'Home', group: 'Workspace' },
   { id: 'feed', label: 'Community Feed', group: 'Workspace' },
+  { id: 'updates', label: 'Updates Log', group: 'Workspace' },
+  { id: 'messages', label: 'Messages', group: 'Account' },
   { id: 'explorer', label: 'Color Explorer', group: 'Discover' },
   { id: 'harmony', label: 'Color Harmony', group: 'Discover' },
   { id: 'pairing', label: 'Smart Pairing', group: 'Discover' },
   { id: 'catalog', label: 'Hex Catalog', group: 'Discover' },
   { id: 'cotd', label: 'Color of the Day', group: 'Discover' },
+  { id: 'daily-palette', label: 'Palette of the Day', group: 'Discover' },
   { id: 'eyedropper', label: 'Image Eyedropper', group: 'Create' },
   { id: 'quick-create', label: 'Quick Palette', group: 'Create' },
   { id: 'palette-maker', label: 'Palette Maker', group: 'Create' },
@@ -278,6 +287,62 @@ export function isRouteUnderConstruction(
     ? siteStatus.underConstructionPages
     : [];
   return lockedPages.some((page) => normalizeRouteId(page) === canonical);
+}
+
+/**
+ * Resolves the human-readable Studio page label for a route ID or alias.
+ */
+export function getRouteOptionLabel(route: string): string {
+  const canonical = normalizeRouteId(route);
+  const found = CONSTRUCTION_ROUTE_OPTIONS.find(
+    (opt) => normalizeRouteId(opt.id) === canonical
+  );
+  if (found) return found.label;
+  if (canonical === 'developer') return 'Administrator Tools';
+  return 'This Page';
+}
+
+/**
+ * Evaluates whether a Studio route currently carries the configurable "Coming Soon" flag.
+ * 'developer' is never marked Coming Soon so administrators retain recovery access.
+ */
+export function isRouteMarkedComingSoon(
+  route: string,
+  siteStatus: SiteControlsState | null | undefined
+): boolean {
+  if (!siteStatus) return false;
+  const canonical = normalizeRouteId(route);
+  if (canonical === 'developer') return false;
+  const comingSoonPages = Array.isArray(siteStatus.comingSoonPages)
+    ? siteStatus.comingSoonPages
+    : [];
+  return comingSoonPages.some((page) => normalizeRouteId(page) === canonical);
+}
+
+/**
+ * Evaluates whether navigating to the target route should show the locked Coming Soon screen.
+ * Admins retain preview access when allowAdminBypass is enabled, and Administrator Tools stays unlocked.
+ */
+export function isRouteComingSoonLocked(
+  route: string,
+  siteStatus: SiteControlsState | null | undefined,
+  user: UserProfile | null | undefined
+): boolean {
+  if (!siteStatus) return false;
+  if (isRouteUnderConstruction(route, siteStatus, user)) return false;
+
+  const canonical = normalizeRouteId(route);
+  const isAdmin = Boolean(user?.adminAccess);
+  if (canonical === 'developer' && isAdmin) {
+    return false;
+  }
+  if (isAdmin && siteStatus.allowAdminBypass) {
+    return false;
+  }
+  if (siteStatus.comingSoonLockAccess === false) {
+    return false;
+  }
+  return isRouteMarkedComingSoon(canonical, siteStatus);
 }
 
 /**

@@ -14,6 +14,8 @@ export function AuthPromptModal() {
     applyAuthSessionBundle,
     showToast,
     navigate,
+    setSuspendedLock,
+    setUsernameWarning,
   } = usePrizm();
 
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
@@ -108,6 +110,11 @@ export function AuthPromptModal() {
       if (mode === 'login') {
         const res = await apiClient.login({ identifier: identifier.trim(), password });
         if (!res.ok) {
+          if (res.data?.suspendedAccount?.suspended) {
+            setSuspendedLock(res.data.suspendedAccount);
+            close();
+            return;
+          }
           setError(res.data?.error || 'Could not sign in.');
           return;
         }
@@ -123,6 +130,9 @@ export function AuthPromptModal() {
         if (!res.ok) {
           setError(res.data?.error || 'Could not create account.');
           return;
+        }
+        if (res.data?.usernameWarning?.flagged) {
+          setUsernameWarning(res.data.usernameWarning);
         }
         applyBundle(res.data, `Account @${res.data.user.username} created`);
       }
@@ -217,6 +227,11 @@ export function AuthPromptModal() {
         applyBundle(loginAttempt.data, `Signed in as @${loginAttempt.data.user.username}`);
         return;
       }
+      if (loginAttempt.data?.suspendedAccount?.suspended) {
+        setSuspendedLock(loginAttempt.data.suspendedAccount);
+        close();
+        return;
+      }
       const regAttempt = await apiClient.register({
         username: handle,
         displayName: handle,
@@ -225,6 +240,9 @@ export function AuthPromptModal() {
       if (!regAttempt.ok) {
         setError(regAttempt.data?.error || 'Unable to continue with provider.');
         return;
+      }
+      if (regAttempt.data?.usernameWarning?.flagged) {
+        setUsernameWarning(regAttempt.data.usernameWarning);
       }
       applyBundle(regAttempt.data, `Created @${regAttempt.data.user.username}`);
     } finally {

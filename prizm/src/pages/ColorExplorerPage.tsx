@@ -7,6 +7,7 @@ import {
   Eye,
   Layers,
   Pipette,
+  Send,
   Shuffle,
   Sliders,
 } from 'lucide-react';
@@ -70,6 +71,8 @@ export function ColorExplorerPage() {
     savePaletteToAccount,
     applyHarmonyToPalette,
     navigate,
+    openDmShare,
+    requireAuth,
     showToast,
   } = usePrizm();
 
@@ -145,6 +148,17 @@ export function ColorExplorerPage() {
           >
             <Pipette size={14} />
             Custom Picker
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!requireAuth('Sign in to send colors in encrypted Direct Messages.')) return;
+              openDmShare({ type: 'color', hex: activeColor, name: info.name });
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+          >
+            <Send size={14} />
+            Send in DM
           </button>
           <button
             type="button"

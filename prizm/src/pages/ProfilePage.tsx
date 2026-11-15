@@ -6,6 +6,7 @@ import {
   Crown,
   LogOut,
   Mail,
+  Send,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -109,6 +110,7 @@ export function ProfilePage() {
     openConfirm,
     setActivePalette,
     navigate,
+    openDmShare,
     showToast,
     openCheckoutModal,
   } = usePrizm();
@@ -539,13 +541,31 @@ export function ProfilePage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
-        >
-          <LogOut size={14} /> Sign Out
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              openDmShare({
+                type: 'profile',
+                userId: user.id,
+                username: user.username,
+                displayName: user.displayName || user.username,
+                bio: user.bio || '',
+                avatarDataUrl: user.avatarDataUrl || '',
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+          >
+            <Send size={14} /> Share Profile in DM
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+          >
+            <LogOut size={14} /> Sign Out
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

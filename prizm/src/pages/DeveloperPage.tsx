@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Award,
   Ban,
   Check,
   ChevronLeft,
@@ -37,6 +38,12 @@ import { AnnouncementBanner } from '../components/AnnouncementBanner.tsx';
 import { CustomSelect } from '../components/ui/CustomSelect.tsx';
 import { MaggieSharkBadge } from '../components/ui/MaggieSharkBadge.tsx';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
+import { ToggleSwitch } from '../components/ui/ToggleSwitch.tsx';
+import { AdminBadgesTab } from '../components/admin/AdminBadgesTab.tsx';
+import {
+  AdminSafetyAlertsPanel,
+  UserDossierModerationPanel,
+} from '../components/admin/AdminSafetyPanels.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { COLOR_CATALOG } from '../data/colorCatalog.ts';
 import { normalizeHex } from '../utils/colorMath.ts';
@@ -77,6 +84,7 @@ type DevTabId =
   | 'users'
   | 'daily_color'
   | 'announcements'
+  | 'badges'
   | 'team'
   | 'site_controls'
   | 'audit_logs';
@@ -114,6 +122,12 @@ const DEV_TABS: TabDefinition[] = [
     allowed: (u) => u?.adminAccess?.role !== 'moderator' && hasPerm(u, 'announcements'),
   },
   {
+    id: 'badges',
+    label: 'Badges',
+    icon: Award,
+    allowed: (u) => hasPerm(u, 'manage_badges'),
+  },
+  {
     id: 'team',
     label: 'Team',
     icon: ShieldCheck,
@@ -140,6 +154,7 @@ const PERMISSION_LABELS: Record<AdminPermissionKey, string> = {
   moderate_users: 'Moderate Users & Sessions',
   daily_color: 'Daily Color Control',
   announcements: 'Announcements Studio',
+  manage_badges: 'Manage Custom Badges',
   manage_admins: 'Manage Admin Team',
   site_controls: 'Site Controls & Freeze',
 };
@@ -586,6 +601,7 @@ export function DeveloperPage() {
     else if (activeTab === 'users') loadUsers(usersPage);
     else if (activeTab === 'daily_color') loadDailyColor();
     else if (activeTab === 'announcements') loadAnnouncements();
+    else if (activeTab === 'badges') loadUsers(1);
     else if (activeTab === 'team') loadTeam();
     else if (activeTab === 'site_controls') loadSiteControls();
     else if (activeTab === 'audit_logs') loadAuditLogs(auditPage);
@@ -619,6 +635,7 @@ export function DeveloperPage() {
     else if (activeTab === 'users') loadUsers(usersPage);
     else if (activeTab === 'daily_color') loadDailyColor();
     else if (activeTab === 'announcements') loadAnnouncements();
+    else if (activeTab === 'badges') loadUsers(1);
     else if (activeTab === 'team') loadTeam();
     else if (activeTab === 'site_controls') loadSiteControls();
     else if (activeTab === 'audit_logs') loadAuditLogs(auditPage);
@@ -713,6 +730,8 @@ export function DeveloperPage() {
   const filteredUsers = adminUsers.filter((u) => {
     if (usersFilter === 'verified' && !u.verifiedEmail) return false;
     if (usersFilter === 'suspended' && !u.isSuspended) return false;
+    if (usersFilter === 'frozen' && u.accountStatus !== 'frozen' && !u.frozenAt) return false;
+    if (usersFilter === 'watchlisted' && !u.watchlisted) return false;
     if (usersFilter === 'paid') {
       const effectiveTier = String(u.planTier || u.plan_tier || 'free');
       if (!isPaidTier(effectiveTier)) {
@@ -1178,13 +1197,24 @@ export function DeveloperPage() {
   };
 
   // Site Controls handlers
-  const toggleConstructionRoute = (routeId: RouteId) => {
+  const toggleDraftRouteList = (
+    field: 'underConstructionPages' | 'comingSoonPages',
+    routeId: RouteId
+  ) => {
     setControlsDraft((prev) => {
-      const current = Array.isArray(prev.underConstructionPages) ? prev.underConstructionPages : [];
+      const current = Array.isArray(prev[field]) ? prev[field] : [];
       const exists = current.includes(routeId);
       const nextPages = exists ? current.filter((p) => p !== routeId) : [...current, routeId];
-      return { ...prev, underConstructionPages: nextPages };
+      return { ...prev, [field]: nextPages };
     });
+  };
+
+  const toggleConstructionRoute = (routeId: RouteId) => {
+    toggleDraftRouteList('underConstructionPages', routeId);
+  };
+
+  const toggleComingSoonRoute = (routeId: RouteId) => {
+    toggleDraftRouteList('comingSoonPages', routeId);
   };
 
   const handleSaveSiteControls = async () => {
@@ -1279,14 +1309,24 @@ export function DeveloperPage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={refreshActiveTab}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer transition-colors"
-          >
-            <RefreshCw size={14} />
-            <span>Refresh View</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('updates')}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer transition-colors"
+            >
+              <Megaphone size={14} />
+              <span>Site Updates</span>
+            </button>
+            <button
+              type="button"
+              onClick={refreshActiveTab}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer transition-colors"
+            >
+              <RefreshCw size={14} />
+              <span>Refresh View</span>
+            </button>
+          </div>
         </div>
 
         {/* Permission-Filtered Tabs */}
@@ -1328,7 +1368,9 @@ export function DeveloperPage() {
                   <div className="text-2xl font-bold text-[var(--text)]">{overviewData.users?.total ?? 0}</div>
                   <div className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     {overviewData.users?.verified ?? 0} verified &middot;{' '}
-                    {overviewData.users?.suspended ?? 0} suspended &middot; Free:{' '}
+                    {overviewData.users?.frozen ?? 0} frozen &middot;{' '}
+                    {overviewData.users?.suspended ?? 0} suspended &middot;{' '}
+                    {overviewData.users?.watchlisted ?? 0} watchlisted &middot; Free:{' '}
                     {overviewData.users?.tierCounts?.free ?? 0} &middot; Plus:{' '}
                     {overviewData.users?.tierCounts?.plus ?? 0} &middot; Pro:{' '}
                     {overviewData.users?.tierCounts?.pro ?? 0} &middot; Moderators:{' '}
@@ -1405,9 +1447,17 @@ export function DeveloperPage() {
                         className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)]"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-semibold shrink-0">
-                            {getInitials(u.display_name || u.username)}
-                          </div>
+                          {u.avatar_data_url || u.avatarDataUrl ? (
+                            <img
+                              src={u.avatar_data_url || u.avatarDataUrl}
+                              alt={u.display_name || u.username}
+                              className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-semibold shrink-0">
+                              {getInitials(u.display_name || u.username)}
+                            </div>
+                          )}
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-[var(--text)] truncate">
                               {u.display_name || u.username}
@@ -1455,6 +1505,8 @@ export function DeveloperPage() {
                   </div>
                 </div>
               </div>
+
+              <AdminSafetyAlertsPanel showToast={showToast} />
             </>
           ) : null}
         </section>
@@ -1907,7 +1959,9 @@ export function DeveloperPage() {
                   options={[
                     { value: 'all', label: 'All Accounts' },
                     { value: 'verified', label: 'Verified' },
+                    { value: 'frozen', label: 'Frozen' },
                     { value: 'suspended', label: 'Suspended' },
+                    { value: 'watchlisted', label: 'Watchlisted' },
                     { value: 'paid', label: 'Plus / Pro' },
                     { value: 'owner', label: 'Owner' },
                   ]}
@@ -1935,11 +1989,19 @@ export function DeveloperPage() {
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-semibold shrink-0">
-                        {getInitials(u.display_name || u.username)}
-                      </div>
+                      {u.avatarDataUrl || u.avatar_data_url ? (
+                        <img
+                          src={u.avatarDataUrl || u.avatar_data_url}
+                          alt={u.display_name || u.username}
+                          className="w-9 h-9 rounded-[20%] object-cover border border-[var(--border)] shrink-0"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-semibold shrink-0">
+                          {getInitials(u.display_name || u.username)}
+                        </div>
+                      )}
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span
                             className={
                               isMaggieCrestUser(u)
@@ -1950,6 +2012,11 @@ export function DeveloperPage() {
                             {u.display_name || u.username}
                           </span>
                           <UserIdentityBadges user={u} size={13} crownSize={10} />
+                          {(u.accountStatus === 'frozen' || u.frozenAt) ? (
+                            <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 text-[10px] font-semibold">
+                              Frozen
+                            </span>
+                          ) : null}
                           {u.isSuspended ? (
                             <span className="px-1.5 py-0.5 rounded bg-[var(--danger)]/15 text-[var(--danger)] text-[10px] font-semibold">
                               Suspended
@@ -2017,9 +2084,17 @@ export function DeveloperPage() {
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-sm font-semibold">
-                      {getInitials(selectedUserDossier.user.displayName || selectedUserDossier.user.username)}
-                    </div>
+                    {selectedUserDossier.user.avatarDataUrl ? (
+                      <img
+                        src={selectedUserDossier.user.avatarDataUrl}
+                        alt={selectedUserDossier.user.displayName || selectedUserDossier.user.username}
+                        className="w-11 h-11 rounded-[20%] object-cover border border-[var(--border)] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-sm font-semibold">
+                        {getInitials(selectedUserDossier.user.displayName || selectedUserDossier.user.username)}
+                      </div>
+                    )}
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h3
@@ -2180,7 +2255,7 @@ export function DeveloperPage() {
                       type="text"
                       value={suspendReasonInput}
                       onChange={(e) => setSuspendReasonInput(e.target.value)}
-                      placeholder="Suspension reason (optional)"
+                      placeholder="Moderation / freeze / ban / suspension reason (optional)"
                       className="w-full px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
                     />
                   )}
@@ -2260,6 +2335,21 @@ export function DeveloperPage() {
                       </>
                     )}
                   </div>
+
+                  <UserDossierModerationPanel
+                    targetUser={selectedUserDossier.user}
+                    reasonInput={suspendReasonInput}
+                    canManageBadges={hasPerm(user, 'manage_badges')}
+                    openConfirm={openConfirm}
+                    showToast={showToast}
+                    onRefresh={() =>
+                      Promise.all([loadUsers(usersPage), loadUserDossier(selectedUserDossier.user.id)])
+                    }
+                    onBannedDeleted={() => {
+                      setSelectedUserDossier(null);
+                      loadUsers(usersPage);
+                    }}
+                  />
                 </div>
 
                 {/* Active Sessions */}
@@ -2856,31 +2946,25 @@ export function DeveloperPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 pt-1">
-                <label className="inline-flex items-center gap-2 text-xs text-[var(--text)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={annDraft.active}
-                    onChange={(e) => setAnnDraft((p) => ({ ...p, active: e.target.checked }))}
-                  />
-                  <span>Active (Published)</span>
-                </label>
-                <label className="inline-flex items-center gap-2 text-xs text-[var(--text)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={annDraft.dismissible}
-                    onChange={(e) => setAnnDraft((p) => ({ ...p, dismissible: e.target.checked }))}
-                  />
-                  <span>Dismissible</span>
-                </label>
-                <label className="inline-flex items-center gap-2 text-xs text-[var(--text)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={annDraft.style.showAuthor !== false}
-                    onChange={(e) => updateDraftStyle({ showAuthor: e.target.checked })}
-                  />
-                  <span>Show Author</span>
-                </label>
+              <div className="flex flex-wrap items-center gap-5 pt-1">
+                <ToggleSwitch
+                  checked={annDraft.active}
+                  onChange={(checked) => setAnnDraft((p) => ({ ...p, active: checked }))}
+                  label="Active (Published)"
+                  size="sm"
+                />
+                <ToggleSwitch
+                  checked={annDraft.dismissible}
+                  onChange={(checked) => setAnnDraft((p) => ({ ...p, dismissible: checked }))}
+                  label="Dismissible"
+                  size="sm"
+                />
+                <ToggleSwitch
+                  checked={annDraft.style.showAuthor !== false}
+                  onChange={(checked) => updateDraftStyle({ showAuthor: checked })}
+                  label="Show Author"
+                  size="sm"
+                />
               </div>
 
               <button
@@ -2953,6 +3037,16 @@ export function DeveloperPage() {
             </div>
           </div>
         </section>
+      )}
+
+      {/* TAB 6B: BADGES STUDIO */}
+      {activeTab === 'badges' && (
+        <AdminBadgesTab
+          openConfirm={openConfirm}
+          openColorPicker={openColorPicker}
+          showToast={showToast}
+          adminUsers={adminUsers}
+        />
       )}
 
       {/* TAB 7: TEAM MANAGEMENT */}
@@ -3125,32 +3219,35 @@ export function DeveloperPage() {
 
             <div className="space-y-1.5">
               <div className="text-[11px] font-medium text-[var(--text-secondary)]">Granular Permissions</div>
-              <div className="grid grid-cols-1 gap-1.5 p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
+              <div className="grid grid-cols-1 gap-2 p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
                 {ADMIN_PERMISSION_KEYS.map((permKey) => {
                   const lockedForNonOwner = permKey === 'manage_admins' && !isConsoleOwner;
                   return (
-                    <label
+                    <div
                       key={permKey}
-                      className={`inline-flex items-center gap-2 text-xs ${
-                        lockedForNonOwner
-                          ? 'text-[var(--text-secondary)] opacity-65 cursor-not-allowed'
-                          : 'text-[var(--text)] cursor-pointer'
-                      }`}
+                      className="flex items-center justify-between gap-3 py-0.5"
                     >
-                      <input
-                        type="checkbox"
-                        disabled={lockedForNonOwner}
-                        checked={Boolean(teamPermsDraft[permKey])}
-                        onChange={(e) => {
-                          if (lockedForNonOwner) return;
-                          setTeamPermsDraft((prev) => ({ ...prev, [permKey]: e.target.checked }));
-                        }}
-                      />
-                      <span>
+                      <span
+                        className={`text-xs ${
+                          lockedForNonOwner
+                            ? 'text-[var(--text-secondary)] opacity-65'
+                            : 'text-[var(--text)]'
+                        }`}
+                      >
                         {PERMISSION_LABELS[permKey]}
                         {lockedForNonOwner ? ' (Owner only)' : ''}
                       </span>
-                    </label>
+                      <ToggleSwitch
+                        checked={Boolean(teamPermsDraft[permKey])}
+                        disabled={lockedForNonOwner}
+                        onChange={(checked) => {
+                          if (lockedForNonOwner) return;
+                          setTeamPermsDraft((prev) => ({ ...prev, [permKey]: checked }));
+                        }}
+                        ariaLabel={PERMISSION_LABELS[permKey]}
+                        size="sm"
+                      />
+                    </div>
                   );
                 })}
               </div>
@@ -3158,22 +3255,23 @@ export function DeveloperPage() {
 
             {isConsoleOwner && (
               <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] space-y-2">
-                <label className="flex items-center justify-between gap-2 text-xs text-[var(--text)] cursor-pointer">
-                  <span className="inline-flex items-center gap-2 font-medium">
-                    <input
-                      type="checkbox"
+                <div className="flex items-center justify-between gap-2 text-xs text-[var(--text)]">
+                  <div className="inline-flex items-center gap-2 font-medium">
+                    <ToggleSwitch
                       checked={teamCustomBadge === 'maggie_rose'}
-                      onChange={(e) => {
-                        setTeamCustomBadge(e.target.checked ? 'maggie_rose' : null);
-                        if (e.target.checked && !teamCustomBadgeLabel.trim()) {
+                      onChange={(checked) => {
+                        setTeamCustomBadge(checked ? 'maggie_rose' : null);
+                        if (checked && !teamCustomBadgeLabel.trim()) {
                           setTeamCustomBadgeLabel('Maggie');
                         }
                       }}
+                      ariaLabel="Assign Maggie Shark Crest"
+                      size="sm"
                     />
                     <span>Assign Maggie Shark Crest</span>
-                  </span>
+                  </div>
                   <MaggieSharkBadge size={15} label={teamCustomBadgeLabel || 'Maggie'} />
-                </label>
+                </div>
 
                 {teamCustomBadge === 'maggie_rose' && (
                   <div>
@@ -3233,22 +3331,22 @@ export function DeveloperPage() {
                     <h2 className="text-sm font-semibold text-[var(--text)]">Site Freeze & Kill Switches</h2>
                   </div>
 
-                  <label className="flex items-start gap-3 p-3 rounded-xl bg-[var(--danger)]/8 border border-[var(--danger)]/30 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={controlsDraft.siteFrozen}
-                      onChange={(e) =>
-                        setControlsDraft((prev) => ({ ...prev, siteFrozen: e.target.checked }))
-                      }
-                      className="mt-0.5"
-                    />
+                  <div className="flex items-start justify-between gap-3 p-3 rounded-xl bg-[var(--danger)]/8 border border-[var(--danger)]/30">
                     <div>
                       <div className="text-xs font-semibold text-[var(--text)]">Enable Global Site Freeze</div>
                       <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                         Blocks mutating API requests and standard logins with 503 SITE_FROZEN while keeping admin access active.
                       </div>
                     </div>
-                  </label>
+                    <ToggleSwitch
+                      checked={controlsDraft.siteFrozen}
+                      onChange={(checked) =>
+                        setControlsDraft((prev) => ({ ...prev, siteFrozen: checked }))
+                      }
+                      ariaLabel="Enable Global Site Freeze"
+                      size="sm"
+                    />
+                  </div>
 
                   <div>
                     <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
@@ -3265,38 +3363,32 @@ export function DeveloperPage() {
                     />
                   </div>
 
-                  <div className="space-y-2 pt-2 border-t border-[var(--border)]">
+                  <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
                     <div className="text-xs font-semibold text-[var(--text)]">Feature Kill Switches</div>
-                    <label className="flex items-center gap-2 text-xs text-[var(--text)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={controlsDraft.disableRegistrations}
-                        onChange={(e) =>
-                          setControlsDraft((p) => ({ ...p, disableRegistrations: e.target.checked }))
-                        }
-                      />
-                      <span>Pause New User Registrations</span>
-                    </label>
-                    <label className="flex items-center gap-2 text-xs text-[var(--text)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={controlsDraft.disablePosting}
-                        onChange={(e) =>
-                          setControlsDraft((p) => ({ ...p, disablePosting: e.target.checked }))
-                        }
-                      />
-                      <span>Pause New Community Feed Posts</span>
-                    </label>
-                    <label className="flex items-center gap-2 text-xs text-[var(--text)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={controlsDraft.disableAiStudio}
-                        onChange={(e) =>
-                          setControlsDraft((p) => ({ ...p, disableAiStudio: e.target.checked }))
-                        }
-                      />
-                      <span>Pause Prizm AI Color Generation</span>
-                    </label>
+                    <ToggleSwitch
+                      checked={controlsDraft.disableRegistrations}
+                      onChange={(checked) =>
+                        setControlsDraft((p) => ({ ...p, disableRegistrations: checked }))
+                      }
+                      label="Pause New User Registrations"
+                      size="sm"
+                    />
+                    <ToggleSwitch
+                      checked={controlsDraft.disablePosting}
+                      onChange={(checked) =>
+                        setControlsDraft((p) => ({ ...p, disablePosting: checked }))
+                      }
+                      label="Pause New Community Feed Posts"
+                      size="sm"
+                    />
+                    <ToggleSwitch
+                      checked={controlsDraft.disableAiStudio}
+                      onChange={(checked) =>
+                        setControlsDraft((p) => ({ ...p, disableAiStudio: checked }))
+                      }
+                      label="Pause Prizm AI Color Generation"
+                      size="sm"
+                    />
                   </div>
                 </div>
 
@@ -3308,26 +3400,28 @@ export function DeveloperPage() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="flex items-center gap-2 p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text)] cursor-pointer">
-                      <input
-                        type="checkbox"
+                    <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] flex items-center justify-between gap-2">
+                      <span className="text-xs text-[var(--text)]">Full-Site Construction</span>
+                      <ToggleSwitch
                         checked={controlsDraft.underConstructionAll}
-                        onChange={(e) =>
-                          setControlsDraft((p) => ({ ...p, underConstructionAll: e.target.checked }))
+                        onChange={(checked) =>
+                          setControlsDraft((p) => ({ ...p, underConstructionAll: checked }))
                         }
+                        ariaLabel="Full-Site Construction"
+                        size="sm"
                       />
-                      <span>Full-Site Construction</span>
-                    </label>
-                    <label className="flex items-center gap-2 p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text)] cursor-pointer">
-                      <input
-                        type="checkbox"
+                    </div>
+                    <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] flex items-center justify-between gap-2">
+                      <span className="text-xs text-[var(--text)]">Allow Admin Preview Bypass</span>
+                      <ToggleSwitch
                         checked={controlsDraft.allowAdminBypass}
-                        onChange={(e) =>
-                          setControlsDraft((p) => ({ ...p, allowAdminBypass: e.target.checked }))
+                        onChange={(checked) =>
+                          setControlsDraft((p) => ({ ...p, allowAdminBypass: checked }))
                         }
+                        ariaLabel="Allow Admin Preview Bypass"
+                        size="sm"
                       />
-                      <span>Allow Admin Preview Bypass</span>
-                    </label>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3416,21 +3510,22 @@ export function DeveloperPage() {
                   {CONSTRUCTION_ROUTE_OPTIONS.map((routeOpt) => {
                     const checked = controlsDraft.underConstructionPages.includes(routeOpt.id);
                     return (
-                      <label
+                      <div
                         key={routeOpt.id}
-                        className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-colors ${
                           checked
                             ? 'border-[var(--warning)]/50 bg-[var(--warning)]/10 text-[var(--text)]'
                             : 'border-[var(--border)] bg-[var(--panel)] text-[var(--text-secondary)]'
                         }`}
                       >
-                        <input
-                          type="checkbox"
+                        <span className="truncate">{routeOpt.label}</span>
+                        <ToggleSwitch
                           checked={checked}
                           onChange={() => toggleConstructionRoute(routeOpt.id)}
+                          ariaLabel={`Toggle construction lock for ${routeOpt.label}`}
+                          size="sm"
                         />
-                        <span className="truncate">{routeOpt.label}</span>
-                      </label>
+                      </div>
                     );
                   })}
                 </div>
@@ -3454,6 +3549,158 @@ export function DeveloperPage() {
                   >
                     <Check size={14} />
                     <span>{controlsSaving ? 'Saving...' : 'Save Site Controls'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Coming Soon Page Picker */}
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Sparkles size={16} className="text-[var(--accent)]" />
+                      <h3 className="text-sm font-semibold text-[var(--text)]">
+                        Coming Soon Page Selector ({(controlsDraft.comingSoonPages || []).length} marked)
+                      </h3>
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Pick and choose which Studio pages display a &ldquo;Coming Soon&rdquo; badge (such as Updates Log while preparing a release) without removing or recreating pages.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setControlsDraft((p) => ({
+                          ...p,
+                          comingSoonPages: CONSTRUCTION_ROUTE_OPTIONS.map((r) => r.id),
+                        }))
+                      }
+                      className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs text-[var(--text)] cursor-pointer"
+                    >
+                      Select All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setControlsDraft((p) => ({ ...p, comingSoonPages: [] }))
+                      }
+                      className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs text-[var(--text)] cursor-pointer"
+                    >
+                      Clear All
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold text-[var(--text)]">
+                      Show Coming Soon Screen Instead of Page Content
+                    </div>
+                    <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                      When enabled, non-admin visitors see the Coming Soon splash screen on marked pages; when disabled, they can still open the page with a Coming Soon banner.
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={controlsDraft.comingSoonLockAccess !== false}
+                    onChange={(checked) =>
+                      setControlsDraft((p) => ({ ...p, comingSoonLockAccess: checked }))
+                    }
+                    ariaLabel="Lock marked Coming Soon pages"
+                    size="sm"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                      Coming Soon Title
+                    </label>
+                    <input
+                      type="text"
+                      value={controlsDraft.comingSoonTitle ?? 'Coming Soon'}
+                      onChange={(e) =>
+                        setControlsDraft((p) => ({ ...p, comingSoonTitle: e.target.value }))
+                      }
+                      placeholder="Coming Soon"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                      Expected Release / ETA (optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={controlsDraft.comingSoonEta ?? ''}
+                      onChange={(e) =>
+                        setControlsDraft((p) => ({ ...p, comingSoonEta: e.target.value }))
+                      }
+                      placeholder="e.g. Shipping this Friday"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    Coming Soon Message
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={controlsDraft.comingSoonMessage ?? ''}
+                    onChange={(e) =>
+                      setControlsDraft((p) => ({ ...p, comingSoonMessage: e.target.value }))
+                    }
+                    placeholder="This studio page is currently in the works and will launch soon. Check back shortly."
+                    className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                  {CONSTRUCTION_ROUTE_OPTIONS.map((routeOpt) => {
+                    const marked = (controlsDraft.comingSoonPages || []).includes(routeOpt.id);
+                    return (
+                      <div
+                        key={`cs-${routeOpt.id}`}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-colors ${
+                          marked
+                            ? 'border-[var(--accent)]/60 bg-[var(--accent-soft)] text-[var(--text)]'
+                            : 'border-[var(--border)] bg-[var(--panel)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="truncate">{routeOpt.label}</span>
+                          {marked ? (
+                            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">
+                              Soon
+                            </span>
+                          ) : null}
+                        </div>
+                        <ToggleSwitch
+                          checked={marked}
+                          onChange={() => toggleComingSoonRoute(routeOpt.id)}
+                          ariaLabel={`Mark ${routeOpt.label} as Coming Soon`}
+                          size="sm"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between pt-3 border-t border-[var(--border)] flex-wrap gap-3">
+                  <span className="text-[11px] text-[var(--text-secondary)]">
+                    Tip: Keep &ldquo;Allow Admin Preview Bypass&rdquo; enabled above to edit Coming Soon pages live while hidden from visitors.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={controlsSaving}
+                    onClick={handleSaveSiteControls}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                  >
+                    <Check size={14} />
+                    <span>{controlsSaving ? 'Saving...' : 'Save Coming Soon Settings'}</span>
                   </button>
                 </div>
               </div>

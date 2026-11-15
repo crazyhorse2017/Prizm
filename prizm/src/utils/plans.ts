@@ -8,6 +8,7 @@ import type {
   PlanTier,
   TierEntitlements,
   TierGroup,
+  UserAssignedBadge,
 } from '../types/prizm.ts';
 
 export const PERMANENT_OWNER_USERNAME = 'ghostrider279';
@@ -20,6 +21,7 @@ export const ADMIN_PERMISSION_KEYS: readonly AdminPermissionKey[] = [
   'moderate_users',
   'daily_color',
   'announcements',
+  'manage_badges',
   'manage_admins',
   'site_controls',
 ];
@@ -407,6 +409,7 @@ export function getDefaultAdminPermissions(role: AdminRole): AdminPermissionsMap
         moderate_users: true,
         daily_color: true,
         announcements: true,
+        manage_badges: true,
         manage_admins: true,
         site_controls: true,
       };
@@ -418,6 +421,7 @@ export function getDefaultAdminPermissions(role: AdminRole): AdminPermissionsMap
         moderate_users: true,
         daily_color: true,
         announcements: true,
+        manage_badges: true,
         manage_admins: false,
         site_controls: true,
       };
@@ -429,6 +433,7 @@ export function getDefaultAdminPermissions(role: AdminRole): AdminPermissionsMap
         moderate_users: true,
         daily_color: true,
         announcements: false,
+        manage_badges: false,
         manage_admins: false,
         site_controls: false,
       };
@@ -440,6 +445,7 @@ export function getDefaultAdminPermissions(role: AdminRole): AdminPermissionsMap
         moderate_users: false,
         daily_color: false,
         announcements: false,
+        manage_badges: false,
         manage_admins: false,
         site_controls: false,
       };
@@ -912,4 +918,35 @@ export function resolveIdentityBadges(
 export function isMaggieCrestUser(userLike: any): boolean {
   const { crest } = resolveIdentityBadges(userLike);
   return crest === 'maggie_rose' || crest === 'custom_shark';
+}
+
+export const MAX_USER_ASSIGNED_BADGES = 3;
+
+/**
+ * Sort assigned custom badges by ascending rank priority (lower rank renders first)
+ * and cap at 3 badges per user.
+ */
+export function sortAssignedBadges(
+  badges?: UserAssignedBadge[] | null
+): UserAssignedBadge[] {
+  if (!Array.isArray(badges) || badges.length === 0) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const cleaned: UserAssignedBadge[] = [];
+  for (const item of badges) {
+    if (!item || typeof item !== 'object' || !item.badgeId) continue;
+    if (seen.has(item.badgeId)) continue;
+    seen.add(item.badgeId);
+    cleaned.push({
+      ...item,
+      rank: Number.isFinite(Number(item.rank)) ? Number(item.rank) : 100,
+    });
+  }
+  cleaned.sort((a, b) => {
+    const rankDiff = a.rank - b.rank;
+    if (rankDiff !== 0) return rankDiff;
+    return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+  });
+  return cleaned.slice(0, MAX_USER_ASSIGNED_BADGES);
 }

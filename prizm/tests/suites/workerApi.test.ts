@@ -68,6 +68,14 @@ export function createMockD1() {
       { cid: 19, name: 'suspended_at', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
       { cid: 20, name: 'suspended_reason', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
       { cid: 21, name: 'suspended_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 22, name: 'account_status', type: 'TEXT', notnull: 1, dflt_value: "'active'", pk: 0 },
+      { cid: 23, name: 'frozen_at', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 24, name: 'frozen_reason', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 25, name: 'frozen_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 26, name: 'watchlisted_at', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 27, name: 'watchlisted_reason', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 28, name: 'watchlisted_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 29, name: 'e2ee_public_key_json', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
     ],
     sessions: [
       { cid: 0, name: 'token_hash', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
@@ -108,6 +116,7 @@ export function createMockD1() {
       { cid: 8, name: 'image_data_url', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
       { cid: 9, name: 'code_snippet', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
       { cid: 10, name: 'code_language', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 11, name: 'style_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
     ],
     post_likes: [
       { cid: 0, name: 'post_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
@@ -224,6 +233,97 @@ export function createMockD1() {
       { cid: 4, name: 'files_json', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
       { cid: 5, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
     ],
+    badges: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'slug', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'name', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'description', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 4, name: 'svg_markup', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 5, name: 'icon_name', type: 'TEXT', notnull: 1, dflt_value: "'award'", pk: 0 },
+      { cid: 6, name: 'color_hex', type: 'TEXT', notnull: 1, dflt_value: "'#8B75C9'", pk: 0 },
+      { cid: 7, name: 'bg_hex', type: 'TEXT', notnull: 1, dflt_value: "'#1F1B2E'", pk: 0 },
+      { cid: 8, name: 'rank', type: 'INTEGER', notnull: 1, dflt_value: '100', pk: 0 },
+      { cid: 9, name: 'is_system', type: 'INTEGER', notnull: 1, dflt_value: '0', pk: 0 },
+      { cid: 10, name: 'created_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 11, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 12, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    user_badges: [
+      { cid: 0, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'badge_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 2 },
+      { cid: 2, name: 'custom_label', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'assigned_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    site_updates: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'version', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 2, name: 'category', type: 'TEXT', notnull: 1, dflt_value: "'release'", pk: 0 },
+      { cid: 3, name: 'title', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'summary_what', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'happened_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 6, name: 'author_id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 7, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 8, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    post_comments: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'post_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'author_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'body', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'updated_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    comment_likes: [
+      { cid: 0, name: 'comment_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'user_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 2 },
+      { cid: 2, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    direct_messages: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'conversation_key', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'sender_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'recipient_id', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'is_request', type: 'INTEGER', notnull: 1, dflt_value: '0', pk: 0 },
+      { cid: 5, name: 'request_status', type: 'TEXT', notnull: 1, dflt_value: "'accepted'", pk: 0 },
+      { cid: 6, name: 'encrypted_payload_json', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 7, name: 'sender_pub_jwk', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 8, name: 'recipient_pub_jwk', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 9, name: 'iv', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 10, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 11, name: 'read_at', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+    ],
+    admin_notifications: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'kind', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'actor_user_id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'actor_username', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 4, name: 'target_type', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 5, name: 'target_id', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 6, name: 'summary', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 7, name: 'details_json', type: 'TEXT', notnull: 1, dflt_value: "'{}'", pk: 0 },
+      { cid: 8, name: 'is_read', type: 'INTEGER', notnull: 1, dflt_value: '0', pk: 0 },
+      { cid: 9, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    banned_identifiers: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'kind', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'normalized_value', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'reason', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 4, name: 'banned_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
+    flagged_username_keywords: [
+      { cid: 0, name: 'id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 1 },
+      { cid: 1, name: 'keyword', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 2, name: 'source_username', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 3, name: 'source_status', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+      { cid: 4, name: 'source_user_id', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 5, name: 'extracted_by', type: 'TEXT', notnull: 1, dflt_value: "'gemini'", pk: 0 },
+      { cid: 6, name: 'notes', type: 'TEXT', notnull: 1, dflt_value: "''", pk: 0 },
+      { cid: 7, name: 'created_by', type: 'TEXT', notnull: 0, dflt_value: null, pk: 0 },
+      { cid: 8, name: 'created_at', type: 'TEXT', notnull: 1, dflt_value: null, pk: 0 },
+    ],
   };
 
   function makeStmt(sql, params = []) {
@@ -305,6 +405,8 @@ export function createMockD1() {
                 plan_tier: u.plan_tier,
                 premium_expires_at: u.premium_expires_at,
                 email: u.email,
+                watchlisted_at: u.watchlisted_at ?? null,
+                e2ee_public_key_json: u.e2ee_public_key_json ?? null,
                 admin_role: au?.role || null,
                 custom_badge: au?.custom_badge ?? null,
                 custom_badge_label: au?.custom_badge_label ?? null,
@@ -350,6 +452,8 @@ export function createMockD1() {
                 plan_tier: u.plan_tier,
                 premium_expires_at: u.premium_expires_at,
                 email: u.email,
+                watchlisted_at: u.watchlisted_at ?? null,
+                e2ee_public_key_json: u.e2ee_public_key_json ?? null,
                 admin_role: au?.role || null,
                 custom_badge: au?.custom_badge ?? null,
                 custom_badge_label: au?.custom_badge_label ?? null,
@@ -385,21 +489,25 @@ export function createMockD1() {
               const au = store.admin_users.find((a) => a.user_id === u.id);
               const likeCount = store.post_likes.filter((l) => l.post_id === p.id).length;
               const saveCount = store.post_saves.filter((s) => s.post_id === p.id).length;
+              const commentCount = (store.post_comments || []).filter((c: any) => c.post_id === p.id).length;
               const likedByMe = params[0] ? store.post_likes.some((l) => l.post_id === p.id && l.user_id === params[0]) : 0;
               const savedByMe = params[0] ? store.post_saves.some((s) => s.post_id === p.id && s.user_id === params[0]) : 0;
               return {
                 ...p,
+                style_json: p.style_json || '{}',
                 author_username: u.username,
                 author_display_name: u.display_name,
                 author_avatar: u.avatar_data_url,
                 author_plan_tier: u.plan_tier,
                 author_premium_expires_at: u.premium_expires_at,
                 author_email: u.email,
+                author_watchlisted_at: u.watchlisted_at ?? null,
                 author_admin_role: au?.role || null,
                 author_custom_badge: au?.custom_badge ?? null,
                 author_custom_badge_label: au?.custom_badge_label ?? null,
                 like_count: likeCount,
                 save_count: saveCount,
+                comment_count: commentCount,
                 liked_by_me: likedByMe ? 1 : 0,
                 saved_by_me: savedByMe ? 1 : 0,
               };
@@ -458,18 +566,273 @@ export function createMockD1() {
           const tbl = m ? m[1] : '';
           return { results: TABLE_COLUMNS[tbl] || [] };
         }
+        if (q.startsWith('SELECT') && q.includes('FROM users u') && q.includes('LOWER(u.username) =')) {
+          const handle = String(params[0] || '').trim().toLowerCase();
+          const u = store.users.find((x: any) => String(x.username || '').toLowerCase() === handle);
+          if (!u) return { results: [] };
+          const au = store.admin_users.find((a: any) => a.user_id === u.id);
+          return {
+            results: [
+              {
+                ...u,
+                admin_role: au?.role || null,
+                custom_badge: au?.custom_badge ?? null,
+                custom_badge_label: au?.custom_badge_label ?? null,
+              },
+            ],
+          };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM users u') && q.includes('u.suspended_at IS NULL')) {
+          const like = String(params[0] || '').replace(/^%|%$/g, '').toLowerCase();
+          const rows = store.users
+            .filter((u: any) => !u.suspended_at)
+            .filter((u: any) =>
+              !like
+                ? true
+                : String(u.username || '').toLowerCase().includes(like) ||
+                  String(u.display_name || '').toLowerCase().includes(like)
+            )
+            .map((u: any) => {
+              const au = store.admin_users.find((a: any) => a.user_id === u.id);
+              return {
+                ...u,
+                admin_role: au?.role || null,
+                custom_badge: au?.custom_badge ?? null,
+                custom_badge_label: au?.custom_badge_label ?? null,
+              };
+            });
+          rows.sort((a: any, b: any) =>
+            like
+              ? String(a.username || '').toLowerCase().localeCompare(String(b.username || '').toLowerCase())
+              : String(b.created_at || '').localeCompare(String(a.created_at || ''))
+          );
+          return { results: rows.slice(0, 12) };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM users u') && q.includes('WHERE u.id IN (')) {
+          const idSet = new Set(params.map((x: any) => String(x)));
+          const rows = store.users
+            .filter((u: any) => idSet.has(String(u.id)))
+            .map((u: any) => {
+              const au = store.admin_users.find((a: any) => a.user_id === u.id);
+              return {
+                ...u,
+                admin_role: au?.role || null,
+                custom_badge: au?.custom_badge ?? null,
+                custom_badge_label: au?.custom_badge_label ?? null,
+              };
+            });
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM friends f1 WHERE f1.user_id = ?')) {
+          const uid = params[0];
+          const rows = store.friends
+            .filter(
+              (f: any) =>
+                f.user_id === uid &&
+                store.friends.some((f2: any) => f2.user_id === f.friend_id && f2.friend_id === f.user_id)
+            )
+            .map((f: any) => ({ friend_id: f.friend_id }));
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM user_badges ub') && q.includes('JOIN badges b')) {
+          const uidSet = new Set(params.map((x: any) => String(x)));
+          const rows = (store.user_badges || [])
+            .filter((ub: any) => uidSet.has(String(ub.user_id)))
+            .map((ub: any) => {
+              const b = (store.badges || []).find((x: any) => x.id === ub.badge_id);
+              if (!b) return null;
+              return {
+                user_id: ub.user_id,
+                badge_id: ub.badge_id,
+                custom_label: ub.custom_label ?? null,
+                assigned_by: ub.assigned_by ?? null,
+                created_at: ub.created_at,
+                slug: b.slug,
+                name: b.name,
+                description: b.description || '',
+                svg_markup: b.svg_markup || '',
+                icon_name: b.icon_name || 'award',
+                color_hex: b.color_hex || '#8B75C9',
+                bg_hex: b.bg_hex || '#1F1B2E',
+                rank: b.rank ?? 100,
+              };
+            })
+            .filter(Boolean)
+            .sort(
+              (a: any, b: any) =>
+                Number(a.rank ?? 100) - Number(b.rank ?? 100) ||
+                String(a.created_at || '').localeCompare(String(b.created_at || ''))
+            );
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && !q.includes('COUNT(') && q.includes('FROM badges')) {
+          let rows = [...(store.badges || [])];
+          if (q.includes('LOWER(slug) = LOWER(?)')) {
+            const slug = String(params[0] || '').toLowerCase();
+            rows = rows.filter((b: any) => String(b.slug || '').toLowerCase() === slug);
+          } else if (q.includes('WHERE id IN (')) {
+            const idSet = new Set(params.map((x: any) => String(x)));
+            rows = rows.filter((b: any) => idSet.has(String(b.id)));
+          } else if (q.includes('WHERE id = ?')) {
+            rows = rows.filter((b: any) => b.id === params[0]);
+          }
+          rows.sort(
+            (a: any, b: any) =>
+              Number(a.rank ?? 100) - Number(b.rank ?? 100) ||
+              String(a.created_at || '').localeCompare(String(b.created_at || ''))
+          );
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && !q.includes('COUNT(') && q.includes('FROM site_updates')) {
+          let rows = [...(store.site_updates || [])];
+          if (q.includes('WHERE su.id = ?') || q.includes('WHERE id = ?')) {
+            rows = rows.filter((r: any) => r.id === params[0]);
+          }
+          const enriched = rows
+            .map((r: any) => {
+              const u = store.users.find((x: any) => x.id === r.author_id);
+              return {
+                ...r,
+                author_username: u?.username || null,
+                author_display_name: u?.display_name || null,
+              };
+            })
+            .sort(
+              (a: any, b: any) =>
+                String(b.happened_at || '').localeCompare(String(a.happened_at || '')) ||
+                String(b.created_at || '').localeCompare(String(a.created_at || ''))
+            );
+          return { results: enriched };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM post_comments c JOIN users u')) {
+          const uid = params[0];
+          const filterId = params[1];
+          const isSingle = q.includes('WHERE c.id = ?');
+          const matches = (store.post_comments || []).filter((c: any) =>
+            isSingle ? c.id === filterId : c.post_id === filterId
+          );
+          const rows = matches
+            .map((c: any) => {
+              const u = store.users.find((x: any) => x.id === c.author_id);
+              if (!u) return null;
+              const au = store.admin_users.find((a: any) => a.user_id === u.id);
+              const likeCount = (store.comment_likes || []).filter((cl: any) => cl.comment_id === c.id).length;
+              const likedByMe = uid
+                ? (store.comment_likes || []).some((cl: any) => cl.comment_id === c.id && cl.user_id === uid)
+                  ? 1
+                  : 0
+                : 0;
+              return {
+                ...c,
+                author_username: u.username,
+                author_display_name: u.display_name,
+                author_avatar: u.avatar_data_url,
+                author_plan_tier: u.plan_tier,
+                author_premium_expires_at: u.premium_expires_at,
+                author_email: u.email,
+                author_watchlisted_at: u.watchlisted_at ?? null,
+                author_admin_role: au?.role || null,
+                author_custom_badge: au?.custom_badge ?? null,
+                author_custom_badge_label: au?.custom_badge_label ?? null,
+                like_count: likeCount,
+                liked_by_me: likedByMe,
+              };
+            })
+            .filter(Boolean)
+            .sort((a: any, b: any) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM post_comments WHERE id =')) {
+          return { results: (store.post_comments || []).filter((c: any) => c.id === params[0]) };
+        }
+        if (q.startsWith('SELECT COUNT(*) AS cnt FROM comment_likes WHERE comment_id = ?')) {
+          const cnt = (store.comment_likes || []).filter((cl: any) => cl.comment_id === params[0]).length;
+          return { results: [{ cnt }] };
+        }
+        if (q.startsWith('SELECT') && q.includes('FROM comment_likes WHERE comment_id = ? AND user_id = ?')) {
+          return {
+            results: (store.comment_likes || []).filter(
+              (cl: any) => cl.comment_id === params[0] && cl.user_id === params[1]
+            ),
+          };
+        }
+        if (q.startsWith("SELECT COUNT(*) AS cnt FROM direct_messages WHERE recipient_id = ? AND request_status = 'accepted'")) {
+          const cnt = (store.direct_messages || []).filter(
+            (m: any) => m.recipient_id === params[0] && m.request_status === 'accepted' && !m.read_at
+          ).length;
+          return { results: [{ cnt }] };
+        }
+        if (q.startsWith("SELECT COUNT(DISTINCT sender_id) AS cnt FROM direct_messages WHERE recipient_id = ? AND request_status = 'pending'")) {
+          const senders = new Set(
+            (store.direct_messages || [])
+              .filter((m: any) => m.recipient_id === params[0] && m.request_status === 'pending')
+              .map((m: any) => m.sender_id)
+          );
+          return { results: [{ cnt: senders.size }] };
+        }
+        if (q.startsWith('SELECT') && !q.includes('COUNT(') && q.includes('FROM direct_messages')) {
+          let rows = [...(store.direct_messages || [])];
+          if (q.includes('WHERE sender_id = ? OR recipient_id = ?')) {
+            rows = rows.filter((m: any) => m.sender_id === params[0] || m.recipient_id === params[1]);
+            rows.sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+          } else if (q.includes("WHERE conversation_key = ? AND request_status = 'accepted'")) {
+            rows = rows.filter((m: any) => m.conversation_key === params[0] && m.request_status === 'accepted');
+          } else if (q.includes("WHERE conversation_key = ? AND request_status != 'declined'")) {
+            rows = rows.filter((m: any) => m.conversation_key === params[0] && m.request_status !== 'declined');
+            rows.sort((a: any, b: any) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+          }
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT COUNT(*) AS cnt FROM admin_notifications WHERE is_read = 0')) {
+          const cnt = (store.admin_notifications || []).filter((n: any) => Number(n.is_read) === 0).length;
+          return { results: [{ cnt }] };
+        }
+        if (q.startsWith('SELECT') && !q.includes('COUNT(') && q.includes('FROM admin_notifications')) {
+          const rows = [...(store.admin_notifications || [])].sort((a: any, b: any) =>
+            String(b.created_at || '').localeCompare(String(a.created_at || ''))
+          );
+          return { results: rows.slice(0, 100) };
+        }
+        if (q.startsWith('SELECT') && !q.includes('COUNT(') && q.includes('FROM banned_identifiers')) {
+          let rows = [...(store.banned_identifiers || [])];
+          const kindMatch = q.match(/kind\s*=\s*'([^']+)'/);
+          if (kindMatch && q.includes('normalized_value = ?')) {
+            const k = kindMatch[1];
+            const val = params[0];
+            rows = rows.filter((b: any) => b.kind === k && b.normalized_value === val);
+          } else {
+            rows.sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+          }
+          return { results: rows };
+        }
+        if (q.startsWith('SELECT') && !q.includes('COUNT(') && q.includes('FROM flagged_username_keywords')) {
+          let rows = [...(store.flagged_username_keywords || [])];
+          if (q.includes('WHERE id = ?')) {
+            rows = rows.filter((k: any) => k.id === params[0]);
+          } else {
+            rows.sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+          }
+          return { results: rows };
+        }
         if (q.includes('sqlite_master') && q.includes('table')) {
           const tableNames = [
             'admin_audit_logs',
+            'admin_notifications',
             'admin_users',
             'ai_daily_usage',
             'announcements',
+            'badges',
+            'banned_identifiers',
+            'comment_likes',
             'daily_color_history',
             'daily_color_meta',
             'developer_ide_drafts',
             'developer_purchases',
+            'direct_messages',
+            'flagged_username_keywords',
             'friend_requests',
             'friends',
+            'post_comments',
             'post_likes',
             'post_saves',
             'posts',
@@ -478,6 +841,8 @@ export function createMockD1() {
             'saved_payment_methods',
             'sessions',
             'site_settings',
+            'site_updates',
+            'user_badges',
             'users',
           ];
           return { results: tableNames.map((name) => ({ name })) };
@@ -655,8 +1020,12 @@ export function createMockD1() {
           let plan_tier = 'free';
           let preferences_json = '{}';
           let premium_expires_at = null;
+          let e2ee_public_key_json: string | null = null;
           let created_at = params[params.length - 1];
-          if (params.length >= 10 && q.includes('plan_tier')) {
+          if (q.includes('e2ee_public_key_json') && q.includes("'active'")) {
+            e2ee_public_key_json = params[8] ?? null;
+            created_at = params[9] || params[params.length - 1];
+          } else if (params.length >= 10 && q.includes('plan_tier')) {
             plan_tier = params[8] || 'free';
             preferences_json = params[9] || '{}';
             premium_expires_at = params[10] || null;
@@ -681,6 +1050,17 @@ export function createMockD1() {
             plan_tier,
             preferences_json,
             premium_expires_at,
+            suspended_at: null,
+            suspended_reason: '',
+            suspended_by: null,
+            account_status: 'active',
+            frozen_at: null,
+            frozen_reason: '',
+            frozen_by: null,
+            watchlisted_at: null,
+            watchlisted_reason: '',
+            watchlisted_by: null,
+            e2ee_public_key_json,
             created_at,
           });
         } else if (q.startsWith('INSERT INTO sessions')) {
@@ -1030,7 +1410,23 @@ export function createMockD1() {
         } else if (q.startsWith('DELETE FROM saved_palettes WHERE user_id = ?')) {
           store.saved_palettes = store.saved_palettes.filter((p) => p.user_id !== params[0]);
         } else if (q.startsWith('INSERT INTO posts')) {
-          if (params.length >= 11) {
+          if (q.includes('style_json') && params.length >= 12) {
+            const [id, author_id, kind, title, caption, colors_json, tags_json, style_json, image_data_url, code_snippet, code_language, created_at] = params;
+            store.posts.push({
+              id,
+              author_id,
+              kind,
+              title,
+              caption,
+              colors_json,
+              tags_json,
+              style_json: style_json || '{}',
+              image_data_url: image_data_url ?? null,
+              code_snippet: code_snippet ?? null,
+              code_language: code_language ?? null,
+              created_at,
+            });
+          } else if (params.length >= 11) {
             const [id, author_id, kind, title, caption, colors_json, tags_json, image_data_url, code_snippet, code_language, created_at] = params;
             store.posts.push({
               id,
@@ -1040,6 +1436,7 @@ export function createMockD1() {
               caption,
               colors_json,
               tags_json,
+              style_json: '{}',
               image_data_url: image_data_url ?? null,
               code_snippet: code_snippet ?? null,
               code_language: code_language ?? null,
@@ -1213,7 +1610,12 @@ export function createMockD1() {
         } else if (q.startsWith('DELETE FROM announcements WHERE id = ?')) {
           store.announcements = store.announcements.filter((a) => a.id !== params[0]);
         } else if (q.startsWith('INSERT INTO admin_audit_logs')) {
-          const [id, actor_user_id, actor_username, action, target_type, target_id, details_json, created_at] = params;
+          const [id, actor_user_id, actor_username, action, target_type, target_id, details_json, created_at] =
+            q.includes("'user.keyword_watchlist_auto'")
+              ? [params[0], 'system_keyword_guard', 'system', 'user.keyword_watchlist_auto', 'user', params[1], params[2], params[3]]
+              : q.includes("'comment.delete'")
+                ? [params[0], params[1], params[2], 'comment.delete', 'comment', params[3], params[4], params[5]]
+                : params;
           store.admin_audit_logs.push({
             id,
             actor_user_id,
@@ -1224,21 +1626,89 @@ export function createMockD1() {
             details_json,
             created_at,
           });
+        } else if (q.startsWith("UPDATE users SET account_status = 'suspended', suspended_at = ?")) {
+          const [suspended_at, suspended_reason, suspended_by, uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.account_status = 'suspended';
+            u.suspended_at = suspended_at;
+            u.suspended_reason = suspended_reason;
+            u.suspended_by = suspended_by;
+          }
         } else if (q.startsWith('UPDATE users SET suspended_at = ?')) {
           const [suspended_at, suspended_reason, suspended_by, uid] = params;
           const u = store.users.find((x) => x.id === uid);
           if (u) {
+            u.account_status = 'suspended';
             u.suspended_at = suspended_at;
             u.suspended_reason = suspended_reason;
             u.suspended_by = suspended_by;
+          }
+        } else if (q.startsWith('UPDATE users SET account_status = ?, suspended_at = NULL')) {
+          const [nextStatus, uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.account_status = nextStatus || 'active';
+            u.suspended_at = null;
+            u.suspended_reason = '';
+            u.suspended_by = null;
           }
         } else if (q.startsWith('UPDATE users SET suspended_at = NULL')) {
           const [uid] = params;
           const u = store.users.find((x) => x.id === uid);
           if (u) {
+            u.account_status = u.frozen_at ? 'frozen' : 'active';
             u.suspended_at = null;
             u.suspended_reason = '';
             u.suspended_by = null;
+          }
+        } else if (q.startsWith('UPDATE users SET account_status = ?, frozen_at = ?')) {
+          const [nextStatus, frozen_at, frozen_reason, frozen_by, uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.account_status = nextStatus;
+            u.frozen_at = frozen_at;
+            u.frozen_reason = frozen_reason;
+            u.frozen_by = frozen_by;
+          }
+        } else if (q.startsWith('UPDATE users SET account_status = ?, frozen_at = NULL')) {
+          const [nextStatus, uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.account_status = nextStatus;
+            u.frozen_at = null;
+            u.frozen_reason = '';
+            u.frozen_by = null;
+          }
+        } else if (q.startsWith("UPDATE users SET watchlisted_at = ?, watchlisted_reason = ?, watchlisted_by = 'system_keyword_guard'")) {
+          const [watchlisted_at, watchlisted_reason, uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.watchlisted_at = watchlisted_at;
+            u.watchlisted_reason = watchlisted_reason;
+            u.watchlisted_by = 'system_keyword_guard';
+          }
+        } else if (q.startsWith('UPDATE users SET watchlisted_at = ?')) {
+          const [watchlisted_at, watchlisted_reason, watchlisted_by, uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.watchlisted_at = watchlisted_at;
+            u.watchlisted_reason = watchlisted_reason;
+            u.watchlisted_by = watchlisted_by;
+          }
+        } else if (q.startsWith('UPDATE users SET watchlisted_at = NULL')) {
+          const [uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.watchlisted_at = null;
+            u.watchlisted_reason = '';
+            u.watchlisted_by = null;
+          }
+        } else if (q.startsWith('UPDATE users SET e2ee_public_key_json = ?')) {
+          const [pubJson, uid] = params;
+          const u = store.users.find((x) => x.id === uid);
+          if (u) {
+            u.e2ee_public_key_json = pubJson;
           }
         } else if (q.startsWith('DELETE FROM sessions WHERE user_id = ?')) {
           store.sessions = store.sessions.filter((s) => s.user_id !== params[0]);
@@ -1358,10 +1828,248 @@ export function createMockD1() {
           const before = store.developer_ide_drafts.length;
           store.developer_ide_drafts = store.developer_ide_drafts.filter((r) => r.user_id !== params[0]);
           return { meta: { changes: before - store.developer_ide_drafts.length } };
+        } else if (q.startsWith('INSERT INTO badges')) {
+          const [id, slug, name, description, svg_markup, icon_name, color_hex, bg_hex, rank, created_by, created_at, updated_at] = params;
+          store.badges.push({
+            id,
+            slug,
+            name,
+            description,
+            svg_markup,
+            icon_name,
+            color_hex,
+            bg_hex,
+            rank,
+            is_system: 0,
+            created_by,
+            created_at,
+            updated_at,
+          });
+        } else if (q.startsWith('UPDATE badges SET rank = ?, updated_at = ? WHERE id = ?')) {
+          const [rank, updated_at, id] = params;
+          const b = store.badges.find((x: any) => x.id === id);
+          if (b) {
+            b.rank = rank;
+            b.updated_at = updated_at;
+          }
+        } else if (q.startsWith('UPDATE badges SET name = ?')) {
+          const [name, description, svg_markup, icon_name, color_hex, bg_hex, rank, updated_at, id] = params;
+          const b = store.badges.find((x: any) => x.id === id);
+          if (b) {
+            b.name = name;
+            b.description = description;
+            b.svg_markup = svg_markup;
+            b.icon_name = icon_name;
+            b.color_hex = color_hex;
+            b.bg_hex = bg_hex;
+            b.rank = rank;
+            b.updated_at = updated_at;
+          }
+        } else if (q.startsWith('DELETE FROM badges WHERE id = ?')) {
+          store.badges = store.badges.filter((b: any) => b.id !== params[0]);
+        } else if (q.startsWith('DELETE FROM user_badges WHERE badge_id = ?')) {
+          store.user_badges = store.user_badges.filter((ub: any) => ub.badge_id !== params[0]);
+        } else if (q.startsWith('DELETE FROM user_badges WHERE user_id = ?')) {
+          store.user_badges = store.user_badges.filter((ub: any) => ub.user_id !== params[0]);
+        } else if (q.startsWith('INSERT INTO user_badges')) {
+          const [user_id, badge_id, custom_label, assigned_by, created_at] = params;
+          if (!store.user_badges.some((ub: any) => ub.user_id === user_id && ub.badge_id === badge_id)) {
+            store.user_badges.push({ user_id, badge_id, custom_label, assigned_by, created_at });
+          }
+        } else if (q.startsWith('INSERT INTO site_updates')) {
+          const [id, version, category, title, summary_what, happened_at, author_id, created_at, updated_at] = params;
+          store.site_updates.push({ id, version, category, title, summary_what, happened_at, author_id, created_at, updated_at });
+        } else if (q.startsWith('UPDATE site_updates SET')) {
+          const [version, category, title, summary_what, happened_at, updated_at, id] = params;
+          const row = store.site_updates.find((r: any) => r.id === id);
+          if (row) {
+            row.version = version;
+            row.category = category;
+            row.title = title;
+            row.summary_what = summary_what;
+            row.happened_at = happened_at;
+            row.updated_at = updated_at;
+          }
+        } else if (q.startsWith('DELETE FROM site_updates WHERE id = ?')) {
+          store.site_updates = store.site_updates.filter((r: any) => r.id !== params[0]);
+        } else if (q.startsWith('INSERT INTO post_comments')) {
+          const [id, post_id, author_id, body, created_at, updated_at] = params;
+          store.post_comments.push({ id, post_id, author_id, body, created_at, updated_at });
+        } else if (q.startsWith('UPDATE post_comments SET body = ?, updated_at = ? WHERE id = ?')) {
+          const [body, updated_at, id] = params;
+          const c = store.post_comments.find((x: any) => x.id === id);
+          if (c) {
+            c.body = body;
+            c.updated_at = updated_at;
+          }
+        } else if (q.startsWith('DELETE FROM comment_likes WHERE comment_id IN (SELECT id FROM post_comments WHERE post_id IN')) {
+          const authorId = params[0];
+          const postIds = new Set(store.posts.filter((p: any) => p.author_id === authorId).map((p: any) => p.id));
+          const commentIds = new Set(store.post_comments.filter((c: any) => postIds.has(c.post_id)).map((c: any) => c.id));
+          store.comment_likes = store.comment_likes.filter((cl: any) => !commentIds.has(cl.comment_id));
+        } else if (q.startsWith('DELETE FROM comment_likes WHERE comment_id IN (SELECT id FROM post_comments WHERE author_id = ?)')) {
+          const authorId = params[0];
+          const commentIds = new Set(store.post_comments.filter((c: any) => c.author_id === authorId).map((c: any) => c.id));
+          store.comment_likes = store.comment_likes.filter((cl: any) => !commentIds.has(cl.comment_id));
+        } else if (q.startsWith('DELETE FROM comment_likes WHERE comment_id IN (SELECT id FROM post_comments WHERE post_id = ?)')) {
+          const postId = params[0];
+          const commentIds = new Set(store.post_comments.filter((c: any) => c.post_id === postId).map((c: any) => c.id));
+          store.comment_likes = store.comment_likes.filter((cl: any) => !commentIds.has(cl.comment_id));
+        } else if (q.startsWith('DELETE FROM comment_likes WHERE comment_id = ? AND user_id = ?')) {
+          store.comment_likes = store.comment_likes.filter(
+            (cl: any) => !(cl.comment_id === params[0] && cl.user_id === params[1])
+          );
+        } else if (q.startsWith('DELETE FROM comment_likes WHERE comment_id = ?')) {
+          store.comment_likes = store.comment_likes.filter((cl: any) => cl.comment_id !== params[0]);
+        } else if (q.startsWith('DELETE FROM comment_likes WHERE user_id = ?')) {
+          store.comment_likes = store.comment_likes.filter((cl: any) => cl.user_id !== params[0]);
+        } else if (q.startsWith('INSERT INTO comment_likes')) {
+          const [comment_id, user_id, created_at] = params;
+          if (!store.comment_likes.some((cl: any) => cl.comment_id === comment_id && cl.user_id === user_id)) {
+            store.comment_likes.push({ comment_id, user_id, created_at });
+          }
+        } else if (q.startsWith('DELETE FROM post_comments WHERE post_id IN')) {
+          const authorId = params[0];
+          const postIds = new Set(store.posts.filter((p: any) => p.author_id === authorId).map((p: any) => p.id));
+          store.post_comments = store.post_comments.filter((c: any) => !postIds.has(c.post_id));
+        } else if (q.startsWith('DELETE FROM post_comments WHERE author_id = ?')) {
+          store.post_comments = store.post_comments.filter((c: any) => c.author_id !== params[0]);
+        } else if (q.startsWith('DELETE FROM post_comments WHERE post_id = ?')) {
+          store.post_comments = store.post_comments.filter((c: any) => c.post_id !== params[0]);
+        } else if (q.startsWith('DELETE FROM post_comments WHERE id = ?')) {
+          store.post_comments = store.post_comments.filter((c: any) => c.id !== params[0]);
+        } else if (q.startsWith('INSERT INTO direct_messages')) {
+          const [id, conversation_key, sender_id, recipient_id, is_request, request_status, encrypted_payload_json, sender_pub_jwk, recipient_pub_jwk, iv, created_at] = params;
+          store.direct_messages.push({
+            id,
+            conversation_key,
+            sender_id,
+            recipient_id,
+            is_request,
+            request_status,
+            encrypted_payload_json,
+            sender_pub_jwk,
+            recipient_pub_jwk,
+            iv,
+            created_at,
+            read_at: null,
+          });
+        } else if (q.startsWith('UPDATE direct_messages SET read_at = ?')) {
+          const [read_at, convKey, recipientId] = params;
+          for (const m of store.direct_messages) {
+            if (m.conversation_key === convKey && m.recipient_id === recipientId && m.request_status === 'accepted' && !m.read_at) {
+              m.read_at = read_at;
+            }
+          }
+        } else if (q.startsWith("UPDATE direct_messages SET request_status = 'accepted', read_at = COALESCE(read_at, ?)")) {
+          const [read_at, convKey, senderId, recipientId] = params;
+          for (const m of store.direct_messages) {
+            if (m.conversation_key === convKey && m.sender_id === senderId && m.recipient_id === recipientId && m.request_status === 'pending') {
+              m.request_status = 'accepted';
+              if (!m.read_at) m.read_at = read_at;
+            }
+          }
+        } else if (q.startsWith("UPDATE direct_messages SET request_status = 'accepted'")) {
+          const [convKey] = params;
+          for (const m of store.direct_messages) {
+            if (m.conversation_key === convKey && m.request_status === 'pending') {
+              m.request_status = 'accepted';
+            }
+          }
+        } else if (q.startsWith("UPDATE direct_messages SET request_status = 'declined'")) {
+          const [convKey, senderId, recipientId] = params;
+          for (const m of store.direct_messages) {
+            if (m.conversation_key === convKey && m.sender_id === senderId && m.recipient_id === recipientId && m.request_status === 'pending') {
+              m.request_status = 'declined';
+            }
+          }
+        } else if (q.startsWith('DELETE FROM direct_messages WHERE sender_id = ? OR recipient_id = ?')) {
+          const [u1, u2] = params;
+          store.direct_messages = store.direct_messages.filter((m: any) => m.sender_id !== u1 && m.recipient_id !== u2);
+        } else if (q.startsWith('INSERT INTO admin_notifications')) {
+          if (q.includes("'keyword_match_signup'")) {
+            const [id, actor_user_id, actor_username, target_id, summary, details_json, created_at] = params;
+            store.admin_notifications.push({
+              id,
+              kind: 'keyword_match_signup',
+              actor_user_id,
+              actor_username,
+              target_type: 'user',
+              target_id,
+              summary,
+              details_json,
+              is_read: 0,
+              created_at,
+            });
+          } else {
+            const [id, kind, actor_user_id, actor_username, target_type, target_id, summary, details_json, created_at] = params;
+            store.admin_notifications.push({
+              id,
+              kind,
+              actor_user_id,
+              actor_username,
+              target_type,
+              target_id,
+              summary,
+              details_json,
+              is_read: 0,
+              created_at,
+            });
+          }
+        } else if (q.startsWith('UPDATE admin_notifications SET is_read = 1 WHERE is_read = 0')) {
+          for (const n of store.admin_notifications) {
+            n.is_read = 1;
+          }
+        } else if (q.startsWith('UPDATE admin_notifications SET is_read = 1 WHERE id = ?')) {
+          const n = store.admin_notifications.find((x: any) => x.id === params[0]);
+          if (n) n.is_read = 1;
+        } else if (q.startsWith('INSERT INTO banned_identifiers')) {
+          const [id, kind, normalized_value, reason, banned_by, created_at] = params;
+          const existing = store.banned_identifiers.find(
+            (b: any) => b.kind === kind && b.normalized_value === normalized_value
+          );
+          if (existing) {
+            existing.reason = reason;
+            existing.banned_by = banned_by;
+            existing.created_at = created_at;
+          } else {
+            store.banned_identifiers.push({ id, kind, normalized_value, reason, banned_by, created_at });
+          }
+        } else if (q.startsWith('INSERT INTO flagged_username_keywords')) {
+          const [id, keyword, source_username, source_status, source_user_id, extracted_by, notes, created_by, created_at] = params;
+          if (!store.flagged_username_keywords.some((k: any) => k.keyword === keyword)) {
+            store.flagged_username_keywords.push({
+              id,
+              keyword,
+              source_username,
+              source_status,
+              source_user_id,
+              extracted_by,
+              notes,
+              created_by,
+              created_at,
+            });
+          }
+        } else if (q.startsWith('DELETE FROM flagged_username_keywords WHERE id = ?')) {
+          store.flagged_username_keywords = store.flagged_username_keywords.filter((k: any) => k.id !== params[0]);
         }
         return { meta: { changes: 1 } };
       },
     };
+  }
+
+  for (const tbl of [
+    'badges',
+    'user_badges',
+    'site_updates',
+    'post_comments',
+    'comment_likes',
+    'direct_messages',
+    'admin_notifications',
+    'banned_identifiers',
+    'flagged_username_keywords',
+  ]) {
+    if (!store[tbl]) store[tbl] = [];
   }
 
   return {
@@ -3349,7 +4057,7 @@ export function register(test: any, assert: any): void {
     assert.equal(ownerTablesRes.status, 200);
     const tablesBody = await ownerTablesRes.json();
     assert.ok(Array.isArray(tablesBody.tables));
-    assert.equal(tablesBody.tables.length, 19);
+    assert.equal(tablesBody.tables.length, 28);
     const usersTableMeta = tablesBody.tables.find((t: any) => t.name === 'users');
     assert.ok(usersTableMeta);
     assert.ok(usersTableMeta.rowCount >= 3);
@@ -3832,6 +4540,11 @@ export function register(test: any, assert: any): void {
       freezeMessage: 'Prizm is currently in read-only maintenance mode.',
       underConstructionAll: false,
       underConstructionPages: [],
+      comingSoonPages: [],
+      comingSoonLockAccess: true,
+      comingSoonTitle: 'Coming Soon',
+      comingSoonMessage: 'This studio page is currently in the works and will launch soon. Check back shortly.',
+      comingSoonEta: '',
       constructionTitle: 'Under Construction',
       constructionMessage: 'We are deploying updates to Prizm. Check back shortly.',
       constructionEta: '',
@@ -4958,6 +5671,53 @@ export function register(test: any, assert: any): void {
     assert.equal(updateControlsRes.status, 200);
     const controlsData = await updateControlsRes.json();
     assert.deepEqual(controlsData.siteControls.underConstructionPages, ['explorer', 'feed', 'harmony']);
+
+    // 3. Coming Soon page picker: supports 'updates', 'messages', 'daily-palette', strips invalid/'developer', deduplicates, and toggles cleanly
+    const setComingSoonRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuth.authHeader },
+        body: JSON.stringify({
+          comingSoonPages: ['updates', 'updates', 'messages', 'daily-palette', 'developer', 'theory', 'nonexistent_route'],
+          comingSoonLockAccess: true,
+          comingSoonTitle: 'Next Release Preview',
+          comingSoonMessage: 'New release notes are being prepared.',
+          comingSoonEta: 'Tonight at 8 PM',
+        }),
+      }),
+      env
+    );
+    assert.equal(setComingSoonRes.status, 200);
+    const setComingSoonBody = await setComingSoonRes.json();
+    assert.deepEqual(setComingSoonBody.siteControls.comingSoonPages, ['updates', 'messages', 'daily-palette']);
+    assert.equal(setComingSoonBody.siteControls.comingSoonLockAccess, true);
+    assert.equal(setComingSoonBody.siteControls.comingSoonTitle, 'Next Release Preview');
+    assert.equal(setComingSoonBody.siteControls.comingSoonEta, 'Tonight at 8 PM');
+
+    const publicStatusRes = await handleApiRequest(
+      new Request('https://prizm.example/api/site-status'),
+      env
+    );
+    assert.equal(publicStatusRes.status, 200);
+    const publicStatusBody = await publicStatusRes.json();
+    assert.deepEqual(publicStatusBody.siteStatus.comingSoonPages, ['updates', 'messages', 'daily-palette']);
+    assert.equal(publicStatusBody.siteStatus.comingSoonTitle, 'Next Release Preview');
+
+    const clearComingSoonRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/site-controls', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: ownerAuth.authHeader },
+        body: JSON.stringify({
+          comingSoonPages: ['messages'],
+          comingSoonLockAccess: false,
+        }),
+      }),
+      env
+    );
+    assert.equal(clearComingSoonRes.status, 200);
+    const clearComingSoonBody = await clearComingSoonRes.json();
+    assert.deepEqual(clearComingSoonBody.siteControls.comingSoonPages, ['messages']);
+    assert.equal(clearComingSoonBody.siteControls.comingSoonLockAccess, false);
   });
 
   test('Task 3D: Admin Unlimited Perks Parity across quotas, storage caps, AI Studio, and exports', async () => {
@@ -6543,6 +7303,878 @@ export function register(test: any, assert: any): void {
       assert.ok(geminiBody.reply.includes('Gemini Color Critique:'));
     } finally {
       globalThis.fetch = origFetch;
+    }
+  });
+
+  test('Badge Studio CRUD, ranking, manage_badges permission, and max-3 badge limit', async () => {
+    const db = createMockD1();
+    const env: any = {
+      DB: db,
+      SESSION_SECRET: 'test-secret-v5-badges',
+      OWNER_USERNAME: 'ghostrider279',
+      __PRIZM_TEST_NOW_ISO: '2026-11-15T10:00:00.000Z',
+    };
+
+    const registerWithSession = async (username: string, displayName: string, email: string) => {
+      const res = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, displayName, email, password: 'Password123!' }),
+        }),
+        env
+      );
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      const rawToken = `v5-tok-${username}-${crypto.randomUUID()}`;
+      const tokenHash = await sha256Hex(rawToken + env.SESSION_SECRET);
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: data.user.id,
+        expires_at: '2099-01-01T00:00:00.000Z',
+        created_at: env.__PRIZM_TEST_NOW_ISO,
+      });
+      return { user: data.user, auth: `Bearer ${rawToken}` };
+    };
+
+    const owner = await registerWithSession('ghostrider279', 'Owner', 'owner@prizm.example');
+    const mod = await registerWithSession('mod_alice', 'Mod Alice', 'alice@prizm.example');
+    const bob = await registerWithSession('regular_bob', 'Regular Bob', 'bob@prizm.example');
+
+    // Promote mod_alice WITHOUT manage_badges
+    const promoRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          username: 'mod_alice',
+          role: 'moderator',
+          permissions: { moderate_users: true, manage_badges: false },
+        }),
+      }),
+      env
+    );
+    assert.equal(promoRes.status, 200);
+
+    // Moderator without manage_badges cannot create a badge
+    const deniedBadgeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/badges', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: mod.auth },
+        body: JSON.stringify({ name: 'Unauthorized', rank: 10 }),
+      }),
+      env
+    );
+    assert.equal(deniedBadgeRes.status, 403);
+
+    // Owner creates 4 badges with unsanitized <script> in SVG to test XSS sanitization
+    const createBadge = async (payload: any) => {
+      const res = await handleApiRequest(
+        new Request('https://prizm.example/api/admin/badges', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+          body: JSON.stringify(payload),
+        }),
+        env
+      );
+      assert.equal(res.status, 201);
+      return (await res.json()).badge;
+    };
+
+    const b30 = await createBadge({
+      name: 'Prism Shark',
+      rank: 30,
+      colorHex: '#008996',
+      svgMarkup: '<svg viewBox="0 0 24 24"><script>alert(1)</script><path d="M2 12 L22 12" fill="currentColor" /></svg>',
+    });
+    assert.equal(b30.svgMarkup.includes('<script'), false);
+    assert.equal(b30.svgMarkup.includes('<path'), true);
+
+    const b10 = await createBadge({ name: 'Founder Crest', rank: 10, iconName: 'crown', colorHex: '#F59E0B' });
+    const b20 = await createBadge({ name: 'Chroma Spark', rank: 20, iconName: 'sparkles', colorHex: '#8B75C9' });
+    const b40 = await createBadge({ name: 'Studio Owl', rank: 40, iconName: 'award', colorHex: '#10B981' });
+
+    // Trying to assign 4 badges to Bob fails with 400
+    const overLimitRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${bob.user.id}/badges`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ badgeIds: [b40.id, b30.id, b20.id, b10.id] }),
+      }),
+      env
+    );
+    assert.equal(overLimitRes.status, 400);
+
+    // Assign 3 badges in scrambled order -> server returns them sorted by rank ASC (10, 30, 40)
+    const assignRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${bob.user.id}/badges`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ badgeIds: [b40.id, b10.id, b30.id] }),
+      }),
+      env
+    );
+    assert.equal(assignRes.status, 200);
+    const assignBody = await assignRes.json();
+    assert.equal(assignBody.assignedBadges.length, 3);
+    assert.deepEqual(
+      assignBody.assignedBadges.map((b: any) => b.badgeId),
+      [b10.id, b30.id, b40.id]
+    );
+
+    // Grant manage_badges to mod_alice -> mod can edit, reorder, and delete a badge
+    const grantRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          username: 'mod_alice',
+          role: 'moderator',
+          permissions: { moderate_users: true, manage_badges: true },
+        }),
+      }),
+      env
+    );
+    assert.equal(grantRes.status, 200);
+
+    const reorderRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/badges/reorder', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: mod.auth },
+        body: JSON.stringify({ ranks: [{ id: b40.id, rank: 5 }, { id: b20.id, rank: 25 }] }),
+      }),
+      env
+    );
+    assert.equal(reorderRes.status, 200);
+
+    // Check public user search shows Bob's reordered top badges (b40 rank 5 now comes before b10 rank 10)
+    const searchRes = await handleApiRequest(
+      new Request('https://prizm.example/api/users/search?q=regular_bob'),
+      env
+    );
+    assert.equal(searchRes.status, 200);
+    const searchBody = await searchRes.json();
+    assert.equal(searchBody.users.length, 1);
+    assert.equal(searchBody.users[0].assignedBadges[0].badgeId, b40.id);
+
+    const delRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/badges/${b20.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: mod.auth },
+      }),
+      env
+    );
+    assert.equal(delRes.status, 200);
+  });
+
+  test('Site Updates changelog (GET /api/updates & admin CRUD), Staff custom post colors, and Post Comments (likes + author-only edit + admin delete)', async () => {
+    const db = createMockD1();
+    const env: any = {
+      DB: db,
+      SESSION_SECRET: 'test-secret-v5-updates-comments',
+      OWNER_USERNAME: 'ghostrider279',
+      __PRIZM_TEST_NOW_ISO: '2026-11-15T11:00:00.000Z',
+    };
+
+    const registerWithSession = async (username: string, displayName: string, email: string) => {
+      const res = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, displayName, email, password: 'Password123!' }),
+        }),
+        env
+      );
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      const rawToken = `v5-tok-${username}-${crypto.randomUUID()}`;
+      const tokenHash = await sha256Hex(rawToken + env.SESSION_SECRET);
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: data.user.id,
+        expires_at: '2099-01-01T00:00:00.000Z',
+        created_at: env.__PRIZM_TEST_NOW_ISO,
+      });
+      return { user: data.user, auth: `Bearer ${rawToken}` };
+    };
+
+    const owner = await registerWithSession('ghostrider279', 'Owner', 'owner@prizm.example');
+    const author = await registerWithSession('palette_sam', 'Palette Sam', 'sam@prizm.example');
+
+    // Non-admin blocked from creating update entries
+    const blockedUpdate = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/updates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: author.auth },
+        body: JSON.stringify({ title: 'Fake update', summaryWhat: 'Nope' }),
+      }),
+      env
+    );
+    assert.equal(blockedUpdate.status, 403);
+
+    // Owner publishes update entry
+    const createUpdateRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/updates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          version: '5.0.0',
+          category: 'feature',
+          title: 'Encrypted Messaging & Custom Badges',
+          summaryWhat: 'Launched E2EE DMs, Badge Studio ranking, Watchlist, and Comments.',
+          happenedAt: '2026-11-15T10:30:00.000Z',
+        }),
+      }),
+      env
+    );
+    assert.equal(createUpdateRes.status, 201);
+    const createdUpdate = (await createUpdateRes.json()).update;
+
+    const publicUpdatesRes = await handleApiRequest(new Request('https://prizm.example/api/updates'), env);
+    assert.equal(publicUpdatesRes.status, 200);
+    const publicUpdatesBody = await publicUpdatesRes.json();
+    assert.equal(publicUpdatesBody.updates.length, 1);
+    assert.equal(publicUpdatesBody.updates[0].title, 'Encrypted Messaging & Custom Badges');
+    assert.equal(publicUpdatesBody.updates[0].happenedAt, '2026-11-15T10:30:00.000Z');
+
+    const editUpdateRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/updates/${createdUpdate.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ title: 'V5 Safety & Messaging Release' }),
+      }),
+      env
+    );
+    assert.equal(editUpdateRes.status, 200);
+    assert.equal((await editUpdateRes.json()).update.title, 'V5 Safety & Messaging Release');
+
+    // Staff post retains custom colors; non-staff post strips custom colors
+    const staffPostRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          title: 'Staff Spotlight',
+          caption: 'Custom teal surface',
+          colors: ['#008996'],
+          style: { surfaceBg: '#0C2429', accentColor: '#008996', textColor: '#F5F3FA', badgeLabel: 'Staff Pick' },
+        }),
+      }),
+      env
+    );
+    assert.equal(staffPostRes.status, 201);
+    const staffPost = (await staffPostRes.json()).post;
+    assert.equal(staffPost.style.accentColor, '#008996');
+    assert.equal(staffPost.style.badgeLabel, 'Staff Pick');
+
+    const userPostRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: author.auth },
+        body: JSON.stringify({
+          title: 'Sam Post',
+          caption: 'Regular post',
+          colors: ['#8B75C9'],
+          style: { surfaceBg: '#FF0000', accentColor: '#FF0000' },
+        }),
+      }),
+      env
+    );
+    assert.equal(userPostRes.status, 201);
+    const userPost = (await userPostRes.json()).post;
+    assert.equal(userPost.style, null);
+
+    // Author comments on Staff Spotlight, toggles likes, edits own comment; Owner cannot edit Sam's comment but CAN delete it
+    const addCommentRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/posts/${staffPost.id}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: author.auth },
+        body: JSON.stringify({ body: 'Love the #008996 accent!' }),
+      }),
+      env
+    );
+    assert.equal(addCommentRes.status, 201);
+    const comment = (await addCommentRes.json()).comment;
+
+    const likeRes1 = await handleApiRequest(
+      new Request(`https://prizm.example/api/comments/${comment.id}/like`, {
+        method: 'POST',
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(likeRes1.status, 200);
+    assert.deepEqual(await likeRes1.json(), { ok: true, liked: true, likeCount: 1 });
+
+    // Owner tries to EDIT someone else's comment -> 403 FORBIDDEN
+    const ownerEditDenied = await handleApiRequest(
+      new Request(`https://prizm.example/api/comments/${comment.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ body: 'Altered by admin' }),
+      }),
+      env
+    );
+    assert.equal(ownerEditDenied.status, 403);
+
+    // Original author edits their own comment -> 200
+    const authorEditOk = await handleApiRequest(
+      new Request(`https://prizm.example/api/comments/${comment.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: author.auth },
+        body: JSON.stringify({ body: 'Updated by Sam!' }),
+      }),
+      env
+    );
+    assert.equal(authorEditOk.status, 200);
+    assert.equal((await authorEditOk.json()).comment.body, 'Updated by Sam!');
+
+    // Owner CAN delete any comment -> 200 + audit log
+    const ownerDeleteOk = await handleApiRequest(
+      new Request(`https://prizm.example/api/comments/${comment.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(ownerDeleteOk.status, 200);
+    assert.ok(db._store.admin_audit_logs.some((l: any) => l.action === 'comment.delete' && l.target_id === comment.id));
+
+    const delUpdateRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/updates/${createdUpdate.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(delUpdateRes.status, 200);
+  });
+
+  test('Watchlist privacy (staff-only badge), admin Users avatar exposure, activity notifications, and Freeze/Suspend/Ban tiers', async () => {
+    const db = createMockD1();
+    const env: any = {
+      DB: db,
+      SESSION_SECRET: 'test-secret-v5-moderation',
+      OWNER_USERNAME: 'ghostrider279',
+      __PRIZM_TEST_NOW_ISO: '2026-11-15T12:00:00.000Z',
+    };
+
+    const registerWithSession = async (username: string, displayName: string, email: string, phone?: string) => {
+      const res = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, displayName, email, phone, password: 'Password123!' }),
+        }),
+        env
+      );
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      const rawToken = `v5-tok-${username}-${crypto.randomUUID()}`;
+      const tokenHash = await sha256Hex(rawToken + env.SESSION_SECRET);
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: data.user.id,
+        expires_at: '2099-01-01T00:00:00.000Z',
+        created_at: env.__PRIZM_TEST_NOW_ISO,
+      });
+      return { user: data.user, auth: `Bearer ${rawToken}` };
+    };
+
+    const owner = await registerWithSession('ghostrider279', 'Owner', 'owner@prizm.example');
+    const target = await registerWithSession('charlie_watch', 'Charlie Watch', 'charlie@prizm.example');
+    const viewer = await registerWithSession('normal_viewer', 'Normal Viewer', 'viewer@prizm.example');
+    const banUser = await registerWithSession('bad_actor_x', 'Bad Actor', 'badactor@prizm.example', '+15551234567');
+
+    // Update Charlie's profile picture and verify GET /api/admin/users exposes avatarDataUrl
+    const avatarSample = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const profRes = await handleApiRequest(
+      new Request('https://prizm.example/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: target.auth },
+        body: JSON.stringify({ displayName: 'Charlie Watch', bio: 'bio', avatarDataUrl: avatarSample }),
+      }),
+      env
+    );
+    assert.equal(profRes.status, 200);
+
+    const adminUsersRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/users?page=1&limit=20', {
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(adminUsersRes.status, 200);
+    const adminUsersBody = await adminUsersRes.json();
+    const charlieAdminRow = adminUsersBody.users.find((u: any) => u.id === target.user.id);
+    assert.equal(charlieAdminRow.avatarDataUrl, avatarSample);
+
+    // Place Charlie on Watchlist
+    const wlRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${target.user.id}/watchlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ watchlisted: true, reason: 'Monitor new posts' }),
+      }),
+      env
+    );
+    assert.equal(wlRes.status, 200);
+    assert.equal((await wlRes.json()).watchlisted, true);
+
+    // Search visibility: guest & normal user NEVER see watchlisted; staff sees watchlisted: true
+    const guestSearch = await handleApiRequest(new Request('https://prizm.example/api/users/search?q=charlie_watch'), env);
+    assert.equal((await guestSearch.json()).users[0].watchlisted, undefined);
+    const userSearch = await handleApiRequest(
+      new Request('https://prizm.example/api/users/search?q=charlie_watch', { headers: { Authorization: viewer.auth } }),
+      env
+    );
+    assert.equal((await userSearch.json()).users[0].watchlisted, undefined);
+    const staffSearch = await handleApiRequest(
+      new Request('https://prizm.example/api/users/search?q=charlie_watch', { headers: { Authorization: owner.auth } }),
+      env
+    );
+    assert.equal((await staffSearch.json()).users[0].watchlisted, true);
+
+    // Watchlisted Charlie creates a post -> logs to admin_audit_logs and admin_notifications
+    const wlPostRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: target.auth },
+        body: JSON.stringify({ title: 'Charlie Palette', caption: 'Testing', colors: ['#123456'] }),
+      }),
+      env
+    );
+    assert.equal(wlPostRes.status, 201);
+
+    const notifRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/notifications', { headers: { Authorization: owner.auth } }),
+      env
+    );
+    assert.equal(notifRes.status, 200);
+    const notifBody = await notifRes.json();
+    assert.ok(notifBody.unreadCount >= 2);
+    assert.ok(notifBody.notifications.some((n: any) => n.kind === 'watchlist_post'));
+
+    const markReadRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/notifications/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ markAll: true }),
+      }),
+      env
+    );
+    assert.equal((await markReadRes.json()).unreadCount, 0);
+
+    // 1. FREEZE: can still save colors & palettes, blocked from posts/comments/friends
+    const freezeRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${target.user.id}/freeze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ reason: 'Cooling off social privileges' }),
+      }),
+      env
+    );
+    assert.equal(freezeRes.status, 200);
+
+    const saveColorRes = await handleApiRequest(
+      new Request('https://prizm.example/api/saved/colors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: target.auth },
+        body: JSON.stringify({ hex: '#008996', name: 'Teal' }),
+      }),
+      env
+    );
+    assert.equal(saveColorRes.status, 201);
+
+    const savePaletteRes = await handleApiRequest(
+      new Request('https://prizm.example/api/saved/palettes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: target.auth },
+        body: JSON.stringify({ name: 'Frozen Safe Palette', colors: ['#008996', '#8B75C9'] }),
+      }),
+      env
+    );
+    assert.equal(savePaletteRes.status, 201);
+
+    const blockedPostRes = await handleApiRequest(
+      new Request('https://prizm.example/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: target.auth },
+        body: JSON.stringify({ title: 'Blocked', caption: 'Frozen', colors: ['#111111'] }),
+      }),
+      env
+    );
+    assert.equal(blockedPostRes.status, 403);
+    assert.equal((await blockedPostRes.json()).code, 'ACCOUNT_FROZEN');
+
+    const blockedFriendRes = await handleApiRequest(
+      new Request('https://prizm.example/api/friends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: target.auth },
+        body: JSON.stringify({ username: 'normal_viewer' }),
+      }),
+      env
+    );
+    assert.equal(blockedFriendRes.status, 403);
+    assert.equal((await blockedFriendRes.json()).code, 'ACCOUNT_FROZEN');
+
+    // 2. SUSPEND: sessions cleared, login returns 403 suspendedAccount w/ labs.prizm@gmail.com appeal email
+    const suspendRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${target.user.id}/suspend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ reason: 'Escalated suspension' }),
+      }),
+      env
+    );
+    assert.equal(suspendRes.status, 200);
+
+    const suspLoginRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'charlie_watch', password: 'Password123!' }),
+      }),
+      env
+    );
+    assert.equal(suspLoginRes.status, 403);
+    const suspLoginBody = await suspLoginRes.json();
+    assert.equal(suspLoginBody.code, 'ACCOUNT_SUSPENDED');
+    assert.equal(suspLoginBody.suspendedAccount.appealEmail, 'labs.prizm@gmail.com');
+
+    // 3. BAN: account deleted + permanently blocked + no appeals
+    const banRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${banUser.user.id}/ban`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ reason: 'Severe abuse' }),
+      }),
+      env
+    );
+    assert.equal(banRes.status, 200);
+    const banBody = await banRes.json();
+    assert.equal(banBody.banned, true);
+    assert.equal(banBody.deleted, true);
+    assert.equal(db._store.users.some((u: any) => u.id === banUser.user.id), false);
+
+    // Re-registering banned username or email is permanently blocked with 403 ACCOUNT_BANNED
+    const reRegUser = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'bad_actor_x', email: 'fresh@prizm.example', password: 'Password123!' }),
+      }),
+      env
+    );
+    assert.equal(reRegUser.status, 403);
+    assert.equal((await reRegUser.json()).code, 'ACCOUNT_BANNED');
+
+    const reRegEmail = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'fresh_handle_99', email: 'badactor@prizm.example', password: 'Password123!' }),
+      }),
+      env
+    );
+    assert.equal(reRegEmail.status, 403);
+    assert.equal((await reRegEmail.json()).code, 'ACCOUNT_BANNED');
+
+    const bannedListRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/banned-identifiers', { headers: { Authorization: owner.auth } }),
+      env
+    );
+    assert.equal(bannedListRes.status, 200);
+    assert.ok((await bannedListRes.json()).identifiers.length >= 3);
+  });
+
+  test('Username keyword extractor flags evasion variants (ghostrider279 -> ghostrider278 & riderghost279) while excluding common name Maggie', async () => {
+    const kwMod = await import('../../src/worker/keywordModeration.ts');
+
+    // Unit checks on exact user scenario: ghostrider279 vs ghostrider278, riderghost279, and Maggie
+    const ghostExtracted = kwMod.extractDeterministicUsernameKeywords('ghostrider279');
+    assert.ok(ghostExtracted.includes('ghostrider'));
+    assert.ok(ghostExtracted.includes('combo:ghost+rider'));
+    const ghostFlagRows = ghostExtracted.map((k: string) => ({ keyword: k, source_username: 'ghostrider279' }));
+    assert.ok(kwMod.matchCandidateUsernameAgainstKeywords('ghostrider278', ghostFlagRows).length >= 1);
+    assert.ok(kwMod.matchCandidateUsernameAgainstKeywords('riderghost279', ghostFlagRows).length >= 1);
+    assert.equal(kwMod.sanitizeFlaggedKeywordCandidate('Maggie'), null);
+    assert.deepEqual(kwMod.extractDeterministicUsernameKeywords('Maggie'), []);
+
+    // End-to-end API flow: ban phantomrider279 -> phantomrider278 & riderphantom279 get warned + auto-watchlisted
+    const db = createMockD1();
+    const env: any = {
+      DB: db,
+      SESSION_SECRET: 'test-secret-v5-keywords',
+      OWNER_USERNAME: 'ghostrider279',
+      __PRIZM_TEST_NOW_ISO: '2026-11-15T12:30:00.000Z',
+    };
+
+    const registerUser = async (username: string, email: string) => {
+      const res = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, displayName: username, email, password: 'Password123!' }),
+        }),
+        env
+      );
+      const body = await res.json();
+      const rawToken = `v5-tok-${username}-${crypto.randomUUID()}`;
+      if (res.status === 201 && body?.user?.id) {
+        const tokenHash = await sha256Hex(rawToken + env.SESSION_SECRET);
+        db._store.sessions.push({
+          token_hash: tokenHash,
+          user_id: body.user.id,
+          expires_at: '2099-01-01T00:00:00.000Z',
+          created_at: env.__PRIZM_TEST_NOW_ISO,
+        });
+      }
+      return { status: res.status, body, auth: `Bearer ${rawToken}` };
+    };
+
+    const owner = await registerUser('ghostrider279', 'owner@prizm.example');
+    const phantom = await registerUser('phantomrider279', 'phantom@prizm.example');
+    const commonNameUser = await registerUser('maggie', 'maggie2@prizm.example');
+
+    // Ban phantomrider279 -> extracts phantomrider / combo:phantom+rider
+    const banPhantomRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${phantom.body.user.id}/ban`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ reason: 'Evasion test' }),
+      }),
+      env
+    );
+    assert.equal(banPhantomRes.status, 200);
+    const banPhantomBody = await banPhantomRes.json();
+    assert.ok(banPhantomBody.flaggedKeywords.keywords.includes('phantomrider'));
+    assert.ok(banPhantomBody.flaggedKeywords.keywords.includes('combo:phantom+rider'));
+
+    // New account phantomrider278 succeeds with warning + auto-watchlist
+    const p278 = await registerUser('phantomrider278', 'p278@prizm.example');
+    assert.equal(p278.status, 201);
+    assert.equal(p278.body.usernameWarning?.flagged, true);
+    assert.equal(
+      db._store.users.find((u: any) => u.id === p278.body.user.id)?.watchlisted_by,
+      'system_keyword_guard'
+    );
+
+    // Permuted compound handle riderphantom279 ALSO succeeds with warning + auto-watchlist
+    const rp279 = await registerUser('riderphantom279', 'rp279@prizm.example');
+    assert.equal(rp279.status, 201);
+    assert.equal(rp279.body.usernameWarning?.flagged, true);
+    assert.equal(
+      db._store.users.find((u: any) => u.id === rp279.body.user.id)?.watchlisted_by,
+      'system_keyword_guard'
+    );
+
+    // Banning a handle containing only common name "maggie" must NOT flag "maggie"
+    const banMaggieRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${commonNameUser.body.user.id}/ban`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ reason: 'Common name check' }),
+      }),
+      env
+    );
+    assert.equal(banMaggieRes.status, 200);
+    assert.deepEqual((await banMaggieRes.json()).flaggedKeywords.keywords, []);
+
+    const anotherMaggie = await registerUser('maggie_colors99', 'mc99@prizm.example');
+    assert.equal(anotherMaggie.status, 201);
+    assert.equal(anotherMaggie.body.usernameWarning, undefined);
+  });
+
+  test('End-to-End Encrypted DMs (ECDH/HKDF/AES-GCM), non-friend message requests, email subjects w/ zero preview, and all 6 attachment types', async () => {
+    const e2ee = await import('../../src/utils/e2ee.ts');
+    const db = createMockD1();
+    const env: any = {
+      DB: db,
+      SESSION_SECRET: 'test-secret-v5-e2ee-dm',
+      OWNER_USERNAME: 'ghostrider279',
+      __PRIZM_TEST_NOW_ISO: '2026-11-15T13:00:00.000Z',
+    };
+
+    const aliceKeys = await e2ee.generateE2EEKeypair('alice-temp');
+    const bobKeys = await e2ee.generateE2EEKeypair('bob-temp');
+
+    const reg = async (username: string, displayName: string, email: string, pubJwk: any) => {
+      const res = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username,
+            displayName,
+            email,
+            password: 'Password123!',
+            e2eePublicKey: pubJwk,
+          }),
+        }),
+        env
+      );
+      assert.equal(res.status, 201);
+      const body = await res.json();
+      const rawToken = `v5-tok-${username}-${crypto.randomUUID()}`;
+      const tokenHash = await sha256Hex(rawToken + env.SESSION_SECRET);
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: body.user.id,
+        expires_at: '2099-01-01T00:00:00.000Z',
+        created_at: env.__PRIZM_TEST_NOW_ISO,
+      });
+      return { body, auth: `Bearer ${rawToken}` };
+    };
+
+    const alice = await reg('alice_dm', 'Alice DM', 'alice@prizm.example', aliceKeys.publicJwk);
+    const bob = await reg('bob_dm', 'Bob DM', 'bob@prizm.example', bobKeys.publicJwk);
+
+    // Non-friend lookup shows isFriend: false
+    const lookupRes = await handleApiRequest(
+      new Request('https://prizm.example/api/messages/recipient/bob_dm', {
+        headers: { Authorization: alice.auth },
+      }),
+      env
+    );
+    assert.equal(lookupRes.status, 200);
+    const lookupBody = await lookupRes.json();
+    assert.equal(lookupBody.isFriend, false);
+    assert.ok(lookupBody.recipient.e2eePublicKey);
+
+    const secretText = 'Top secret client-encrypted greeting 99123';
+    const richPayload = {
+      v: 1,
+      text: secretText,
+      attachments: [
+        { type: 'color', hex: '#008996', name: 'Prizm Shark' },
+        { type: 'palette', name: 'Reef Trio', colors: ['#008996', '#6FEDE3', '#0F172A'] },
+        { type: 'gradient', css: 'linear-gradient(135deg, #008996 0%, #6FEDE3 100%)', angle: 135, space: 'oklch', stops: [{ hex: '#008996', position: 0 }, { hex: '#6FEDE3', position: 100 }] },
+        { type: 'image', dataUrl: 'data:image/png;base64,iVBORw0KGgo=', name: 'swatch.png' },
+        { type: 'post', postId: 'post_123', title: 'Community Gradient', kind: 'palette', authorUsername: 'alice_dm', colors: ['#008996', '#6FEDE3'] },
+        { type: 'profile', userId: alice.body.user.id, username: 'alice_dm', displayName: 'Alice DM' },
+      ],
+    };
+
+    const envelope = await e2ee.encryptDirectMessageEnvelope({
+      senderPrivateJwk: aliceKeys.privateJwk,
+      senderPublicJwk: aliceKeys.publicJwk,
+      recipientPublicJwk: lookupBody.recipient.e2eePublicKey,
+      payload: richPayload,
+    });
+
+    const sentEmails: any[] = [];
+    (globalThis as any).__PRIZM_TEST_EMAILS = sentEmails;
+    try {
+      // Non-friend send creates pending message request + "New Message Request" email w/ zero preview
+      const reqSendRes = await handleApiRequest(
+        new Request('https://prizm.example/api/messages/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+          body: JSON.stringify({
+            recipientUsername: 'bob_dm',
+            encryptedPayloadJson: envelope.encryptedPayloadJson,
+            iv: envelope.iv,
+            senderPubJwk: envelope.senderPubJwk,
+            recipientPubJwk: envelope.recipientPubJwk,
+          }),
+        }),
+        env
+      );
+      assert.equal(reqSendRes.status, 201);
+      const reqSendBody = await reqSendRes.json();
+      assert.equal(reqSendBody.isRequest, true);
+      assert.equal(reqSendBody.requestStatus, 'pending');
+
+      // Server DB never stores plaintext
+      const storedRow = db._store.direct_messages[0];
+      assert.equal(storedRow.encrypted_payload_json.includes(secretText), false);
+
+      // Email check: from labs.prizm@gmail.com, exact subject, zero message preview
+      assert.equal(sentEmails.length, 1);
+      assert.equal(sentEmails[0].from, 'labs.prizm@gmail.com');
+      assert.equal(sentEmails[0].subject, 'New Message Request');
+      assert.equal(sentEmails[0].textContent.includes(secretText), false);
+      assert.equal(sentEmails[0].htmlContent.includes(secretText), false);
+
+      // Friend request triggers "New Friend Request" email
+      const frRes = await handleApiRequest(
+        new Request('https://prizm.example/api/friends', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+          body: JSON.stringify({ username: 'bob_dm' }),
+        }),
+        env
+      );
+      assert.equal(frRes.status, 201);
+      const frEmail = sentEmails.find((e) => e.subject === 'New Friend Request');
+      assert.ok(frEmail);
+      assert.equal(frEmail.from, 'labs.prizm@gmail.com');
+
+      // Bob accepts message request, loads thread, and decrypts all 6 attachment types
+      const acceptReqRes = await handleApiRequest(
+        new Request(`https://prizm.example/api/messages/requests/${alice.body.user.id}/accept`, {
+          method: 'POST',
+          headers: { Authorization: bob.auth },
+        }),
+        env
+      );
+      assert.equal(acceptReqRes.status, 200);
+
+      const threadRes = await handleApiRequest(
+        new Request('https://prizm.example/api/messages/thread/alice_dm', {
+          headers: { Authorization: bob.auth },
+        }),
+        env
+      );
+      assert.equal(threadRes.status, 200);
+      const threadBody = await threadRes.json();
+      assert.equal(threadBody.messages.length, 1);
+
+      const decrypted = await e2ee.decryptDirectMessageEnvelope(
+        bobKeys.privateJwk,
+        bob.body.user.id,
+        threadBody.messages[0]
+      );
+      assert.equal(decrypted.text, secretText);
+      assert.equal(decrypted.attachments?.length, 6);
+      assert.deepEqual(
+        decrypted.attachments?.map((a: any) => a.type),
+        ['color', 'palette', 'gradient', 'image', 'post', 'profile']
+      );
+
+      // Follow-up DM goes straight through ('accepted') and emails "New Message From Alice DM" without preview
+      const env2 = await e2ee.encryptDirectMessageEnvelope({
+        senderPrivateJwk: aliceKeys.privateJwk,
+        senderPublicJwk: aliceKeys.publicJwk,
+        recipientPublicJwk: bobKeys.publicJwk,
+        payload: { v: 1, text: 'Straight through secret 4455', attachments: [] },
+      });
+      const dm2Res = await handleApiRequest(
+        new Request('https://prizm.example/api/messages/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: alice.auth },
+          body: JSON.stringify({
+            recipientUsername: 'bob_dm',
+            encryptedPayloadJson: env2.encryptedPayloadJson,
+            iv: env2.iv,
+            senderPubJwk: env2.senderPubJwk,
+            recipientPubJwk: env2.recipientPubJwk,
+          }),
+        }),
+        env
+      );
+      assert.equal(dm2Res.status, 201);
+      const dm2Body = await dm2Res.json();
+      assert.equal(dm2Body.isRequest, false);
+      assert.equal(dm2Body.requestStatus, 'accepted');
+
+      const newMsgEmail = sentEmails.find((e) => e.subject === 'New Message From Alice DM');
+      assert.ok(newMsgEmail);
+      assert.equal(newMsgEmail.from, 'labs.prizm@gmail.com');
+      assert.equal(newMsgEmail.textContent.includes('Straight through secret'), false);
+    } finally {
+      delete (globalThis as any).__PRIZM_TEST_EMAILS;
     }
   });
 }

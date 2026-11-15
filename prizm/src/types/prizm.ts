@@ -51,6 +51,8 @@ export type RouteId =
   | 'design-preview'
   | 'css-generator'
   | 'prizm-ai'
+  | 'updates'
+  | 'messages'
   | 'profile'
   | 'settings'
   | 'developer';
@@ -206,6 +208,8 @@ export type AdminRole = 'owner' | 'admin' | 'moderator';
 
 export type CustomBadgeId = 'maggie_rose' | 'custom_shark' | null;
 
+export type AccountModerationStatus = 'active' | 'frozen' | 'suspended' | 'banned';
+
 export type AdminPermissionKey =
   | 'analytics'
   | 'tables'
@@ -213,14 +217,228 @@ export type AdminPermissionKey =
   | 'moderate_users'
   | 'daily_color'
   | 'announcements'
+  | 'manage_badges'
   | 'manage_admins'
   | 'site_controls';
+
+export interface BadgeDefinition {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  svgMarkup: string;
+  iconName: string;
+  colorHex: string;
+  bgHex: string;
+  rank: number;
+  isSystem: boolean;
+  createdBy?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserAssignedBadge {
+  badgeId: string;
+  slug: string;
+  name: string;
+  description?: string;
+  svgMarkup?: string;
+  iconName?: string;
+  colorHex: string;
+  bgHex: string;
+  rank: number;
+  customLabel?: string | null;
+  assignedBy?: string | null;
+  createdAt?: string;
+}
+
+export interface SiteUpdateEntry {
+  id: string;
+  version: string;
+  category: 'release' | 'feature' | 'security' | 'fix' | 'design' | 'announcement' | string;
+  title: string;
+  summaryWhat: string;
+  happenedAt: string;
+  authorId?: string | null;
+  authorUsername?: string | null;
+  authorDisplayName?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PostStyleConfig {
+  surfaceBg?: string;
+  gradientEnd?: string;
+  borderColor?: string;
+  accentColor?: string;
+  textColor?: string;
+  mutedTextColor?: string;
+  badgeLabel?: string;
+}
+
+export interface PostComment {
+  id: string;
+  postId: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  likeCount: number;
+  likedByMe: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  author: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarDataUrl?: string;
+    planTier?: PlanTier;
+    isPro?: boolean;
+    badge?: string | null;
+    isOwner?: boolean;
+    isAdmin?: boolean;
+    isModerator?: boolean;
+    customBadge?: CustomBadgeId;
+    customBadgeLabel?: string | null;
+    effectivePlanLabel?: string;
+    assignedBadges?: UserAssignedBadge[];
+    watchlisted?: boolean;
+  };
+}
+
+export type DmAttachment =
+  | { type: 'color'; hex: string; name?: string }
+  | { type: 'palette'; name?: string; colors: string[] }
+  | {
+      type: 'gradient';
+      name?: string;
+      css: string;
+      stops?: GradientStop[];
+      gradientType?: GradientType | string;
+      angle?: number;
+    }
+  | { type: 'image'; dataUrl: string; alt?: string }
+  | {
+      type: 'post';
+      postId: string;
+      title: string;
+      caption?: string;
+      colors: string[];
+      authorUsername: string;
+      authorDisplayName?: string;
+    }
+  | {
+      type: 'profile';
+      userId: string;
+      username: string;
+      displayName: string;
+      bio?: string;
+      avatarDataUrl?: string;
+    };
+
+export interface DecryptedDmPayload {
+  v: number;
+  text: string;
+  attachments?: DmAttachment[];
+}
+
+export interface DirectMessageRecord {
+  id: string;
+  conversationKey: string;
+  senderId: string;
+  recipientId: string;
+  isRequest: boolean;
+  requestStatus: 'pending' | 'accepted' | 'declined' | string;
+  encryptedPayloadJson: string;
+  senderPubJwk: string;
+  recipientPubJwk?: string | null;
+  iv: string;
+  createdAt: string;
+  readAt?: string | null;
+}
+
+export interface DirectMessageThreadSummary {
+  peer: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarDataUrl?: string;
+    isOwner?: boolean;
+    isAdmin?: boolean;
+    isModerator?: boolean;
+    isPro?: boolean;
+    badge?: string | null;
+    customBadge?: CustomBadgeId;
+    customBadgeLabel?: string | null;
+    assignedBadges?: UserAssignedBadge[];
+    e2eePublicKey?: JsonWebKey | null;
+    watchlisted?: boolean;
+  };
+  isFriend: boolean;
+  requestStatus: 'accepted' | 'pending' | 'declined' | string;
+  isIncomingRequest: boolean;
+  unreadCount: number;
+  latestMessage: DirectMessageRecord | null;
+}
+
+export interface AdminNotificationRecord {
+  id: string;
+  kind: string;
+  actorUserId: string | null;
+  actorUsername: string;
+  targetType: string;
+  targetId: string;
+  summary: string;
+  details: Record<string, any>;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface FlaggedUsernameKeywordRecord {
+  id: string;
+  keyword: string;
+  sourceUsername: string;
+  sourceStatus: 'banned' | 'suspended' | string;
+  sourceUserId?: string | null;
+  extractedBy: 'gemini' | 'heuristic' | string;
+  notes?: string;
+  createdBy?: string | null;
+  createdAt: string;
+}
+
+export interface BannedIdentifierRecord {
+  id: string;
+  kind: 'email' | 'phone' | 'username' | string;
+  normalizedValue: string;
+  reason: string;
+  bannedBy?: string | null;
+  createdAt: string;
+}
+
+export interface UsernameWarningInfo {
+  title: string;
+  message: string;
+  matchedKeywords: string[];
+}
+
+export interface SuspendedAccountNotice {
+  suspended: boolean;
+  username?: string;
+  displayName?: string;
+  reason: string;
+  suspendedAt?: string | null;
+  appealEmail: string;
+}
 
 export interface SiteControlsState {
   siteFrozen: boolean;
   freezeMessage: string;
   underConstructionAll: boolean;
   underConstructionPages: RouteId[];
+  comingSoonPages: RouteId[];
+  comingSoonLockAccess: boolean;
+  comingSoonTitle: string;
+  comingSoonMessage: string;
+  comingSoonEta: string;
   constructionTitle: string;
   constructionMessage: string;
   constructionEta: string;
@@ -332,9 +550,19 @@ export interface UserProfile {
   badge?: string | null;
   customBadge?: CustomBadgeId;
   customBadgeLabel?: string | null;
+  assignedBadges?: UserAssignedBadge[];
   effectivePlanLabel?: string;
   adminAccess?: AdminAccessSummary | null;
   friendRequests?: FriendRequestsBundle;
+  accountStatus?: AccountModerationStatus;
+  frozenAt?: string | null;
+  frozenReason?: string | null;
+  suspendedAt?: string | null;
+  suspendedReason?: string | null;
+  watchlisted?: boolean;
+  watchlistedAt?: string | null;
+  watchlistedReason?: string | null;
+  e2eePublicKey?: JsonWebKey | null;
 }
 
 export interface CookieConsentState {
@@ -397,6 +625,8 @@ export interface FeedPost {
     isModerator?: boolean;
     customBadge?: CustomBadgeId;
     customBadgeLabel?: string | null;
+    assignedBadges?: UserAssignedBadge[];
+    watchlisted?: boolean;
     effectivePlanLabel?: string;
     adminAccess?: AdminAccessSummary | null;
   };
@@ -412,9 +642,11 @@ export interface FeedPost {
   imageDataUrl?: string | null;
   codeSnippet?: string | null;
   codeLanguage?: string | null;
+  style?: PostStyleConfig | null;
   createdAt: string;
   likeCount: number;
   saveCount: number;
+  commentCount?: number;
   likedByMe?: boolean;
   savedByMe?: boolean;
 }
@@ -434,6 +666,9 @@ export interface FriendRecord {
   isModerator?: boolean;
   customBadge?: CustomBadgeId;
   customBadgeLabel?: string | null;
+  assignedBadges?: UserAssignedBadge[];
+  watchlisted?: boolean;
+  e2eePublicKey?: JsonWebKey | null;
   effectivePlanLabel?: string;
   adminAccess?: AdminAccessSummary | null;
 }
@@ -458,6 +693,9 @@ export interface FriendRequestRecord {
   isModerator?: boolean;
   customBadge?: CustomBadgeId;
   customBadgeLabel?: string | null;
+  assignedBadges?: UserAssignedBadge[];
+  watchlisted?: boolean;
+  e2eePublicKey?: JsonWebKey | null;
   effectivePlanLabel?: string;
   adminAccess?: AdminAccessSummary | null;
 }
@@ -478,6 +716,10 @@ export interface AuthSessionBundle {
   savedPaymentMethods: SavedPaymentMethod[];
   aiQuota: AiQuotaState;
   siteStatus?: SiteControlsState;
+  usernameWarning?: UsernameWarningInfo | null;
+  suspendedAccount?: SuspendedAccountNotice | null;
+  unreadMessagesCount?: number;
+  pendingMessageRequestsCount?: number;
 }
 
 // Cloudflare Worker & D1 Database Types

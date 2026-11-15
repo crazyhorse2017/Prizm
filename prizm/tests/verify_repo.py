@@ -148,6 +148,23 @@ def _assert_v2_schema_and_queries(db: sqlite3.Connection, label: str, sql_matche
         "image_data_url",
         "code_snippet",
         "code_language",
+        "badges",
+        "user_badges",
+        "site_updates",
+        "post_comments",
+        "comment_likes",
+        "direct_messages",
+        "admin_notifications",
+        "banned_identifiers",
+        "flagged_username_keywords",
+        "account_status",
+        "frozen_at",
+        "frozen_reason",
+        "watchlisted",
+        "watchlisted_at",
+        "watchlisted_reason",
+        "e2ee_public_key_json",
+        "style_json",
     )
     for idx, stmt in enumerate(sql_matches, 1):
         if any(tok in stmt.lower() for tok in v3_or_v4_tokens):
@@ -236,6 +253,23 @@ def _assert_v3_schema_and_queries(db: sqlite3.Connection, label: str, sql_matche
         "image_data_url",
         "code_snippet",
         "code_language",
+        "badges",
+        "user_badges",
+        "site_updates",
+        "post_comments",
+        "comment_likes",
+        "direct_messages",
+        "admin_notifications",
+        "banned_identifiers",
+        "flagged_username_keywords",
+        "account_status",
+        "frozen_at",
+        "frozen_reason",
+        "watchlisted",
+        "watchlisted_at",
+        "watchlisted_reason",
+        "e2ee_public_key_json",
+        "style_json",
     )
     for idx, stmt in enumerate(sql_matches, 1):
         if any(v4_tok in stmt.lower() for v4_tok in v4_tokens):
@@ -349,6 +383,94 @@ def _assert_v4_schema_and_queries(db: sqlite3.Connection, label: str, sql_matche
     ):
         assert required_idx in indexes, f"[{label}] Missing index {required_idx}"
 
+    v5_tokens = (
+        "badges",
+        "user_badges",
+        "site_updates",
+        "post_comments",
+        "comment_likes",
+        "direct_messages",
+        "admin_notifications",
+        "banned_identifiers",
+        "flagged_username_keywords",
+        "account_status",
+        "frozen_at",
+        "frozen_reason",
+        "watchlisted",
+        "watchlisted_at",
+        "watchlisted_reason",
+        "e2ee_public_key_json",
+        "style_json",
+    )
+    for idx, stmt in enumerate(sql_matches, 1):
+        if any(v5_tok in stmt.lower() for v5_tok in v5_tokens):
+            continue
+        try:
+            db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
+        except Exception as exc:
+            raise AssertionError(
+                f"[{label}] SQL statement #{idx} failed SQLite compile: {stmt}\nError: {exc}"
+            )
+
+
+def _assert_v5_schema_and_queries(db: sqlite3.Connection, label: str, sql_matches: list[str]):
+    tables = [
+        r[0]
+        for r in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+        ).fetchall()
+    ]
+    expected = [
+        "admin_audit_logs",
+        "admin_notifications",
+        "admin_users",
+        "ai_daily_usage",
+        "announcements",
+        "badges",
+        "banned_identifiers",
+        "comment_likes",
+        "daily_color_history",
+        "daily_color_meta",
+        "developer_ide_drafts",
+        "developer_purchases",
+        "direct_messages",
+        "flagged_username_keywords",
+        "friend_requests",
+        "friends",
+        "post_comments",
+        "post_likes",
+        "post_saves",
+        "posts",
+        "saved_colors",
+        "saved_palettes",
+        "saved_payment_methods",
+        "sessions",
+        "site_settings",
+        "site_updates",
+        "user_badges",
+        "users",
+    ]
+    assert tables == expected, f"[{label}] Expected 28 tables {expected}, got {tables}"
+
+    for t in expected:
+        count = db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+        assert count == 0, f"[{label}] Table {t} should initialize empty, found {count}"
+
+    user_cols = {r[1]: r for r in db.execute("PRAGMA table_info(users)").fetchall()}
+    for col in (
+        "account_status",
+        "frozen_at",
+        "frozen_reason",
+        "watchlisted_at",
+        "watchlisted_reason",
+        "watchlisted_by",
+        "e2ee_public_key_json",
+    ):
+        assert col in user_cols, f"[{label}] Missing users.{col} column"
+
+    post_cols = {r[1]: r for r in db.execute("PRAGMA table_info(posts)").fetchall()}
+    assert "style_json" in post_cols, f"[{label}] Missing posts.style_json column"
+
     for idx, stmt in enumerate(sql_matches, 1):
         try:
             db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
@@ -366,7 +488,7 @@ def collect_worker_dml_queries(file_paths: list[Path]) -> list[str]:
         text = path.read_text(encoding="utf-8")
         matches = re.findall(r"prepare\s*\(\s*`([\s\S]*?)`", text)
         for m in matches:
-            trimmed = m.strip()
+            trimmed = m.strip().replace("${placeholders}", "?")
             first_word = trimmed.split()[0].upper() if trimmed.split() else ""
             if first_word in ("PRAGMA", "CREATE", "ALTER", "DROP"):
                 continue
@@ -383,12 +505,17 @@ def verify_sqlite_schema_and_worker_queries():
     v4_migration_file = ROOT / "migrations" / "0004_developer_portal.sql"
     assert v4_migration_file.exists(), "Missing migrations/0004_developer_portal.sql"
     v4_sql = v4_migration_file.read_text(encoding="utf-8")
+    v5_migration_file = ROOT / "migrations" / "0005_v5_community_safety.sql"
+    assert v5_migration_file.exists(), "Missing migrations/0005_v5_community_safety.sql"
+    v5_sql = v5_migration_file.read_text(encoding="utf-8")
 
     router_path = ROOT / "src" / "worker" / "router.ts"
     schema_path = ROOT / "src" / "worker" / "schema.ts"
     admin_path = ROOT / "src" / "worker" / "admin.ts"
     portal_path = ROOT / "src" / "worker" / "portal.ts"
+    moderation_path = ROOT / "src" / "worker" / "moderationHelpers.ts"
     assert portal_path.exists(), "Missing src/worker/portal.ts"
+    assert moderation_path.exists(), "Missing src/worker/moderationHelpers.ts"
 
     router_sql_matches = collect_worker_dml_queries([router_path])
     assert len(router_sql_matches) >= 18, (
@@ -401,9 +528,10 @@ def verify_sqlite_schema_and_worker_queries():
     if admin_path.exists():
         all_sources.append(admin_path)
     all_sources.append(portal_path)
+    all_sources.append(moderation_path)
     all_sql_matches = collect_worker_dml_queries(all_sources)
 
-    # 1. Fresh standalone 0001_init.sql -> 0003 -> 0004 check (11 -> 16 -> 19 empty tables)
+    # 1. Fresh standalone 0001_init.sql -> 0003 -> 0004 -> 0005 check (11 -> 16 -> 19 -> 28 empty tables)
     fresh_db = sqlite3.connect(":memory:")
     try:
         fresh_db.executescript(init_sql)
@@ -414,6 +542,12 @@ def verify_sqlite_schema_and_worker_queries():
         _assert_v4_schema_and_queries(
             fresh_db,
             "0001_init.sql + 0003_developer_console.sql + 0004_developer_portal.sql",
+            all_sql_matches,
+        )
+        fresh_db.executescript(v5_sql)
+        _assert_v5_schema_and_queries(
+            fresh_db,
+            "0001..0005_v5_community_safety.sql",
             all_sql_matches,
         )
     finally:
@@ -538,11 +672,17 @@ CREATE TABLE IF NOT EXISTS post_saves (
             all_sql_matches,
         )
 
-        # Apply 0004_developer_portal.sql
+        # Apply 0004_developer_portal.sql + 0005_v5_community_safety.sql
         upgraded_db.executescript(v4_sql)
         _assert_v4_schema_and_queries(
             upgraded_db,
             "V1 + 0002_v2_features.sql + 0003_developer_console.sql + 0004_developer_portal.sql",
+            all_sql_matches,
+        )
+        upgraded_db.executescript(v5_sql)
+        _assert_v5_schema_and_queries(
+            upgraded_db,
+            "V1..0005_v5_community_safety.sql",
             all_sql_matches,
         )
     finally:
@@ -593,7 +733,7 @@ CREATE TABLE IF NOT EXISTS post_saves (
         legacy_friends_db.close()
 
     print(
-        f"PASS: migrations/0001_init.sql, 0002_v2_features.sql, 0003_developer_console.sql & 0004_developer_portal.sql (19 empty tables, V4 columns, legacy friends normalization) + {len(all_sql_matches)} Worker SQL queries verified against SQLite"
+        f"PASS: migrations/0001..0005 (28 empty tables, V5 columns, legacy friends normalization) + {len(all_sql_matches)} Worker SQL queries verified against SQLite"
     )
 
 
@@ -727,7 +867,7 @@ def verify_source_modules():
     app_src = (src_dir / "App.tsx").read_text(encoding="utf-8")
     app_routes = set(re.findall(r"case\s+'([a-z-]+)'\s*:", app_src))
     assert "theory" not in app_routes, "Legacy 'theory' route must be removed from App.tsx"
-    assert len(app_routes) == 20, f"Expected 20 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
+    assert len(app_routes) == 22, f"Expected 22 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
 
     for f in files:
         text = f.read_text(encoding="utf-8")
@@ -769,7 +909,7 @@ def verify_source_modules():
                     continue
                 assert tag in known_components, f"Unresolved JSX component <{tag}> in {rel_path}"
 
-    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 20 routes)")
+    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 22 routes)")
 
 
 if __name__ == "__main__":

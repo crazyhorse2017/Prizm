@@ -139,6 +139,58 @@ export const apiClient = {
   toggleLikePost: (id: string) => requestJson(`/api/posts/${encodeURIComponent(id)}/like`, { method: 'POST' }),
   toggleSavePost: (id: string) => requestJson(`/api/posts/${encodeURIComponent(id)}/save`, { method: 'POST' }),
   deletePost: (id: string) => requestJson(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  getPostComments: (postId: string) =>
+    requestJson(`/api/posts/${encodeURIComponent(postId)}/comments`, { method: 'GET' }),
+  createComment: (postId: string, bodyText: string) =>
+    requestJson(`/api/posts/${encodeURIComponent(postId)}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ body: bodyText }),
+    }),
+  updateComment: (commentId: string, bodyText: string) =>
+    requestJson(`/api/comments/${encodeURIComponent(commentId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ body: bodyText }),
+    }),
+  deleteComment: (commentId: string) =>
+    requestJson(`/api/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' }),
+  toggleLikeComment: (commentId: string) =>
+    requestJson(`/api/comments/${encodeURIComponent(commentId)}/like`, { method: 'POST' }),
+  getUpdates: () => requestJson('/api/updates', { method: 'GET' }),
+  searchUsersForDm: (q: string = '') =>
+    requestJson(`/api/users/search?q=${encodeURIComponent(q)}`, { method: 'GET' }),
+  updateE2EEKey: (e2eePublicKey: JsonWebKey) =>
+    requestJson('/api/messages/keys', { method: 'PUT', body: JSON.stringify({ e2eePublicKey }) }),
+  getMessageRecipient: (username: string) =>
+    requestJson(`/api/messages/recipient/${encodeURIComponent(username.replace(/^@/, ''))}`, {
+      method: 'GET',
+    }),
+  getMessageThreads: () => requestJson('/api/messages/threads', { method: 'GET' }),
+  getMessageThread: (username: string) =>
+    requestJson(`/api/messages/thread/${encodeURIComponent(username.replace(/^@/, ''))}`, {
+      method: 'GET',
+    }),
+  sendDirectMessage: (payload: {
+    recipientUsername: string;
+    encryptedPayloadJson?: string;
+    encryptedPayload?: { ciphertextB64?: string; ciphertext?: string; saltB64?: string };
+    senderPubJwk: JsonWebKey | string;
+    recipientPubJwk?: JsonWebKey | string | null;
+    iv: string;
+  }) =>
+    requestJson('/api/messages/send', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  acceptMessageRequest: (peerId: string) =>
+    requestJson(`/api/messages/requests/${encodeURIComponent(peerId)}/accept`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  declineMessageRequest: (peerId: string) =>
+    requestJson(`/api/messages/requests/${encodeURIComponent(peerId)}/decline`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
   aiColors: (payload: any) => requestJson('/api/ai-colors', { method: 'POST', body: JSON.stringify(payload) }),
   aiChat: (payload: any) => requestJson('/api/chat', { method: 'POST', body: JSON.stringify(payload) }),
   getSiteStatus: () => requestJson('/api/site-status', { method: 'GET' }),
@@ -324,6 +376,109 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify({}),
     }),
+  adminFreezeUser: (userId: string, reason: string = '') =>
+    requestJson(`/api/admin/users/${encodeURIComponent(userId)}/freeze`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  adminUnfreezeUser: (userId: string) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(userId)}/unfreeze`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  adminBanUser: (userId: string, reason: string = '') =>
+    requestJson(`/api/admin/users/${encodeURIComponent(userId)}/ban`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  adminSetUserWatchlist: (userId: string, watchlisted: boolean, reason: string = '') =>
+    requestJson(`/api/admin/users/${encodeURIComponent(userId)}/watchlist`, {
+      method: 'POST',
+      body: JSON.stringify({ watchlisted, reason }),
+    }),
+  adminGetUserBadges: (userId: string) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(userId)}/badges`, { method: 'GET' }),
+  adminSetUserBadges: (userId: string, badgeIds: string[], customLabels?: Record<string, string>) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(userId)}/badges`, {
+      method: 'PUT',
+      body: JSON.stringify({ badgeIds, customLabels }),
+    }),
+  adminGetBadges: (includeUsers: boolean = false) =>
+    requestJson(`/api/admin/badges${includeUsers ? '?includeUsers=1' : ''}`, { method: 'GET' }),
+  adminCreateBadge: (payload: {
+    name: string;
+    slug?: string;
+    description?: string;
+    svgMarkup?: string;
+    iconName?: string;
+    colorHex?: string;
+    bgHex?: string;
+    rank?: number;
+  }) =>
+    requestJson('/api/admin/badges', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  adminUpdateBadge: (
+    badgeId: string,
+    payload: {
+      name?: string;
+      description?: string;
+      svgMarkup?: string;
+      iconName?: string;
+      colorHex?: string;
+      bgHex?: string;
+      rank?: number;
+    }
+  ) =>
+    requestJson(`/api/admin/badges/${encodeURIComponent(badgeId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  adminDeleteBadge: (badgeId: string) =>
+    requestJson(`/api/admin/badges/${encodeURIComponent(badgeId)}`, { method: 'DELETE' }),
+  adminReorderBadges: (payload: { badgeIds?: string[]; ranks?: Array<{ id: string; rank: number }> }) =>
+    requestJson('/api/admin/badges/reorder', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  adminGetNotifications: () => requestJson('/api/admin/notifications', { method: 'GET' }),
+  adminMarkNotificationsRead: (payload: { notificationIds?: string[]; markAll?: boolean } = { markAll: true }) =>
+    requestJson('/api/admin/notifications/read', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  adminGetFlaggedKeywords: () => requestJson('/api/admin/flagged-keywords', { method: 'GET' }),
+  adminDeleteFlaggedKeyword: (id: string) =>
+    requestJson(`/api/admin/flagged-keywords/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminGetBannedIdentifiers: () => requestJson('/api/admin/banned-identifiers', { method: 'GET' }),
+  adminCreateUpdate: (payload: {
+    title: string;
+    summaryWhat: string;
+    version?: string;
+    category?: string;
+    happenedAt?: string;
+  }) =>
+    requestJson('/api/admin/updates', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  adminUpdateUpdate: (
+    updateId: string,
+    payload: {
+      title?: string;
+      summaryWhat?: string;
+      version?: string;
+      category?: string;
+      happenedAt?: string;
+    }
+  ) =>
+    requestJson(`/api/admin/updates/${encodeURIComponent(updateId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  adminDeleteUpdate: (updateId: string) =>
+    requestJson(`/api/admin/updates/${encodeURIComponent(updateId)}`, { method: 'DELETE' }),
   getPortalCatalog: (): Promise<ApiResponse<PortalCatalogResponse>> =>
     requestJson<PortalCatalogResponse>('/api/portal/catalog', { method: 'GET' }),
   getPortalItemSource: (itemId: string): Promise<ApiResponse<PortalItemSourceResponse>> =>

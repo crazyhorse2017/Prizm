@@ -33,7 +33,16 @@ import { compressPostImageFileToDataUrl } from '../utils/avatarGenerator.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { isMaggieCrestUser } from '../utils/plans.ts';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
-import type { FeedPost, WebpagePaletteRoles } from '../types/prizm.ts';
+import {
+  StaffPostStylePicker,
+  StaffPostStyleBadge,
+  getStaffPostCardStyle,
+} from '../components/ui/StaffPostStylePicker.tsx';
+import {
+  PostCommentsModal,
+  FeedPostExtraActions,
+} from '../components/ui/PostCommentsModal.tsx';
+import type { FeedPost, PostStyleConfig, WebpagePaletteRoles } from '../types/prizm.ts';
 
 const WEBPAGE_ROLE_META: { key: keyof WebpagePaletteRoles; label: string; shortLabel: string }[] = [
   { key: 'background', label: 'Background', shortLabel: 'BG' },
@@ -111,6 +120,8 @@ export function FeedPage() {
   const [codeSnippet, setCodeSnippet] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
+  const [staffStyle, setStaffStyle] = useState<PostStyleConfig | null>(null);
+  const [commentModalPost, setCommentModalPost] = useState<FeedPost | null>(null);
 
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -382,6 +393,7 @@ export function FeedPage() {
         customCodeLanguage:
           hasCode && codeLanguage === 'other' ? customCodeLanguage.trim() : undefined,
         autoFormat: autoFormatCode,
+        style: staffStyle || undefined,
       });
       if (!res.ok) {
         showToast(res.data?.error || 'Could not create post.', 'error');
@@ -396,6 +408,7 @@ export function FeedPage() {
       setCodeSnippet('');
       setCustomCodeLanguage('');
       setShowCodeEditor(false);
+      setStaffStyle(null);
       showToast('Published to Community Feed', 'success');
     } finally {
       setPublishing(false);
@@ -924,6 +937,8 @@ export function FeedPage() {
             )}
           </div>
 
+          <StaffPostStylePicker value={staffStyle} onChange={setStaffStyle} />
+
           <div className="flex justify-end">
             <button
               type="submit"
@@ -1027,6 +1042,7 @@ export function FeedPage() {
               <article
                 key={post.id}
                 className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col justify-between shadow-sm"
+                style={getStaffPostCardStyle(post.style)}
               >
                 <div>
                   {/* Swatch Strip */}
@@ -1384,6 +1400,8 @@ export function FeedPage() {
                       <Compass size={12} /> Explore
                     </button>
                   )}
+                  <FeedPostExtraActions post={post} onOpenComments={setCommentModalPost} />
+                  {post.style?.badgeLabel && <StaffPostStyleBadge style={post.style} />}
                 </div>
               </div>
             </article>
@@ -1425,6 +1443,25 @@ export function FeedPage() {
           </div>,
           document.body
         )}
+
+      <PostCommentsModal
+        post={commentModalPost}
+        onClose={() => setCommentModalPost(null)}
+        onCommentCountChange={(postId, delta) => {
+          setPosts((prev) =>
+            prev.map((p) =>
+              p.id === postId
+                ? { ...p, commentCount: Math.max(0, (p.commentCount ?? 0) + delta) }
+                : p
+            )
+          );
+          setCommentModalPost((cur) =>
+            cur && cur.id === postId
+              ? { ...cur, commentCount: Math.max(0, (cur.commentCount ?? 0) + delta) }
+              : cur
+          );
+        }}
+      />
     </div>
   );
 }

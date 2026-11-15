@@ -1,7 +1,10 @@
 import {
   ROUTE_ALIASES,
   normalizeRouteId,
+  getRouteOptionLabel,
   isRouteUnderConstruction,
+  isRouteMarkedComingSoon,
+  isRouteComingSoonLocked,
   isSafeAnnouncementUrl,
   DISMISSED_ANNOUNCEMENTS_KEY,
   getAnnouncementDismissKey,
@@ -218,6 +221,58 @@ export function register(test: any, assert: any): void {
     assert.equal(isRouteUnderConstruction('developer', noBypassStatus, regular), true);
   });
 
+  test('isRouteMarkedComingSoon and isRouteComingSoonLocked pick and choose pages (including updates), respect lock toggle and admin bypass', () => {
+    const admin = makeAdminUser();
+    const regular = makeGuestUser();
+
+    const baseStatus: SiteControlsState = { ...DEFAULT_SITE_STATUS };
+    assert.equal(isRouteMarkedComingSoon('updates', baseStatus), false);
+    assert.equal(isRouteComingSoonLocked('updates', baseStatus, regular), false);
+
+    // Pick updates & gradients as Coming Soon with screen lock active
+    const updatesSoonStatus: SiteControlsState = {
+      ...baseStatus,
+      comingSoonPages: ['updates', 'gradients'],
+      comingSoonLockAccess: true,
+      allowAdminBypass: true,
+    };
+    assert.equal(getRouteOptionLabel('updates'), 'Updates Log');
+    assert.equal(isRouteMarkedComingSoon('updates', updatesSoonStatus), true);
+    assert.equal(isRouteMarkedComingSoon('gradient-generator', updatesSoonStatus), true);
+    assert.equal(isRouteMarkedComingSoon('developer', updatesSoonStatus), false);
+
+    // Regular/guest users see lock screen; admins retain live preview bypass
+    assert.equal(isRouteComingSoonLocked('updates', updatesSoonStatus, null), true);
+    assert.equal(isRouteComingSoonLocked('updates', updatesSoonStatus, regular), true);
+    assert.equal(isRouteComingSoonLocked('gradient-generator', updatesSoonStatus, regular), true);
+    assert.equal(isRouteComingSoonLocked('updates', updatesSoonStatus, admin), false);
+    assert.equal(isRouteComingSoonLocked('explorer', updatesSoonStatus, regular), false);
+
+    // Badge-only mode (comingSoonLockAccess: false) shows Coming Soon pill/banner without blocking access
+    const badgeOnlyStatus: SiteControlsState = {
+      ...updatesSoonStatus,
+      comingSoonLockAccess: false,
+    };
+    assert.equal(isRouteMarkedComingSoon('updates', badgeOnlyStatus), true);
+    assert.equal(isRouteComingSoonLocked('updates', badgeOnlyStatus, regular), false);
+
+    // If Under Construction also applies to the same route, Under Construction takes priority over Coming Soon lock
+    const underConstructionPriority: SiteControlsState = {
+      ...updatesSoonStatus,
+      underConstructionPages: ['updates'],
+    };
+    assert.equal(isRouteUnderConstruction('updates', underConstructionPriority, regular), true);
+    assert.equal(isRouteComingSoonLocked('updates', underConstructionPriority, regular), false);
+
+    // Administrator Tools never locks for admins even when allowAdminBypass is disabled
+    const noBypassStatus: SiteControlsState = {
+      ...updatesSoonStatus,
+      allowAdminBypass: false,
+    };
+    assert.equal(isRouteComingSoonLocked('updates', noBypassStatus, admin), true);
+    assert.equal(isRouteComingSoonLocked('developer', noBypassStatus, admin), false);
+  });
+
   test('isSafeAnnouncementUrl allows empty, relative, anchor, and http(s) URLs while rejecting unsafe schemes', () => {
     assert.equal(isSafeAnnouncementUrl(''), true);
     assert.equal(isSafeAnnouncementUrl('   '), true);
@@ -301,7 +356,19 @@ export function register(test: any, assert: any): void {
       CONSTRUCTION_ROUTE_OPTIONS.some((opt) => String(opt.id) === 'theory'),
       false
     );
-    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 18);
+    assert.equal(
+      CONSTRUCTION_ROUTE_OPTIONS.some((opt) => opt.id === 'updates'),
+      true
+    );
+    assert.equal(
+      CONSTRUCTION_ROUTE_OPTIONS.some((opt) => opt.id === 'messages'),
+      true
+    );
+    assert.equal(
+      CONSTRUCTION_ROUTE_OPTIONS.some((opt) => opt.id === 'daily-palette'),
+      true
+    );
+    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 21);
   });
 
   test('DEFAULT_SITE_SETTINGS defaults to Orchid Purple (#8B75C9) and dark mode', () => {

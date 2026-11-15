@@ -348,6 +348,7 @@ export function register(test: any, assert: any): void {
       'moderate_users',
       'daily_color',
       'announcements',
+      'manage_badges',
       'manage_admins',
       'site_controls',
     ]);
@@ -360,6 +361,7 @@ export function register(test: any, assert: any): void {
       moderate_users: true,
       daily_color: true,
       announcements: true,
+      manage_badges: true,
       manage_admins: true,
       site_controls: true,
     });
@@ -372,6 +374,7 @@ export function register(test: any, assert: any): void {
       moderate_users: true,
       daily_color: true,
       announcements: true,
+      manage_badges: true,
       manage_admins: false,
       site_controls: true,
     });
@@ -384,6 +387,7 @@ export function register(test: any, assert: any): void {
       moderate_users: true,
       daily_color: true,
       announcements: false,
+      manage_badges: false,
       manage_admins: false,
       site_controls: false,
     });
@@ -397,6 +401,7 @@ export function register(test: any, assert: any): void {
       moderate_users: false,
       daily_color: false,
       announcements: false,
+      manage_badges: false,
       manage_admins: false,
       site_controls: false,
     });

@@ -4,7 +4,16 @@ import { isDeveloperPortalRoute, PrizmProvider, usePrizm } from './context/Prizm
 import { Sidebar } from './components/Sidebar.tsx';
 import { AnnouncementBanner } from './components/AnnouncementBanner.tsx';
 import { UnderConstructionView } from './components/ui/UnderConstructionView.tsx';
-import { isRouteUnderConstruction, normalizeRouteId } from './utils/siteStateHelpers.ts';
+import {
+  ComingSoonInlineNotice,
+  ComingSoonView,
+} from './components/ui/ComingSoonView.tsx';
+import {
+  isRouteComingSoonLocked,
+  isRouteMarkedComingSoon,
+  isRouteUnderConstruction,
+  normalizeRouteId,
+} from './utils/siteStateHelpers.ts';
 import { PrizmLogo } from './components/ui/PrizmLogo.tsx';
 import { ToastContainer } from './components/ui/ToastContainer.tsx';
 import { ConfirmModal } from './components/ui/ConfirmModal.tsx';
@@ -37,6 +46,13 @@ import { ProfilePage } from './pages/ProfilePage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { DeveloperPage } from './pages/DeveloperPage.tsx';
 import { DeveloperPortalPage } from './pages/developer-portal/DeveloperPortalPage.tsx';
+import { UpdatesPage } from './pages/UpdatesPage.tsx';
+import { MessagesPage } from './pages/MessagesPage.tsx';
+import {
+  FrozenAccountBanner,
+  SuspendedLockOverlay,
+  FlaggedUsernameModal,
+} from './components/ui/AccountModerationOverlays.tsx';
 
 function PageView() {
   const { currentPage } = usePrizm();
@@ -72,6 +88,10 @@ function PageView() {
       return <CssGeneratorPage />;
     case 'feed':
       return <FeedPage />;
+    case 'messages':
+      return <MessagesPage />;
+    case 'updates':
+      return <UpdatesPage />;
     case 'saved':
       return <SavedPalettesPage />;
     case 'ai':
@@ -103,6 +123,8 @@ const PAGE_TITLES: Record<string, string> = {
   'design-preview': 'Design Preview',
   'css-generator': 'CSS Generator',
   feed: 'Community Feed',
+  messages: 'Messages — Prizm',
+  updates: 'Updates — Prizm',
   saved: 'Saved Palettes',
   ai: 'Prizm AI',
   profile: 'Profile',
@@ -126,6 +148,9 @@ function AppShell() {
   } = usePrizm();
 
   const underConstruction = isRouteUnderConstruction(currentPage, siteStatus, user);
+  const comingSoonMarked = isRouteMarkedComingSoon(currentPage, siteStatus);
+  const comingSoonLocked =
+    !underConstruction && isRouteComingSoonLocked(currentPage, siteStatus, user);
   const canonicalPage = normalizeRouteId(currentPage);
   const isBypassActive =
     Boolean(user?.adminAccess) &&
@@ -134,6 +159,13 @@ function AppShell() {
     (Boolean(siteStatus?.underConstructionAll) ||
       (Array.isArray(siteStatus?.underConstructionPages) &&
         siteStatus.underConstructionPages.some((p) => normalizeRouteId(p) === canonicalPage)));
+  const isComingSoonBypassActive =
+    Boolean(user?.adminAccess) &&
+    Boolean(siteStatus?.allowAdminBypass) &&
+    canonicalPage !== 'developer' &&
+    !isBypassActive &&
+    comingSoonMarked &&
+    siteStatus?.comingSoonLockAccess !== false;
 
   useEffect(() => {
     document.title = PAGE_TITLES[currentPage] || 'Prizm';
@@ -264,13 +296,35 @@ function AppShell() {
                   Administrator Tools
                 </button>
               </div>
+            ) : !underConstruction && !comingSoonLocked && isComingSoonBypassActive ? (
+              <div className="mb-4 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text)]">
+                <div className="flex items-center gap-2">
+                  <Shield size={14} className="text-[var(--accent)] shrink-0" />
+                  <span>
+                    <strong>Coming Soon Preview Bypass Active:</strong> Visitors currently see the Coming Soon screen for this page.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('developer')}
+                  className="text-[var(--accent)] font-semibold hover:underline cursor-pointer"
+                >
+                  Administrator Tools
+                </button>
+              </div>
             ) : null}
 
             {underConstruction ? (
               <UnderConstructionView />
+            ) : comingSoonLocked ? (
+              <ComingSoonView pageId={canonicalPage} />
             ) : (
               <>
                 <AnnouncementBanner />
+                {comingSoonMarked && siteStatus?.comingSoonLockAccess === false ? (
+                  <ComingSoonInlineNotice pageId={canonicalPage} />
+                ) : null}
+                <FrozenAccountBanner />
                 <PageView />
               </>
             )}
@@ -305,6 +359,8 @@ function AppShell() {
       <PremiumCheckoutModal />
       <KeyboardShortcutsModal />
       <ConfirmModal />
+      <FlaggedUsernameModal />
+      <SuspendedLockOverlay />
       <CookieConsentBanner />
       <ToastContainer />
     </>
@@ -318,6 +374,8 @@ function PortalShell() {
       <AuthPromptModal />
       <PremiumCheckoutModal />
       <ConfirmModal />
+      <FlaggedUsernameModal />
+      <SuspendedLockOverlay />
       <CookieConsentBanner />
       <ToastContainer />
     </>

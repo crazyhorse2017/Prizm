@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { RippleBannerCanvas } from '../components/ui/RippleBannerCanvas.tsx';
+import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 import type { RouteId } from '../types/prizm.ts';
 
 const COLOR_SYSTEMS = ['HEX', 'RGB', 'HSL', 'HSV', 'HWB', 'CMYK', 'OKLCH', 'WCAG'];
@@ -93,7 +94,7 @@ const FEATURE_CARDS: {
 ];
 
 export function HomePage() {
-  const { navigate } = usePrizm();
+  const { navigate, siteStatus } = usePrizm();
 
   return (
     <div className="prizm-page-enter space-y-10 pb-12">
@@ -174,6 +175,7 @@ export function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {FEATURE_CARDS.map((card) => {
             const Icon = card.icon;
+            const isComingSoon = isRouteMarkedComingSoon(card.id, siteStatus);
             return (
               <button
                 key={card.id}
@@ -188,14 +190,21 @@ export function HomePage() {
                 className="prizm-feature-card group text-left p-5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] flex flex-col justify-between min-h-[178px] cursor-pointer prizm-ui-noselect"
               >
                 <div>
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center mb-4"
-                    style={{
-                      backgroundColor: `${card.accent}20`,
-                      color: card.accent,
-                    }}
-                  >
-                    <Icon size={20} />
+                  <div className="flex items-start justify-between gap-2 mb-4">
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: `${card.accent}20`,
+                        color: card.accent,
+                      }}
+                    >
+                      <Icon size={20} />
+                    </div>
+                    {isComingSoon ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/35 shrink-0">
+                        Coming Soon
+                      </span>
+                    ) : null}
                   </div>
                   <h3 className="text-base font-semibold text-[var(--text)]">{card.title}</h3>
                   <p className="mt-1.5 text-xs text-[var(--text-secondary)] leading-relaxed">

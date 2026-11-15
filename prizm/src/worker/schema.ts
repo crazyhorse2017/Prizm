@@ -23,6 +23,17 @@ const USER_V3_COLUMNS: readonly TableColumnDef[] = [
   { name: 'suspended_by', definition: 'TEXT' },
 ];
 
+const USER_V5_COLUMNS: readonly TableColumnDef[] = [
+  { name: 'account_status', definition: "TEXT NOT NULL DEFAULT 'active'" },
+  { name: 'frozen_at', definition: 'TEXT' },
+  { name: 'frozen_reason', definition: "TEXT NOT NULL DEFAULT ''" },
+  { name: 'frozen_by', definition: 'TEXT' },
+  { name: 'watchlisted_at', definition: 'TEXT' },
+  { name: 'watchlisted_reason', definition: "TEXT NOT NULL DEFAULT ''" },
+  { name: 'watchlisted_by', definition: 'TEXT' },
+  { name: 'e2ee_public_key_json', definition: 'TEXT' },
+];
+
 const ADMIN_USER_V4_COLUMNS: readonly TableColumnDef[] = [
   { name: 'custom_badge', definition: 'TEXT' },
   { name: 'custom_badge_label', definition: 'TEXT' },
@@ -32,6 +43,10 @@ const POST_V4_COLUMNS: readonly TableColumnDef[] = [
   { name: 'image_data_url', definition: 'TEXT' },
   { name: 'code_snippet', definition: 'TEXT' },
   { name: 'code_language', definition: 'TEXT' },
+];
+
+const POST_V5_COLUMNS: readonly TableColumnDef[] = [
+  { name: 'style_json', definition: "TEXT NOT NULL DEFAULT '{}'" },
 ];
 
 const DDL_STATEMENTS: readonly string[] = [
@@ -124,6 +139,111 @@ const DDL_STATEMENTS: readonly string[] = [
     ')',
   'CREATE UNIQUE INDEX IF NOT EXISTS idx_friend_req_pair ON friend_requests(sender_id, recipient_id)',
   'CREATE INDEX IF NOT EXISTS idx_friend_req_recipient ON friend_requests(recipient_id, status)',
+  // V5 Tables
+  'CREATE TABLE IF NOT EXISTS badges (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  slug TEXT NOT NULL UNIQUE,\n' +
+    '  name TEXT NOT NULL,\n' +
+    "  description TEXT NOT NULL DEFAULT '',\n" +
+    "  svg_markup TEXT NOT NULL DEFAULT '',\n" +
+    "  icon_name TEXT NOT NULL DEFAULT 'award',\n" +
+    "  color_hex TEXT NOT NULL DEFAULT '#8B75C9',\n" +
+    "  bg_hex TEXT NOT NULL DEFAULT '#1F1B2E',\n" +
+    '  rank INTEGER NOT NULL DEFAULT 100,\n' +
+    '  is_system INTEGER NOT NULL DEFAULT 0,\n' +
+    '  created_by TEXT,\n' +
+    '  created_at TEXT NOT NULL,\n' +
+    '  updated_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_badges_rank ON badges(rank ASC, created_at ASC)',
+  'CREATE TABLE IF NOT EXISTS user_badges (\n' +
+    '  user_id TEXT NOT NULL,\n' +
+    '  badge_id TEXT NOT NULL,\n' +
+    '  custom_label TEXT,\n' +
+    '  assigned_by TEXT,\n' +
+    '  created_at TEXT NOT NULL,\n' +
+    '  PRIMARY KEY (user_id, badge_id)\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_user_badges_user ON user_badges(user_id, created_at ASC)',
+  'CREATE TABLE IF NOT EXISTS site_updates (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    "  version TEXT NOT NULL DEFAULT '',\n" +
+    "  category TEXT NOT NULL DEFAULT 'release',\n" +
+    '  title TEXT NOT NULL,\n' +
+    '  summary_what TEXT NOT NULL,\n' +
+    '  happened_at TEXT NOT NULL,\n' +
+    '  author_id TEXT,\n' +
+    '  created_at TEXT NOT NULL,\n' +
+    '  updated_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_site_updates_happened ON site_updates(happened_at DESC, created_at DESC)',
+  'CREATE TABLE IF NOT EXISTS post_comments (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  post_id TEXT NOT NULL,\n' +
+    '  author_id TEXT NOT NULL,\n' +
+    '  body TEXT NOT NULL,\n' +
+    '  created_at TEXT NOT NULL,\n' +
+    '  updated_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_post_comments_post ON post_comments(post_id, created_at ASC)',
+  'CREATE TABLE IF NOT EXISTS comment_likes (\n' +
+    '  comment_id TEXT NOT NULL,\n' +
+    '  user_id TEXT NOT NULL,\n' +
+    '  created_at TEXT NOT NULL,\n' +
+    '  PRIMARY KEY (comment_id, user_id)\n' +
+    ')',
+  'CREATE TABLE IF NOT EXISTS direct_messages (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  conversation_key TEXT NOT NULL,\n' +
+    '  sender_id TEXT NOT NULL,\n' +
+    '  recipient_id TEXT NOT NULL,\n' +
+    '  is_request INTEGER NOT NULL DEFAULT 0,\n' +
+    "  request_status TEXT NOT NULL DEFAULT 'accepted',\n" +
+    '  encrypted_payload_json TEXT NOT NULL,\n' +
+    '  sender_pub_jwk TEXT NOT NULL,\n' +
+    '  recipient_pub_jwk TEXT,\n' +
+    '  iv TEXT NOT NULL,\n' +
+    '  created_at TEXT NOT NULL,\n' +
+    '  read_at TEXT\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_dm_conv_created ON direct_messages(conversation_key, created_at ASC)',
+  'CREATE INDEX IF NOT EXISTS idx_dm_recipient_req ON direct_messages(recipient_id, request_status, created_at DESC)',
+  'CREATE INDEX IF NOT EXISTS idx_dm_sender ON direct_messages(sender_id, created_at DESC)',
+  'CREATE TABLE IF NOT EXISTS admin_notifications (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  kind TEXT NOT NULL,\n' +
+    '  actor_user_id TEXT,\n' +
+    "  actor_username TEXT NOT NULL DEFAULT '',\n" +
+    "  target_type TEXT NOT NULL DEFAULT '',\n" +
+    "  target_id TEXT NOT NULL DEFAULT '',\n" +
+    '  summary TEXT NOT NULL,\n' +
+    "  details_json TEXT NOT NULL DEFAULT '{}',\n" +
+    '  is_read INTEGER NOT NULL DEFAULT 0,\n' +
+    '  created_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_admin_notif_created ON admin_notifications(is_read, created_at DESC)',
+  'CREATE TABLE IF NOT EXISTS banned_identifiers (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  kind TEXT NOT NULL,\n' +
+    '  normalized_value TEXT NOT NULL,\n' +
+    "  reason TEXT NOT NULL DEFAULT '',\n" +
+    '  banned_by TEXT,\n' +
+    '  created_at TEXT NOT NULL,\n' +
+    '  UNIQUE(kind, normalized_value)\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_banned_lookup ON banned_identifiers(kind, normalized_value)',
+  'CREATE TABLE IF NOT EXISTS flagged_username_keywords (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  keyword TEXT NOT NULL UNIQUE,\n' +
+    '  source_username TEXT NOT NULL,\n' +
+    '  source_status TEXT NOT NULL,\n' +
+    '  source_user_id TEXT,\n' +
+    "  extracted_by TEXT NOT NULL DEFAULT 'gemini',\n" +
+    "  notes TEXT NOT NULL DEFAULT '',\n" +
+    '  created_by TEXT,\n' +
+    '  created_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_flagged_kw ON flagged_username_keywords(keyword)',
 ];
 
 /**
@@ -195,8 +315,9 @@ WHERE NOT EXISTS (
 async function runSchemaInit(db: any, nowIso: string): Promise<void> {
   // 1. Conditionally add missing V3 columns to users
   await ensureTableColumns(db, 'users', USER_V3_COLUMNS);
+  await ensureTableColumns(db, 'users', USER_V5_COLUMNS);
 
-  // 2. Execute idempotent CREATE TABLE & CREATE INDEX statements (V3 + V4)
+  // 2. Execute idempotent CREATE TABLE & CREATE INDEX statements (V3 + V4 + V5)
   for (const statement of DDL_STATEMENTS) {
     try {
       await db.prepare(statement).run();
@@ -205,9 +326,10 @@ async function runSchemaInit(db: any, nowIso: string): Promise<void> {
     }
   }
 
-  // 3. Conditionally add missing V4 columns to admin_users and posts on upgraded DBs
+  // 3. Conditionally add missing V4/V5 columns to admin_users and posts on upgraded DBs
   await ensureTableColumns(db, 'admin_users', ADMIN_USER_V4_COLUMNS);
   await ensureTableColumns(db, 'posts', POST_V4_COLUMNS);
+  await ensureTableColumns(db, 'posts', POST_V5_COLUMNS);
 
   // 4. Normalize legacy unreciprocated one-way friends rows to pending friend_requests
   await normalizeLegacyFriends(db);

@@ -8,6 +8,7 @@ import type {
   AuthSessionBundle,
   CookieConsentState,
   CvdMode,
+  DmAttachment,
   ExportFormat,
   FriendRecord,
   FriendRequestsBundle,
@@ -15,11 +16,14 @@ import type {
   SavedColorEntry,
   SavedPaymentMethod,
   SiteControlsState,
+  SuspendedAccountNotice,
   ThemeMode,
   UserProfile,
+  UsernameWarningInfo,
   WebpagePaletteRoles,
 } from '../types/prizm.ts';
 import { apiClient } from '../utils/apiClient.ts';
+import { ensureUserE2EEKeys } from '../utils/e2ee.ts';
 import {
   DEFAULT_ACTIVE_COLOR,
   DEFAULT_ACTIVE_PALETTE,
@@ -112,6 +116,8 @@ const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
   'design-preview',
   'css-generator',
   'feed',
+  'messages',
+  'updates',
   'saved',
   'ai',
   'profile',
@@ -135,6 +141,8 @@ export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.free
   'design-preview': '/design-preview',
   'css-generator': '/css-generator',
   feed: '/feed',
+  messages: '/messages',
+  updates: '/updates',
   saved: '/saved',
   ai: '/prizm-ai',
   profile: '/profile',
@@ -170,6 +178,11 @@ export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.free
   '/css-generator': 'css-generator',
   '/feed': 'feed',
   '/community': 'feed',
+  '/messages': 'messages',
+  '/dm': 'messages',
+  '/dms': 'messages',
+  '/updates': 'updates',
+  '/changelog': 'updates',
   '/saved': 'saved',
   '/saved-palettes': 'saved',
   '/prizm-ai': 'ai',
@@ -314,6 +327,18 @@ export interface PrizmContextValue {
   setDesignPreviewRoles: React.Dispatch<React.SetStateAction<WebpagePaletteRoles | null>>;
   shareWebpagePaletteToFeed: (roles: WebpagePaletteRoles) => void;
   openWebpagePaletteInPreview: (roles: WebpagePaletteRoles) => void;
+  suspendedLock: SuspendedAccountNotice | null;
+  setSuspendedLock: (notice: SuspendedAccountNotice | null) => void;
+  clearSuspendedLock: () => void;
+  usernameWarning: UsernameWarningInfo | null;
+  setUsernameWarning: React.Dispatch<React.SetStateAction<UsernameWarningInfo | null>>;
+  unreadMessagesCount: number;
+  setUnreadMessagesCount: React.Dispatch<React.SetStateAction<number>>;
+  pendingMessageRequestsCount: number;
+  setPendingMessageRequestsCount: React.Dispatch<React.SetStateAction<number>>;
+  dmShareDraft: DmAttachment | null;
+  setDmShareDraft: React.Dispatch<React.SetStateAction<DmAttachment | null>>;
+  openDmShare: (attachment: DmAttachment) => void;
 }
 
 const PrizmContext = createContext<PrizmContextValue | null>(null);
@@ -378,6 +403,40 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const [webpagePostDraft, setWebpagePostDraft] = useState<WebpagePaletteRoles | null>(null);
   const [designPreviewRoles, setDesignPreviewRoles] = useState<WebpagePaletteRoles | null>(null);
   const [isPortalRoute, setIsPortalRoute] = useState<boolean>(() => isDeveloperPortalRoute());
+  const [suspendedLock, setSuspendedLockState] = useState<SuspendedAccountNotice | null>(() => {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return null;
+      const raw = window.localStorage.getItem('prizm_suspended_lock_v1');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.suspended ? parsed : null;
+    } catch {
+      return null;
+    }
+  });
+  const [usernameWarning, setUsernameWarning] = useState<UsernameWarningInfo | null>(null);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
+  const [pendingMessageRequestsCount, setPendingMessageRequestsCount] = useState<number>(0);
+  const [dmShareDraft, setDmShareDraft] = useState<DmAttachment | null>(null);
+
+  const setSuspendedLock = useCallback((notice: SuspendedAccountNotice | null) => {
+    setSuspendedLockState(notice);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        if (notice && notice.suspended) {
+          window.localStorage.setItem('prizm_suspended_lock_v1', JSON.stringify(notice));
+        } else {
+          window.localStorage.removeItem('prizm_suspended_lock_v1');
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const clearSuspendedLock = useCallback(() => {
+    setSuspendedLock(null);
+  }, [setSuspendedLock]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -659,6 +718,12 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
         setFriendRequests({ incoming: [], outgoing: [] });
         setSavedPaymentMethods([]);
         setAiQuota(DEFAULT_GUEST_AI_QUOTA);
+        setUnreadMessagesCount(0);
+        setPendingMessageRequestsCount(0);
+
+        if ((bundle as any)?.suspendedAccount?.suspended) {
+          setSuspendedLock((bundle as any).suspendedAccount);
+        }
 
         if (wasAuthenticated) {
           clearGuestStateStorage();
@@ -667,6 +732,14 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
           setSettingsState(resolveNextSessionPreferences(null));
         }
         return;
+      }
+
+      setSuspendedLock(null);
+      if (bundle && typeof bundle.unreadMessagesCount === 'number') {
+        setUnreadMessagesCount(bundle.unreadMessagesCount);
+      }
+      if (bundle && typeof bundle.pendingMessageRequestsCount === 'number') {
+        setPendingMessageRequestsCount(bundle.pendingMessageRequestsCount);
       }
 
       const isAccountTransition = nextUserId !== prevUserId || Boolean(opts?.forceReset);
@@ -699,17 +772,36 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
         setAiQuota(DEFAULT_GUEST_AI_QUOTA);
       }
       setSettingsState(resolveNextSessionPreferences(nextUser.preferences ?? null));
+
+      // Ensure client ECDH E2EE keypair exists and public JWK is published to server
+      void ensureUserE2EEKeys(nextUser.id, nextUser.e2eePublicKey || null)
+        .then(async ({ bundle: keyBundle, needsServerSync }) => {
+          if (needsServerSync) {
+            const syncRes = await apiClient.updateE2EEKey(keyBundle.publicJwk);
+            if (syncRes.ok) {
+              setUser((prev) =>
+                prev && prev.id === nextUser.id
+                  ? { ...prev, e2eePublicKey: keyBundle.publicJwk }
+                  : prev
+              );
+            }
+          }
+        })
+        .catch(() => {
+          // SubtleCrypto may be unavailable in restricted non-secure origins
+        });
     },
-    []
+    [setSuspendedLock]
   );
 
   const logout = useCallback(async () => {
     try {
       await apiClient.logout();
     } finally {
+      clearSuspendedLock();
       applyAuthSessionBundle(null, { forceReset: true });
     }
-  }, [applyAuthSessionBundle]);
+  }, [applyAuthSessionBundle, clearSuspendedLock]);
 
   const refreshSession = useCallback(async () => {
     try {
@@ -724,7 +816,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
             authenticated: false,
             user: null,
             siteStatus: me.data?.siteStatus,
-          });
+            suspendedAccount: me.data?.suspendedAccount,
+          } as any);
         }
       }
     } catch {
@@ -1112,6 +1205,14 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     [activeColor, showToast]
   );
 
+  const openDmShare = useCallback(
+    (attachment: DmAttachment) => {
+      setDmShareDraft(attachment);
+      navigate('messages');
+    },
+    [navigate]
+  );
+
   const value: PrizmContextValue = {
     currentPage,
     navigate,
@@ -1196,6 +1297,18 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     setDesignPreviewRoles,
     shareWebpagePaletteToFeed,
     openWebpagePaletteInPreview,
+    suspendedLock,
+    setSuspendedLock,
+    clearSuspendedLock,
+    usernameWarning,
+    setUsernameWarning,
+    unreadMessagesCount,
+    setUnreadMessagesCount,
+    pendingMessageRequestsCount,
+    setPendingMessageRequestsCount,
+    dmShareDraft,
+    setDmShareDraft,
+    openDmShare,
   };
 
   return <PrizmContext.Provider value={value}>{children}</PrizmContext.Provider>;

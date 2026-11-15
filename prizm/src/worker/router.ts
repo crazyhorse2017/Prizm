@@ -5,6 +5,9 @@ import type {
   PlanTier,
   AdminAccessSummary,
   FriendRequestRecord,
+  PostComment,
+  PostStyleConfig,
+  UserAssignedBadge,
 } from '../types/prizm.ts';
 import {
   answerStudioAssistantMessage,
@@ -13,6 +16,12 @@ import {
   synthesizeMoodPalette,
 } from '../utils/prizmIntelligence.ts';
 import { enhanceAssistantReplyWithCloudAi } from './aiBrain.ts';
+import {
+  loadUserBadgesMap,
+  recordWatchlistedActivity,
+  sanitizePostStyleConfig,
+} from './moderationHelpers.ts';
+import { matchCandidateUsernameAgainstKeywords } from './keywordModeration.ts';
 import {
   contrastRatio,
   getAllColorFormats,
@@ -237,6 +246,8 @@ function maskEmailAddress(email: string): string {
   return `${local.charAt(0)}***@${domain}`;
 }
 
+const PRIZM_NOTIFICATION_SENDER = 'Prizm Studio <labs.prizm@gmail.com>';
+
 async function sendTransactionalEmail(
   toEmail: string,
   recipientName: string,
@@ -244,9 +255,10 @@ async function sendTransactionalEmail(
   textContent: string,
   htmlContent: string,
   env: Env,
-  failureContext: string = 'transactional email'
+  failureContext: string = 'transactional email',
+  fromOverride?: string
 ): Promise<{ ok: boolean; status: number; error?: string }> {
-  const sender = parseSenderIdentity(env.EMAIL_FROM);
+  const sender = parseSenderIdentity(fromOverride || env.EMAIL_FROM);
   if (!sender.email || !isValidEmailAddress(sender.email)) {
     return {
       ok: false,
@@ -305,6 +317,147 @@ async function sendTransactionalEmail(
   } catch {
     return { ok: false, status: 502, error: 'Failed to connect to Resend email delivery service.' };
   }
+}
+
+async function dispatchCommunityNotificationEmail(
+  env: Env,
+  request: Request,
+  opts: {
+    toEmail?: string | null;
+    recipientName: string;
+    kind: 'message_request' | 'friend_request' | 'new_message';
+    actorDisplayName: string;
+    targetPath: string;
+  }
+): Promise<void> {
+  const recipientEmail = String(opts.toEmail || '').trim();
+  if (!recipientEmail || !isValidEmailAddress(recipientEmail)) {
+    return;
+  }
+
+  let origin = 'https://prizm.studio';
+  try {
+    origin = new URL(request.url).origin;
+  } catch {
+    // ignore
+  }
+  const viewUrl = `${origin}${opts.targetPath}`;
+  const safeActor = opts.actorDisplayName.replace(/[\r\n<>]+/g, ' ').trim() || 'Someone';
+  const safeRecipient = opts.recipientName.replace(/[\r\n<>]+/g, ' ').trim() || 'there';
+
+  const subject =
+    opts.kind === 'message_request'
+      ? 'New Message Request'
+      : opts.kind === 'friend_request'
+        ? 'New Friend Request'
+        : `New Message From ${safeActor}`;
+
+  const headline =
+    opts.kind === 'message_request'
+      ? `${safeActor} sent you a message request on Prizm`
+      : opts.kind === 'friend_request'
+        ? `${safeActor} sent you a friend request on Prizm`
+        : `${safeActor} sent you a new message on Prizm`;
+
+  const actionLabel =
+    opts.kind === 'friend_request' ? 'View Friend Request' : 'View in Prizm';
+
+  // Intentionally omit any message preview/snippet for end-to-end privacy
+  const textContent = `Hello ${safeRecipient},\n\n${headline}.\n\nOpen Prizm to view it:\n${viewUrl}\n`;
+  const htmlContent = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: #14121B; color: #F5F3FA; border-radius: 16px; border: 1px solid #2A2638;">
+      <div style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #8B75C9; font-weight: 700; margin-bottom: 12px;">Prizm Studio</div>
+      <h2 style="font-size: 20px; line-height: 1.3; margin: 0 0 12px 0; color: #FFFFFF;">${headline}</h2>
+      <p style="font-size: 14px; line-height: 1.6; color: #B8B2CC; margin: 0 0 22px 0;">
+        For your privacy, message content is end-to-end encrypted and never previewed by email. Click below to open Prizm.
+      </p>
+      <a href="${viewUrl}" style="display: inline-block; padding: 12px 22px; background: #8B75C9; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 14px; border-radius: 10px;">
+        ${actionLabel}
+      </a>
+    </div>
+  `;
+
+  if (Array.isArray((globalThis as any).__PRIZM_TEST_EMAILS)) {
+    (globalThis as any).__PRIZM_TEST_EMAILS.push({
+      from: 'labs.prizm@gmail.com',
+      fromHeader: PRIZM_NOTIFICATION_SENDER,
+      to: recipientEmail,
+      subject,
+      textContent,
+      htmlContent,
+      viewUrl,
+      kind: opts.kind,
+    });
+  }
+
+  const hasBrevo = Boolean(env.BREVO_API_KEY && !String(env.BREVO_API_KEY).includes('placeholder'));
+  const hasResend = Boolean(env.RESEND_API_KEY && !String(env.RESEND_API_KEY).includes('placeholder'));
+  if (!hasBrevo && !hasResend) {
+    return;
+  }
+
+  try {
+    await sendTransactionalEmail(
+      recipientEmail,
+      safeRecipient,
+      subject,
+      textContent,
+      htmlContent,
+      env,
+      'community notification email',
+      PRIZM_NOTIFICATION_SENDER
+    );
+  } catch {
+    // Non-blocking best-effort email dispatch
+  }
+}
+
+function isStaffAdminAccess(adminAccess: AdminAccessSummary | null | undefined): boolean {
+  return Boolean(adminAccess && ['owner', 'admin', 'moderator'].includes(adminAccess.role));
+}
+
+function parseE2eePublicKeyJson(raw: unknown): Record<string, any> | null {
+  if (!raw) return null;
+  let parsed: any = raw;
+  if (typeof raw === 'string') {
+    if (!raw.trim()) return null;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  if (typeof parsed.kty !== 'string' || typeof parsed.crv !== 'string') return null;
+  if (typeof parsed.x !== 'string' || typeof parsed.y !== 'string') return null;
+  return {
+    kty: String(parsed.kty),
+    crv: String(parsed.crv),
+    x: String(parsed.x),
+    y: String(parsed.y),
+    ext: true,
+  };
+}
+
+function enforceNotFrozen(userRow: any): Response | null {
+  if (!userRow) return null;
+  const isFrozen = userRow.account_status === 'frozen' || Boolean(userRow.frozen_at);
+  if (!isFrozen) return null;
+  return json(
+    {
+      ok: false,
+      code: 'ACCOUNT_FROZEN',
+      appealEmail: 'labs.prizm@gmail.com',
+      frozenReason: userRow.frozen_reason || '',
+      error:
+        'Your account is currently frozen. You can continue making and saving colors and palettes, while creating posts, commenting, adding friends, and sending messages are blocked. Appeals may be sent to labs.prizm@gmail.com.',
+    },
+    403
+  );
+}
+
+function makeConversationKey(uidA: string, uidB: string): string {
+  return [String(uidA), String(uidB)].sort().join(':');
 }
 
 async function dispatchVerificationEmail(
@@ -416,7 +569,8 @@ function sanitizeUserRow(
   row: any,
   env: any = {},
   nowIso: string = new Date().toISOString(),
-  adminAccess?: AdminAccessSummary | null
+  adminAccess?: AdminAccessSummary | null,
+  extra?: { assignedBadges?: UserAssignedBadge[]; viewerIsStaff?: boolean }
 ): UserProfile | null {
   if (!row) return null;
   let socials = { instagram: '', dribbble: '', twitter: '', website: '' };
@@ -453,7 +607,13 @@ function sanitizeUserRow(
     customBadgeLabel: resolvedAdminAccess?.customBadgeLabel ?? row.custom_badge_label ?? null,
   });
 
-  return {
+  const accountStatus: 'active' | 'frozen' | 'suspended' = row.suspended_at
+    ? 'suspended'
+    : row.frozen_at || row.account_status === 'frozen'
+      ? 'frozen'
+      : 'active';
+
+  const result: UserProfile = {
     id: row.id,
     username: row.username,
     displayName: row.display_name,
@@ -478,8 +638,21 @@ function sanitizeUserRow(
     customBadge: summary.customBadge,
     customBadgeLabel: summary.customBadgeLabel,
     effectivePlanLabel: summary.effectivePlanLabel,
+    assignedBadges: extra?.assignedBadges || [],
+    accountStatus,
+    frozenAt: row.frozen_at || null,
+    frozenReason: row.frozen_reason || '',
+    suspendedAt: row.suspended_at || null,
+    suspendedReason: row.suspended_reason || '',
+    e2eePublicKey: parseE2eePublicKeyJson(row.e2ee_public_key_json),
     adminAccess: resolvedAdminAccess,
   };
+
+  if (extra?.viewerIsStaff) {
+    result.watchlisted = Boolean(row.watchlisted_at);
+  }
+
+  return result;
 }
 
 async function loadActionableFriendRequest(
@@ -515,13 +688,18 @@ async function resolveStaleFriendRequestError(
   return json({ ok: false, error: conflictMessage }, 409);
 }
 
-function sanitizePublicAuthor(row: any, env: any = {}, nowIso: string = new Date().toISOString()): Record<string, any> {
+function sanitizePublicAuthor(
+  row: any,
+  env: any = {},
+  nowIso: string = new Date().toISOString(),
+  extra?: { assignedBadges?: UserAssignedBadge[]; viewerIsStaff?: boolean }
+): Record<string, any> {
   const summary = resolveUserIdentitySummary(row, env, nowIso, {
     adminRole: row.admin_role ?? row.author_admin_role ?? null,
     customBadge: row.custom_badge ?? row.author_custom_badge ?? null,
     customBadgeLabel: row.custom_badge_label ?? row.author_custom_badge_label ?? null,
   });
-  return {
+  const authorObj: Record<string, any> = {
     id: row.peer_id || row.id,
     username: row.username,
     displayName: row.display_name,
@@ -536,15 +714,26 @@ function sanitizePublicAuthor(row: any, env: any = {}, nowIso: string = new Date
     customBadge: summary.customBadge,
     customBadgeLabel: summary.customBadgeLabel,
     effectivePlanLabel: summary.effectivePlanLabel,
+    assignedBadges: extra?.assignedBadges || [],
   };
+  const pubKey = parseE2eePublicKeyJson(row.e2ee_public_key_json);
+  if (pubKey) {
+    authorObj.e2eePublicKey = pubKey;
+  }
+  // Watchlist badge is visible strictly to Owners, Admins, and Moderators
+  if (extra?.viewerIsStaff) {
+    authorObj.watchlisted = Boolean(row.watchlisted_at);
+  }
+  return authorObj;
 }
 
 function mapFriendRequestRow(
   row: any,
   env: any = {},
-  nowIso: string = new Date().toISOString()
+  nowIso: string = new Date().toISOString(),
+  extra?: { assignedBadges?: UserAssignedBadge[]; viewerIsStaff?: boolean }
 ): FriendRequestRecord {
-  const peer = sanitizePublicAuthor(row, env, nowIso);
+  const peer = sanitizePublicAuthor(row, env, nowIso, extra);
   return {
     ...peer,
     id: row.req_id || row.id,
@@ -557,10 +746,13 @@ function mapFriendRequestRow(
   } as FriendRequestRecord;
 }
 
-async function getSessionUser(request: Request, env: Env): Promise<any> {
-  if (!env?.DB) return null;
+async function resolveSessionState(
+  request: Request,
+  env: Env
+): Promise<{ user: any; suspendedUser: any }> {
+  if (!env?.DB) return { user: null, suspendedUser: null };
   const token = parseSessionCookie(request);
-  if (!token) return null;
+  if (!token) return { user: null, suspendedUser: null };
   const tokenHash = await sha256Hex(token + (env.SESSION_SECRET || ''));
   const nowIso = getNowIso(env);
   const row = await env.DB.prepare(
@@ -574,9 +766,9 @@ async function getSessionUser(request: Request, env: Env): Promise<any> {
     } catch {
       // ignore
     }
-    return null;
+    return { user: null, suspendedUser: row };
   }
-  return row || null;
+  return { user: row || null, suspendedUser: null };
 }
 
 async function createUserSession(userId: string, env: Env, url: string): Promise<string> {
@@ -635,21 +827,32 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
   const uid = userRow.id;
   const nowIso = getNowIso(env);
 
-  const [colorsRes, palettesRes, friendsRes, incomingReqRes, outgoingReqRes, pmRes, adminAccess, siteStatus] = await Promise.all([
+  const [
+    colorsRes,
+    palettesRes,
+    friendsRes,
+    incomingReqRes,
+    outgoingReqRes,
+    pmRes,
+    adminAccess,
+    siteStatus,
+    unreadDmRes,
+    pendingDmReqRes,
+  ] = await Promise.all([
     env.DB.prepare(`SELECT * FROM saved_colors WHERE user_id = ? ORDER BY created_at DESC`).bind(uid).all(),
     env.DB.prepare(`SELECT * FROM saved_palettes WHERE user_id = ? ORDER BY updated_at DESC`).bind(uid).all(),
     env.DB.prepare(
-      `SELECT u.id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, au.role AS admin_role, au.custom_badge, au.custom_badge_label FROM friends f JOIN users u ON u.id = f.friend_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE f.user_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f.friend_id AND f2.friend_id = f.user_id) ORDER BY f.created_at DESC`
+      `SELECT u.id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, u.watchlisted_at, u.e2ee_public_key_json, au.role AS admin_role, au.custom_badge, au.custom_badge_label FROM friends f JOIN users u ON u.id = f.friend_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE f.user_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f.friend_id AND f2.friend_id = f.user_id) ORDER BY f.created_at DESC`
     )
       .bind(uid)
       .all(),
     env.DB.prepare(
-      `SELECT fr.id AS req_id, fr.sender_id, fr.recipient_id, fr.status, fr.created_at, fr.responded_at, u.id AS peer_id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, au.role AS admin_role, au.custom_badge, au.custom_badge_label FROM friend_requests fr JOIN users u ON u.id = fr.sender_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE fr.recipient_id = ? AND fr.status = 'pending' ORDER BY fr.created_at DESC`
+      `SELECT fr.id AS req_id, fr.sender_id, fr.recipient_id, fr.status, fr.created_at, fr.responded_at, u.id AS peer_id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, u.watchlisted_at, u.e2ee_public_key_json, au.role AS admin_role, au.custom_badge, au.custom_badge_label FROM friend_requests fr JOIN users u ON u.id = fr.sender_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE fr.recipient_id = ? AND fr.status = 'pending' ORDER BY fr.created_at DESC`
     )
       .bind(uid)
       .all(),
     env.DB.prepare(
-      `SELECT fr.id AS req_id, fr.sender_id, fr.recipient_id, fr.status, fr.created_at, fr.responded_at, u.id AS peer_id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, au.role AS admin_role, au.custom_badge, au.custom_badge_label FROM friend_requests fr JOIN users u ON u.id = fr.recipient_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE fr.sender_id = ? AND fr.status = 'pending' ORDER BY fr.created_at DESC`
+      `SELECT fr.id AS req_id, fr.sender_id, fr.recipient_id, fr.status, fr.created_at, fr.responded_at, u.id AS peer_id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.email, u.watchlisted_at, u.e2ee_public_key_json, au.role AS admin_role, au.custom_badge, au.custom_badge_label FROM friend_requests fr JOIN users u ON u.id = fr.recipient_id LEFT JOIN admin_users au ON au.user_id = u.id WHERE fr.sender_id = ? AND fr.status = 'pending' ORDER BY fr.created_at DESC`
     )
       .bind(uid)
       .all(),
@@ -660,7 +863,26 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
       .all(),
     env?.DB ? getAdminAccessForUser(env.DB, userRow, nowIso) : Promise.resolve(null),
     getSiteControls(env?.DB),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS cnt FROM direct_messages WHERE recipient_id = ? AND request_status = 'accepted' AND read_at IS NULL`
+    )
+      .bind(uid)
+      .first(),
+    env.DB.prepare(
+      `SELECT COUNT(DISTINCT sender_id) AS cnt FROM direct_messages WHERE recipient_id = ? AND request_status = 'pending'`
+    )
+      .bind(uid)
+      .first(),
   ]);
+
+  const viewerIsStaff = isStaffAdminAccess(adminAccess);
+  const allRelatedUserIds = [
+    uid,
+    ...(friendsRes.results || []).map((f: any) => String(f.id)),
+    ...(incomingReqRes.results || []).map((r: any) => String(r.peer_id)),
+    ...(outgoingReqRes.results || []).map((r: any) => String(r.peer_id)),
+  ];
+  const badgesMap = await loadUserBadgesMap(env.DB, allRelatedUserIds);
 
   const savedColors = (colorsRes.results || []).map((c: any) => {
     let meta = {};
@@ -682,10 +904,25 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     return { id: p.id, name: p.name, colors, createdAt: p.created_at, updatedAt: p.updated_at };
   });
 
-  const friends = (friendsRes.results || []).map((f: any) => sanitizePublicAuthor(f, env, nowIso));
+  const friends = (friendsRes.results || []).map((f: any) =>
+    sanitizePublicAuthor(f, env, nowIso, {
+      assignedBadges: badgesMap.get(String(f.id)) || [],
+      viewerIsStaff,
+    })
+  );
   const friendRequests = {
-    incoming: (incomingReqRes.results || []).map((r: any) => mapFriendRequestRow(r, env, nowIso)),
-    outgoing: (outgoingReqRes.results || []).map((r: any) => mapFriendRequestRow(r, env, nowIso)),
+    incoming: (incomingReqRes.results || []).map((r: any) =>
+      mapFriendRequestRow(r, env, nowIso, {
+        assignedBadges: badgesMap.get(String(r.peer_id)) || [],
+        viewerIsStaff,
+      })
+    ),
+    outgoing: (outgoingReqRes.results || []).map((r: any) =>
+      mapFriendRequestRow(r, env, nowIso, {
+        assignedBadges: badgesMap.get(String(r.peer_id)) || [],
+        viewerIsStaff,
+      })
+    ),
   };
 
   const savedPaymentMethods = (pmRes.results || []).map((m: any) => ({
@@ -705,7 +942,10 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     customBadgeLabel: adminAccess?.customBadgeLabel ?? null,
   });
   const aiQuota = await getUserAiQuota(uid, identity.effectiveTier, identity.entitlements, env);
-  const user = sanitizeUserRow(userRow, env, nowIso, adminAccess);
+  const user = sanitizeUserRow(userRow, env, nowIso, adminAccess, {
+    assignedBadges: badgesMap.get(uid) || [],
+    viewerIsStaff,
+  });
   if (user) {
     user.aiQuota = aiQuota;
     user.savedPaymentMethods = savedPaymentMethods;
@@ -721,10 +961,17 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     savedPaymentMethods,
     aiQuota,
     siteStatus,
+    unreadMessagesCount: Number(unreadDmRes?.cnt || 0),
+    pendingMessageRequestsCount: Number(pendingDmReqRes?.cnt || 0),
   };
 }
 
-function mapPostRow(r: any, env: any = {}, nowIso: string = new Date().toISOString()): any {
+function mapPostRow(
+  r: any,
+  env: any = {},
+  nowIso: string = new Date().toISOString(),
+  extra?: { assignedBadges?: UserAssignedBadge[]; viewerIsStaff?: boolean }
+): any {
   let colors: string[] = [];
   let tags: string[] = [];
   try {
@@ -750,6 +997,37 @@ function mapPostRow(r: any, env: any = {}, nowIso: string = new Date().toISOStri
     env,
     nowIso
   );
+
+  const authorIsStaff = authorSummary.isOwner || authorSummary.isAdmin || authorSummary.isModerator;
+  let parsedStyle: PostStyleConfig | null = null;
+  if (authorIsStaff && r.style_json && r.style_json !== '{}') {
+    try {
+      parsedStyle = sanitizePostStyleConfig(JSON.parse(r.style_json));
+    } catch {
+      parsedStyle = null;
+    }
+  }
+
+  const authorObj: Record<string, any> = {
+    id: r.author_id,
+    username: r.author_username,
+    displayName: r.author_display_name,
+    avatarDataUrl: r.author_avatar || '',
+    planTier: authorSummary.effectiveTier,
+    isPro: authorSummary.isPro,
+    badge: authorSummary.badge,
+    isOwner: authorSummary.isOwner,
+    isAdmin: authorSummary.isAdmin,
+    isModerator: authorSummary.isModerator,
+    customBadge: authorSummary.customBadge,
+    customBadgeLabel: authorSummary.customBadgeLabel,
+    effectivePlanLabel: authorSummary.effectivePlanLabel,
+    assignedBadges: extra?.assignedBadges || [],
+  };
+  if (extra?.viewerIsStaff) {
+    authorObj.watchlisted = Boolean(r.author_watchlisted_at);
+  }
+
   return {
     id: r.id,
     kind: r.kind,
@@ -757,29 +1035,101 @@ function mapPostRow(r: any, env: any = {}, nowIso: string = new Date().toISOStri
     caption: r.caption,
     colors,
     tags,
+    style: parsedStyle,
     imageDataUrl: r.image_data_url || null,
     codeSnippet: r.code_snippet || null,
     codeLanguage: r.code_language || null,
     createdAt: r.created_at,
-    author: {
-      id: r.author_id,
-      username: r.author_username,
-      displayName: r.author_display_name,
-      avatarDataUrl: r.author_avatar || '',
-      planTier: authorSummary.effectiveTier,
-      isPro: authorSummary.isPro,
-      badge: authorSummary.badge,
-      isOwner: authorSummary.isOwner,
-      isAdmin: authorSummary.isAdmin,
-      isModerator: authorSummary.isModerator,
-      customBadge: authorSummary.customBadge,
-      customBadgeLabel: authorSummary.customBadgeLabel,
-      effectivePlanLabel: authorSummary.effectivePlanLabel,
-    },
+    author: authorObj,
     likeCount: Number(r.like_count || 0),
     saveCount: Number(r.save_count || 0),
+    commentCount: Number(r.comment_count || 0),
     likedByMe: Boolean(r.liked_by_me),
     savedByMe: Boolean(r.saved_by_me),
+  };
+}
+
+function mapCommentRow(
+  r: any,
+  env: Env,
+  nowIso: string,
+  extra?: { assignedBadges?: UserAssignedBadge[]; viewerIsStaff?: boolean; viewerUserId?: string | null }
+): PostComment {
+  const authorSummary = resolveUserIdentitySummary(
+    {
+      username: r.author_username,
+      email: r.author_email,
+      plan_tier: r.author_plan_tier,
+      premium_expires_at: r.author_premium_expires_at,
+      author_admin_role: r.author_admin_role,
+      author_custom_badge: r.author_custom_badge,
+      author_custom_badge_label: r.author_custom_badge_label,
+    },
+    env,
+    nowIso
+  );
+
+  const author: PostComment['author'] = {
+    id: r.author_id,
+    username: r.author_username,
+    displayName: r.author_display_name,
+    avatarDataUrl: r.author_avatar || '',
+    planTier: authorSummary.effectiveTier,
+    isPro: authorSummary.isPro,
+    badge: authorSummary.badge,
+    isOwner: authorSummary.isOwner,
+    isAdmin: authorSummary.isAdmin,
+    isModerator: authorSummary.isModerator,
+    customBadge: authorSummary.customBadge,
+    customBadgeLabel: authorSummary.customBadgeLabel,
+    effectivePlanLabel: authorSummary.effectivePlanLabel,
+    assignedBadges: extra?.assignedBadges || [],
+  };
+
+  if (extra?.viewerIsStaff) {
+    author.watchlisted = Boolean(r.author_watchlisted_at);
+  }
+
+  const isAuthor = Boolean(extra?.viewerUserId && extra.viewerUserId === r.author_id);
+
+  return {
+    id: r.id,
+    postId: r.post_id,
+    body: r.body,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+    likeCount: Number(r.like_count || 0),
+    likedByMe: Boolean(r.liked_by_me),
+    canEdit: isAuthor,
+    canDelete: isAuthor || Boolean(extra?.viewerIsStaff),
+    author,
+  };
+}
+
+function mapDirectMessageRow(row: any) {
+  return {
+    id: row.id,
+    conversationKey: row.conversation_key,
+    senderId: row.sender_id,
+    recipientId: row.recipient_id,
+    isRequest: Boolean(row.is_request),
+    requestStatus: row.request_status || 'accepted',
+    encryptedPayloadJson:
+      typeof row.encrypted_payload_json === 'string'
+        ? row.encrypted_payload_json
+        : JSON.stringify(row.encrypted_payload_json || {}),
+    senderPubJwk:
+      typeof row.sender_pub_jwk === 'string'
+        ? row.sender_pub_jwk
+        : JSON.stringify(row.sender_pub_jwk || {}),
+    recipientPubJwk: row.recipient_pub_jwk
+      ? typeof row.recipient_pub_jwk === 'string'
+        ? row.recipient_pub_jwk
+        : JSON.stringify(row.recipient_pub_jwk)
+      : null,
+    iv: row.iv,
+    createdAt: row.created_at,
+    readAt: row.read_at || null,
   };
 }
 
@@ -812,7 +1162,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   }
 
   // Pre-load session user if available so AI endpoints & guest fallbacks can meter accurately
-  const currentUser = await getSessionUser(request, env);
+  const { user: currentUser, suspendedUser: suspendedSessionUser } = await resolveSessionState(request, env);
   const nowIso = getNowIso(env);
 
   let siteStatus = DEFAULT_SITE_CONTROLS;
@@ -823,6 +1173,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       adminAccess = await getAdminAccessForUser(env.DB, currentUser, nowIso);
     }
   }
+  const viewerIsStaff = isStaffAdminAccess(adminAccess);
 
   // Ensure unauthenticated Developer Portal requests return 401 AUTH_REQUIRED before freeze checks
   if ((path === '/api/portal' || path.startsWith('/api/portal/')) && !currentUser) {
@@ -1366,6 +1717,112 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     return json({ ok: true, received: true });
   }
 
+  // 5. Public Updates Changelog Read
+  if (path === '/api/updates' && method === 'GET') {
+    const rowsRes = await env.DB.prepare(
+      `SELECT su.*, u.username AS author_username, u.display_name AS author_display_name
+       FROM site_updates su
+       LEFT JOIN users u ON u.id = su.author_id
+       ORDER BY su.happened_at DESC, su.created_at DESC
+       LIMIT 100`
+    ).all();
+
+    const updates = (rowsRes.results || []).map((row: any) => ({
+      id: row.id,
+      version: row.version || '',
+      category: row.category || 'release',
+      title: row.title,
+      summaryWhat: row.summary_what,
+      happenedAt: row.happened_at,
+      authorId: row.author_id || null,
+      authorUsername: row.author_username || null,
+      authorDisplayName: row.author_display_name || null,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    }));
+
+    return json({ ok: true, updates });
+  }
+
+  // Public User Search (for DM & Profile Sharing)
+  if (path === '/api/users/search' && method === 'GET') {
+    const q = String(url.searchParams.get('q') || '').trim().replace(/^@/, '').toLowerCase();
+    const likePattern = `%${q}%`;
+    const rowsRes = q
+      ? await env.DB.prepare(
+          `SELECT u.id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.watchlisted_at, u.e2ee_public_key_json, au.role AS admin_role, au.custom_badge, au.custom_badge_label
+           FROM users u
+           LEFT JOIN admin_users au ON au.user_id = u.id
+           WHERE u.suspended_at IS NULL AND (LOWER(u.username) LIKE ? OR LOWER(u.display_name) LIKE ?)
+           ORDER BY LOWER(u.username) ASC
+           LIMIT 12`
+        )
+          .bind(likePattern, likePattern)
+          .all()
+      : await env.DB.prepare(
+          `SELECT u.id, u.username, u.display_name, u.avatar_data_url, u.bio, u.plan_tier, u.premium_expires_at, u.watchlisted_at, u.e2ee_public_key_json, au.role AS admin_role, au.custom_badge, au.custom_badge_label
+           FROM users u
+           LEFT JOIN admin_users au ON au.user_id = u.id
+           WHERE u.suspended_at IS NULL
+           ORDER BY u.created_at DESC
+           LIMIT 12`
+        ).all();
+
+    const rawUsers = rowsRes.results || [];
+    const badgeMap = await loadUserBadgesMap(
+      env.DB,
+      rawUsers.map((r: any) => String(r.id))
+    );
+    const users = rawUsers.map((r: any) =>
+      sanitizePublicAuthor(r, env, nowIso, {
+        assignedBadges: badgeMap.get(String(r.id)) || [],
+        viewerIsStaff,
+      })
+    );
+    return json({ ok: true, users });
+  }
+
+  // Public Post Comments Read
+  const postCommentsMatch = path.match(/^\/api\/posts\/([^/]+)\/comments$/);
+  if (postCommentsMatch && method === 'GET') {
+    const postId = safeDecodeUriComponent(postCommentsMatch[1]);
+    if (!postId) return json({ ok: false, error: 'Invalid post identifier.' }, 400);
+
+    const postExists = await env.DB.prepare(`SELECT id FROM posts WHERE id = ? LIMIT 1`).bind(postId).first();
+    if (!postExists) return json({ ok: false, error: 'Post not found.' }, 404);
+
+    const uid = currentUser ? currentUser.id : '';
+    const commentsRes = await env.DB.prepare(
+      `SELECT c.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar,
+        u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email,
+        u.watchlisted_at AS author_watchlisted_at,
+        au.role AS author_admin_role, au.custom_badge AS author_custom_badge, au.custom_badge_label AS author_custom_badge_label,
+        (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = c.id) AS like_count,
+        (SELECT COUNT(*) FROM comment_likes cl2 WHERE cl2.comment_id = c.id AND cl2.user_id = ?) AS liked_by_me
+       FROM post_comments c
+       JOIN users u ON u.id = c.author_id
+       LEFT JOIN admin_users au ON au.user_id = u.id
+       WHERE c.post_id = ?
+       ORDER BY c.created_at ASC`
+    )
+      .bind(uid, postId)
+      .all();
+
+    const rawComments = commentsRes.results || [];
+    const badgeMap = await loadUserBadgesMap(
+      env.DB,
+      rawComments.map((r: any) => String(r.author_id))
+    );
+    const comments = rawComments.map((r: any) =>
+      mapCommentRow(r, env, nowIso, {
+        assignedBadges: badgeMap.get(String(r.author_id)) || [],
+        viewerIsStaff,
+        viewerUserId: uid || null,
+      })
+    );
+    return json({ ok: true, comments });
+  }
+
   // 5. Public Community Feed Read
   if (path === '/api/posts' && method === 'GET') {
     const uid = currentUser ? currentUser.id : '';
@@ -1380,9 +1837,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const rowsRes = await env.DB.prepare(
       `SELECT p.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar,
         u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email,
+        u.watchlisted_at AS author_watchlisted_at,
         au.role AS author_admin_role, au.custom_badge AS author_custom_badge, au.custom_badge_label AS author_custom_badge_label,
         (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
         (SELECT COUNT(*) FROM post_saves ps WHERE ps.post_id = p.id) AS save_count,
+        (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = p.id) AS comment_count,
         (SELECT COUNT(*) FROM post_likes pl2 WHERE pl2.post_id = p.id AND pl2.user_id = ?) AS liked_by_me,
         (SELECT COUNT(*) FROM post_saves ps2 WHERE ps2.post_id = p.id AND ps2.user_id = ?) AS saved_by_me
       FROM posts p
@@ -1393,7 +1852,18 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .bind(uid, uid)
       .all();
 
-    let posts = (rowsRes.results || []).map((r: any) => mapPostRow(r, env, nowIso));
+    const rawPostRows = rowsRes.results || [];
+    const postAuthorBadges = await loadUserBadgesMap(
+      env.DB,
+      rawPostRows.map((r: any) => String(r.author_id))
+    );
+
+    let posts = rawPostRows.map((r: any) =>
+      mapPostRow(r, env, nowIso, {
+        assignedBadges: postAuthorBadges.get(String(r.author_id)) || [],
+        viewerIsStaff,
+      })
+    );
     if (filter === 'palettes') posts = posts.filter((p) => p.kind === 'palette');
     else if (filter === 'colors') posts = posts.filter((p) => p.kind === 'color');
     else if (filter === 'projects') {
@@ -1444,6 +1914,16 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   // 6. Auth Endpoints
   if (path === '/api/auth/me' && method === 'GET') {
     if (!currentUser) {
+      const suspendedAccount = suspendedSessionUser
+        ? {
+            suspended: true,
+            username: suspendedSessionUser.username,
+            displayName: suspendedSessionUser.display_name || suspendedSessionUser.username,
+            reason: suspendedSessionUser.suspended_reason || 'Account suspended by moderation.',
+            suspendedAt: suspendedSessionUser.suspended_at || null,
+            appealEmail: 'labs.prizm@gmail.com',
+          }
+        : null;
       return json({
         ok: true,
         authenticated: false,
@@ -1463,6 +1943,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
           unlimited: false,
         },
         siteStatus,
+        unreadMessagesCount: 0,
+        pendingMessageRequestsCount: 0,
+        ...(suspendedAccount ? { suspendedAccount } : {}),
       });
     }
     const bundle = await loadUserBundle(currentUser, env);
@@ -1483,6 +1966,58 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const password = String(body?.password || '');
     if (provider === 'local' && password.length < 6) {
       return json({ ok: false, error: 'Password must be at least 6 characters.' }, 400);
+    }
+
+    // Permanent ban blocklist enforcement (no appeals permitted)
+    const normalizedPhone = phone ? phone.replace(/[^+\d]/g, '').trim() : '';
+    const bannedUserMatch = await env.DB.prepare(
+      `SELECT reason FROM banned_identifiers WHERE kind = 'username' AND normalized_value = ? LIMIT 1`
+    )
+      .bind(rawUsername.toLowerCase())
+      .first();
+    if (bannedUserMatch) {
+      return json(
+        {
+          ok: false,
+          code: 'ACCOUNT_BANNED',
+          error: 'This username is permanently banned and cannot be registered. Appeals are not permitted.',
+        },
+        403
+      );
+    }
+    if (email) {
+      const bannedEmailMatch = await env.DB.prepare(
+        `SELECT reason FROM banned_identifiers WHERE kind = 'email' AND normalized_value = ? LIMIT 1`
+      )
+        .bind(email)
+        .first();
+      if (bannedEmailMatch) {
+        return json(
+          {
+            ok: false,
+            code: 'ACCOUNT_BANNED',
+            error: 'This email address is permanently banned from Prizm Studio. Appeals are not permitted.',
+          },
+          403
+        );
+      }
+    }
+    if (normalizedPhone) {
+      const bannedPhoneMatch = await env.DB.prepare(
+        `SELECT reason FROM banned_identifiers WHERE kind = 'phone' AND normalized_value = ? LIMIT 1`
+      )
+        .bind(normalizedPhone)
+        .first();
+      if (bannedPhoneMatch) {
+        return json(
+          {
+            ok: false,
+            code: 'ACCOUNT_BANNED',
+            error: 'This phone number is permanently banned from Prizm Studio. Appeals are not permitted.',
+          },
+          403
+        );
+      }
     }
 
     const existingUser = await env.DB.prepare(`SELECT id FROM users WHERE LOWER(username) = ? LIMIT 1`)
@@ -1506,11 +2041,13 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const userId = `u_${crypto.randomUUID()}`;
     const displayName = String(body?.displayName || '').trim() || rawUsername;
     const nowIso = getNowIso(env);
+    const parsedPubKey = parseE2eePublicKeyJson(body?.e2eePublicKey);
+    const pubKeyJson = parsedPubKey ? JSON.stringify(parsedPubKey) : null;
 
     await env.DB.prepare(
-      `INSERT INTO users (id, username, display_name, email, phone, password_hash, password_salt, auth_provider, plan_tier, preferences_json, premium_expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'free', '{}', NULL, ?)`
+      `INSERT INTO users (id, username, display_name, email, phone, password_hash, password_salt, auth_provider, plan_tier, preferences_json, premium_expires_at, account_status, e2ee_public_key_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'free', '{}', NULL, 'active', ?, ?)`
     )
-      .bind(userId, rawUsername, displayName, email, phone, hash, salt, provider, nowIso)
+      .bind(userId, rawUsername, displayName, email, phone, hash, salt, provider, pubKeyJson, nowIso)
       .run();
 
     if (isPermanentOwnerUsername(rawUsername)) {
@@ -1528,10 +2065,75 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       }
     }
 
+    // Automated username keyword screening (account creation proceeds + watchlist + heads-up warning)
+    let usernameWarning: { flagged: boolean; matchedKeywords: string[]; message: string } | null = null;
+    try {
+      const kwRes = await env.DB.prepare(
+        `SELECT id, keyword, source_username, source_status, extracted_by FROM flagged_username_keywords`
+      ).all();
+      const kwRows = kwRes.results || [];
+      if (kwRows.length > 0 && !isPermanentOwnerUsername(rawUsername)) {
+        const matches = matchCandidateUsernameAgainstKeywords(rawUsername, kwRows as any);
+        if (matches.length > 0) {
+          const matchedWords = matches.map((m) => m.keyword);
+          const wlReason = `Auto-watchlisted on signup: matched flagged username keyword(s) (${matchedWords.join(', ')})`;
+          await env.DB.prepare(
+            `UPDATE users SET watchlisted_at = ?, watchlisted_reason = ?, watchlisted_by = 'system_keyword_guard' WHERE id = ?`
+          )
+            .bind(nowIso, wlReason, userId)
+            .run();
+
+          await Promise.all([
+            env.DB.prepare(
+              `INSERT INTO admin_audit_logs (id, actor_user_id, actor_username, action, target_type, target_id, details_json, created_at) VALUES (?, 'system_keyword_guard', 'system', 'user.keyword_watchlist_auto', 'user', ?, ?, ?)`
+            )
+              .bind(
+                crypto.randomUUID(),
+                userId,
+                JSON.stringify({ username: rawUsername, matchedKeywords: matchedWords }),
+                nowIso
+              )
+              .run(),
+            env.DB.prepare(
+              `INSERT INTO admin_notifications (id, kind, actor_user_id, actor_username, target_type, target_id, summary, details_json, is_read, created_at) VALUES (?, 'keyword_match_signup', ?, ?, 'user', ?, ?, ?, 0, ?)`
+            )
+              .bind(
+                crypto.randomUUID(),
+                userId,
+                rawUsername,
+                userId,
+                `New signup @${rawUsername} matched flagged keyword(s): ${matchedWords.join(', ')} (auto-watchlisted)`,
+                JSON.stringify({ username: rawUsername, matchedKeywords: matchedWords }),
+                nowIso
+              )
+              .run(),
+          ]);
+
+          usernameWarning = {
+            flagged: true,
+            matchedKeywords: matchedWords,
+            message:
+              'Heads up: this username is similar to a previously moderated username keyword. Your account has been created, and moderation may review activity on this handle closely.',
+          };
+        }
+      }
+    } catch {
+      // Safe fallback: never break signup on keyword check failure
+    }
+
     const createdRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
     const cookie = await createUserSession(userId, env, request.url);
     const bundle = await loadUserBundle(createdRow, env);
-    return json({ ok: true, authenticated: true, ...bundle }, 201, { 'Set-Cookie': cookie });
+    return json(
+      {
+        ok: true,
+        authenticated: true,
+        ...bundle,
+        ...(usernameWarning ? { usernameWarning } : {}),
+      },
+      201,
+      { 'Set-Cookie': cookie }
+    );
   }
 
   if (path === '/api/auth/login' && method === 'POST') {
@@ -1571,7 +2173,30 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     }
 
     if (userRow.suspended_at) {
-      return json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This account has been suspended.' }, 403);
+      return json(
+        {
+          ok: false,
+          code: 'ACCOUNT_SUSPENDED',
+          error: 'This account has been suspended. Every studio page is locked until you appeal via labs.prizm@gmail.com.',
+          suspendedAccount: {
+            suspended: true,
+            username: userRow.username,
+            displayName: userRow.display_name || userRow.username,
+            reason: userRow.suspended_reason || 'Account suspended by moderation.',
+            suspendedAt: userRow.suspended_at,
+            appealEmail: 'labs.prizm@gmail.com',
+          },
+        },
+        403
+      );
+    }
+
+    const parsedPubKey = parseE2eePublicKeyJson(body?.e2eePublicKey);
+    if (parsedPubKey) {
+      await env.DB.prepare(`UPDATE users SET e2ee_public_key_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(parsedPubKey), userRow.id)
+        .run();
+      userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userRow.id).first();
     }
 
     const cookie = await createUserSession(userRow.id, env, request.url);
@@ -2398,6 +3023,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   }
 
   if (path === '/api/friends' && method === 'POST') {
+    const frozenRes = enforceNotFrozen(currentUser);
+    if (frozenRes) return frozenRes;
+
     const body = await parseJson(request);
     const targetHandle = String(body?.username || '').trim().replace(/^@/, '');
     const targetUserIdInput = typeof body?.targetUserId === 'string' ? body.targetUserId.trim() : '';
@@ -2461,6 +3089,25 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         ).bind(nowIso, reversePending.id, targetUser.id, currentUser.id),
       ]);
       if ((autoUpdateRes?.meta?.changes ?? 0) === 1) {
+        await env.DB.prepare(
+          `UPDATE direct_messages SET request_status = 'accepted' WHERE conversation_key = ? AND request_status = 'pending'`
+        )
+          .bind(makeConversationKey(currentUser.id, targetUser.id))
+          .run();
+        if (currentUser.watchlisted_at) {
+          await recordWatchlistedActivity(
+            env.DB,
+            currentUser,
+            {
+              action: 'watchlist.friend_added',
+              notificationKind: 'watchlist_friend',
+              targetType: 'user',
+              targetId: targetUser.id,
+              summary: `Watchlisted user @${currentUser.username} became friends with @${targetUser.username}`,
+            },
+            nowIso
+          );
+        }
         const bundle = await loadUserBundle(currentUser, env);
         return json({
           ok: true,
@@ -2511,6 +3158,29 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .bind(currentUser.id, targetUser.id)
       .first();
 
+    await dispatchCommunityNotificationEmail(env, request, {
+      toEmail: targetUser.email,
+      recipientName: targetUser.display_name || targetUser.username,
+      kind: 'friend_request',
+      actorDisplayName: currentUser.display_name || currentUser.username,
+      targetPath: '/friends',
+    });
+
+    if (currentUser.watchlisted_at) {
+      await recordWatchlistedActivity(
+        env.DB,
+        currentUser,
+        {
+          action: 'watchlist.friend_request',
+          notificationKind: 'watchlist_friend',
+          targetType: 'user',
+          targetId: targetUser.id,
+          summary: `Watchlisted user @${currentUser.username} sent a friend request to @${targetUser.username}`,
+        },
+        nowIso
+      );
+    }
+
     const bundle = await loadUserBundle(currentUser, env);
     return json(
       {
@@ -2526,6 +3196,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
   const acceptReqMatch = path.match(/^\/api\/friends\/requests\/([^/]+)\/accept$/);
   if (acceptReqMatch && method === 'POST') {
+    const frozenRes = enforceNotFrozen(currentUser);
+    if (frozenRes) return frozenRes;
+
     const reqId = safeDecodeUriComponent(acceptReqMatch[1]);
     if (!reqId) {
       return json({ ok: false, error: 'Invalid request parameter.' }, 400);
@@ -2554,6 +3227,27 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     ]);
     if ((updateRes?.meta?.changes ?? 0) !== 1) {
       return resolveStaleFriendRequestError(env.DB, reqId, 'This friend request has already been handled.');
+    }
+
+    await env.DB.prepare(
+      `UPDATE direct_messages SET request_status = 'accepted' WHERE conversation_key = ? AND request_status = 'pending'`
+    )
+      .bind(makeConversationKey(currentUser.id, check.row.sender_id))
+      .run();
+
+    if (currentUser.watchlisted_at) {
+      await recordWatchlistedActivity(
+        env.DB,
+        currentUser,
+        {
+          action: 'watchlist.friend_added',
+          notificationKind: 'watchlist_friend',
+          targetType: 'user',
+          targetId: check.row.sender_id,
+          summary: `Watchlisted user @${currentUser.username} accepted a friend request`,
+        },
+        nowIso
+      );
     }
 
     const bundle = await loadUserBundle(currentUser, env);
@@ -2782,6 +3476,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
   // 12. Community Feed Posts
   if (path === '/api/posts' && method === 'POST') {
+    const frozenRes = enforceNotFrozen(currentUser);
+    if (frozenRes) return frozenRes;
+
     const body = await parseJson(request);
     const title = String(body?.title || '').trim().slice(0, 100);
     const caption = String(body?.caption || '').trim().slice(0, 2000);
@@ -2852,8 +3549,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
     const postId = `post_${crypto.randomUUID()}`;
     const nowIso = getNowIso(env);
+    const staffStyle = viewerIsStaff ? sanitizePostStyleConfig(body?.style) : null;
+    const styleJson = staffStyle ? JSON.stringify(staffStyle) : '{}';
+
     await env.DB.prepare(
-      `INSERT INTO posts (id, author_id, kind, title, caption, colors_json, tags_json, image_data_url, code_snippet, code_language, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO posts (id, author_id, kind, title, caption, colors_json, tags_json, style_json, image_data_url, code_snippet, code_language, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         postId,
@@ -2863,6 +3563,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         caption,
         JSON.stringify(colors),
         JSON.stringify(tags),
+        styleJson,
         imageDataUrl,
         codeSnippet,
         codeLanguage,
@@ -2870,6 +3571,23 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       )
       .run();
 
+    if (currentUser.watchlisted_at) {
+      await recordWatchlistedActivity(
+        env.DB,
+        currentUser,
+        {
+          action: 'watchlist.post_create',
+          notificationKind: 'watchlist_post',
+          targetType: 'post',
+          targetId: postId,
+          summary: `Watchlisted user @${currentUser.username} published a community post: "${title}"`,
+          details: { title, kind },
+        },
+        nowIso
+      );
+    }
+
+    const authorBadgesMap = await loadUserBadgesMap(env.DB, [currentUser.id]);
     const post = {
       id: postId,
       kind,
@@ -2877,6 +3595,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       caption,
       colors,
       tags,
+      style: staffStyle,
       imageDataUrl,
       codeSnippet,
       codeLanguage,
@@ -2889,10 +3608,15 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
           custom_badge_label: adminAccess?.customBadgeLabel ?? null,
         },
         env,
-        nowIso
+        nowIso,
+        {
+          assignedBadges: authorBadgesMap.get(currentUser.id) || [],
+          viewerIsStaff,
+        }
       ),
       likeCount: 0,
       saveCount: 0,
+      commentCount: 0,
       likedByMe: false,
       savedByMe: false,
     };
@@ -3026,9 +3750,651 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     return json({ ok: true, saved: !existing, savedColors: bundle.savedColors, savedPalettes: bundle.savedPalettes });
   }
 
+  // 13. Post Comments & Likes
+  const commentPostMatch = path.match(/^\/api\/posts\/([^/]+)\/comments$/);
+  if (commentPostMatch && method === 'POST') {
+    const frozenRes = enforceNotFrozen(currentUser);
+    if (frozenRes) return frozenRes;
+
+    const postId = safeDecodeUriComponent(commentPostMatch[1]);
+    if (!postId) return json({ ok: false, error: 'Invalid post identifier.' }, 400);
+
+    const postRow = await env.DB.prepare(`SELECT id, title FROM posts WHERE id = ? LIMIT 1`)
+      .bind(postId)
+      .first();
+    if (!postRow) return json({ ok: false, error: 'Post not found.' }, 404);
+
+    const body = await parseJson(request);
+    const commentText = typeof body?.body === 'string' ? body.body.trim().slice(0, 1000) : '';
+    if (!commentText) {
+      return json({ ok: false, error: 'Comment text is required.' }, 400);
+    }
+
+    const commentId = `cmt_${crypto.randomUUID()}`;
+    const commentNow = getNowIso(env);
+    await env.DB.prepare(
+      `INSERT INTO post_comments (id, post_id, author_id, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`
+    )
+      .bind(commentId, postId, currentUser.id, commentText, commentNow, commentNow)
+      .run();
+
+    if (currentUser.watchlisted_at) {
+      await recordWatchlistedActivity(
+        env.DB,
+        currentUser,
+        {
+          action: 'watchlist.comment_create',
+          notificationKind: 'watchlist_post',
+          targetType: 'comment',
+          targetId: commentId,
+          summary: `Watchlisted user @${currentUser.username} commented on post "${postRow.title || postId}"`,
+          details: { postId, commentId },
+        },
+        commentNow
+      );
+    }
+
+    const authorBadgesMap = await loadUserBadgesMap(env.DB, [currentUser.id]);
+    const comment = mapCommentRow(
+      {
+        id: commentId,
+        post_id: postId,
+        author_id: currentUser.id,
+        body: commentText,
+        created_at: commentNow,
+        updated_at: commentNow,
+        like_count: 0,
+        liked_by_me: 0,
+        author_username: currentUser.username,
+        author_display_name: currentUser.display_name,
+        author_avatar: currentUser.avatar_data_url,
+        author_plan_tier: currentUser.plan_tier,
+        author_premium_expires_at: currentUser.premium_expires_at,
+        author_email: currentUser.email,
+        author_watchlisted_at: currentUser.watchlisted_at,
+        author_admin_role: adminAccess?.role || null,
+        author_custom_badge: adminAccess?.customBadge ?? null,
+        author_custom_badge_label: adminAccess?.customBadgeLabel ?? null,
+      },
+      env,
+      commentNow,
+      {
+        assignedBadges: authorBadgesMap.get(currentUser.id) || [],
+        viewerIsStaff,
+        viewerUserId: currentUser.id,
+      }
+    );
+
+    return json({ ok: true, comment }, 201);
+  }
+
+  const commentLikeMatch = path.match(/^\/api\/comments\/([^/]+)\/like$/);
+  if (commentLikeMatch && method === 'POST') {
+    const commentId = safeDecodeUriComponent(commentLikeMatch[1]);
+    if (!commentId) return json({ ok: false, error: 'Invalid comment identifier.' }, 400);
+
+    const existingComment = await env.DB.prepare(`SELECT id FROM post_comments WHERE id = ? LIMIT 1`)
+      .bind(commentId)
+      .first();
+    if (!existingComment) return json({ ok: false, error: 'Comment not found.' }, 404);
+
+    const existingLike = await env.DB.prepare(
+      `SELECT comment_id FROM comment_likes WHERE comment_id = ? AND user_id = ? LIMIT 1`
+    )
+      .bind(commentId, currentUser.id)
+      .first();
+
+    if (existingLike) {
+      await env.DB.prepare(`DELETE FROM comment_likes WHERE comment_id = ? AND user_id = ?`)
+        .bind(commentId, currentUser.id)
+        .run();
+    } else {
+      await env.DB.prepare(
+        `INSERT INTO comment_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)`
+      )
+        .bind(commentId, currentUser.id, getNowIso(env))
+        .run();
+    }
+
+    const cntRow = await env.DB.prepare(
+      `SELECT COUNT(*) AS cnt FROM comment_likes WHERE comment_id = ?`
+    )
+      .bind(commentId)
+      .first();
+
+    return json({
+      ok: true,
+      liked: !existingLike,
+      likeCount: Number(cntRow?.cnt || 0),
+    });
+  }
+
+  const commentItemMatch = path.match(/^\/api\/comments\/([^/]+)$/);
+  if (commentItemMatch) {
+    const commentId = safeDecodeUriComponent(commentItemMatch[1]);
+    if (!commentId) return json({ ok: false, error: 'Invalid comment identifier.' }, 400);
+
+    const existing = await env.DB.prepare(`SELECT * FROM post_comments WHERE id = ? LIMIT 1`)
+      .bind(commentId)
+      .first();
+    if (!existing) return json({ ok: false, error: 'Comment not found.' }, 404);
+
+    if (method === 'PATCH' || method === 'PUT') {
+      const frozenRes = enforceNotFrozen(currentUser);
+      if (frozenRes) return frozenRes;
+
+      // Admins/Moderators can delete any comment, never edit someone else's comment
+      if (existing.author_id !== currentUser.id) {
+        return json(
+          { ok: false, code: 'FORBIDDEN', error: 'Comments can only be edited by their original author.' },
+          403
+        );
+      }
+
+      const body = await parseJson(request);
+      const nextBody = typeof body?.body === 'string' ? body.body.trim().slice(0, 1000) : '';
+      if (!nextBody) {
+        return json({ ok: false, error: 'Comment text cannot be empty.' }, 400);
+      }
+
+      const editNow = getNowIso(env);
+      await env.DB.prepare(`UPDATE post_comments SET body = ?, updated_at = ? WHERE id = ?`)
+        .bind(nextBody, editNow, commentId)
+        .run();
+
+      const updatedRow = await env.DB.prepare(
+        `SELECT c.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar,
+          u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email,
+          u.watchlisted_at AS author_watchlisted_at,
+          au.role AS author_admin_role, au.custom_badge AS author_custom_badge, au.custom_badge_label AS author_custom_badge_label,
+          (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = c.id) AS like_count,
+          (SELECT COUNT(*) FROM comment_likes cl2 WHERE cl2.comment_id = c.id AND cl2.user_id = ?) AS liked_by_me
+         FROM post_comments c
+         JOIN users u ON u.id = c.author_id
+         LEFT JOIN admin_users au ON au.user_id = u.id
+         WHERE c.id = ? LIMIT 1`
+      )
+        .bind(currentUser.id, commentId)
+        .first();
+
+      const authorBadgesMap = await loadUserBadgesMap(env.DB, [existing.author_id]);
+      return json({
+        ok: true,
+        comment: mapCommentRow(updatedRow, env, editNow, {
+          assignedBadges: authorBadgesMap.get(existing.author_id) || [],
+          viewerIsStaff,
+          viewerUserId: currentUser.id,
+        }),
+      });
+    }
+
+    if (method === 'DELETE') {
+      const canDelete = existing.author_id === currentUser.id || viewerIsStaff;
+      if (!canDelete) {
+        return json({ ok: false, code: 'FORBIDDEN', error: 'You cannot delete this comment.' }, 403);
+      }
+
+      await Promise.all([
+        env.DB.prepare(`DELETE FROM comment_likes WHERE comment_id = ?`).bind(commentId).run(),
+        env.DB.prepare(`DELETE FROM post_comments WHERE id = ?`).bind(commentId).run(),
+      ]);
+
+      if (viewerIsStaff && existing.author_id !== currentUser.id) {
+        await env.DB.prepare(
+          `INSERT INTO admin_audit_logs (id, actor_user_id, actor_username, action, target_type, target_id, details_json, created_at) VALUES (?, ?, ?, 'comment.delete', 'comment', ?, ?, ?)`
+        )
+          .bind(
+            crypto.randomUUID(),
+            currentUser.id,
+            currentUser.username,
+            commentId,
+            JSON.stringify({ postId: existing.post_id, authorId: existing.author_id }),
+            getNowIso(env)
+          )
+          .run();
+      }
+
+      return json({ ok: true, deleted: true });
+    }
+  }
+
+  // 14. End-to-End Encrypted Direct Messaging
+  if (path === '/api/messages/keys' && method === 'PUT') {
+    const body = await parseJson(request);
+    const parsedPubKey = parseE2eePublicKeyJson(body?.e2eePublicKey);
+    if (!parsedPubKey) {
+      return json({ ok: false, error: 'Valid ECDH P-256 public JWK is required.' }, 400);
+    }
+
+    await env.DB.prepare(`UPDATE users SET e2ee_public_key_json = ? WHERE id = ?`)
+      .bind(JSON.stringify(parsedPubKey), currentUser.id)
+      .run();
+
+    return json({ ok: true, e2eePublicKey: parsedPubKey });
+  }
+
+  const dmRecipientMatch = path.match(/^\/api\/messages\/recipient\/([^/]+)$/);
+  if (dmRecipientMatch && method === 'GET') {
+    const rawUsername = safeDecodeUriComponent(dmRecipientMatch[1]);
+    const cleanHandle = rawUsername ? rawUsername.trim().replace(/^@/, '').toLowerCase() : '';
+    if (!cleanHandle) {
+      return json({ ok: false, error: 'Enter a valid username.' }, 400);
+    }
+
+    const peerRow = await env.DB.prepare(
+      `SELECT u.*, au.role AS admin_role, au.custom_badge, au.custom_badge_label
+       FROM users u
+       LEFT JOIN admin_users au ON au.user_id = u.id
+       WHERE LOWER(u.username) = ? LIMIT 1`
+    )
+      .bind(cleanHandle)
+      .first();
+
+    if (!peerRow) {
+      return json({ ok: false, error: `User "@${cleanHandle}" was not found.` }, 404);
+    }
+    if (peerRow.suspended_at) {
+      return json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This user account is suspended.' }, 403);
+    }
+    if (peerRow.id === currentUser.id) {
+      return json({ ok: false, error: 'Choose another user to message.' }, 400);
+    }
+
+    const [mutualRow, pendingReqRow, acceptedDmRow, badgeMap] = await Promise.all([
+      env.DB.prepare(
+        `SELECT 1 AS linked FROM friends f1 WHERE f1.user_id = ? AND f1.friend_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id) LIMIT 1`
+      )
+        .bind(currentUser.id, peerRow.id)
+        .first(),
+      env.DB.prepare(
+        `SELECT sender_id, recipient_id FROM friend_requests WHERE ((sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)) AND status = 'pending' LIMIT 1`
+      )
+        .bind(currentUser.id, peerRow.id, peerRow.id, currentUser.id)
+        .first(),
+      env.DB.prepare(
+        `SELECT id FROM direct_messages WHERE conversation_key = ? AND request_status = 'accepted' LIMIT 1`
+      )
+        .bind(makeConversationKey(currentUser.id, peerRow.id))
+        .first(),
+      loadUserBadgesMap(env.DB, [peerRow.id]),
+    ]);
+
+    const pendingFriendRequest = pendingReqRow
+      ? pendingReqRow.sender_id === currentUser.id
+        ? 'outgoing'
+        : 'incoming'
+      : 'none';
+
+    return json({
+      ok: true,
+      recipient: sanitizePublicAuthor(peerRow, env, nowIso, {
+        assignedBadges: badgeMap.get(peerRow.id) || [],
+        viewerIsStaff,
+      }),
+      isFriend: Boolean(mutualRow),
+      pendingFriendRequest,
+      hasAcceptedDmHistory: Boolean(acceptedDmRow),
+    });
+  }
+
+  if (path === '/api/messages/threads' && method === 'GET') {
+    const dmRes = await env.DB.prepare(
+      `SELECT * FROM direct_messages WHERE sender_id = ? OR recipient_id = ? ORDER BY created_at DESC LIMIT 500`
+    )
+      .bind(currentUser.id, currentUser.id)
+      .all();
+
+    const allDms = dmRes.results || [];
+    const peerBuckets = new Map<
+      string,
+      { latest: any; unreadCount: number; hasPendingIncoming: boolean; hasPendingOutgoing: boolean; hasAccepted: boolean }
+    >();
+
+    for (const row of allDms) {
+      const peerId = row.sender_id === currentUser.id ? row.recipient_id : row.sender_id;
+      const status = row.request_status || 'accepted';
+      let bucket = peerBuckets.get(peerId);
+      if (!bucket) {
+        bucket = {
+          latest: row,
+          unreadCount: 0,
+          hasPendingIncoming: false,
+          hasPendingOutgoing: false,
+          hasAccepted: false,
+        };
+        peerBuckets.set(peerId, bucket);
+      }
+      if (status === 'accepted') {
+        bucket.hasAccepted = true;
+        if (row.recipient_id === currentUser.id && !row.read_at) {
+          bucket.unreadCount++;
+        }
+      } else if (status === 'pending') {
+        if (row.recipient_id === currentUser.id) {
+          bucket.hasPendingIncoming = true;
+        } else {
+          bucket.hasPendingOutgoing = true;
+        }
+      }
+    }
+
+    const peerIds = Array.from(peerBuckets.keys());
+    if (peerIds.length === 0) {
+      return json({ ok: true, threads: [] });
+    }
+
+    const placeholders = peerIds.map(() => '?').join(', ');
+    const [peersRes, friendsRes, badgesMap] = await Promise.all([
+      env.DB.prepare(
+        `SELECT u.*, au.role AS admin_role, au.custom_badge, au.custom_badge_label
+         FROM users u
+         LEFT JOIN admin_users au ON au.user_id = u.id
+         WHERE u.id IN (${placeholders})`
+      )
+        .bind(...peerIds)
+        .all(),
+      env.DB.prepare(
+        `SELECT f1.friend_id FROM friends f1 WHERE f1.user_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id)`
+      )
+        .bind(currentUser.id)
+        .all(),
+      loadUserBadgesMap(env.DB, peerIds),
+    ]);
+
+    const friendIdSet = new Set((friendsRes.results || []).map((r: any) => String(r.friend_id)));
+    const peerMap = new Map<string, any>();
+    for (const p of peersRes.results || []) {
+      peerMap.set(String(p.id), p);
+    }
+
+    const threads: any[] = [];
+    for (const peerId of peerIds) {
+      const peerRow = peerMap.get(peerId);
+      const bucket = peerBuckets.get(peerId);
+      if (!peerRow || !bucket) continue;
+      const latestStatus = bucket.latest.request_status || 'accepted';
+      if (latestStatus === 'declined' && !bucket.hasAccepted && !bucket.hasPendingIncoming) {
+        continue;
+      }
+
+      threads.push({
+        peer: sanitizePublicAuthor(peerRow, env, nowIso, {
+          assignedBadges: badgesMap.get(peerId) || [],
+          viewerIsStaff,
+        }),
+        isFriend: friendIdSet.has(peerId),
+        requestStatus: bucket.hasPendingIncoming ? 'pending' : bucket.hasAccepted ? 'accepted' : latestStatus,
+        isIncomingRequest: bucket.hasPendingIncoming,
+        hasPendingOutgoingRequest: bucket.hasPendingOutgoing && !bucket.hasAccepted,
+        unreadCount: bucket.unreadCount,
+        latestMessage: mapDirectMessageRow(bucket.latest),
+      });
+    }
+
+    return json({ ok: true, threads });
+  }
+
+  const dmThreadMatch = path.match(/^\/api\/messages\/thread\/([^/]+)$/);
+  if (dmThreadMatch && method === 'GET') {
+    const rawUsername = safeDecodeUriComponent(dmThreadMatch[1]);
+    const cleanHandle = rawUsername ? rawUsername.trim().replace(/^@/, '').toLowerCase() : '';
+    if (!cleanHandle) return json({ ok: false, error: 'Invalid username.' }, 400);
+
+    const peerRow = await env.DB.prepare(
+      `SELECT u.*, au.role AS admin_role, au.custom_badge, au.custom_badge_label
+       FROM users u LEFT JOIN admin_users au ON au.user_id = u.id
+       WHERE LOWER(u.username) = ? LIMIT 1`
+    )
+      .bind(cleanHandle)
+      .first();
+
+    if (!peerRow) return json({ ok: false, error: `User "@${cleanHandle}" not found.` }, 404);
+
+    const convKey = makeConversationKey(currentUser.id, peerRow.id);
+    const readNow = getNowIso(env);
+
+    // Mark incoming accepted messages read
+    await env.DB.prepare(
+      `UPDATE direct_messages SET read_at = ? WHERE conversation_key = ? AND recipient_id = ? AND request_status = 'accepted' AND read_at IS NULL`
+    )
+      .bind(readNow, convKey, currentUser.id)
+      .run();
+
+    const [msgRes, mutualRow, pendingReqRow, badgesMap] = await Promise.all([
+      env.DB.prepare(
+        `SELECT * FROM direct_messages WHERE conversation_key = ? AND request_status != 'declined' ORDER BY created_at ASC LIMIT 300`
+      )
+        .bind(convKey)
+        .all(),
+      env.DB.prepare(
+        `SELECT 1 AS linked FROM friends f1 WHERE f1.user_id = ? AND f1.friend_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id) LIMIT 1`
+      )
+        .bind(currentUser.id, peerRow.id)
+        .first(),
+      env.DB.prepare(
+        `SELECT sender_id FROM friend_requests WHERE ((sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)) AND status = 'pending' LIMIT 1`
+      )
+        .bind(currentUser.id, peerRow.id, peerRow.id, currentUser.id)
+        .first(),
+      loadUserBadgesMap(env.DB, [peerRow.id]),
+    ]);
+
+    const messages = (msgRes.results || []).map(mapDirectMessageRow);
+
+    const pendingFriendRequest = pendingReqRow
+      ? pendingReqRow.sender_id === currentUser.id
+        ? 'outgoing'
+        : 'incoming'
+      : 'none';
+
+    return json({
+      ok: true,
+      peer: sanitizePublicAuthor(peerRow, env, readNow, {
+        assignedBadges: badgesMap.get(peerRow.id) || [],
+        viewerIsStaff,
+      }),
+      isFriend: Boolean(mutualRow),
+      pendingFriendRequest,
+      messages,
+    });
+  }
+
+  if (path === '/api/messages/send' && method === 'POST') {
+    const frozenRes = enforceNotFrozen(currentUser);
+    if (frozenRes) return frozenRes;
+
+    const body = await parseJson(request);
+    const recipientHandle = String(body?.recipientUsername || '').trim().replace(/^@/, '').toLowerCase();
+    if (!recipientHandle) {
+      return json({ ok: false, error: 'Recipient username is required.' }, 400);
+    }
+
+    const peerRow = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1`)
+      .bind(recipientHandle)
+      .first();
+    if (!peerRow) {
+      return json({ ok: false, error: `User "@${recipientHandle}" was not found.` }, 404);
+    }
+    if (peerRow.id === currentUser.id) {
+      return json({ ok: false, error: 'You cannot send a direct message to yourself.' }, 400);
+    }
+    if (peerRow.suspended_at) {
+      return json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This account is suspended.' }, 403);
+    }
+
+    const iv = typeof body?.iv === 'string' ? body.iv.trim() : '';
+    let encJson = '';
+    if (typeof body?.encryptedPayloadJson === 'string' && body.encryptedPayloadJson.trim()) {
+      encJson = body.encryptedPayloadJson.trim();
+    } else if (body?.encryptedPayload && typeof body.encryptedPayload === 'object') {
+      encJson = JSON.stringify(body.encryptedPayload);
+    }
+    let parsedEncCheck: any = null;
+    try {
+      parsedEncCheck = encJson ? JSON.parse(encJson) : null;
+    } catch {
+      parsedEncCheck = null;
+    }
+
+    const rawSenderJwk = body?.senderPubJwk;
+    const rawRecipientJwk = body?.recipientPubJwk ?? peerRow.e2ee_public_key_json;
+
+    if (
+      !iv ||
+      !parsedEncCheck ||
+      (!parsedEncCheck.ciphertextB64 && !parsedEncCheck.ciphertext) ||
+      !rawSenderJwk
+    ) {
+      return json({ ok: false, error: 'End-to-end encrypted payload, IV, and sender public key are required.' }, 400);
+    }
+
+    if (encJson.length > 750000) {
+      return json({ ok: false, error: 'Encrypted message payload exceeds size limit (750 KB).' }, 400);
+    }
+
+    const senderJwkStr = typeof rawSenderJwk === 'string' ? rawSenderJwk : JSON.stringify(rawSenderJwk);
+    const recipientJwkStr = rawRecipientJwk
+      ? typeof rawRecipientJwk === 'string'
+        ? rawRecipientJwk
+        : JSON.stringify(rawRecipientJwk)
+      : null;
+
+    const convKey = makeConversationKey(currentUser.id, peerRow.id);
+    const [mutualRow, priorAcceptedRow] = await Promise.all([
+      env.DB.prepare(
+        `SELECT 1 AS linked FROM friends f1 WHERE f1.user_id = ? AND f1.friend_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id) LIMIT 1`
+      )
+        .bind(currentUser.id, peerRow.id)
+        .first(),
+      env.DB.prepare(
+        `SELECT id FROM direct_messages WHERE conversation_key = ? AND request_status = 'accepted' LIMIT 1`
+      )
+        .bind(convKey)
+        .first(),
+    ]);
+
+    const isFriend = Boolean(mutualRow);
+    const canGoStraightThrough = isFriend || Boolean(priorAcceptedRow);
+    const isRequest = canGoStraightThrough ? 0 : 1;
+    const requestStatus = canGoStraightThrough ? 'accepted' : 'pending';
+
+    const dmId = `dm_${crypto.randomUUID()}`;
+    const dmNow = getNowIso(env);
+
+    await env.DB.prepare(
+      `INSERT INTO direct_messages (id, conversation_key, sender_id, recipient_id, is_request, request_status, encrypted_payload_json, sender_pub_jwk, recipient_pub_jwk, iv, created_at, read_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`
+    )
+      .bind(
+        dmId,
+        convKey,
+        currentUser.id,
+        peerRow.id,
+        isRequest,
+        requestStatus,
+        encJson,
+        senderJwkStr,
+        recipientJwkStr,
+        iv,
+        dmNow
+      )
+      .run();
+
+    await dispatchCommunityNotificationEmail(env, request, {
+      toEmail: peerRow.email,
+      recipientName: peerRow.display_name || peerRow.username,
+      kind: isRequest ? 'message_request' : 'new_message',
+      actorDisplayName: currentUser.display_name || currentUser.username,
+      targetPath: '/messages',
+    });
+
+    if (currentUser.watchlisted_at) {
+      await recordWatchlistedActivity(
+        env.DB,
+        currentUser,
+        {
+          action: isRequest ? 'watchlist.dm_request' : 'watchlist.dm_sent',
+          notificationKind: 'watchlist_dm',
+          targetType: 'direct_message',
+          targetId: dmId,
+          summary: `Watchlisted user @${currentUser.username} sent an encrypted ${isRequest ? 'message request' : 'direct message'} to @${peerRow.username}`,
+          details: { recipientUsername: peerRow.username, isRequest: Boolean(isRequest) },
+        },
+        dmNow
+      );
+    }
+
+    return json(
+      {
+        ok: true,
+        isFriend,
+        isRequest: Boolean(isRequest),
+        requestStatus,
+        recipientDisplayName: peerRow.display_name || peerRow.username,
+        message: mapDirectMessageRow({
+          id: dmId,
+          conversation_key: convKey,
+          sender_id: currentUser.id,
+          recipient_id: peerRow.id,
+          is_request: isRequest,
+          request_status: requestStatus,
+          encrypted_payload_json: encJson,
+          sender_pub_jwk: senderJwkStr,
+          recipient_pub_jwk: recipientJwkStr,
+          iv,
+          created_at: dmNow,
+          read_at: null,
+        }),
+      },
+      201
+    );
+  }
+
+  const dmRequestActionMatch = path.match(/^\/api\/messages\/requests\/([^/]+)\/(accept|decline)$/);
+  if (dmRequestActionMatch && method === 'POST') {
+    const peerId = safeDecodeUriComponent(dmRequestActionMatch[1]);
+    const decision = dmRequestActionMatch[2];
+    if (!peerId) return json({ ok: false, error: 'Invalid peer id.' }, 400);
+
+    const convKey = makeConversationKey(currentUser.id, peerId);
+    const nextStatus = decision === 'accept' ? 'accepted' : 'declined';
+    const actNow = getNowIso(env);
+
+    if (decision === 'accept') {
+      await env.DB.prepare(
+        `UPDATE direct_messages SET request_status = 'accepted', read_at = COALESCE(read_at, ?) WHERE conversation_key = ? AND sender_id = ? AND recipient_id = ? AND request_status = 'pending'`
+      )
+        .bind(actNow, convKey, peerId, currentUser.id)
+        .run();
+    } else {
+      await env.DB.prepare(
+        `UPDATE direct_messages SET request_status = 'declined' WHERE conversation_key = ? AND sender_id = ? AND recipient_id = ? AND request_status = 'pending'`
+      )
+        .bind(convKey, peerId, currentUser.id)
+        .run();
+    }
+
+    return json({ ok: true, status: nextStatus, peerId });
+  }
+
   if (path.startsWith('/api/posts/') && method === 'DELETE') {
     const postId = decodeURIComponent(path.slice('/api/posts/'.length));
-    await env.DB.prepare(`DELETE FROM posts WHERE id = ? AND author_id = ?`).bind(postId, currentUser.id).run();
+    const ownedPost = await env.DB.prepare(`SELECT id FROM posts WHERE id = ? AND author_id = ? LIMIT 1`)
+      .bind(postId, currentUser.id)
+      .first();
+    if (ownedPost) {
+      await env.DB.prepare(
+        `DELETE FROM comment_likes WHERE comment_id IN (SELECT id FROM post_comments WHERE post_id = ?)`
+      )
+        .bind(postId)
+        .run();
+      await Promise.all([
+        env.DB.prepare(`DELETE FROM post_comments WHERE post_id = ?`).bind(postId).run(),
+        env.DB.prepare(`DELETE FROM post_likes WHERE post_id = ?`).bind(postId).run(),
+        env.DB.prepare(`DELETE FROM post_saves WHERE post_id = ?`).bind(postId).run(),
+        env.DB.prepare(`DELETE FROM posts WHERE id = ? AND author_id = ?`).bind(postId, currentUser.id).run(),
+      ]);
+    }
     return json({ ok: true });
   }
 

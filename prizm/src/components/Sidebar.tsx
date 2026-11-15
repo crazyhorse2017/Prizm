@@ -6,10 +6,12 @@ import {
   Compass,
   Contrast,
   ExternalLink,
+  History,
   Home,
   Keyboard,
   Layers,
   Layout,
+  MessageSquare,
   Palette,
   Pipette,
   Sliders,
@@ -27,6 +29,7 @@ import { PrizmLogo } from './ui/PrizmLogo.tsx';
 import { CrownBadge } from './ui/CrownBadge.tsx';
 import { UserIdentityBadges } from './ui/UserIdentityBadges.tsx';
 import { isPaidTier, hasProAccess } from '../utils/plans.ts';
+import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 
 export const NAV_GROUPS = [
   {
@@ -62,6 +65,7 @@ export const NAV_GROUPS = [
     label: 'Account & Community',
     items: [
       { id: 'feed', label: 'Community Feed', icon: Users },
+      { id: 'messages', label: 'Messages', icon: MessageSquare },
       { id: 'saved', label: 'Saved Palettes', icon: Bookmark },
       { id: 'ai', label: 'Prizm AI', icon: Bot },
       { id: 'profile', label: 'Profile', icon: User },
@@ -69,7 +73,10 @@ export const NAV_GROUPS = [
   },
   {
     label: 'Workspace',
-    items: [{ id: 'settings', label: 'Settings', icon: Settings }],
+    items: [
+      { id: 'updates', label: 'Updates', icon: History },
+      { id: 'settings', label: 'Settings', icon: Settings },
+    ],
   },
 ];
 
@@ -87,7 +94,12 @@ export function Sidebar() {
     setShortcutsOpen,
     mobileDrawerOpen,
     setMobileDrawerOpen,
+    unreadMessagesCount,
+    pendingMessageRequestsCount,
+    siteStatus,
   } = usePrizm();
+
+  const totalDmAlerts = user ? (unreadMessagesCount || 0) + (pendingMessageRequestsCount || 0) : 0;
 
   const isOwner = Boolean(user && (user.isOwner || planTier === 'owner'));
   const isMaggie = Boolean(
@@ -142,6 +154,9 @@ export function Sidebar() {
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = currentPage === item.id;
+                const isComingSoon = isRouteMarkedComingSoon(item.id, siteStatus);
+                const showMessagesCount = item.id === 'messages' && totalDmAlerts > 0;
+                const showFriendCount = item.id === 'profile' && incomingFriendRequestsCount > 0;
                 return (
                   <button
                     key={item.id}
@@ -156,12 +171,33 @@ export function Sidebar() {
                   >
                     <Icon size={16} className="shrink-0" />
                     <span className="truncate">{item.label}</span>
-                    {item.id === 'profile' && incomingFriendRequestsCount > 0 ? (
-                      <span
-                        className="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums shrink-0"
-                        aria-label={`${incomingFriendRequestsCount} pending friend request${incomingFriendRequestsCount === 1 ? '' : 's'}`}
-                      >
-                        {incomingFriendRequestsCount > 99 ? '99+' : incomingFriendRequestsCount}
+                    {isComingSoon || showMessagesCount || showFriendCount ? (
+                      <span className="ml-auto flex items-center gap-1 shrink-0">
+                        {isComingSoon ? (
+                          <span
+                            title="Coming Soon"
+                            aria-label="Coming Soon"
+                            className="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide leading-none bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/35"
+                          >
+                            Soon
+                          </span>
+                        ) : null}
+                        {showMessagesCount ? (
+                          <span
+                            className="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+                            aria-label={`${totalDmAlerts} unread message or request${totalDmAlerts === 1 ? '' : 's'}`}
+                          >
+                            {totalDmAlerts > 99 ? '99+' : totalDmAlerts}
+                          </span>
+                        ) : null}
+                        {showFriendCount ? (
+                          <span
+                            className="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+                            aria-label={`${incomingFriendRequestsCount} pending friend request${incomingFriendRequestsCount === 1 ? '' : 's'}`}
+                          >
+                            {incomingFriendRequestsCount > 99 ? '99+' : incomingFriendRequestsCount}
+                          </span>
+                        ) : null}
                       </span>
                     ) : null}
                   </button>
