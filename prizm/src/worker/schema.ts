@@ -38,6 +38,15 @@ const USER_V5_COLUMNS: readonly TableColumnDef[] = [
   { name: 'e2ee_public_key_json', definition: 'TEXT' },
 ];
 
+const USER_V6_COLUMNS: readonly TableColumnDef[] = [
+  { name: 'e2ee_key_backup_json', definition: 'TEXT' },
+];
+
+const DM_V6_COLUMNS: readonly TableColumnDef[] = [
+  { name: 'edited_at', definition: 'TEXT' },
+  { name: 'deleted_at', definition: 'TEXT' },
+];
+
 const ADMIN_USER_V4_COLUMNS: readonly TableColumnDef[] = [
   { name: 'custom_badge', definition: 'TEXT' },
   { name: 'custom_badge_label', definition: 'TEXT' },
@@ -248,6 +257,25 @@ const DDL_STATEMENTS: readonly string[] = [
     '  created_at TEXT NOT NULL\n' +
     ')',
   'CREATE INDEX IF NOT EXISTS idx_flagged_kw ON flagged_username_keywords(keyword)',
+  'CREATE TABLE IF NOT EXISTS user_follows (\n' +
+    '  follower_id TEXT NOT NULL,\n' +
+    '  following_id TEXT NOT NULL,\n' +
+    '  created_at TEXT NOT NULL,\n' +
+    '  PRIMARY KEY (follower_id, following_id)\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_follows_follower ON user_follows(follower_id)',
+  'CREATE INDEX IF NOT EXISTS idx_follows_following ON user_follows(following_id)',
+  'CREATE TABLE IF NOT EXISTS dm_thread_states (\n' +
+    '  user_id TEXT NOT NULL,\n' +
+    '  peer_id TEXT NOT NULL,\n' +
+    '  cleared_before_at TEXT,\n' +
+    '  deleted_at TEXT,\n' +
+    "  retention_mode TEXT NOT NULL DEFAULT 'never',\n" +
+    '  last_viewed_at TEXT,\n' +
+    '  updated_at TEXT NOT NULL,\n' +
+    '  PRIMARY KEY (user_id, peer_id)\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_dm_thread_state_user ON dm_thread_states(user_id)',
 ];
 
 /**
@@ -317,11 +345,12 @@ WHERE NOT EXISTS (
 }
 
 async function runSchemaInit(db: any, nowIso: string): Promise<void> {
-  // 1. Conditionally add missing V3 columns to users
+  // 1. Conditionally add missing V3/V5/V6 columns to users
   await ensureTableColumns(db, 'users', USER_V3_COLUMNS);
   await ensureTableColumns(db, 'users', USER_V5_COLUMNS);
+  await ensureTableColumns(db, 'users', USER_V6_COLUMNS);
 
-  // 2. Execute idempotent CREATE TABLE & CREATE INDEX statements (V3 + V4 + V5)
+  // 2. Execute idempotent CREATE TABLE & CREATE INDEX statements (V3 + V4 + V5 + V6)
   for (const statement of DDL_STATEMENTS) {
     try {
       await db.prepare(statement).run();
@@ -330,10 +359,11 @@ async function runSchemaInit(db: any, nowIso: string): Promise<void> {
     }
   }
 
-  // 3. Conditionally add missing V4/V5 columns to admin_users and posts on upgraded DBs
+  // 3. Conditionally add missing V4/V5/V6 columns to admin_users, posts, and direct_messages
   await ensureTableColumns(db, 'admin_users', ADMIN_USER_V4_COLUMNS);
   await ensureTableColumns(db, 'posts', POST_V4_COLUMNS);
   await ensureTableColumns(db, 'posts', POST_V5_COLUMNS);
+  await ensureTableColumns(db, 'direct_messages', DM_V6_COLUMNS);
 
   // 4. Normalize legacy unreciprocated one-way friends rows to pending friend_requests
   await normalizeLegacyFriends(db);

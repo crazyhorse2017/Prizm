@@ -4,6 +4,7 @@ import type {
   AnnouncementRecord,
   AnnouncementStyleConfig,
   CvdMode,
+  DmRetentionMode,
   RouteId,
   SiteControlsState,
   UserPreferences,
@@ -13,11 +14,16 @@ import type {
 export interface SiteSettings {
   theme: 'dark' | 'light';
   accent: AccentPreset;
+  customAccentHex?: string;
+  dmRetention?: DmRetentionMode;
   highContrast: boolean;
   cvdMode: CvdMode;
   cvdAssist: boolean;
   cvdSimulateScreen: boolean;
 }
+
+export const DEFAULT_CUSTOM_ACCENT_HEX = '#8B75C9';
+export const DEFAULT_DM_RETENTION_MODE: DmRetentionMode = 'never';
 
 export const DEFAULT_ACTIVE_COLOR = '#8B75C9';
 
@@ -45,7 +51,23 @@ const VALID_SESSION_ACCENTS: ReadonlySet<string> = new Set([
   'blue',
   'gold',
   'active',
+  'custom',
 ]);
+
+const VALID_DM_RETENTION_MODES: ReadonlySet<string> = new Set([
+  'never',
+  '24h',
+  'after_viewing',
+]);
+
+const HEX6_PATTERN = /^#?[0-9A-Fa-f]{6}$/;
+
+export function sanitizePreferenceHex(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!HEX6_PATTERN.test(trimmed)) return undefined;
+  return (trimmed.startsWith('#') ? trimmed : `#${trimmed}`).toUpperCase();
+}
 
 const VALID_CVD_MODES: ReadonlySet<string> = new Set([
   'normal',
@@ -88,10 +110,17 @@ export function resolveNextSessionPreferences(
     typeof preferences.cvdSimulateScreen === 'boolean'
       ? preferences.cvdSimulateScreen
       : DEFAULT_SITE_SETTINGS.cvdSimulateScreen;
+  const customAccentHex = sanitizePreferenceHex(preferences.customAccentHex);
+  const dmRetention =
+    typeof preferences.dmRetention === 'string' && VALID_DM_RETENTION_MODES.has(preferences.dmRetention)
+      ? (preferences.dmRetention as DmRetentionMode)
+      : undefined;
 
   return {
     theme,
     accent,
+    ...(customAccentHex ? { customAccentHex } : {}),
+    ...(dmRetention ? { dmRetention } : {}),
     highContrast,
     cvdMode,
     cvdAssist,
@@ -165,6 +194,7 @@ export const CONSTRUCTION_ROUTE_OPTIONS: ConstructionRouteOption[] = [
 export interface AnnouncementStylePreset {
   name: string;
   description: string;
+  ownerOnly?: boolean;
   style: AnnouncementStyleConfig & {
     layout: AnnouncementLayout;
     surfaceBg: string;
@@ -241,6 +271,23 @@ export const ANNOUNCEMENT_STYLE_PRESETS: AnnouncementStylePreset[] = [
       showAuthor: true,
     },
     colors: ['#A1A8B8', '#5B6270', '#141519', '#E5E7EB'],
+  },
+  {
+    name: 'Prizmarine',
+    description: 'Owner signature deep sea prismarine & luminous aqua accents',
+    ownerOnly: true,
+    style: {
+      layout: 'hero_banner',
+      surfaceBg: '#071F22',
+      gradientEnd: '#0D3B3D',
+      borderColor: '#2FAFA3',
+      accentColor: '#43D6C5',
+      textColor: '#E8FFFB',
+      mutedTextColor: '#8BC9C1',
+      titleScale: 'lg',
+      showAuthor: true,
+    },
+    colors: ['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB'],
   },
 ];
 

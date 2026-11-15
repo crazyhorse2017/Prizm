@@ -158,8 +158,31 @@ export const apiClient = {
   getUpdates: () => requestJson('/api/updates', { method: 'GET' }),
   searchUsersForDm: (q: string = '') =>
     requestJson(`/api/users/search?q=${encodeURIComponent(q)}`, { method: 'GET' }),
-  updateE2EEKey: (e2eePublicKey: JsonWebKey) =>
-    requestJson('/api/messages/keys', { method: 'PUT', body: JSON.stringify({ e2eePublicKey }) }),
+  getPublicProfile: (username: string) =>
+    requestJson(`/api/profile/${encodeURIComponent(username.replace(/^@/, ''))}`, {
+      method: 'GET',
+    }),
+  followUser: (targetUsernameOrId: string) =>
+    requestJson(`/api/users/${encodeURIComponent(targetUsernameOrId.replace(/^@/, ''))}/follow`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  unfollowUser: (targetUsernameOrId: string) =>
+    requestJson(`/api/users/${encodeURIComponent(targetUsernameOrId.replace(/^@/, ''))}/follow`, {
+      method: 'DELETE',
+    }),
+  resolveMentions: (handles: string[]) =>
+    requestJson('/api/users/resolve-mentions', {
+      method: 'POST',
+      body: JSON.stringify({ handles }),
+    }),
+  updateE2EEKey: (e2eePublicKey: JsonWebKey, e2eeKeyBackup?: any) =>
+    requestJson('/api/messages/keys', {
+      method: 'PUT',
+      body: JSON.stringify(
+        e2eeKeyBackup ? { e2eePublicKey, e2eeKeyBackup } : { e2eePublicKey }
+      ),
+    }),
   getMessageRecipient: (username: string) =>
     requestJson(`/api/messages/recipient/${encodeURIComponent(username.replace(/^@/, ''))}`, {
       method: 'GET',
@@ -176,10 +199,50 @@ export const apiClient = {
     senderPubJwk: JsonWebKey | string;
     recipientPubJwk?: JsonWebKey | string | null;
     iv: string;
+    sharedProfileIds?: string[];
   }) =>
     requestJson('/api/messages/send', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  editDirectMessage: (
+    messageId: string,
+    payload: {
+      encryptedPayloadJson?: string;
+      encryptedPayload?: { ciphertextB64?: string; ciphertext?: string; saltB64?: string };
+      senderPubJwk: JsonWebKey | string;
+      recipientPubJwk?: JsonWebKey | string | null;
+      iv: string;
+      sharedProfileIds?: string[];
+    }
+  ) =>
+    requestJson(`/api/messages/${encodeURIComponent(messageId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteDirectMessage: (messageId: string) =>
+    requestJson(`/api/messages/${encodeURIComponent(messageId)}`, { method: 'DELETE' }),
+  clearDmThread: (username: string) =>
+    requestJson(`/api/messages/thread/${encodeURIComponent(username.replace(/^@/, ''))}/clear`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  deleteDmThread: (username: string) =>
+    requestJson(`/api/messages/thread/${encodeURIComponent(username.replace(/^@/, ''))}`, {
+      method: 'DELETE',
+    }),
+  setDmThreadRetention: (username: string, retentionMode: 'never' | '24h' | 'after_viewing') =>
+    requestJson(
+      `/api/messages/thread/${encodeURIComponent(username.replace(/^@/, ''))}/retention`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ retentionMode }),
+      }
+    ),
+  ackDmThreadView: (username: string) =>
+    requestJson(`/api/messages/thread/${encodeURIComponent(username.replace(/^@/, ''))}/ack-view`, {
+      method: 'POST',
+      body: JSON.stringify({}),
     }),
   acceptMessageRequest: (peerId: string) =>
     requestJson(`/api/messages/requests/${encodeURIComponent(peerId)}/accept`, {
@@ -194,6 +257,7 @@ export const apiClient = {
   aiColors: (payload: any) => requestJson('/api/ai-colors', { method: 'POST', body: JSON.stringify(payload) }),
   aiChat: (payload: any) => requestJson('/api/chat', { method: 'POST', body: JSON.stringify(payload) }),
   getSiteStatus: () => requestJson('/api/site-status', { method: 'GET' }),
+  getBadgeRevision: () => requestJson('/api/badges/revision', { method: 'GET' }),
   forgotPassword: (email: string) =>
     requestJson('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
   resetPassword: (payload: { email: string; code: string; newPassword: string }) =>

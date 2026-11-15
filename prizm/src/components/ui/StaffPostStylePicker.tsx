@@ -7,10 +7,25 @@ import type { PostStyleConfig } from '../../types/prizm.ts';
 interface StaffPostPreset {
   id: string;
   label: string;
+  ownerOnly?: boolean;
   style: PostStyleConfig;
 }
 
 const STAFF_POST_PRESETS: StaffPostPreset[] = [
+  {
+    id: 'prizmarine',
+    label: 'Prizmarine',
+    ownerOnly: true,
+    style: {
+      surfaceBg: '#071F22',
+      gradientEnd: '#0D3B3D',
+      borderColor: '#2FAFA3',
+      accentColor: '#43D6C5',
+      textColor: '#E8FFFB',
+      mutedTextColor: '#8BC9C1',
+      badgeLabel: 'Prizmarine',
+    },
+  },
   {
     id: 'cosmic',
     label: 'Cosmic Violet',
@@ -136,7 +151,12 @@ export function StaffPostStylePicker({
     { key: 'borderColor', label: 'Border', fallback: '#7C5CFF' },
     { key: 'accentColor', label: 'Accent', fallback: '#A78BFA' },
     { key: 'textColor', label: 'Text', fallback: '#F8FAFC' },
+    { key: 'mutedTextColor', label: 'Muted', fallback: '#CBD5E1' },
   ];
+
+  const visiblePresets = STAFF_POST_PRESETS.filter(
+    (preset) => !preset.ownerOnly || user?.isOwner
+  );
 
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)]/75 p-4 space-y-3">
@@ -164,7 +184,7 @@ export function StaffPostStylePicker({
         <div className="space-y-3 pt-1">
           {/* Quick Presets */}
           <div className="flex flex-wrap items-center gap-1.5">
-            {STAFF_POST_PRESETS.map((preset) => (
+            {visiblePresets.map((preset) => (
               <button
                 key={preset.id}
                 type="button"

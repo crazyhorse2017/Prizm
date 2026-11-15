@@ -1,3 +1,4 @@
+import { BadgeTooltip } from './BadgeTooltip.tsx';
 import { useId } from 'react';
 
 function mixHex(hexA: string, hexB: string, weightB: number): string {
@@ -147,21 +148,13 @@ export function MaggieSharkBadge({
   const resolvedLabel = typeof label === 'string' && label.trim() ? label.trim() : 'Maggie';
 
   return (
-    <span
-      role="img"
-      aria-label={resolvedLabel}
-      tabIndex={0}
-      className={`prizm-shark-badge relative inline-flex items-center justify-center group align-middle prizm-ui-noselect focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#97AFBD] rounded-sm ${className}`}
+    <BadgeTooltip
+      label={resolvedLabel}
+      ringClass="focus-visible:ring-[#97AFBD]"
+      className={`prizm-shark-badge ${className}`}
     >
       <MaggieSharkGlyph size={size} />
-
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-40 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
-      >
-        {resolvedLabel}
-      </span>
-    </span>
+    </BadgeTooltip>
   );
 }
 export default MaggieSharkBadge;

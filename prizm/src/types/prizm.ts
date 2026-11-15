@@ -12,9 +12,21 @@ export type AccentPreset =
   | 'amber'
   | 'rose'
   | 'active'
+  | 'custom'
   | 'gold'
   | 'coral'
   | 'green';
+
+export type DmRetentionMode = 'never' | '24h' | 'after_viewing';
+
+export interface EncryptedE2eeBackup {
+  v: number;
+  alg: string;
+  iterations: number;
+  saltB64: string;
+  ivB64: string;
+  ciphertextB64: string;
+}
 export type CvdMode = 'normal' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
 export type PlanTier =
   | 'free'
@@ -149,6 +161,8 @@ export type SavedPalette = PaletteEntry;
 export interface UserPreferences {
   theme?: ThemeMode | string;
   accent?: AccentPreset | string;
+  customAccentHex?: string;
+  dmRetention?: DmRetentionMode | string;
   highContrast?: boolean;
   cvdMode?: CvdMode | string;
   cvdAssist?: boolean;
@@ -280,6 +294,7 @@ export interface PostComment {
   id: string;
   postId: string;
   body: string;
+  mentionedUsernames?: string[];
   createdAt: string;
   updatedAt: string;
   likeCount: number;
@@ -339,6 +354,7 @@ export interface DecryptedDmPayload {
   v: number;
   text: string;
   attachments?: DmAttachment[];
+  decryptError?: 'key_mismatch' | 'corrupted' | null;
 }
 
 export interface DirectMessageRecord {
@@ -354,6 +370,8 @@ export interface DirectMessageRecord {
   iv: string;
   createdAt: string;
   readAt?: string | null;
+  editedAt?: string | null;
+  deletedAt?: string | null;
 }
 
 export interface DirectMessageThreadSummary {
@@ -374,10 +392,61 @@ export interface DirectMessageThreadSummary {
     watchlisted?: boolean;
   };
   isFriend: boolean;
+  isFollowing?: boolean;
   requestStatus: 'accepted' | 'pending' | 'declined' | string;
   isIncomingRequest: boolean;
   unreadCount: number;
+  retentionMode?: DmRetentionMode;
   latestMessage: DirectMessageRecord | null;
+}
+
+export interface PublicProfileUser {
+  id: string;
+  username: string;
+  displayName: string;
+  bio: string;
+  bioMentions?: string[];
+  avatarDataUrl: string;
+  socials?: {
+    instagram: string;
+    dribbble: string;
+    twitter: string;
+    website: string;
+  } | null;
+  createdAt?: string | null;
+  planTier?: PlanTier;
+  effectivePlanLabel?: string;
+  isOwner?: boolean;
+  isAdmin?: boolean;
+  isModerator?: boolean;
+  isPro?: boolean;
+  badge?: string | null;
+  customBadge?: CustomBadgeId;
+  customBadgeLabel?: string | null;
+  assignedBadges?: UserAssignedBadge[];
+  watchlisted?: boolean;
+  e2eePublicKey?: JsonWebKey | null;
+}
+
+export interface PublicProfileResponse {
+  ok: boolean;
+  user: PublicProfileUser;
+  isSelf: boolean;
+  isFriend: boolean;
+  isFollowing: boolean;
+  followsMe: boolean;
+  friendRequestStatus: 'none' | 'incoming_pending' | 'outgoing_pending' | 'accepted';
+  friendRequestId?: string | null;
+  followersCount: number;
+  followingCount: number;
+  profileLocked: boolean;
+  stats?: {
+    postsCount: number;
+    friendsCount: number;
+    savedColorsCount: number;
+    savedPalettesCount: number;
+  } | null;
+  recentPosts?: FeedPost[];
 }
 
 export interface AdminNotificationRecord {
@@ -478,6 +547,7 @@ export interface AnnouncementRecord {
   id: string;
   title: string;
   body: string;
+  mentionedUsernames?: string[];
   badgeLabel: string;
   ctaLabel: string;
   ctaUrl: string;
@@ -528,6 +598,7 @@ export interface UserProfile {
   verifiedEmail: boolean;
   verifiedPhone: boolean;
   bio: string;
+  bioMentions?: string[];
   avatarDataUrl: string;
   socials: {
     instagram: string;
@@ -563,6 +634,9 @@ export interface UserProfile {
   watchlistedAt?: string | null;
   watchlistedReason?: string | null;
   e2eePublicKey?: JsonWebKey | null;
+  e2eeKeyBackup?: EncryptedE2eeBackup | null;
+  followersCount?: number;
+  followingCount?: number;
 }
 
 export interface CookieConsentState {
@@ -637,6 +711,7 @@ export interface FeedPost {
   kind: 'palette' | 'color' | 'note' | string;
   title: string;
   caption: string;
+  mentionedUsernames?: string[];
   colors: string[];
   tags: string[];
   imageDataUrl?: string | null;

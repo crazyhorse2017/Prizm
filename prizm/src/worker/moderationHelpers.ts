@@ -20,6 +20,7 @@ import { normalizeHex } from '../utils/colorMath.ts';
 import { MAX_USER_ASSIGNED_BADGES, sortAssignedBadges } from '../utils/plans.ts';
 import { extractUsernameModerationKeywords } from './keywordModeration.ts';
 import { sanitizeBadgeSvg } from '../utils/svgBadge.ts';
+import { extractMentionHandles } from '../utils/mentions.ts';
 
 export { sanitizeBadgeSvg };
 
@@ -160,6 +161,43 @@ export async function updatePresetBadgeOptOuts(
 }
 
 /**
+ * Renumber every catalog badge into dense, 1-step ranks (1st, 2nd, 3rd...).
+ * When `pinId` + `pinRank` are provided, that badge is inserted at the requested position
+ * and every other badge shifts to make room (no gaps, no ties).
+ */
+export async function compactBadgeRanks(
+  db: any,
+  nowIso: string = new Date().toISOString(),
+  pin?: { id: string; rank: number }
+): Promise<void> {
+  if (!db || typeof db.prepare !== 'function') return;
+  const res = await db
+    .prepare(`SELECT id, rank, created_at FROM badges ORDER BY rank ASC, created_at ASC`)
+    .all();
+  const rows: Array<{ id: string; rank: number }> = (res?.results || []).map((r: any) => ({
+    id: String(r.id),
+    rank: Number(r.rank),
+  }));
+
+  let ordered = rows.map((r) => r.id);
+  if (pin && pin.id) {
+    ordered = ordered.filter((id) => id !== pin.id);
+    const index = Math.max(0, Math.min(ordered.length, Math.round(Number(pin.rank) || 1) - 1));
+    ordered.splice(index, 0, pin.id);
+  }
+
+  const currentRank = new Map(rows.map((r) => [r.id, r.rank] as const));
+  for (let i = 0; i < ordered.length; i++) {
+    const id = ordered[i];
+    if (currentRank.get(id) === i + 1) continue;
+    await db
+      .prepare(`UPDATE badges SET rank = ?, updated_at = ? WHERE id = ?`)
+      .bind(i + 1, nowIso, id)
+      .run();
+  }
+}
+
+/**
  * Ensure the 4 editable, ranked preset badges (Maggie's Shark, Owner, Admin, Moderator)
  * exist in the catalog unless an admin explicitly deleted them.
  */
@@ -172,7 +210,7 @@ export async function ensurePresetBadgesSeeded(
   try {
     const [deletedIds, existingRes] = await Promise.all([
       readDeletedPresetBadgeIds(db),
-      db.prepare(`SELECT id, slug FROM badges`).all(),
+      db.prepare(`SELECT id, slug, rank FROM badges`).all(),
     ]);
 
     const existingIds = new Set<string>();
@@ -182,6 +220,7 @@ export async function ensurePresetBadgesSeeded(
       if (row?.slug) existingSlugs.add(String(row.slug).toLowerCase());
     }
 
+    let insertedAny = false;
     for (const def of PRESET_BADGE_DEFINITIONS) {
       if (
         deletedIds.has(def.id) ||
@@ -190,6 +229,7 @@ export async function ensurePresetBadgesSeeded(
       ) {
         continue;
       }
+      insertedAny = true;
 
       await db
         .prepare(
@@ -212,6 +252,17 @@ export async function ensurePresetBadgesSeeded(
           nowIso
         )
         .run();
+    }
+
+    // Migrate legacy 10/20/30/40 ranks (and any gaps) to dense 1-step ranks.
+    const needsCompaction =
+      insertedAny ||
+      (existingRes?.results || []).some((row: any, _i: number, rows: any[]) => {
+        const ranks = rows.map((r: any) => Number(r.rank)).sort((a: number, b: number) => a - b);
+        return ranks.some((rank: number, idx: number) => rank !== idx + 1);
+      });
+    if (needsCompaction) {
+      await compactBadgeRanks(db, nowIso);
     }
   } catch {
     // Non-fatal guard on transient schema bootstrap
@@ -534,4 +585,44 @@ export async function extractAndPersistFlaggedUsernameKeywords(
   }
 
   return { keywords, extractedBy };
+}
+
+/**
+ * Batch-resolve existing non-suspended `@username` handles referenced across one or more text blocks.
+ * Returns lowercase usernames that actually exist in `users`.
+ */
+export async function resolveExistingMentionHandles(
+  db: any,
+  texts: Array<string | null | undefined>
+): Promise<string[]> {
+  if (!db || typeof db.prepare !== 'function') return [];
+  const candidateSet = new Set<string>();
+  for (const text of texts || []) {
+    if (!text) continue;
+    for (const handle of extractMentionHandles(String(text))) {
+      candidateSet.add(handle.toLowerCase());
+      if (candidateSet.size >= 40) break;
+    }
+    if (candidateSet.size >= 40) break;
+  }
+  const candidates = Array.from(candidateSet);
+  if (candidates.length === 0) return [];
+
+  try {
+    const placeholders = candidates.map(() => '?').join(', ');
+    const rowsRes = await db
+      .prepare(
+        `SELECT LOWER(username) AS handle FROM users WHERE suspended_at IS NULL AND LOWER(username) IN (${placeholders})`
+      )
+      .bind(...candidates)
+      .all();
+    const resolved: string[] = [];
+    for (const r of rowsRes?.results || []) {
+      const h = String(r?.handle || r?.username || '').trim().toLowerCase();
+      if (h) resolved.push(h);
+    }
+    return Array.from(new Set(resolved));
+  } catch {
+    return [];
+  }
 }

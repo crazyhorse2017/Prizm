@@ -56,7 +56,6 @@ import {
   ADMIN_PERMISSION_KEYS,
   getDefaultAdminPermissions,
   getEffectivePlanLabel,
-  isMaggieCrestUser,
   isPaidTier,
 } from '../utils/plans.ts';
 import {
@@ -1034,8 +1033,12 @@ export function DeveloperPage() {
     }));
   };
 
+  const visibleAnnouncementPresets = ANNOUNCEMENT_STYLE_PRESETS.filter(
+    (preset) => !preset.ownerOnly || user?.isOwner
+  );
+
   const handleApplyPreset = (presetIndex: number) => {
-    const preset = ANNOUNCEMENT_STYLE_PRESETS[presetIndex];
+    const preset = visibleAnnouncementPresets[presetIndex];
     if (!preset) return;
     setAnnDraft((prev) => ({
       ...prev,
@@ -2002,13 +2005,7 @@ export function DeveloperPage() {
                       )}
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={
-                              isMaggieCrestUser(u)
-                                ? 'px-2 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-xs font-bold truncate'
-                                : 'text-xs font-semibold text-[var(--text)] truncate'
-                            }
-                          >
+                          <span className="text-xs font-semibold text-[var(--text)] truncate">
                             {u.display_name || u.username}
                           </span>
                           <UserIdentityBadges user={u} size={13} crownSize={10} />
@@ -2097,13 +2094,7 @@ export function DeveloperPage() {
                     )}
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <h3
-                          className={
-                            isMaggieCrestUser(selectedUserDossier.user)
-                              ? 'px-2.5 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-sm font-bold'
-                              : 'text-sm font-bold text-[var(--text)]'
-                          }
-                        >
+                        <h3 className="text-sm font-bold text-[var(--text)]">
                           {selectedUserDossier.user.displayName || selectedUserDossier.user.username}
                         </h3>
                         <UserIdentityBadges user={selectedUserDossier.user} size={14} crownSize={10} />
@@ -2721,8 +2712,12 @@ export function DeveloperPage() {
               {/* Curated Presets */}
               <div className="space-y-1.5">
                 <div className="text-[11px] font-medium text-[var(--text-secondary)]">Curated Style Presets</div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {ANNOUNCEMENT_STYLE_PRESETS.map((preset, idx) => (
+                <div
+                  className={`grid grid-cols-2 ${
+                    visibleAnnouncementPresets.length > 4 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'
+                  } gap-2`}
+                >
+                  {visibleAnnouncementPresets.map((preset, idx) => (
                     <button
                       key={preset.name}
                       type="button"
@@ -3078,13 +3073,7 @@ export function DeveloperPage() {
                         )}
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span
-                              className={
-                                isMaggieCrestUser(member)
-                                  ? 'px-2 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-xs font-bold truncate'
-                                  : 'text-xs font-semibold text-[var(--text)] truncate'
-                              }
-                            >
+                            <span className="text-xs font-semibold text-[var(--text)] truncate">
                               {member.displayName || member.username}
                             </span>
                             <UserIdentityBadges

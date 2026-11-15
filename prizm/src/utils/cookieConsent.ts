@@ -4,12 +4,14 @@ import type { CookieConsentState } from '../types/prizm.ts';
 export const COOKIE_CONSENT_KEY = 'prizm_cookie_consent';
 export const GUEST_STORAGE_KEY = 'prizm_v1_guest_state';
 export const PORTAL_IDE_DRAFT_KEY_PREFIX = 'prizm_portal_ide_draft_';
+export const E2EE_STORAGE_KEY_PREFIX = 'prizm_e2ee_';
 
 export interface GuestState {
   activeColor: string;
   activePalette: string[];
   theme: string;
   accent: string;
+  customAccentHex?: string;
   highContrast: boolean;
   cvdMode: string;
   cvdAssist: boolean;
@@ -45,7 +47,11 @@ function getStorage(customStorage: any): Storage | null {
  */
 export function isEssentialAccountStorageKey(key: string | null | undefined): boolean {
   if (!key) return false;
-  return key === COOKIE_CONSENT_KEY || key.startsWith(PORTAL_IDE_DRAFT_KEY_PREFIX);
+  return (
+    key === COOKIE_CONSENT_KEY ||
+    key.startsWith(PORTAL_IDE_DRAFT_KEY_PREFIX) ||
+    key.startsWith(E2EE_STORAGE_KEY_PREFIX)
+  );
 }
 
 /**
@@ -256,13 +262,14 @@ export function readGuestStateIfAllowed(
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return { ...fallbackDefault };
 
-    const validAccents = ['purple', 'coral', 'green', 'blue', 'gold', 'active'];
+    const validAccents = ['purple', 'coral', 'green', 'blue', 'gold', 'active', 'custom'];
     const validCvdModes = ['normal', 'protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'];
 
     const cleanedPalette =
       Array.isArray(parsed?.activePalette)
         ? parsed.activePalette.map((c: string) => normalizeHex(c)).filter(Boolean).slice(0, 5)
         : [];
+    const customAccentHex = normalizeHex(parsed?.customAccentHex) || undefined;
 
     return {
       activeColor: normalizeHex(parsed?.activeColor) || fallbackDefault.activeColor,
@@ -270,6 +277,7 @@ export function readGuestStateIfAllowed(
         cleanedPalette.length >= 2 ? cleanedPalette : fallbackDefault.activePalette,
       theme: parsed?.theme === 'light' ? 'light' : 'dark',
       accent: validAccents.includes(parsed?.accent) ? parsed.accent : fallbackDefault.accent,
+      ...(customAccentHex ? { customAccentHex } : {}),
       highContrast: Boolean(parsed?.highContrast),
       cvdMode: validCvdModes.includes(parsed?.cvdMode) ? parsed.cvdMode : fallbackDefault.cvdMode,
       cvdAssist: typeof parsed?.cvdAssist === 'boolean' ? parsed.cvdAssist : fallbackDefault.cvdAssist,

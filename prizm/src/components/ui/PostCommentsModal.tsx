@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
+import { MentionText } from './MentionText.tsx';
 import { UserIdentityBadges } from './UserIdentityBadges.tsx';
 import type { FeedPost, PostComment } from '../../types/prizm.ts';
 
@@ -81,7 +82,7 @@ export function PostCommentsModal({
   onClose: () => void;
   onCommentCountChange: (postId: string, delta: number) => void;
 }) {
-  const { user, requireAuth, openConfirm, showToast } = usePrizm();
+  const { user, requireAuth, openConfirm, showToast, openUserProfile, badgeRevision } = usePrizm();
   const [comments, setComments] = useState<PostComment[]>([]);
   const [loading, setLoading] = useState(false);
   const [draft, setDraft] = useState('');
@@ -116,6 +117,21 @@ export function PostCommentsModal({
     }
     void loadComments(post.id);
   }, [post, loadComments]);
+
+  // Live badge sync: refresh comment author badges quietly
+  useEffect(() => {
+    if (!post || badgeRevision === 0) return;
+    let cancelled = false;
+    apiClient.getPostComments(post.id).then((res) => {
+      if (!cancelled && res.ok && Array.isArray(res.data?.comments)) {
+        setComments(res.data.comments);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [badgeRevision]);
 
   useEffect(() => {
     if (!post) return;
@@ -294,13 +310,35 @@ export function PostCommentsModal({
                       )}
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs font-bold text-[var(--text)] truncate">
-                            {name}
-                          </span>
-                          <UserIdentityBadges user={author || undefined} size={13} crownSize={11} />
-                          <span className="text-[11px] font-mono text-[var(--text-secondary)]">
-                            @{author?.username || 'user'}
-                          </span>
+                          {author?.username ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onClose();
+                                openUserProfile(author.username);
+                              }}
+                              className="inline-flex flex-wrap items-center gap-1.5 text-left hover:opacity-85 transition-opacity cursor-pointer"
+                              title={`View @${author.username}'s profile`}
+                            >
+                              <span className="text-xs font-bold text-[var(--text)] truncate">
+                                {name}
+                              </span>
+                              <UserIdentityBadges user={author} size={13} crownSize={11} />
+                              <span className="text-[11px] font-mono text-[var(--text-secondary)] hover:underline">
+                                @{author.username}
+                              </span>
+                            </button>
+                          ) : (
+                            <>
+                              <span className="text-xs font-bold text-[var(--text)] truncate">
+                                {name}
+                              </span>
+                              <UserIdentityBadges user={author || undefined} size={13} crownSize={11} />
+                              <span className="text-[11px] font-mono text-[var(--text-secondary)]">
+                                @user
+                              </span>
+                            </>
+                          )}
                         </div>
                         <div className="text-[10px] text-[var(--text-secondary)]">
                           {formatCommentTime(comment.createdAt)}
@@ -402,7 +440,10 @@ export function PostCommentsModal({
                     </div>
                   ) : (
                     <p className="text-xs text-[var(--text)] leading-relaxed whitespace-pre-wrap break-words">
-                      {comment.body}
+                      <MentionText
+                        text={comment.body}
+                        mentionedUsernames={comment.mentionedUsernames}
+                      />
                     </p>
                   )}
                 </div>

@@ -1,3 +1,4 @@
+import { BadgeTooltip } from './BadgeTooltip.tsx';
 export interface OwnerGemGlyphProps {
   size?: number;
   color?: string;
@@ -46,19 +47,12 @@ export interface OwnerGemBadgeProps {
  */
 export function OwnerGemBadge({ size = 16, className = '' }: OwnerGemBadgeProps) {
   return (
-    <span
-      role="img"
-      aria-label="Owner"
-      tabIndex={0}
-      className={`relative inline-flex items-center justify-center group align-middle prizm-ui-noselect focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--owner-badge)] rounded-sm ${className}`}
+    <BadgeTooltip
+      label="Owner"
+      ringClass="focus-visible:ring-[var(--owner-badge)]"
+      className={className}
     >
       <OwnerGemGlyph size={size} />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-40 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
-      >
-        Owner
-      </span>
-    </span>
+    </BadgeTooltip>
   );
 }

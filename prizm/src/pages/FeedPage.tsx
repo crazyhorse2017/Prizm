@@ -31,7 +31,7 @@ import {
 } from '../utils/codeFormatter.ts';
 import { compressPostImageFileToDataUrl } from '../utils/avatarGenerator.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
-import { isMaggieCrestUser } from '../utils/plans.ts';
+import { MentionText } from '../components/ui/MentionText.tsx';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import {
   StaffPostStylePicker,
@@ -88,6 +88,8 @@ export function FeedPage() {
     setSavedColors,
     setSavedPalettes,
     navigate,
+    openUserProfile,
+    badgeRevision,
     showToast,
     webpagePostDraft,
     setWebpagePostDraft,
@@ -146,6 +148,21 @@ export function FeedPage() {
   useEffect(() => {
     loadFeed();
   }, [loadFeed]);
+
+  // Live badge sync: silently re-fetch posts when badges are created/edited/re-ranked/assigned
+  useEffect(() => {
+    if (badgeRevision === 0 || !backendStatus.checked || !backendStatus.d1Bound) return;
+    let cancelled = false;
+    apiClient.getPosts(filter, search).then((res) => {
+      if (!cancelled && res.ok && Array.isArray(res.data?.posts)) {
+        setPosts(res.data.posts);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [badgeRevision]);
 
   useEffect(() => {
     if (!webpagePostDraft) return;
@@ -1087,7 +1104,19 @@ export function FeedPage() {
 
                 <div className="p-5 space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <button
+                      type="button"
+                      disabled={!post.author?.username}
+                      onClick={() =>
+                        post.author?.username && openUserProfile(post.author.username)
+                      }
+                      className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-85 transition-opacity cursor-pointer disabled:cursor-default"
+                      title={
+                        post.author?.username
+                          ? `View @${post.author.username}'s profile`
+                          : undefined
+                      }
+                    >
                       {post.author?.avatarDataUrl ? (
                         <img
                           src={post.author.avatarDataUrl}
@@ -1101,24 +1130,18 @@ export function FeedPage() {
                       )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span
-                            className={
-                              isMaggieCrestUser(post.author)
-                                ? 'px-2 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 text-xs font-bold truncate'
-                                : 'text-xs font-bold text-[var(--text)] truncate'
-                            }
-                          >
+                          <span className="text-xs font-bold text-[var(--text)] truncate">
                             {post.author?.displayName || post.author?.username}
                           </span>
                           {post.author && (
                             <UserIdentityBadges user={post.author} size={14} crownSize={10} />
                           )}
                         </div>
-                        <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate">
+                        <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate hover:underline">
                           @{post.author?.username}
                         </div>
                       </div>
-                    </div>
+                    </button>
 
                     {user && post.author?.id === user.id && (
                       <button
@@ -1133,10 +1156,18 @@ export function FeedPage() {
                   </div>
 
                   <div>
-                    <h3 className="text-base font-bold text-[var(--text)]">{post.title}</h3>
+                    <h3 className="text-base font-bold text-[var(--text)]">
+                      <MentionText
+                        text={post.title}
+                        mentionedUsernames={post.mentionedUsernames}
+                      />
+                    </h3>
                     {post.caption && (
                       <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed whitespace-pre-wrap select-text">
-                        {post.caption}
+                        <MentionText
+                          text={post.caption}
+                          mentionedUsernames={post.mentionedUsernames}
+                        />
                       </p>
                     )}
                   </div>

@@ -3,6 +3,7 @@ import {
   Cookie,
   Eye,
   Keyboard,
+  MessageSquare,
   Moon,
   Pipette,
   RotateCcw,
@@ -14,10 +15,15 @@ import {
   Trash2,
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
+import { CustomSelect } from '../components/ui/CustomSelect.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { KEYBOARD_SHORTCUTS } from '../utils/keyboardShortcuts.ts';
-import { DEFAULT_SITE_SETTINGS } from '../utils/siteStateHelpers.ts';
-import type { AccentPreset, CookieConsentState, CvdMode } from '../types/prizm.ts';
+import {
+  DEFAULT_CUSTOM_ACCENT_HEX,
+  DEFAULT_DM_RETENTION_MODE,
+  DEFAULT_SITE_SETTINGS,
+} from '../utils/siteStateHelpers.ts';
+import type { AccentPreset, CookieConsentState, CvdMode, DmRetentionMode } from '../types/prizm.ts';
 
 const ACCENT_PRESETS: Array<{ id: AccentPreset; label: string; hex: string; isDefault: boolean }> = [
   { id: 'purple', label: 'Orchid Purple', hex: '#8B75C9', isDefault: true },
@@ -51,7 +57,8 @@ function getCookieConsentSummary(cookieConsent: CookieConsentState | null | unde
   if (!cookieConsent.preferences && !cookieConsent.analytics) {
     return {
       label: 'Declined',
-      detail: 'Optional preferences and telemetry storage declined. Only essential session cookies remain active.',
+      detail:
+        'Optional guest storage and telemetry declined. Account-bound saved colors, palettes, custom accent color, and encrypted DM keys remain preserved.',
     };
   }
   return {
@@ -217,10 +224,10 @@ export function SettingsPage() {
             })}
           </div>
 
-          {/* Interactive Active Color Dynamic Accent Card */}
+          {/* Static Account-Bound Custom Accent Card */}
           <div
             className={`p-4 rounded-2xl border transition-all flex flex-wrap items-center justify-between gap-4 ${
-              settings.accent === 'active'
+              settings.accent === 'custom' || settings.accent === 'active'
                 ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                 : 'border-[var(--border)] bg-[var(--background)]'
             }`}
@@ -228,24 +235,27 @@ export function SettingsPage() {
             <div className="flex items-center gap-3.5 min-w-0 flex-1">
               <div
                 className="w-12 h-12 rounded-2xl border border-white/15 shrink-0 shadow-sm"
-                style={{ backgroundColor: activeColor }}
+                style={{
+                  backgroundColor: settings.customAccentHex || DEFAULT_CUSTOM_ACCENT_HEX,
+                }}
               />
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-bold text-[var(--text)]">
-                    Active Color Dynamic Accent
+                    Static Custom Accent Color
                   </span>
                   <code className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-xs text-[var(--text)] select-text">
-                    {activeColor}
+                    {settings.customAccentHex || DEFAULT_CUSTOM_ACCENT_HEX}
                   </code>
-                  {settings.accent === 'active' && (
+                  {(settings.accent === 'custom' || settings.accent === 'active') && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--accent)] text-[var(--accent-contrast)] prizm-ui-noselect">
                       <Check size={10} /> Active
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Uses your live <strong className="text-[var(--text)]">Active Color</strong> across UI buttons and focus rings.
+                  Stays locked once chosen — independent of your workspace{' '}
+                  <strong className="text-[var(--text)]">Active Color</strong> — and syncs to your account across devices and cookie resets.
                 </p>
               </div>
             </div>
@@ -253,22 +263,41 @@ export function SettingsPage() {
             <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
               <button
                 type="button"
-                onClick={() => openColorPicker(activeColor, setActiveColor)}
+                onClick={() =>
+                  openColorPicker(
+                    settings.customAccentHex || DEFAULT_CUSTOM_ACCENT_HEX,
+                    (chosen) => {
+                      setSettings((prev) => ({
+                        ...prev,
+                        accent: 'custom',
+                        customAccentHex: chosen,
+                      }));
+                      showToast(`Custom accent locked to ${chosen}`, 'success');
+                    }
+                  )
+                }
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
               >
-                <Pipette size={13} /> Change Active Color
+                <Pipette size={13} /> Pick Custom Accent
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setSettings((prev) => ({ ...prev, accent: 'active' }));
-                  showToast(`Dynamic accent synced to ${activeColor}`, 'success');
+                  const hex = settings.customAccentHex || DEFAULT_CUSTOM_ACCENT_HEX;
+                  setSettings((prev) => ({
+                    ...prev,
+                    accent: 'custom',
+                    customAccentHex: hex,
+                  }));
+                  showToast(`Static custom accent (${hex}) enabled`, 'success');
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
                 style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
               >
                 <Sparkles size={13} />
-                {settings.accent === 'active' ? 'Using Active Color' : 'Use Active Color'}
+                {settings.accent === 'custom' || settings.accent === 'active'
+                  ? 'Using Custom Accent'
+                  : 'Use Custom Accent'}
               </button>
             </div>
           </div>
@@ -469,6 +498,47 @@ export function SettingsPage() {
                   ? `Active simulation filter: ${CVD_MODES.find((m) => m.id === currentCvdMode)?.label}`
                   : `Ready to simulate ${CVD_MODES.find((m) => m.id === currentCvdMode)?.label} when toggled on.`}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Direct Message Auto-Clear Retention Card */}
+      <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <MessageSquare size={18} className="text-[var(--accent)]" />
+              <h2 className="text-base font-bold text-[var(--text)]">
+                Direct Message History Retention
+              </h2>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              DM message history never clears automatically unless you change this default policy or configure per-chat retention in Messages.
+            </p>
+          </div>
+
+          <div className="w-full sm:w-72">
+            <CustomSelect
+              value={settings.dmRetention || DEFAULT_DM_RETENTION_MODE}
+              onChange={(val) => {
+                const mode = val as DmRetentionMode;
+                setSettings((prev) => ({ ...prev, dmRetention: mode }));
+                showToast(
+                  mode === 'never'
+                    ? 'DM history retention set to Never auto-clear'
+                    : mode === '24h'
+                      ? 'DM history retention set to Clear after 24 hours'
+                      : 'DM history retention set to Clear after viewing',
+                  'success'
+                );
+              }}
+              options={[
+                { value: 'never', label: 'Never auto-clear (Default)' },
+                { value: '24h', label: 'Clear after 24 hours' },
+                { value: 'after_viewing', label: 'Clear after viewing' },
+              ]}
+              ariaLabel="Direct Message History Retention"
+            />
           </div>
         </div>
       </section>

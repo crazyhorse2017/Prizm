@@ -9,6 +9,7 @@ import type {
   CookieConsentState,
   CvdMode,
   DmAttachment,
+  DmRetentionMode,
   ExportFormat,
   FriendRecord,
   FriendRequestsBundle,
@@ -27,6 +28,7 @@ import { ensureUserE2EEKeys } from '../utils/e2ee.ts';
 import {
   DEFAULT_ACTIVE_COLOR,
   DEFAULT_ACTIVE_PALETTE,
+  DEFAULT_CUSTOM_ACCENT_HEX,
   DEFAULT_SITE_STATUS,
   resolveNextSessionPreferences,
 } from '../utils/siteStateHelpers.ts';
@@ -62,6 +64,8 @@ export interface WorkspaceSettings {
   cvdMode: CvdMode;
   cvdAssist: boolean;
   cvdSimulateScreen: boolean;
+  customAccentHex?: string;
+  dmRetention?: DmRetentionMode;
 }
 
 export interface ToastItem {
@@ -209,10 +213,21 @@ export function getStudioPagePath(pageId: string | null | undefined): string {
   return STUDIO_PAGE_TO_PATH[resolved] || '/';
 }
 
+export function resolveViewedUsernameFromLocation(
+  pathname: string = typeof window !== 'undefined' ? window.location.pathname : '/'
+): string | null {
+  const raw = String(pathname || '/').trim().replace(/\/+$/, '');
+  const match = raw.match(/^\/u\/([a-zA-Z0-9_]{3,24})$/i);
+  return match ? match[1] : null;
+}
+
 export function resolveStudioPageFromLocation(
   pathname: string = typeof window !== 'undefined' ? window.location.pathname : '/',
   search: string = typeof window !== 'undefined' ? window.location.search : ''
 ): string {
+  if (resolveViewedUsernameFromLocation(pathname)) {
+    return 'profile';
+  }
   const normalizedPath = (String(pathname || '/').trim().toLowerCase().replace(/\/+$/, '')) || '/';
   if (normalizedPath !== '/' && STUDIO_PATH_TO_PAGE[normalizedPath]) {
     return STUDIO_PATH_TO_PAGE[normalizedPath];
@@ -239,6 +254,9 @@ export interface CheckoutModalState extends ModalReasonState {
 
 export interface PrizmContextValue {
   currentPage: string;
+  viewedProfileUsername: string | null;
+  openUserProfile: (username: string) => void;
+  clearViewedProfile: () => void;
   navigate: (pageId: string) => void;
   activeColor: string;
   setActiveColor: (hex: string) => void;
@@ -339,6 +357,8 @@ export interface PrizmContextValue {
   dmShareDraft: DmAttachment | null;
   setDmShareDraft: React.Dispatch<React.SetStateAction<DmAttachment | null>>;
   openDmShare: (attachment: DmAttachment) => void;
+  badgeRevision: number;
+  notifyBadgesChanged: () => Promise<void>;
 }
 
 const PrizmContext = createContext<PrizmContextValue | null>(null);
@@ -361,6 +381,12 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       return 'home';
     }
     return resolveStudioPageFromLocation(window.location.pathname, window.location.search);
+  });
+  const [viewedProfileUsername, setViewedProfileUsername] = useState<string | null>(() => {
+    if (typeof window === 'undefined' || isDeveloperPortalRoute()) {
+      return null;
+    }
+    return resolveViewedUsernameFromLocation(window.location.pathname);
   });
   const [activeColor, setActiveColorState] = useState<string>(initialGuest.activeColor);
   const [activePalette, setActivePaletteState] = useState<string[]>(initialGuest.activePalette);
@@ -418,6 +444,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
   const [pendingMessageRequestsCount, setPendingMessageRequestsCount] = useState<number>(0);
   const [dmShareDraft, setDmShareDraft] = useState<DmAttachment | null>(null);
+  const [badgeRevision, setBadgeRevision] = useState<number>(0);
+  const badgeRevisionTokenRef = useRef<string | null>(null);
 
   const setSuspendedLock = useCallback((notice: SuspendedAccountNotice | null) => {
     setSuspendedLockState(notice);
@@ -440,7 +468,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!isDeveloperPortalRoute()) {
+    if (!isDeveloperPortalRoute() && !resolveViewedUsernameFromLocation(window.location.pathname)) {
       const targetPath = getStudioPagePath(currentPage);
       const params = new URLSearchParams(window.location.search || '');
       if (params.has('page')) {
@@ -458,6 +486,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       setIsPortalRoute(portal);
       if (!portal) {
         setCurrentPage(resolveStudioPageFromLocation(window.location.pathname, window.location.search));
+        setViewedProfileUsername(resolveViewedUsernameFromLocation(window.location.pathname));
       }
     };
     window.addEventListener('popstate', syncPortalAndStudioRoute);
@@ -537,6 +566,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
         activePalette,
         theme: settings.theme,
         accent: settings.accent,
+        customAccentHex: settings.customAccentHex,
         highContrast: settings.highContrast,
         cvdMode: settings.cvdMode,
         cvdAssist: settings.cvdAssist,
@@ -564,6 +594,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
           activePalette,
           theme: settings.theme,
           accent: settings.accent,
+          customAccentHex: settings.customAccentHex,
           highContrast: settings.highContrast,
           cvdMode: settings.cvdMode,
           cvdAssist: settings.cvdAssist,
@@ -594,6 +625,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       activePalette,
       theme: settings.theme,
       accent: settings.accent,
+      customAccentHex: settings.customAccentHex,
       highContrast: settings.highContrast,
       cvdMode: settings.cvdMode,
       cvdAssist: settings.cvdAssist,
@@ -610,13 +642,17 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       html.style.removeProperty('--accent-soft');
       return;
     }
-    if (settings.accent === 'active') {
-      const norm = normalizeHex(activeColor) || '#8B75C9';
-      let appliedAccent = norm;
+    if (settings.accent === 'active' || settings.accent === 'custom') {
+      const sourceHex =
+        settings.accent === 'custom'
+          ? normalizeHex(settings.customAccentHex || DEFAULT_CUSTOM_ACCENT_HEX) ||
+            DEFAULT_CUSTOM_ACCENT_HEX
+          : normalizeHex(activeColor) || '#8B75C9';
+      let appliedAccent = sourceHex;
 
       if (settings.highContrast) {
         const targetBg = settings.theme === 'light' ? '#FFFFFF' : '#000000';
-        appliedAccent = adjustContrastColor(norm, targetBg, 7.0);
+        appliedAccent = adjustContrastColor(sourceHex, targetBg, 7.0);
       }
 
       const contrast = recommendedTextColor(appliedAccent);
@@ -630,7 +666,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       html.style.removeProperty('--accent-contrast');
       html.style.removeProperty('--accent-soft');
     }
-  }, [isPortalRoute, settings.accent, activeColor, settings.highContrast, settings.theme]);
+  }, [isPortalRoute, settings.accent, settings.customAccentHex, activeColor, settings.highContrast, settings.theme]);
 
   // Sync HTML theme, accent, high-contrast, and CVD attributes
   useEffect(() => {
@@ -825,6 +861,74 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     }
   }, [applyAuthSessionBundle, refreshAnnouncements]);
 
+  // Live badge sync: refresh own badges + friend badges and bump `badgeRevision`
+  // so feeds, DMs, comments & admin tools re-fetch without a page reload.
+  const refreshBadgeData = useCallback(async () => {
+    try {
+      const me = await apiClient.getMe();
+      if (me.ok && me.data?.authenticated && me.data?.user) {
+        setUser((prev) =>
+          prev && prev.id === me.data.user.id
+            ? { ...prev, ...me.data.user, preferences: prev.preferences }
+            : prev
+        );
+        if (Array.isArray(me.data.friends)) {
+          setFriends(me.data.friends);
+        }
+      }
+    } catch {
+      // keep current badge data when offline
+    }
+    void refreshAnnouncements();
+    setBadgeRevision((n) => n + 1);
+  }, [refreshAnnouncements]);
+
+  const notifyBadgesChanged = useCallback(async () => {
+    try {
+      const res = await apiClient.getBadgeRevision();
+      if (res.ok) {
+        badgeRevisionTokenRef.current = String(res.data?.revision ?? '');
+      }
+    } catch {
+      // ignore
+    }
+    await refreshBadgeData();
+  }, [refreshBadgeData]);
+
+  useEffect(() => {
+    if (!backendStatus.d1Bound || isPortalRoute || typeof window === 'undefined') return;
+    let cancelled = false;
+    const check = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      try {
+        const res = await apiClient.getBadgeRevision();
+        if (cancelled || !res.ok) return;
+        const token = String(res.data?.revision ?? '');
+        if (badgeRevisionTokenRef.current === null) {
+          badgeRevisionTokenRef.current = token;
+          return;
+        }
+        if (token !== badgeRevisionTokenRef.current) {
+          badgeRevisionTokenRef.current = token;
+          await refreshBadgeData();
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    };
+    void check();
+    const timer = window.setInterval(() => void check(), 10000);
+    const onWake = () => void check();
+    window.addEventListener('focus', onWake);
+    document.addEventListener('visibilitychange', onWake);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onWake);
+      document.removeEventListener('visibilitychange', onWake);
+    };
+  }, [backendStatus.d1Bound, isPortalRoute, refreshBadgeData]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || '');
 
@@ -900,6 +1004,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       window.location.assign(targetPath);
       return;
     }
+    setViewedProfileUsername(null);
     setCurrentPage(target);
     if (typeof window !== 'undefined') {
       const currentNormalized = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
@@ -909,6 +1014,35 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     }
     setMobileDrawerOpen(false);
     window.scrollTo?.({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const openUserProfile = useCallback((username: string) => {
+    const clean = String(username || '').trim().replace(/^@/, '');
+    if (!/^[a-zA-Z0-9_]{3,24}$/.test(clean)) return;
+    const targetPath = `/u/${encodeURIComponent(clean)}`;
+    if (isDeveloperPortalRoute()) {
+      window.location.assign(targetPath);
+      return;
+    }
+    setViewedProfileUsername(clean);
+    setCurrentPage('profile');
+    if (typeof window !== 'undefined') {
+      const currentNormalized = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+      if (currentNormalized.toLowerCase() !== targetPath.toLowerCase() || window.location.search) {
+        window.history?.pushState?.({ page: 'profile', username: clean }, '', targetPath);
+      }
+    }
+    setMobileDrawerOpen(false);
+    window.scrollTo?.({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const clearViewedProfile = useCallback(() => {
+    setViewedProfileUsername(null);
+    if (typeof window !== 'undefined' && !isDeveloperPortalRoute()) {
+      if (resolveViewedUsernameFromLocation(window.location.pathname)) {
+        window.history?.pushState?.({ page: 'profile' }, '', '/profile');
+      }
+    }
   }, []);
 
   const shareWebpagePaletteToFeed = useCallback(
@@ -1207,14 +1341,35 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
 
   const openDmShare = useCallback(
     (attachment: DmAttachment) => {
+      if (attachment.type === 'profile') {
+        const targetId = String(attachment.userId || '').trim();
+        const targetUsername = String(attachment.username || '')
+          .trim()
+          .replace(/^@/, '')
+          .toLowerCase();
+        if (user && (targetId === user.id || targetUsername === user.username.toLowerCase())) {
+          showToast('You cannot share your own profile in DMs.', 'warning');
+          return;
+        }
+        const isMutualFriend = friends.some(
+          (f) => f.id === targetId || f.username.toLowerCase() === targetUsername
+        );
+        if (!isMutualFriend) {
+          showToast('You can only share profiles of accepted friends.', 'warning');
+          return;
+        }
+      }
       setDmShareDraft(attachment);
       navigate('messages');
     },
-    [navigate]
+    [friends, navigate, showToast, user]
   );
 
   const value: PrizmContextValue = {
     currentPage,
+    viewedProfileUsername,
+    openUserProfile,
+    clearViewedProfile,
     navigate,
     activeColor,
     setActiveColor,
@@ -1309,6 +1464,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     dmShareDraft,
     setDmShareDraft,
     openDmShare,
+    badgeRevision,
+    notifyBadgesChanged,
   };
 
   return <PrizmContext.Provider value={value}>{children}</PrizmContext.Provider>;

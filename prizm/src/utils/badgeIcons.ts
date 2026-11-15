@@ -35,7 +35,7 @@ export const PRESET_BADGE_DEFINITIONS: readonly PresetBadgeSeedDefinition[] = [
     iconName: PRESET_EMBLEM_ICON_NAMES.MAGGIE_SHARK,
     colorHex: '#97AFBD',
     bgHex: '#1A242B',
-    rank: 10,
+    rank: 1,
     isSystem: true,
   },
   {
@@ -46,7 +46,7 @@ export const PRESET_BADGE_DEFINITIONS: readonly PresetBadgeSeedDefinition[] = [
     iconName: PRESET_EMBLEM_ICON_NAMES.OWNER_GEM,
     colorHex: '#07AEF5',
     bgHex: '#0D2235',
-    rank: 20,
+    rank: 2,
     isSystem: true,
   },
   {
@@ -57,7 +57,7 @@ export const PRESET_BADGE_DEFINITIONS: readonly PresetBadgeSeedDefinition[] = [
     iconName: PRESET_EMBLEM_ICON_NAMES.ADMIN_SHIELD,
     colorHex: '#EF4444',
     bgHex: '#2E1114',
-    rank: 30,
+    rank: 3,
     isSystem: true,
   },
   {
@@ -68,7 +68,7 @@ export const PRESET_BADGE_DEFINITIONS: readonly PresetBadgeSeedDefinition[] = [
     iconName: PRESET_EMBLEM_ICON_NAMES.MOD_SHIELD,
     colorHex: '#34D399',
     bgHex: '#0F2920',
-    rank: 40,
+    rank: 4,
     isSystem: true,
   },
 ] as const;

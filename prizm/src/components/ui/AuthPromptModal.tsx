@@ -3,6 +3,10 @@ import type { FormEvent } from 'react';
 import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, UserPlus, X } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
+import {
+  ensureUserE2EEKeys,
+  restoreOrProvisionE2EEKeysWithPassword,
+} from '../../utils/e2ee.ts';
 import { SocialBrandIcon } from './SocialBrandIcon.tsx';
 
 export function AuthPromptModal() {
@@ -102,6 +106,66 @@ export function AuthPromptModal() {
     close();
   };
 
+  const syncE2eeAfterAuth = async (bundle: any, accountPassword?: string) => {
+    const authUser = bundle?.user;
+    if (!authUser?.id) return bundle;
+    try {
+      if (accountPassword) {
+        const provisioned = await restoreOrProvisionE2EEKeysWithPassword({
+          userId: authUser.id,
+          password: accountPassword,
+          serverPublicKey: authUser.e2eePublicKey || null,
+          serverKeyBackup: authUser.e2eeKeyBackup || null,
+        });
+        if (provisioned.needsServerSync) {
+          const syncRes = await apiClient.updateE2EEKey(
+            provisioned.e2eePublicKey,
+            provisioned.e2eeKeyBackup ?? undefined
+          );
+          if (syncRes.ok) {
+            return {
+              ...bundle,
+              user: {
+                ...authUser,
+                e2eePublicKey: provisioned.e2eePublicKey,
+                ...(provisioned.e2eeKeyBackup
+                  ? { e2eeKeyBackup: provisioned.e2eeKeyBackup }
+                  : {}),
+              },
+            };
+          }
+        }
+        return {
+          ...bundle,
+          user: {
+            ...authUser,
+            e2eePublicKey: provisioned.e2eePublicKey,
+          },
+        };
+      }
+
+      const { bundle: keyBundle, needsServerSync } = await ensureUserE2EEKeys(
+        authUser.id,
+        authUser.e2eePublicKey || null
+      );
+      if (needsServerSync) {
+        const syncRes = await apiClient.updateE2EEKey(keyBundle.publicJwk);
+        if (syncRes.ok) {
+          return {
+            ...bundle,
+            user: {
+              ...authUser,
+              e2eePublicKey: keyBundle.publicJwk,
+            },
+          };
+        }
+      }
+    } catch {
+      // Web Crypto may be unavailable in restricted contexts
+    }
+    return bundle;
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
@@ -118,7 +182,8 @@ export function AuthPromptModal() {
           setError(res.data?.error || 'Could not sign in.');
           return;
         }
-        applyBundle(res.data, `Welcome back, @${res.data.user.username}`);
+        const synced = await syncE2eeAfterAuth(res.data, password);
+        applyBundle(synced, `Welcome back, @${synced.user.username}`);
       } else if (mode === 'register') {
         const res = await apiClient.register({
           username: username.trim(),
@@ -134,7 +199,8 @@ export function AuthPromptModal() {
         if (res.data?.usernameWarning?.flagged) {
           setUsernameWarning(res.data.usernameWarning);
         }
-        applyBundle(res.data, `Account @${res.data.user.username} created`);
+        const synced = await syncE2eeAfterAuth(res.data, password);
+        applyBundle(synced, `Account @${synced.user.username} created`);
       }
     } finally {
       setSubmitting(false);
@@ -224,7 +290,8 @@ export function AuthPromptModal() {
     try {
       const loginAttempt = await apiClient.login({ identifier: handle, provider: providerPending });
       if (loginAttempt.ok) {
-        applyBundle(loginAttempt.data, `Signed in as @${loginAttempt.data.user.username}`);
+        const synced = await syncE2eeAfterAuth(loginAttempt.data);
+        applyBundle(synced, `Signed in as @${synced.user.username}`);
         return;
       }
       if (loginAttempt.data?.suspendedAccount?.suspended) {
@@ -244,7 +311,8 @@ export function AuthPromptModal() {
       if (regAttempt.data?.usernameWarning?.flagged) {
         setUsernameWarning(regAttempt.data.usernameWarning);
       }
-      applyBundle(regAttempt.data, `Created @${regAttempt.data.user.username}`);
+      const synced = await syncE2eeAfterAuth(regAttempt.data);
+      applyBundle(synced, `Created @${synced.user.username}`);
     } finally {
       setSubmitting(false);
     }

@@ -19,8 +19,11 @@ import { enhanceAssistantReplyWithCloudAi } from './aiBrain.ts';
 import {
   loadUserBadgesMap,
   recordWatchlistedActivity,
+  resolveExistingMentionHandles,
   sanitizePostStyleConfig,
 } from './moderationHelpers.ts';
+import { extractMentionHandles } from '../utils/mentions.ts';
+import { sanitizePreferenceHex } from '../utils/siteStateHelpers.ts';
 import { matchCandidateUsernameAgainstKeywords } from './keywordModeration.ts';
 import {
   contrastRatio,
@@ -439,6 +442,90 @@ function parseE2eePublicKeyJson(raw: unknown): Record<string, any> | null {
   };
 }
 
+function parseE2eeKeyBackupJson(raw: unknown): Record<string, any> | null {
+  if (!raw) return null;
+  let parsed: any = raw;
+  if (typeof raw === 'string') {
+    if (!raw.trim()) return null;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  if (
+    typeof parsed.saltB64 !== 'string' ||
+    typeof parsed.ivB64 !== 'string' ||
+    typeof parsed.ciphertextB64 !== 'string'
+  ) {
+    return null;
+  }
+  const clean = {
+    v: Number(parsed.v || 1),
+    alg: typeof parsed.alg === 'string' ? parsed.alg.slice(0, 40) : 'PBKDF2-AES-GCM',
+    iterations: Math.max(10000, Math.min(1000000, Number(parsed.iterations || 120000))),
+    saltB64: String(parsed.saltB64),
+    ivB64: String(parsed.ivB64),
+    ciphertextB64: String(parsed.ciphertextB64),
+  };
+  if (JSON.stringify(clean).length > 16384) return null;
+  return clean;
+}
+
+const DM_RETENTION_MODES = new Set(['never', '24h', 'after_viewing']);
+const DM_EDIT_WINDOW_MS = 15 * 60 * 1000;
+
+function resolveEffectiveDmRetention(
+  threadStateRow: any,
+  userPrefs: Record<string, any> | null | undefined
+): 'never' | '24h' | 'after_viewing' {
+  const threadMode = typeof threadStateRow?.retention_mode === 'string' ? threadStateRow.retention_mode : '';
+  if (DM_RETENTION_MODES.has(threadMode)) return threadMode as 'never' | '24h' | 'after_viewing';
+  const prefMode = typeof userPrefs?.dmRetention === 'string' ? userPrefs.dmRetention : '';
+  if (DM_RETENTION_MODES.has(prefMode)) return prefMode as 'never' | '24h' | 'after_viewing';
+  return 'never';
+}
+
+function computeDmVisibleAfterIso(
+  threadStateRow: any,
+  retentionMode: 'never' | '24h' | 'after_viewing',
+  nowIso: string
+): string | null {
+  let cutoffMs = 0;
+  for (const ts of [threadStateRow?.cleared_before_at, threadStateRow?.deleted_at]) {
+    if (typeof ts === 'string' && ts) {
+      const ms = Date.parse(ts);
+      if (Number.isFinite(ms) && ms > cutoffMs) cutoffMs = ms;
+    }
+  }
+  if (retentionMode === '24h') {
+    const nowMs = Date.parse(nowIso) || Date.now();
+    const windowStartMs = nowMs - 24 * 60 * 60 * 1000;
+    if (windowStartMs > cutoffMs) cutoffMs = windowStartMs;
+  }
+  return cutoffMs > 0 ? new Date(cutoffMs).toISOString() : null;
+}
+
+async function getFollowCountsForUser(
+  db: any,
+  userId: string
+): Promise<{ followersCount: number; followingCount: number }> {
+  if (!db || !userId) return { followersCount: 0, followingCount: 0 };
+  try {
+    const [followersRow, followingRow] = await Promise.all([
+      db.prepare(`SELECT COUNT(*) AS cnt FROM user_follows WHERE following_id = ?`).bind(userId).first(),
+      db.prepare(`SELECT COUNT(*) AS cnt FROM user_follows WHERE follower_id = ?`).bind(userId).first(),
+    ]);
+    return {
+      followersCount: Number(followersRow?.cnt || 0),
+      followingCount: Number(followingRow?.cnt || 0),
+    };
+  } catch {
+    return { followersCount: 0, followingCount: 0 };
+  }
+}
+
 function enforceNotFrozen(userRow: any): Response | null {
   if (!userRow) return null;
   const isFrozen = userRow.account_status === 'frozen' || Boolean(userRow.frozen_at);
@@ -645,6 +732,7 @@ function sanitizeUserRow(
     suspendedAt: row.suspended_at || null,
     suspendedReason: row.suspended_reason || '',
     e2eePublicKey: parseE2eePublicKeyJson(row.e2ee_public_key_json),
+    e2eeKeyBackup: parseE2eeKeyBackupJson(row.e2ee_key_backup_json),
     adminAccess: resolvedAdminAccess,
   };
 
@@ -838,6 +926,8 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     siteStatus,
     unreadDmRes,
     pendingDmReqRes,
+    followCounts,
+    bioMentions,
   ] = await Promise.all([
     env.DB.prepare(`SELECT * FROM saved_colors WHERE user_id = ? ORDER BY created_at DESC`).bind(uid).all(),
     env.DB.prepare(`SELECT * FROM saved_palettes WHERE user_id = ? ORDER BY updated_at DESC`).bind(uid).all(),
@@ -873,6 +963,8 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     )
       .bind(uid)
       .first(),
+    getFollowCountsForUser(env.DB, uid),
+    resolveExistingMentionHandles(env.DB, [userRow.bio || '']),
   ]);
 
   const viewerIsStaff = isStaffAdminAccess(adminAccess);
@@ -950,6 +1042,9 @@ async function loadUserBundle(userRow: any, env: Env): Promise<any> {
     user.aiQuota = aiQuota;
     user.savedPaymentMethods = savedPaymentMethods;
     user.adminAccess = adminAccess;
+    user.followersCount = followCounts.followersCount;
+    user.followingCount = followCounts.followingCount;
+    user.bioMentions = bioMentions;
   }
 
   return {
@@ -970,7 +1065,7 @@ function mapPostRow(
   r: any,
   env: any = {},
   nowIso: string = new Date().toISOString(),
-  extra?: { assignedBadges?: UserAssignedBadge[]; viewerIsStaff?: boolean }
+  extra?: { assignedBadges?: UserAssignedBadge[]; viewerIsStaff?: boolean; resolvedMentionSet?: Set<string> }
 ): any {
   let colors: string[] = [];
   let tags: string[] = [];
@@ -1028,11 +1123,18 @@ function mapPostRow(
     authorObj.watchlisted = Boolean(r.author_watchlisted_at);
   }
 
+  const mentionedUsernames = extra?.resolvedMentionSet
+    ? extractMentionHandles(`${r.title || ''}\n${r.caption || ''}`).filter((h) =>
+        extra.resolvedMentionSet!.has(h)
+      )
+    : [];
+
   return {
     id: r.id,
     kind: r.kind,
     title: r.title,
     caption: r.caption,
+    mentionedUsernames,
     colors,
     tags,
     style: parsedStyle,
@@ -1053,7 +1155,12 @@ function mapCommentRow(
   r: any,
   env: Env,
   nowIso: string,
-  extra?: { assignedBadges?: UserAssignedBadge[]; viewerIsStaff?: boolean; viewerUserId?: string | null }
+  extra?: {
+    assignedBadges?: UserAssignedBadge[];
+    viewerIsStaff?: boolean;
+    viewerUserId?: string | null;
+    resolvedMentionSet?: Set<string>;
+  }
 ): PostComment {
   const authorSummary = resolveUserIdentitySummary(
     {
@@ -1092,10 +1199,15 @@ function mapCommentRow(
 
   const isAuthor = Boolean(extra?.viewerUserId && extra.viewerUserId === r.author_id);
 
+  const mentionedUsernames = extra?.resolvedMentionSet
+    ? extractMentionHandles(r.body || '').filter((h) => extra.resolvedMentionSet!.has(h))
+    : [];
+
   return {
     id: r.id,
     postId: r.post_id,
     body: r.body,
+    mentionedUsernames,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     likeCount: Number(r.like_count || 0),
@@ -1130,6 +1242,8 @@ function mapDirectMessageRow(row: any) {
     iv: row.iv,
     createdAt: row.created_at,
     readAt: row.read_at || null,
+    editedAt: row.edited_at || null,
+    deletedAt: row.deleted_at || null,
   };
 }
 
@@ -1159,6 +1273,27 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   // Public Site Status endpoint
   if (path === '/api/site-status' && method === 'GET') {
     return json({ ok: true, siteStatus: await getSiteControls(env?.DB) });
+  }
+
+  // Lightweight badge revision token so clients can live-refresh badges, tooltips & ranking
+  if (path === '/api/badges/revision' && method === 'GET') {
+    if (!env?.DB) return json({ ok: true, revision: '0' });
+    const [badgeRow, assignRow] = await Promise.all([
+      env.DB.prepare(
+        `SELECT COUNT(*) AS cnt, COALESCE(MAX(updated_at), '') AS latest, COALESCE(SUM(rank), 0) AS rank_sum FROM badges`
+      ).first(),
+      env.DB.prepare(
+        `SELECT COUNT(*) AS cnt, COALESCE(MAX(created_at), '') AS latest FROM user_badges`
+      ).first(),
+    ]);
+    const revision = [
+      Number((badgeRow as any)?.cnt ?? 0),
+      String((badgeRow as any)?.latest ?? ''),
+      Number((badgeRow as any)?.rank_sum ?? 0),
+      Number((assignRow as any)?.cnt ?? 0),
+      String((assignRow as any)?.latest ?? ''),
+    ].join('|');
+    return json({ ok: true, revision });
   }
 
   // Pre-load session user if available so AI endpoints & guest fallbacks can meter accurately
@@ -1744,7 +1879,195 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     return json({ ok: true, updates });
   }
 
-  // Public User Search (for DM & Profile Sharing)
+  // Mention existence resolution for DM/client text
+  if (path === '/api/users/resolve-mentions' && method === 'POST') {
+    const body = await parseJson(request);
+    const rawHandles = Array.isArray(body?.handles) ? body.handles : [];
+    const normalizedTexts = rawHandles
+      .slice(0, 30)
+      .map((h: any) => `@${String(h || '').trim().replace(/^@/, '')}`);
+    const resolved = await resolveExistingMentionHandles(env.DB, normalizedTexts);
+    return json({ ok: true, resolved });
+  }
+
+  // Public User Profile View (locks socials/stats/posts unless viewer is self or mutual friend)
+  const publicProfileMatch = path.match(/^\/api\/profile\/([^/]+)$/);
+  if (publicProfileMatch && method === 'GET') {
+    const rawHandle = safeDecodeUriComponent(publicProfileMatch[1]);
+    const cleanHandle = rawHandle ? rawHandle.trim().replace(/^@/, '').toLowerCase() : '';
+    if (!cleanHandle) {
+      return json({ ok: false, error: 'Invalid username.' }, 400);
+    }
+
+    const targetRow = await env.DB.prepare(
+      `SELECT u.*, au.role AS admin_role, au.custom_badge, au.custom_badge_label
+       FROM users u
+       LEFT JOIN admin_users au ON au.user_id = u.id
+       WHERE LOWER(u.username) = ? LIMIT 1`
+    )
+      .bind(cleanHandle)
+      .first();
+
+    if (!targetRow) {
+      return json({ ok: false, error: `Profile "@${cleanHandle}" was not found.` }, 404);
+    }
+    if (targetRow.suspended_at && !viewerIsStaff) {
+      return json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This user account is suspended.' }, 403);
+    }
+
+    const targetId = String(targetRow.id);
+    const isSelf = Boolean(currentUser && currentUser.id === targetId);
+
+    const [
+      mutualRow,
+      friendReqRow,
+      followingRow,
+      followsMeRow,
+      followCounts,
+      badgeMap,
+      bioMentions,
+    ] = await Promise.all([
+      currentUser && !isSelf
+        ? env.DB.prepare(
+            `SELECT 1 AS linked FROM friends f1 WHERE f1.user_id = ? AND f1.friend_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id) LIMIT 1`
+          )
+            .bind(currentUser.id, targetId)
+            .first()
+        : Promise.resolve(null),
+      currentUser && !isSelf
+        ? env.DB.prepare(
+            `SELECT id, sender_id, recipient_id FROM friend_requests WHERE ((sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)) AND status = 'pending' LIMIT 1`
+          )
+            .bind(currentUser.id, targetId, targetId, currentUser.id)
+            .first()
+        : Promise.resolve(null),
+      currentUser && !isSelf
+        ? env.DB.prepare(
+            `SELECT 1 AS yes FROM user_follows WHERE follower_id = ? AND following_id = ? LIMIT 1`
+          )
+            .bind(currentUser.id, targetId)
+            .first()
+        : Promise.resolve(null),
+      currentUser && !isSelf
+        ? env.DB.prepare(
+            `SELECT 1 AS yes FROM user_follows WHERE follower_id = ? AND following_id = ? LIMIT 1`
+          )
+            .bind(targetId, currentUser.id)
+            .first()
+        : Promise.resolve(null),
+      getFollowCountsForUser(env.DB, targetId),
+      loadUserBadgesMap(env.DB, [targetId]),
+      resolveExistingMentionHandles(env.DB, [targetRow.bio || '']),
+    ]);
+
+    const isFriend = Boolean(mutualRow);
+    const profileLocked = !isSelf && !isFriend;
+    const friendRequestStatus = isFriend
+      ? 'accepted'
+      : friendReqRow
+        ? friendReqRow.sender_id === currentUser?.id
+          ? 'outgoing_pending'
+          : 'incoming_pending'
+        : 'none';
+
+    const publicAuthor = sanitizePublicAuthor(targetRow, env, nowIso, {
+      assignedBadges: badgeMap.get(targetId) || [],
+      viewerIsStaff,
+    });
+    publicAuthor.bioMentions = bioMentions;
+
+    let stats: any = null;
+    let recentPosts: any[] = [];
+    if (!profileLocked) {
+      let socials = { instagram: '', dribbble: '', twitter: '', website: '' };
+      try {
+        socials = { ...socials, ...(JSON.parse(targetRow.socials_json || '{}') || {}) };
+      } catch {
+        socials = { instagram: '', dribbble: '', twitter: '', website: '' };
+      }
+      publicAuthor.socials = socials;
+      publicAuthor.createdAt = targetRow.created_at;
+
+      const viewerUid = currentUser ? currentUser.id : '';
+      const [
+        postsCntRow,
+        friendsCntRow,
+        colorsCntRow,
+        palettesCntRow,
+        postsRes,
+      ] = await Promise.all([
+        env.DB.prepare(`SELECT COUNT(*) AS cnt FROM posts WHERE author_id = ?`).bind(targetId).first(),
+        env.DB.prepare(
+          `SELECT COUNT(*) AS cnt FROM friends f1 WHERE f1.user_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id)`
+        )
+          .bind(targetId)
+          .first(),
+        env.DB.prepare(`SELECT COUNT(*) AS cnt FROM saved_colors WHERE user_id = ?`).bind(targetId).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS cnt FROM saved_palettes WHERE user_id = ?`).bind(targetId).first(),
+        env.DB.prepare(
+          `SELECT p.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar,
+            u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email,
+            u.watchlisted_at AS author_watchlisted_at,
+            au.role AS author_admin_role, au.custom_badge AS author_custom_badge, au.custom_badge_label AS author_custom_badge_label,
+            (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
+            (SELECT COUNT(*) FROM post_saves ps WHERE ps.post_id = p.id) AS save_count,
+            (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = p.id) AS comment_count,
+            (SELECT COUNT(*) FROM post_likes pl2 WHERE pl2.post_id = p.id AND pl2.user_id = ?) AS liked_by_me,
+            (SELECT COUNT(*) FROM post_saves ps2 WHERE ps2.post_id = p.id AND ps2.user_id = ?) AS saved_by_me
+           FROM posts p
+           JOIN users u ON u.id = p.author_id
+           LEFT JOIN admin_users au ON au.user_id = u.id
+           WHERE p.author_id = ?
+           ORDER BY p.created_at DESC
+           LIMIT 6`
+        )
+          .bind(viewerUid, viewerUid, targetId)
+          .all(),
+      ]);
+
+      stats = {
+        postsCount: Number(postsCntRow?.cnt || 0),
+        friendsCount: Number(friendsCntRow?.cnt || 0),
+        savedColorsCount: Number(colorsCntRow?.cnt || 0),
+        savedPalettesCount: Number(palettesCntRow?.cnt || 0),
+      };
+
+      const rawPosts = postsRes.results || [];
+      const postMentions = await resolveExistingMentionHandles(
+        env.DB,
+        rawPosts.map((p: any) => `${p?.title || ''}\n${p?.caption || ''}`)
+      );
+      const resolvedMentionSet = new Set(postMentions);
+      recentPosts = rawPosts.map((p: any) =>
+        mapPostRow(p, env, nowIso, {
+          assignedBadges: badgeMap.get(targetId) || [],
+          viewerIsStaff,
+          resolvedMentionSet,
+        })
+      );
+    } else {
+      publicAuthor.socials = null;
+      publicAuthor.createdAt = null;
+    }
+
+    return json({
+      ok: true,
+      user: publicAuthor,
+      isSelf,
+      isFriend,
+      isFollowing: Boolean(followingRow),
+      followsMe: Boolean(followsMeRow),
+      friendRequestStatus,
+      friendRequestId: friendReqRow ? String(friendReqRow.id) : null,
+      followersCount: followCounts.followersCount,
+      followingCount: followCounts.followingCount,
+      profileLocked,
+      stats,
+      recentPosts,
+    });
+  }
+
+  // Public User Search (for Profile Discovery, DM & Profile Sharing)
   if (path === '/api/users/search' && method === 'GET') {
     const q = String(url.searchParams.get('q') || '').trim().replace(/^@/, '').toLowerCase();
     const likePattern = `%${q}%`;
@@ -1769,16 +2092,34 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         ).all();
 
     const rawUsers = rowsRes.results || [];
-    const badgeMap = await loadUserBadgesMap(
-      env.DB,
-      rawUsers.map((r: any) => String(r.id))
-    );
-    const users = rawUsers.map((r: any) =>
-      sanitizePublicAuthor(r, env, nowIso, {
-        assignedBadges: badgeMap.get(String(r.id)) || [],
+    const targetIds = rawUsers.map((r: any) => String(r.id));
+    const [badgeMap, friendRes, followRes] = await Promise.all([
+      loadUserBadgesMap(env.DB, targetIds),
+      currentUser
+        ? env.DB.prepare(
+            `SELECT f1.friend_id FROM friends f1 WHERE f1.user_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id)`
+          )
+            .bind(currentUser.id)
+            .all()
+        : Promise.resolve({ results: [] }),
+      currentUser
+        ? env.DB.prepare(`SELECT following_id FROM user_follows WHERE follower_id = ?`)
+            .bind(currentUser.id)
+            .all()
+        : Promise.resolve({ results: [] }),
+    ]);
+    const friendSet = new Set((friendRes?.results || []).map((r: any) => String(r.friend_id)));
+    const followSet = new Set((followRes?.results || []).map((r: any) => String(r.following_id)));
+    const users = rawUsers.map((r: any) => {
+      const uid = String(r.id);
+      const author = sanitizePublicAuthor(r, env, nowIso, {
+        assignedBadges: badgeMap.get(uid) || [],
         viewerIsStaff,
-      })
-    );
+      });
+      author.isFriend = friendSet.has(uid);
+      author.isFollowing = followSet.has(uid);
+      return author;
+    });
     return json({ ok: true, users });
   }
 
@@ -1809,15 +2150,23 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .all();
 
     const rawComments = commentsRes.results || [];
-    const badgeMap = await loadUserBadgesMap(
-      env.DB,
-      rawComments.map((r: any) => String(r.author_id))
-    );
+    const [badgeMap, commentMentions] = await Promise.all([
+      loadUserBadgesMap(
+        env.DB,
+        rawComments.map((r: any) => String(r.author_id))
+      ),
+      resolveExistingMentionHandles(
+        env.DB,
+        rawComments.map((r: any) => String(r.body || ''))
+      ),
+    ]);
+    const resolvedMentionSet = new Set(commentMentions);
     const comments = rawComments.map((r: any) =>
       mapCommentRow(r, env, nowIso, {
         assignedBadges: badgeMap.get(String(r.author_id)) || [],
         viewerIsStaff,
         viewerUserId: uid || null,
+        resolvedMentionSet,
       })
     );
     return json({ ok: true, comments });
@@ -1853,15 +2202,23 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .all();
 
     const rawPostRows = rowsRes.results || [];
-    const postAuthorBadges = await loadUserBadgesMap(
-      env.DB,
-      rawPostRows.map((r: any) => String(r.author_id))
-    );
+    const [postAuthorBadges, postMentions] = await Promise.all([
+      loadUserBadgesMap(
+        env.DB,
+        rawPostRows.map((r: any) => String(r.author_id))
+      ),
+      resolveExistingMentionHandles(
+        env.DB,
+        rawPostRows.map((r: any) => `${r?.title || ''}\n${r?.caption || ''}`)
+      ),
+    ]);
+    const resolvedMentionSet = new Set(postMentions);
 
     let posts = rawPostRows.map((r: any) =>
       mapPostRow(r, env, nowIso, {
         assignedBadges: postAuthorBadges.get(String(r.author_id)) || [],
         viewerIsStaff,
+        resolvedMentionSet,
       })
     );
     if (filter === 'palettes') posts = posts.filter((p) => p.kind === 'palette');
@@ -2043,11 +2400,13 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const nowIso = getNowIso(env);
     const parsedPubKey = parseE2eePublicKeyJson(body?.e2eePublicKey);
     const pubKeyJson = parsedPubKey ? JSON.stringify(parsedPubKey) : null;
+    const parsedKeyBackup = parseE2eeKeyBackupJson(body?.e2eeKeyBackup);
+    const keyBackupJson = parsedKeyBackup ? JSON.stringify(parsedKeyBackup) : null;
 
     await env.DB.prepare(
-      `INSERT INTO users (id, username, display_name, email, phone, password_hash, password_salt, auth_provider, plan_tier, preferences_json, premium_expires_at, account_status, e2ee_public_key_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'free', '{}', NULL, 'active', ?, ?)`
+      `INSERT INTO users (id, username, display_name, email, phone, password_hash, password_salt, auth_provider, plan_tier, preferences_json, premium_expires_at, account_status, e2ee_public_key_json, e2ee_key_backup_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'free', '{}', NULL, 'active', ?, ?, ?)`
     )
-      .bind(userId, rawUsername, displayName, email, phone, hash, salt, provider, pubKeyJson, nowIso)
+      .bind(userId, rawUsername, displayName, email, phone, hash, salt, provider, pubKeyJson, keyBackupJson, nowIso)
       .run();
 
     if (isPermanentOwnerUsername(rawUsername)) {
@@ -2192,9 +2551,21 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     }
 
     const parsedPubKey = parseE2eePublicKeyJson(body?.e2eePublicKey);
-    if (parsedPubKey) {
+    const parsedKeyBackup = parseE2eeKeyBackupJson(body?.e2eeKeyBackup);
+    const hasExistingBackup = Boolean(parseE2eeKeyBackupJson(userRow.e2ee_key_backup_json));
+    if (parsedPubKey && parsedKeyBackup) {
+      await env.DB.prepare(`UPDATE users SET e2ee_public_key_json = ?, e2ee_key_backup_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(parsedPubKey), JSON.stringify(parsedKeyBackup), userRow.id)
+        .run();
+      userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userRow.id).first();
+    } else if (parsedPubKey && !hasExistingBackup) {
       await env.DB.prepare(`UPDATE users SET e2ee_public_key_json = ? WHERE id = ?`)
         .bind(JSON.stringify(parsedPubKey), userRow.id)
+        .run();
+      userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userRow.id).first();
+    } else if (parsedKeyBackup && !hasExistingBackup) {
+      await env.DB.prepare(`UPDATE users SET e2ee_key_backup_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(parsedKeyBackup), userRow.id)
         .run();
       userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userRow.id).first();
     }
@@ -2455,11 +2826,27 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const { salt, hash } = await hashPassword(newPassword);
     delete rawPrefs._passwordReset;
 
-    await env.DB.prepare(
-      `UPDATE users SET password_hash = ?, password_salt = ?, preferences_json = ? WHERE id = ?`
-    )
-      .bind(hash, salt, JSON.stringify(rawPrefs), userRow.id)
-      .run();
+    const parsedPubKey = parseE2eePublicKeyJson(body?.e2eePublicKey);
+    const parsedKeyBackup = parseE2eeKeyBackupJson(body?.e2eeKeyBackup);
+    if (parsedPubKey && parsedKeyBackup) {
+      await env.DB.prepare(
+        `UPDATE users SET password_hash = ?, password_salt = ?, preferences_json = ?, e2ee_public_key_json = ?, e2ee_key_backup_json = ? WHERE id = ?`
+      )
+        .bind(hash, salt, JSON.stringify(rawPrefs), JSON.stringify(parsedPubKey), JSON.stringify(parsedKeyBackup), userRow.id)
+        .run();
+    } else if (parsedKeyBackup) {
+      await env.DB.prepare(
+        `UPDATE users SET password_hash = ?, password_salt = ?, preferences_json = ?, e2ee_key_backup_json = ? WHERE id = ?`
+      )
+        .bind(hash, salt, JSON.stringify(rawPrefs), JSON.stringify(parsedKeyBackup), userRow.id)
+        .run();
+    } else {
+      await env.DB.prepare(
+        `UPDATE users SET password_hash = ?, password_salt = ?, preferences_json = ? WHERE id = ?`
+      )
+        .bind(hash, salt, JSON.stringify(rawPrefs), userRow.id)
+        .run();
+    }
 
     await env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(userRow.id).run();
 
@@ -2486,8 +2873,20 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     if (typeof body?.theme === 'string' && ['dark', 'light'].includes(body.theme)) {
       updatedPrefs.theme = body.theme;
     }
-    if (typeof body?.accent === 'string' && ['purple', 'active', 'gold', 'coral', 'green', 'blue'].includes(body.accent)) {
+    if (
+      typeof body?.accent === 'string' &&
+      ['purple', 'active', 'custom', 'gold', 'coral', 'green', 'blue'].includes(body.accent)
+    ) {
       updatedPrefs.accent = body.accent;
+    }
+    const cleanCustomAccent = sanitizePreferenceHex(body?.customAccentHex);
+    if (cleanCustomAccent) {
+      updatedPrefs.customAccentHex = cleanCustomAccent;
+    }
+    let updatedDmRetention: string | null = null;
+    if (typeof body?.dmRetention === 'string' && DM_RETENTION_MODES.has(body.dmRetention)) {
+      updatedPrefs.dmRetention = body.dmRetention;
+      updatedDmRetention = body.dmRetention;
     }
     if (typeof body?.highContrast === 'boolean') {
       updatedPrefs.highContrast = body.highContrast;
@@ -2505,6 +2904,16 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
       .bind(JSON.stringify(updatedPrefs), currentUser.id)
       .run();
+
+    if (updatedDmRetention) {
+      try {
+        await env.DB.prepare(`UPDATE dm_thread_states SET retention_mode = ?, updated_at = ? WHERE user_id = ?`)
+          .bind(updatedDmRetention, getNowIso(env), currentUser.id)
+          .run();
+      } catch {
+        // Safe ignore if table initializing
+      }
+    }
 
     const publicPrefs = stripInternalPreferences(updatedPrefs);
     return json({ ok: true, preferences: publicPrefs });
@@ -3013,15 +3422,83 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .bind(displayName, bio, avatarDataUrl, JSON.stringify(socials), currentUser.id)
       .run();
     const updated = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(currentUser.id).first();
-    const [adminAccess, badgeMap] = env?.DB
+    const [adminAccess, badgeMap, followCounts, bioMentions] = env?.DB
       ? await Promise.all([
           getAdminAccessForUser(env.DB, updated, getNowIso(env)),
           loadUserBadgesMap(env.DB, [currentUser.id]),
+          getFollowCountsForUser(env.DB, currentUser.id),
+          resolveExistingMentionHandles(env.DB, [bio]),
         ])
-      : [null, new Map()];
+      : [null, new Map(), { followersCount: 0, followingCount: 0 }, []];
     const sanitized = sanitizeUserRow(updated, env, getNowIso(env), adminAccess);
-    sanitized.assignedBadges = badgeMap.get(String(currentUser.id)) || [];
+    if (sanitized) {
+      sanitized.assignedBadges = badgeMap.get(String(currentUser.id)) || [];
+      sanitized.followersCount = followCounts.followersCount;
+      sanitized.followingCount = followCounts.followingCount;
+      sanitized.bioMentions = bioMentions;
+    }
     return json({ ok: true, user: sanitized });
+  }
+
+  // Follow / Unfollow Users (standalone follow graph — never creates friend requests)
+  const followMatch = path.match(/^\/api\/users\/([^/]+)\/follow$/);
+  if (followMatch && (method === 'POST' || method === 'DELETE')) {
+    const rawTarget = safeDecodeUriComponent(followMatch[1]);
+    const cleanTarget = rawTarget ? rawTarget.trim().replace(/^@/, '') : '';
+    if (!cleanTarget) {
+      return json({ ok: false, error: 'Target username or ID is required.' }, 400);
+    }
+
+    if (method === 'POST') {
+      const frozenRes = enforceNotFrozen(currentUser);
+      if (frozenRes) return frozenRes;
+    }
+
+    const targetRow = await env.DB.prepare(
+      `SELECT id, username, suspended_at FROM users WHERE id = ? OR LOWER(username) = LOWER(?) LIMIT 1`
+    )
+      .bind(cleanTarget, cleanTarget)
+      .first();
+
+    if (!targetRow) {
+      return json({ ok: false, error: `User "${cleanTarget}" was not found.` }, 404);
+    }
+    if (targetRow.id === currentUser.id) {
+      return json({ ok: false, error: 'You cannot follow your own account.' }, 400);
+    }
+    if (method === 'POST' && targetRow.suspended_at) {
+      return json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This user account is suspended.' }, 403);
+    }
+
+    const followNow = getNowIso(env);
+    if (method === 'POST') {
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO user_follows (follower_id, following_id, created_at) VALUES (?, ?, ?)`
+      )
+        .bind(currentUser.id, targetRow.id, followNow)
+        .run();
+    } else {
+      await env.DB.prepare(
+        `DELETE FROM user_follows WHERE follower_id = ? AND following_id = ?`
+      )
+        .bind(currentUser.id, targetRow.id)
+        .run();
+    }
+
+    const [targetCounts, myCounts] = await Promise.all([
+      getFollowCountsForUser(env.DB, String(targetRow.id)),
+      getFollowCountsForUser(env.DB, currentUser.id),
+    ]);
+
+    return json({
+      ok: true,
+      targetUserId: targetRow.id,
+      targetUsername: targetRow.username,
+      isFollowing: method === 'POST',
+      followersCount: targetCounts.followersCount,
+      followingCount: targetCounts.followingCount,
+      myFollowingCount: myCounts.followingCount,
+    });
   }
 
   if (path === '/api/friends/requests' && method === 'GET') {
@@ -3594,12 +4071,16 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       );
     }
 
-    const authorBadgesMap = await loadUserBadgesMap(env.DB, [currentUser.id]);
+    const [authorBadgesMap, postMentions] = await Promise.all([
+      loadUserBadgesMap(env.DB, [currentUser.id]),
+      resolveExistingMentionHandles(env.DB, [`${title}\n${caption}`]),
+    ]);
     const post = {
       id: postId,
       kind,
       title,
       caption,
+      mentionedUsernames: postMentions,
       colors,
       tags,
       style: staffStyle,
@@ -3801,7 +4282,10 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       );
     }
 
-    const authorBadgesMap = await loadUserBadgesMap(env.DB, [currentUser.id]);
+    const [authorBadgesMap, commentMentions] = await Promise.all([
+      loadUserBadgesMap(env.DB, [currentUser.id]),
+      resolveExistingMentionHandles(env.DB, [commentText]),
+    ]);
     const comment = mapCommentRow(
       {
         id: commentId,
@@ -3829,6 +4313,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         assignedBadges: authorBadgesMap.get(currentUser.id) || [],
         viewerIsStaff,
         viewerUserId: currentUser.id,
+        resolvedMentionSet: new Set(commentMentions),
       }
     );
 
@@ -3924,13 +4409,17 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         .bind(currentUser.id, commentId)
         .first();
 
-      const authorBadgesMap = await loadUserBadgesMap(env.DB, [existing.author_id]);
+      const [authorBadgesMap, commentMentions] = await Promise.all([
+        loadUserBadgesMap(env.DB, [existing.author_id]),
+        resolveExistingMentionHandles(env.DB, [nextBody]),
+      ]);
       return json({
         ok: true,
         comment: mapCommentRow(updatedRow, env, editNow, {
           assignedBadges: authorBadgesMap.get(existing.author_id) || [],
           viewerIsStaff,
           viewerUserId: currentUser.id,
+          resolvedMentionSet: new Set(commentMentions),
         }),
       });
     }
@@ -3973,11 +4462,18 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       return json({ ok: false, error: 'Valid ECDH P-256 public JWK is required.' }, 400);
     }
 
-    await env.DB.prepare(`UPDATE users SET e2ee_public_key_json = ? WHERE id = ?`)
-      .bind(JSON.stringify(parsedPubKey), currentUser.id)
-      .run();
+    const parsedBackup = body?.e2eeKeyBackup !== undefined ? parseE2eeKeyBackupJson(body.e2eeKeyBackup) : null;
+    if (parsedBackup) {
+      await env.DB.prepare(`UPDATE users SET e2ee_public_key_json = ?, e2ee_key_backup_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(parsedPubKey), JSON.stringify(parsedBackup), currentUser.id)
+        .run();
+    } else {
+      await env.DB.prepare(`UPDATE users SET e2ee_public_key_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(parsedPubKey), currentUser.id)
+        .run();
+    }
 
-    return json({ ok: true, e2eePublicKey: parsedPubKey });
+    return json({ ok: true, e2eePublicKey: parsedPubKey, e2eeKeyBackup: parsedBackup || undefined });
   }
 
   const dmRecipientMatch = path.match(/^\/api\/messages\/recipient\/([^/]+)$/);
@@ -4007,7 +4503,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       return json({ ok: false, error: 'Choose another user to message.' }, 400);
     }
 
-    const [mutualRow, pendingReqRow, acceptedDmRow, badgeMap] = await Promise.all([
+    const [mutualRow, pendingReqRow, acceptedDmRow, followingRow, badgeMap] = await Promise.all([
       env.DB.prepare(
         `SELECT 1 AS linked FROM friends f1 WHERE f1.user_id = ? AND f1.friend_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id) LIMIT 1`
       )
@@ -4019,9 +4515,14 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         .bind(currentUser.id, peerRow.id, peerRow.id, currentUser.id)
         .first(),
       env.DB.prepare(
-        `SELECT id FROM direct_messages WHERE conversation_key = ? AND request_status = 'accepted' LIMIT 1`
+        `SELECT id FROM direct_messages WHERE conversation_key = ? AND request_status = 'accepted' AND deleted_at IS NULL LIMIT 1`
       )
         .bind(makeConversationKey(currentUser.id, peerRow.id))
+        .first(),
+      env.DB.prepare(
+        `SELECT 1 AS yes FROM user_follows WHERE follower_id = ? AND following_id = ? LIMIT 1`
+      )
+        .bind(currentUser.id, peerRow.id)
         .first(),
       loadUserBadgesMap(env.DB, [peerRow.id]),
     ]);
@@ -4039,37 +4540,77 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         viewerIsStaff,
       }),
       isFriend: Boolean(mutualRow),
+      isFollowing: Boolean(followingRow),
       pendingFriendRequest,
       hasAcceptedDmHistory: Boolean(acceptedDmRow),
     });
   }
 
   if (path === '/api/messages/threads' && method === 'GET') {
-    const dmRes = await env.DB.prepare(
-      `SELECT * FROM direct_messages WHERE sender_id = ? OR recipient_id = ? ORDER BY created_at DESC LIMIT 500`
-    )
-      .bind(currentUser.id, currentUser.id)
-      .all();
+    const [dmRes, statesRes] = await Promise.all([
+      env.DB.prepare(
+        `SELECT * FROM direct_messages WHERE (sender_id = ? OR recipient_id = ?) AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 500`
+      )
+        .bind(currentUser.id, currentUser.id)
+        .all(),
+      env.DB.prepare(`SELECT * FROM dm_thread_states WHERE user_id = ?`)
+        .bind(currentUser.id)
+        .all(),
+    ]);
+
+    const userPrefs = stripInternalPreferences(readRawPreferences(currentUser));
+    const stateByPeerId = new Map<string, any>();
+    for (const s of statesRes?.results || []) {
+      stateByPeerId.set(String(s.peer_id), s);
+    }
 
     const allDms = dmRes.results || [];
     const peerBuckets = new Map<
       string,
-      { latest: any; unreadCount: number; hasPendingIncoming: boolean; hasPendingOutgoing: boolean; hasAccepted: boolean }
+      {
+        latest: any | null;
+        latestRawStatus: string;
+        unreadCount: number;
+        hasPendingIncoming: boolean;
+        hasPendingOutgoing: boolean;
+        hasAccepted: boolean;
+        retentionMode: 'never' | '24h' | 'after_viewing';
+      }
     >();
 
     for (const row of allDms) {
-      const peerId = row.sender_id === currentUser.id ? row.recipient_id : row.sender_id;
+      const peerId = String(row.sender_id === currentUser.id ? row.recipient_id : row.sender_id);
+      const stateRow = stateByPeerId.get(peerId) || null;
+      const retentionMode = resolveEffectiveDmRetention(stateRow, userPrefs);
+
+      if (stateRow?.deleted_at && String(row.created_at) <= String(stateRow.deleted_at)) {
+        continue;
+      }
+
+      const visibleAfterIso = computeDmVisibleAfterIso(stateRow, retentionMode, nowIso);
+      const isVisible = !visibleAfterIso || String(row.created_at) > visibleAfterIso;
       const status = row.request_status || 'accepted';
+
       let bucket = peerBuckets.get(peerId);
       if (!bucket) {
         bucket = {
-          latest: row,
+          latest: null,
+          latestRawStatus: status,
           unreadCount: 0,
           hasPendingIncoming: false,
           hasPendingOutgoing: false,
           hasAccepted: false,
+          retentionMode,
         };
         peerBuckets.set(peerId, bucket);
+      }
+
+      if (!isVisible) {
+        continue;
+      }
+
+      if (!bucket.latest) {
+        bucket.latest = row;
       }
       if (status === 'accepted') {
         bucket.hasAccepted = true;
@@ -4091,7 +4632,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     }
 
     const placeholders = peerIds.map(() => '?').join(', ');
-    const [peersRes, friendsRes, badgesMap] = await Promise.all([
+    const [peersRes, friendsRes, followsRes, badgesMap] = await Promise.all([
       env.DB.prepare(
         `SELECT u.*, au.role AS admin_role, au.custom_badge, au.custom_badge_label
          FROM users u
@@ -4105,10 +4646,14 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       )
         .bind(currentUser.id)
         .all(),
+      env.DB.prepare(`SELECT following_id FROM user_follows WHERE follower_id = ?`)
+        .bind(currentUser.id)
+        .all(),
       loadUserBadgesMap(env.DB, peerIds),
     ]);
 
     const friendIdSet = new Set((friendsRes.results || []).map((r: any) => String(r.friend_id)));
+    const followIdSet = new Set((followsRes.results || []).map((r: any) => String(r.following_id)));
     const peerMap = new Map<string, any>();
     for (const p of peersRes.results || []) {
       peerMap.set(String(p.id), p);
@@ -4119,7 +4664,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       const peerRow = peerMap.get(peerId);
       const bucket = peerBuckets.get(peerId);
       if (!peerRow || !bucket) continue;
-      const latestStatus = bucket.latest.request_status || 'accepted';
+      const latestStatus = bucket.latest ? bucket.latest.request_status || 'accepted' : bucket.latestRawStatus;
       if (latestStatus === 'declined' && !bucket.hasAccepted && !bucket.hasPendingIncoming) {
         continue;
       }
@@ -4130,18 +4675,162 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
           viewerIsStaff,
         }),
         isFriend: friendIdSet.has(peerId),
-        requestStatus: bucket.hasPendingIncoming ? 'pending' : bucket.hasAccepted ? 'accepted' : latestStatus,
+        isFollowing: followIdSet.has(peerId),
+        requestStatus: bucket.hasPendingIncoming
+          ? 'pending'
+          : bucket.hasAccepted || !bucket.latest
+            ? 'accepted'
+            : latestStatus,
         isIncomingRequest: bucket.hasPendingIncoming,
         hasPendingOutgoingRequest: bucket.hasPendingOutgoing && !bucket.hasAccepted,
         unreadCount: bucket.unreadCount,
-        latestMessage: mapDirectMessageRow(bucket.latest),
+        retentionMode: bucket.retentionMode,
+        latestMessage: bucket.latest ? mapDirectMessageRow(bucket.latest) : null,
       });
     }
 
     return json({ ok: true, threads });
   }
 
+  const dmThreadSubMatch = path.match(/^\/api\/messages\/thread\/([^/]+)\/(clear|retention|ack-view)$/);
+  if (dmThreadSubMatch) {
+    const rawUsername = safeDecodeUriComponent(dmThreadSubMatch[1]);
+    const subAction = dmThreadSubMatch[2];
+    const cleanHandle = rawUsername ? rawUsername.trim().replace(/^@/, '').toLowerCase() : '';
+    if (!cleanHandle) return json({ ok: false, error: 'Invalid username.' }, 400);
+
+    const peerRow = await env.DB.prepare(`SELECT id, username FROM users WHERE LOWER(username) = ? LIMIT 1`)
+      .bind(cleanHandle)
+      .first();
+    if (!peerRow) return json({ ok: false, error: `User "@${cleanHandle}" not found.` }, 404);
+
+    const convKey = makeConversationKey(currentUser.id, String(peerRow.id));
+    const actionNow = getNowIso(env);
+    const userPrefs = stripInternalPreferences(readRawPreferences(currentUser));
+    const existingState = await env.DB.prepare(
+      `SELECT * FROM dm_thread_states WHERE user_id = ? AND peer_id = ? LIMIT 1`
+    )
+      .bind(currentUser.id, peerRow.id)
+      .first();
+    const currentRetention = resolveEffectiveDmRetention(existingState, userPrefs);
+
+    if (subAction === 'clear' && method === 'POST') {
+      await Promise.all([
+        env.DB.prepare(
+          `INSERT INTO dm_thread_states (user_id, peer_id, cleared_before_at, deleted_at, retention_mode, last_viewed_at, updated_at)
+           VALUES (?, ?, ?, NULL, ?, ?, ?)
+           ON CONFLICT(user_id, peer_id) DO UPDATE SET cleared_before_at = excluded.cleared_before_at, deleted_at = NULL, updated_at = excluded.updated_at`
+        )
+          .bind(currentUser.id, peerRow.id, actionNow, currentRetention, existingState?.last_viewed_at || null, actionNow)
+          .run(),
+        env.DB.prepare(
+          `UPDATE direct_messages SET read_at = COALESCE(read_at, ?) WHERE conversation_key = ? AND recipient_id = ? AND request_status = 'accepted' AND read_at IS NULL`
+        )
+          .bind(actionNow, convKey, currentUser.id)
+          .run(),
+      ]);
+      return json({ ok: true, clearedBeforeAt: actionNow, retentionMode: currentRetention });
+    }
+
+    if (subAction === 'retention' && (method === 'PATCH' || method === 'PUT')) {
+      const body = await parseJson(request);
+      const requestedMode = String(body?.retentionMode || '').trim();
+      if (!DM_RETENTION_MODES.has(requestedMode)) {
+        return json({ ok: false, error: 'Retention mode must be "never", "24h", or "after_viewing".' }, 400);
+      }
+      await env.DB.prepare(
+        `INSERT INTO dm_thread_states (user_id, peer_id, cleared_before_at, deleted_at, retention_mode, last_viewed_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id, peer_id) DO UPDATE SET retention_mode = excluded.retention_mode, updated_at = excluded.updated_at`
+      )
+        .bind(
+          currentUser.id,
+          peerRow.id,
+          existingState?.cleared_before_at || null,
+          existingState?.deleted_at || null,
+          requestedMode,
+          existingState?.last_viewed_at || null,
+          actionNow
+        )
+        .run();
+      return json({ ok: true, retentionMode: requestedMode });
+    }
+
+    if (subAction === 'ack-view' && method === 'POST') {
+      if (currentRetention !== 'after_viewing') {
+        return json({ ok: true, cleared: false, retentionMode: currentRetention });
+      }
+      const latestMsg = await env.DB.prepare(
+        `SELECT MAX(created_at) AS max_ts FROM direct_messages WHERE conversation_key = ? AND deleted_at IS NULL`
+      )
+        .bind(convKey)
+        .first();
+      const cutoff = latestMsg?.max_ts ? String(latestMsg.max_ts) : actionNow;
+      await Promise.all([
+        env.DB.prepare(
+          `INSERT INTO dm_thread_states (user_id, peer_id, cleared_before_at, deleted_at, retention_mode, last_viewed_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(user_id, peer_id) DO UPDATE SET cleared_before_at = excluded.cleared_before_at, last_viewed_at = excluded.last_viewed_at, updated_at = excluded.updated_at`
+        )
+          .bind(
+            currentUser.id,
+            peerRow.id,
+            cutoff,
+            existingState?.deleted_at || null,
+            currentRetention,
+            actionNow,
+            actionNow
+          )
+          .run(),
+        env.DB.prepare(
+          `UPDATE direct_messages SET read_at = COALESCE(read_at, ?) WHERE conversation_key = ? AND recipient_id = ? AND request_status = 'accepted' AND read_at IS NULL`
+        )
+          .bind(actionNow, convKey, currentUser.id)
+          .run(),
+      ]);
+      return json({ ok: true, cleared: true, clearedBeforeAt: cutoff, retentionMode: currentRetention });
+    }
+  }
+
   const dmThreadMatch = path.match(/^\/api\/messages\/thread\/([^/]+)$/);
+  if (dmThreadMatch && method === 'DELETE') {
+    const rawUsername = safeDecodeUriComponent(dmThreadMatch[1]);
+    const cleanHandle = rawUsername ? rawUsername.trim().replace(/^@/, '').toLowerCase() : '';
+    if (!cleanHandle) return json({ ok: false, error: 'Invalid username.' }, 400);
+
+    const peerRow = await env.DB.prepare(`SELECT id FROM users WHERE LOWER(username) = ? LIMIT 1`)
+      .bind(cleanHandle)
+      .first();
+    if (!peerRow) return json({ ok: false, error: `User "@${cleanHandle}" not found.` }, 404);
+
+    const convKey = makeConversationKey(currentUser.id, String(peerRow.id));
+    const delNow = getNowIso(env);
+    const userPrefs = stripInternalPreferences(readRawPreferences(currentUser));
+    const existingState = await env.DB.prepare(
+      `SELECT * FROM dm_thread_states WHERE user_id = ? AND peer_id = ? LIMIT 1`
+    )
+      .bind(currentUser.id, peerRow.id)
+      .first();
+    const currentRetention = resolveEffectiveDmRetention(existingState, userPrefs);
+
+    await Promise.all([
+      env.DB.prepare(
+        `INSERT INTO dm_thread_states (user_id, peer_id, cleared_before_at, deleted_at, retention_mode, last_viewed_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id, peer_id) DO UPDATE SET cleared_before_at = excluded.cleared_before_at, deleted_at = excluded.deleted_at, updated_at = excluded.updated_at`
+      )
+        .bind(currentUser.id, peerRow.id, delNow, delNow, currentRetention, existingState?.last_viewed_at || null, delNow)
+        .run(),
+      env.DB.prepare(
+        `UPDATE direct_messages SET read_at = COALESCE(read_at, ?) WHERE conversation_key = ? AND recipient_id = ? AND request_status = 'accepted' AND read_at IS NULL`
+      )
+        .bind(delNow, convKey, currentUser.id)
+        .run(),
+    ]);
+
+    return json({ ok: true, deleted: true, deletedAt: delNow });
+  }
+
   if (dmThreadMatch && method === 'GET') {
     const rawUsername = safeDecodeUriComponent(dmThreadMatch[1]);
     const cleanHandle = rawUsername ? rawUsername.trim().replace(/^@/, '').toLowerCase() : '';
@@ -4167,9 +4856,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .bind(readNow, convKey, currentUser.id)
       .run();
 
-    const [msgRes, mutualRow, pendingReqRow, badgesMap] = await Promise.all([
+    const [msgRes, mutualRow, pendingReqRow, followingRow, stateRow, badgesMap] = await Promise.all([
       env.DB.prepare(
-        `SELECT * FROM direct_messages WHERE conversation_key = ? AND request_status != 'declined' ORDER BY created_at ASC LIMIT 300`
+        `SELECT * FROM direct_messages WHERE conversation_key = ? AND request_status != 'declined' AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 300`
       )
         .bind(convKey)
         .all(),
@@ -4183,10 +4872,26 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       )
         .bind(currentUser.id, peerRow.id, peerRow.id, currentUser.id)
         .first(),
+      env.DB.prepare(
+        `SELECT 1 AS yes FROM user_follows WHERE follower_id = ? AND following_id = ? LIMIT 1`
+      )
+        .bind(currentUser.id, peerRow.id)
+        .first(),
+      env.DB.prepare(
+        `SELECT * FROM dm_thread_states WHERE user_id = ? AND peer_id = ? LIMIT 1`
+      )
+        .bind(currentUser.id, peerRow.id)
+        .first(),
       loadUserBadgesMap(env.DB, [peerRow.id]),
     ]);
 
-    const messages = (msgRes.results || []).map(mapDirectMessageRow);
+    const userPrefs = stripInternalPreferences(readRawPreferences(currentUser));
+    const retentionMode = resolveEffectiveDmRetention(stateRow, userPrefs);
+    const visibleAfterIso = computeDmVisibleAfterIso(stateRow, retentionMode, readNow);
+
+    const messages = (msgRes.results || [])
+      .filter((m: any) => !visibleAfterIso || String(m.created_at) > visibleAfterIso)
+      .map(mapDirectMessageRow);
 
     const pendingFriendRequest = pendingReqRow
       ? pendingReqRow.sender_id === currentUser.id
@@ -4201,7 +4906,10 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         viewerIsStaff,
       }),
       isFriend: Boolean(mutualRow),
+      isFollowing: Boolean(followingRow),
       pendingFriendRequest,
+      retentionMode,
+      clearedBeforeAt: visibleAfterIso,
       messages,
     });
   }
@@ -4227,6 +4935,41 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     }
     if (peerRow.suspended_at) {
       return json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This account is suspended.' }, 403);
+    }
+
+    const rawSharedProfileIds: string[] = Array.isArray(body?.sharedProfileIds)
+      ? Array.from(
+          new Set<string>(
+            body.sharedProfileIds.map((x: any) => String(x || '').trim()).filter(Boolean)
+          )
+        )
+      : [];
+    for (const sharedUid of rawSharedProfileIds) {
+      if (sharedUid === currentUser.id) {
+        return json(
+          {
+            ok: false,
+            code: 'SELF_SHARE_NOT_ALLOWED',
+            error: 'You cannot share your own profile in direct messages.',
+          },
+          400
+        );
+      }
+      const mutualShared = await env.DB.prepare(
+        `SELECT 1 AS linked FROM friends f1 WHERE f1.user_id = ? AND f1.friend_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id) LIMIT 1`
+      )
+        .bind(currentUser.id, sharedUid)
+        .first();
+      if (!mutualShared) {
+        return json(
+          {
+            ok: false,
+            code: 'FRIEND_REQUIRED',
+            error: 'You can only share profiles of users you have friended.',
+          },
+          403
+        );
+      }
     }
 
     const iv = typeof body?.iv === 'string' ? body.iv.trim() : '';
@@ -4307,6 +5050,16 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       )
       .run();
 
+    try {
+      await env.DB.prepare(
+        `UPDATE dm_thread_states SET deleted_at = NULL, updated_at = ? WHERE user_id = ? AND peer_id = ? AND deleted_at IS NOT NULL`
+      )
+        .bind(dmNow, currentUser.id, peerRow.id)
+        .run();
+    } catch {
+      // Safe fallback
+    }
+
     await dispatchCommunityNotificationEmail(env, request, {
       toEmail: peerRow.email,
       recipientName: peerRow.display_name || peerRow.username,
@@ -4351,10 +5104,132 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
           iv,
           created_at: dmNow,
           read_at: null,
+          edited_at: null,
+          deleted_at: null,
         }),
       },
       201
     );
+  }
+
+  const dmItemMatch = path.match(/^\/api\/messages\/(?!keys$|threads$|send$|recipient\/|thread\/|requests\/)([^/]+)$/);
+  if (dmItemMatch && (method === 'PATCH' || method === 'PUT' || method === 'DELETE')) {
+    const messageId = safeDecodeUriComponent(dmItemMatch[1]);
+    if (!messageId) return json({ ok: false, error: 'Invalid message identifier.' }, 400);
+
+    const existing = await env.DB.prepare(`SELECT * FROM direct_messages WHERE id = ? LIMIT 1`)
+      .bind(messageId)
+      .first();
+    if (!existing || existing.deleted_at) {
+      return json({ ok: false, error: 'Direct message not found.' }, 404);
+    }
+    if (existing.sender_id !== currentUser.id) {
+      return json(
+        { ok: false, code: 'FORBIDDEN', error: 'You can only edit or delete messages you sent.' },
+        403
+      );
+    }
+
+    const actionNow = getNowIso(env);
+    const createdMs = Date.parse(String(existing.created_at || ''));
+    const nowMs = Date.parse(actionNow) || Date.now();
+    if (!Number.isFinite(createdMs) || nowMs - createdMs > DM_EDIT_WINDOW_MS) {
+      return json(
+        {
+          ok: false,
+          code: method === 'DELETE' ? 'DELETE_WINDOW_EXPIRED' : 'EDIT_WINDOW_EXPIRED',
+          error:
+            method === 'DELETE'
+              ? 'Messages can only be deleted within 15 minutes of sending.'
+              : 'Messages can only be edited within 15 minutes of sending.',
+        },
+        403
+      );
+    }
+
+    if (method === 'DELETE') {
+      await env.DB.prepare(`DELETE FROM direct_messages WHERE id = ? AND sender_id = ?`)
+        .bind(messageId, currentUser.id)
+        .run();
+      return json({ ok: true, deleted: true, id: messageId });
+    }
+
+    const frozenRes = enforceNotFrozen(currentUser);
+    if (frozenRes) return frozenRes;
+
+    const body = await parseJson(request);
+    const iv = typeof body?.iv === 'string' ? body.iv.trim() : '';
+    let encJson = '';
+    if (typeof body?.encryptedPayloadJson === 'string' && body.encryptedPayloadJson.trim()) {
+      encJson = body.encryptedPayloadJson.trim();
+    } else if (body?.encryptedPayload && typeof body.encryptedPayload === 'object') {
+      encJson = JSON.stringify(body.encryptedPayload);
+    }
+    let parsedEncCheck: any = null;
+    try {
+      parsedEncCheck = encJson ? JSON.parse(encJson) : null;
+    } catch {
+      parsedEncCheck = null;
+    }
+
+    const rawSenderJwk = body?.senderPubJwk;
+    const rawRecipientJwk = body?.recipientPubJwk ?? existing.recipient_pub_jwk;
+    if (
+      !iv ||
+      !parsedEncCheck ||
+      (!parsedEncCheck.ciphertextB64 && !parsedEncCheck.ciphertext) ||
+      !rawSenderJwk
+    ) {
+      return json({ ok: false, error: 'Updated encrypted payload, IV, and sender public key are required.' }, 400);
+    }
+    if (encJson.length > 750000) {
+      return json({ ok: false, error: 'Encrypted message payload exceeds size limit (750 KB).' }, 400);
+    }
+
+    const rawSharedProfileIds: string[] = Array.isArray(body?.sharedProfileIds)
+      ? Array.from(
+          new Set<string>(
+            body.sharedProfileIds.map((x: any) => String(x || '').trim()).filter(Boolean)
+          )
+        )
+      : [];
+    for (const sharedUid of rawSharedProfileIds) {
+      if (sharedUid === currentUser.id) {
+        return json(
+          { ok: false, code: 'SELF_SHARE_NOT_ALLOWED', error: 'You cannot share your own profile.' },
+          400
+        );
+      }
+      const mutualShared = await env.DB.prepare(
+        `SELECT 1 AS linked FROM friends f1 WHERE f1.user_id = ? AND f1.friend_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f1.friend_id AND f2.friend_id = f1.user_id) LIMIT 1`
+      )
+        .bind(currentUser.id, sharedUid)
+        .first();
+      if (!mutualShared) {
+        return json(
+          { ok: false, code: 'FRIEND_REQUIRED', error: 'You can only share profiles of accepted friends.' },
+          403
+        );
+      }
+    }
+
+    const senderJwkStr = typeof rawSenderJwk === 'string' ? rawSenderJwk : JSON.stringify(rawSenderJwk);
+    const recipientJwkStr = rawRecipientJwk
+      ? typeof rawRecipientJwk === 'string'
+        ? rawRecipientJwk
+        : JSON.stringify(rawRecipientJwk)
+      : null;
+
+    await env.DB.prepare(
+      `UPDATE direct_messages SET encrypted_payload_json = ?, sender_pub_jwk = ?, recipient_pub_jwk = ?, iv = ?, edited_at = ? WHERE id = ? AND sender_id = ?`
+    )
+      .bind(encJson, senderJwkStr, recipientJwkStr, iv, actionNow, messageId, currentUser.id)
+      .run();
+
+    const updated = await env.DB.prepare(`SELECT * FROM direct_messages WHERE id = ? LIMIT 1`)
+      .bind(messageId)
+      .first();
+    return json({ ok: true, message: mapDirectMessageRow(updated) });
   }
 
   const dmRequestActionMatch = path.match(/^\/api\/messages\/requests\/([^/]+)\/(accept|decline)$/);

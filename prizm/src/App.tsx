@@ -135,6 +135,7 @@ const PAGE_TITLES: Record<string, string> = {
 function AppShell() {
   const {
     currentPage,
+    viewedProfileUsername,
     navigate,
     activeColor,
     openColorPicker,
@@ -168,8 +169,12 @@ function AppShell() {
     siteStatus?.comingSoonLockAccess !== false;
 
   useEffect(() => {
-    document.title = PAGE_TITLES[currentPage] || 'Prizm';
-  }, [currentPage]);
+    if (currentPage === 'profile' && viewedProfileUsername) {
+      document.title = `@${viewedProfileUsername} — Prizm Profile`;
+    } else {
+      document.title = PAGE_TITLES[currentPage] || 'Prizm';
+    }
+  }, [currentPage, viewedProfileUsername]);
 
   const isScreenCvdActive = Boolean(
     settings?.cvdMode &&
@@ -219,7 +224,9 @@ function AppShell() {
             {/* Desktop Top Workspace Bar (Active Color Picker) */}
             <div className="hidden lg:flex items-center justify-between gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
               <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] truncate">
-                {PAGE_TITLES[currentPage] || 'Prizm Studio'}
+                {currentPage === 'profile' && viewedProfileUsername
+                  ? `Profile · @${viewedProfileUsername}`
+                  : PAGE_TITLES[currentPage] || 'Prizm Studio'}
               </div>
               <button
                 type="button"

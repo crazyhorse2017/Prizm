@@ -4,7 +4,7 @@
  * Plaintext messages and shared media payloads are encrypted/decrypted exclusively on user devices.
  */
 
-import type { DecryptedDmPayload } from '../types/prizm.ts';
+import type { DecryptedDmPayload, EncryptedE2eeBackup } from '../types/prizm.ts';
 
 export interface StoredE2EEKeypair {
   userId: string;
@@ -14,7 +14,13 @@ export interface StoredE2EEKeypair {
 }
 
 const KEY_STORAGE_PREFIX = 'prizm_e2ee_keypair_v1:';
+const KEYRING_STORAGE_PREFIX = 'prizm_e2ee_keyring_v1:';
 const HKDF_INFO = new TextEncoder().encode('prizm-dm-e2ee-v1');
+const BACKUP_PBKDF2_ITERATIONS = 120000;
+const inFlightEnsureMap = new Map<
+  string,
+  Promise<{ bundle: StoredE2EEKeypair; needsServerSync: boolean }>
+>();
 
 function getStorage(): Storage | null {
   try {
@@ -64,6 +70,25 @@ export function isValidEcPublicJwk(jwk: any): jwk is JsonWebKey {
   );
 }
 
+function isValidStoredBundle(parsed: any, userId: string): parsed is StoredE2EEKeypair {
+  return Boolean(
+    parsed &&
+      parsed.userId === userId &&
+      isValidEcPublicJwk(parsed.publicJwk) &&
+      parsed.privateJwk &&
+      typeof parsed.privateJwk.d === 'string'
+  );
+}
+
+export function doEcPublicKeysMatch(a: any, b: any): boolean {
+  return Boolean(
+    isValidEcPublicJwk(a) &&
+      isValidEcPublicJwk(b) &&
+      a.x === b.x &&
+      a.y === b.y
+  );
+}
+
 export function getStoredE2EEKeys(userId: string): StoredE2EEKeypair | null {
   if (!userId) return null;
   const storage = getStorage();
@@ -72,14 +97,8 @@ export function getStoredE2EEKeys(userId: string): StoredE2EEKeypair | null {
     const raw = storage.getItem(`${KEY_STORAGE_PREFIX}${userId}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (
-      parsed &&
-      parsed.userId === userId &&
-      isValidEcPublicJwk(parsed.publicJwk) &&
-      parsed.privateJwk &&
-      typeof parsed.privateJwk.d === 'string'
-    ) {
-      return parsed as StoredE2EEKeypair;
+    if (isValidStoredBundle(parsed, userId)) {
+      return parsed;
     }
   } catch {
     // Corrupted cache ignored
@@ -87,11 +106,59 @@ export function getStoredE2EEKeys(userId: string): StoredE2EEKeypair | null {
   return null;
 }
 
+export function getStoredE2EEKeyring(userId: string): StoredE2EEKeypair[] {
+  if (!userId) return [];
+  const primary = getStoredE2EEKeys(userId);
+  const storage = getStorage();
+  const seen = new Set<string>();
+  const ring: StoredE2EEKeypair[] = [];
+
+  const pushUnique = (entry: StoredE2EEKeypair | null | undefined) => {
+    if (!entry || !isValidStoredBundle(entry, userId)) return;
+    const fp = `${entry.publicJwk.x}:${entry.publicJwk.y}`;
+    if (seen.has(fp)) return;
+    seen.add(fp);
+    ring.push(entry);
+  };
+
+  pushUnique(primary);
+  if (storage) {
+    try {
+      const rawRing = storage.getItem(`${KEYRING_STORAGE_PREFIX}${userId}`);
+      if (rawRing) {
+        const parsed = JSON.parse(rawRing);
+        if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            pushUnique(item);
+          }
+        }
+      }
+    } catch {
+      // Ignore malformed keyring storage
+    }
+  }
+  return ring;
+}
+
 export function saveStoredE2EEKeys(bundle: StoredE2EEKeypair): void {
   const storage = getStorage();
   if (!storage || !bundle?.userId) return;
   try {
+    const existingPrimary = getStoredE2EEKeys(bundle.userId);
+    const existingRing = getStoredE2EEKeyring(bundle.userId);
     storage.setItem(`${KEY_STORAGE_PREFIX}${bundle.userId}`, JSON.stringify(bundle));
+
+    const merged: StoredE2EEKeypair[] = [bundle];
+    const seen = new Set<string>([`${bundle.publicJwk.x}:${bundle.publicJwk.y}`]);
+    for (const candidate of [existingPrimary, ...existingRing]) {
+      if (!candidate || !isValidStoredBundle(candidate, bundle.userId)) continue;
+      const fp = `${candidate.publicJwk.x}:${candidate.publicJwk.y}`;
+      if (seen.has(fp)) continue;
+      seen.add(fp);
+      merged.push(candidate);
+      if (merged.length >= 25) break;
+    }
+    storage.setItem(`${KEYRING_STORAGE_PREFIX}${bundle.userId}`, JSON.stringify(merged));
   } catch {
     // Ignore quota failures
   }
@@ -126,8 +193,168 @@ export async function generateE2EEKeypair(userId: string): Promise<StoredE2EEKey
 }
 
 /**
+ * Derive an AES-256-GCM key from the user's account password using PBKDF2-SHA256
+ * so the private E2EE keypair can be encrypted before syncing an optional backup blob.
+ */
+async function deriveBackupWrapKey(
+  password: string,
+  salt: Uint8Array,
+  iterations: number,
+  usage: 'encrypt' | 'decrypt'
+): Promise<CryptoKey> {
+  const subtle = getSubtle();
+  const baseKey = await subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  );
+  return subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      hash: 'SHA-256',
+      salt: salt as unknown as BufferSource,
+      iterations,
+    },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    [usage]
+  );
+}
+
+/**
+ * Encrypt an ECDH keypair client-side with the user's account password for multi-browser restore.
+ */
+export async function wrapE2EEKeypairWithPassword(
+  bundle: StoredE2EEKeypair,
+  password: string
+): Promise<EncryptedE2eeBackup | null> {
+  if (!password || !isValidStoredBundle(bundle, bundle.userId)) {
+    return null;
+  }
+  const subtle = getSubtle();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const aesKey = await deriveBackupWrapKey(
+    password,
+    salt,
+    BACKUP_PBKDF2_ITERATIONS,
+    'encrypt'
+  );
+  const plaintext = new TextEncoder().encode(
+    JSON.stringify({
+      v: 1,
+      publicJwk: bundle.publicJwk,
+      privateJwk: bundle.privateJwk,
+      createdAt: bundle.createdAt,
+    })
+  );
+  const encrypted = await subtle.encrypt(
+    { name: 'AES-GCM', iv: iv as unknown as BufferSource },
+    aesKey,
+    plaintext
+  );
+  return {
+    v: 1,
+    alg: 'PBKDF2-AES-GCM',
+    iterations: BACKUP_PBKDF2_ITERATIONS,
+    saltB64: uint8ToBase64(salt),
+    ivB64: uint8ToBase64(iv),
+    ciphertextB64: uint8ToBase64(new Uint8Array(encrypted)),
+  };
+}
+
+/**
+ * Decrypt an encrypted ECDH keypair backup using the user's account password.
+ */
+export async function unwrapE2EEKeypairWithPassword(
+  userId: string,
+  password: string,
+  rawBackup: EncryptedE2eeBackup | string | null | undefined
+): Promise<StoredE2EEKeypair | null> {
+  if (!userId || !password || !rawBackup) return null;
+  try {
+    const parsedBackup =
+      typeof rawBackup === 'string' ? JSON.parse(rawBackup) : rawBackup;
+    if (
+      !parsedBackup ||
+      typeof parsedBackup !== 'object' ||
+      !parsedBackup.saltB64 ||
+      !parsedBackup.ivB64 ||
+      !parsedBackup.ciphertextB64
+    ) {
+      return null;
+    }
+    const iterations = Math.max(10000, Number(parsedBackup.iterations || BACKUP_PBKDF2_ITERATIONS));
+    const salt = base64ToUint8(String(parsedBackup.saltB64));
+    const iv = base64ToUint8(String(parsedBackup.ivB64));
+    const cipherBytes = base64ToUint8(String(parsedBackup.ciphertextB64));
+    const aesKey = await deriveBackupWrapKey(password, salt, iterations, 'decrypt');
+    const decrypted = await getSubtle().decrypt(
+      { name: 'AES-GCM', iv: iv as unknown as BufferSource },
+      aesKey,
+      cipherBytes as unknown as BufferSource
+    );
+    const payload = JSON.parse(new TextDecoder().decode(decrypted));
+    const restored: StoredE2EEKeypair = {
+      userId,
+      publicJwk: payload?.publicJwk,
+      privateJwk: payload?.privateJwk,
+      createdAt: typeof payload?.createdAt === 'string' ? payload.createdAt : new Date().toISOString(),
+    };
+    return isValidStoredBundle(restored, userId) ? restored : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Restore a password-wrapped server keypair (keeping any existing local keys in the keyring),
+ * or provision + wrap the local keypair for multi-browser / post-cookie-clear decryption.
+ */
+export async function restoreOrProvisionE2EEKeysWithPassword(params: {
+  userId: string;
+  password: string;
+  serverPublicKey?: JsonWebKey | null;
+  serverKeyBackup?: EncryptedE2eeBackup | string | null;
+}): Promise<{
+  bundle: StoredE2EEKeypair;
+  e2eePublicKey: JsonWebKey;
+  e2eeKeyBackup: EncryptedE2eeBackup | null;
+  needsServerSync: boolean;
+}> {
+  const { userId, password, serverPublicKey, serverKeyBackup } = params;
+  if (serverKeyBackup && password) {
+    const unwrapped = await unwrapE2EEKeypairWithPassword(userId, password, serverKeyBackup);
+    if (unwrapped) {
+      saveStoredE2EEKeys(unwrapped);
+      return {
+        bundle: unwrapped,
+        e2eePublicKey: unwrapped.publicJwk,
+        e2eeKeyBackup: null,
+        needsServerSync: !doEcPublicKeysMatch(serverPublicKey, unwrapped.publicJwk),
+      };
+    }
+  }
+
+  let local = getStoredE2EEKeys(userId);
+  if (!local) {
+    local = await generateE2EEKeypair(userId);
+  }
+  const e2eeKeyBackup = password ? await wrapE2EEKeypairWithPassword(local, password) : null;
+  return {
+    bundle: local,
+    e2eePublicKey: local.publicJwk,
+    e2eeKeyBackup,
+    needsServerSync: !doEcPublicKeysMatch(serverPublicKey, local.publicJwk) || Boolean(e2eeKeyBackup),
+  };
+}
+
+/**
  * Return existing local E2EE keypair for userId or generate a new one.
- * Reports whether the server's public key needs to be synced.
+ * Serialized with a per-userId mutex so concurrent callers never race to create duplicate keys.
  */
 export async function ensureUserE2EEKeys(
   userId: string,
@@ -136,18 +363,29 @@ export async function ensureUserE2EEKeys(
   bundle: StoredE2EEKeypair;
   needsServerSync: boolean;
 }> {
-  let existing = getStoredE2EEKeys(userId);
-  if (!existing) {
-    existing = await generateE2EEKeypair(userId);
-    return { bundle: existing, needsServerSync: true };
+  const inFlight = inFlightEnsureMap.get(userId);
+  if (inFlight) {
+    return inFlight;
   }
-  const serverMatches = Boolean(
-    serverPublicKey &&
-      isValidEcPublicJwk(serverPublicKey) &&
-      serverPublicKey.x === existing.publicJwk.x &&
-      serverPublicKey.y === existing.publicJwk.y
-  );
-  return { bundle: existing, needsServerSync: !serverMatches };
+
+  const run = (async () => {
+    let existing = getStoredE2EEKeys(userId);
+    if (!existing) {
+      existing = await generateE2EEKeypair(userId);
+      return { bundle: existing, needsServerSync: true };
+    }
+    const serverMatches = doEcPublicKeysMatch(serverPublicKey, existing.publicJwk);
+    return { bundle: existing, needsServerSync: !serverMatches };
+  })();
+
+  inFlightEnsureMap.set(userId, run);
+  try {
+    return await run;
+  } finally {
+    if (inFlightEnsureMap.get(userId) === run) {
+      inFlightEnsureMap.delete(userId);
+    }
+  }
 }
 
 async function deriveConversationAesKey(
@@ -229,33 +467,14 @@ export async function encryptDirectMessageEnvelope(params: {
   };
 }
 
-/**
- * Decrypt a DM envelope client-side using the local user's private ECDH key.
- */
-export async function decryptDirectMessageEnvelope(
+async function tryDecryptWithKey(
   myPrivateJwk: JsonWebKey,
-  myUserId: string,
-  record: {
-    senderId: string;
-    senderPubJwk: string;
-    recipientPubJwk?: string | null;
-    encryptedPayloadJson: string;
-    iv: string;
-  }
-): Promise<DecryptedDmPayload> {
+  peerPubJwk: JsonWebKey,
+  salt: Uint8Array,
+  iv: Uint8Array,
+  cipherBytes: Uint8Array
+): Promise<DecryptedDmPayload | null> {
   try {
-    const envelope = JSON.parse(record.encryptedPayloadJson || '{}');
-    if (!envelope?.ciphertextB64 || !envelope?.saltB64 || !record.iv) {
-      return { v: 1, text: '[Malformed encrypted message]' };
-    }
-    const peerPubRaw = record.senderId === myUserId ? record.recipientPubJwk : record.senderPubJwk;
-    const peerPubJwk = JSON.parse(peerPubRaw || '{}');
-    if (!isValidEcPublicJwk(peerPubJwk)) {
-      return { v: 1, text: '[Missing peer E2EE public key]' };
-    }
-    const salt = base64ToUint8(String(envelope.saltB64));
-    const iv = base64ToUint8(String(record.iv));
-    const cipherBytes = base64ToUint8(String(envelope.ciphertextB64));
     const aesKey = await deriveConversationAesKey(myPrivateJwk, peerPubJwk, salt, 'decrypt');
     const plainBuffer = await getSubtle().decrypt(
       { name: 'AES-GCM', iv: iv as unknown as BufferSource },
@@ -268,12 +487,93 @@ export async function decryptDirectMessageEnvelope(
       v: Number(parsed?.v || 1),
       text: typeof parsed?.text === 'string' ? parsed.text : '',
       attachments: Array.isArray(parsed?.attachments) ? parsed.attachments : [],
+      decryptError: null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Decrypt a DM envelope client-side using the local user's private ECDH key (and local keyring fallback).
+ */
+export async function decryptDirectMessageEnvelope(
+  myPrivateJwk: JsonWebKey,
+  myUserId: string,
+  record: {
+    senderId: string;
+    senderPubJwk: string;
+    recipientPubJwk?: string | null;
+    encryptedPayloadJson: string;
+    iv: string;
+  },
+  extraKeyring?: StoredE2EEKeypair[]
+): Promise<DecryptedDmPayload> {
+  try {
+    const envelope = JSON.parse(record.encryptedPayloadJson || '{}');
+    if (!envelope?.ciphertextB64 || !envelope?.saltB64 || !record.iv) {
+      return { v: 1, text: '[Malformed encrypted message]', decryptError: 'corrupted' };
+    }
+    const isSender = record.senderId === myUserId;
+    const peerPubRaw = isSender ? record.recipientPubJwk : record.senderPubJwk;
+    const myRecordedPubRaw = isSender ? record.senderPubJwk : record.recipientPubJwk;
+    const peerPubJwk = JSON.parse(peerPubRaw || '{}');
+    if (!isValidEcPublicJwk(peerPubJwk)) {
+      return { v: 1, text: '[Missing peer E2EE public key]', decryptError: 'key_mismatch' };
+    }
+    let myRecordedPubJwk: JsonWebKey | null = null;
+    try {
+      const parsedMyPub = JSON.parse(myRecordedPubRaw || 'null');
+      if (isValidEcPublicJwk(parsedMyPub)) myRecordedPubJwk = parsedMyPub;
+    } catch {
+      myRecordedPubJwk = null;
+    }
+
+    const salt = base64ToUint8(String(envelope.saltB64));
+    const iv = base64ToUint8(String(record.iv));
+    const cipherBytes = base64ToUint8(String(envelope.ciphertextB64));
+
+    const candidates: JsonWebKey[] = [];
+    const seenD = new Set<string>();
+    const addCandidate = (priv: JsonWebKey | null | undefined) => {
+      if (!priv || typeof priv.d !== 'string') return;
+      if (seenD.has(priv.d)) return;
+      seenD.add(priv.d);
+      candidates.push(priv);
+    };
+
+    const ringSources = [...(extraKeyring || []), ...getStoredE2EEKeyring(myUserId)];
+    if (myRecordedPubJwk) {
+      for (const entry of ringSources) {
+        if (doEcPublicKeysMatch(entry.publicJwk, myRecordedPubJwk)) {
+          addCandidate(entry.privateJwk);
+        }
+      }
+    }
+    addCandidate(myPrivateJwk);
+    for (const entry of ringSources) {
+      addCandidate(entry.privateJwk);
+    }
+
+    for (const priv of candidates) {
+      const result = await tryDecryptWithKey(priv, peerPubJwk, salt, iv, cipherBytes);
+      if (result) {
+        return result;
+      }
+    }
+
+    return {
+      v: 1,
+      text: 'This message could not be unlocked on this browser because it was encrypted with an older session key.',
+      attachments: [],
+      decryptError: 'key_mismatch',
     };
   } catch {
     return {
       v: 1,
-      text: '[Encrypted with a different device key — unlock or send new message]',
+      text: 'This message could not be unlocked on this browser because it was encrypted with an older session key.',
       attachments: [],
+      decryptError: 'key_mismatch',
     };
   }
 }

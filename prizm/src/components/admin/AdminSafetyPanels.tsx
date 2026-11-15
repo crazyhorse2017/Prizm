@@ -11,6 +11,7 @@ import {
   Snowflake,
   Trash2,
 } from 'lucide-react';
+import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
 import { MAX_USER_ASSIGNED_BADGES } from '../../utils/plans.ts';
 import { ToggleSwitch } from '../ui/ToggleSwitch.tsx';
@@ -243,6 +244,7 @@ export function UserDossierModerationPanel({
   onRefresh: () => Promise<void> | void;
   onBannedDeleted: () => void;
 }) {
+  const { badgeRevision, notifyBadgesChanged } = usePrizm();
   const [catalogBadges, setCatalogBadges] = useState<BadgeDefinition[]>([]);
   const [assignedIds, setAssignedIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -269,7 +271,7 @@ export function UserDossierModerationPanel({
     return () => {
       cancelled = true;
     };
-  }, [canManageBadges]);
+  }, [canManageBadges, badgeRevision]);
 
   if (!targetUser || targetUser.isOwner) return null;
 
@@ -388,6 +390,7 @@ export function UserDossierModerationPanel({
         return;
       }
       showToast('Updated ranked badges on user profile.', 'success');
+      void notifyBadgesChanged();
       await onRefresh();
     } finally {
       setBusy(false);

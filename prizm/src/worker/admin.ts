@@ -31,10 +31,15 @@ import {
   resolveUserIdentitySummary,
 } from '../utils/plans.ts';
 import {
-  isPresetBadgeId,
-  resolveEligiblePresetBadgeId,
-} from '../utils/badgeIcons.ts';
-import { COLOR_CATALOG } from '../data/colorCatalog.ts';
+  loadUserBadgesMap,
+  resolveExistingMentionHandles,
+} from './moderationHelpers.ts';
+import {
+  extractMentionHandles,
+} from '../utils/mentions.ts';
+import {
+  COLOR_CATALOG,
+} from '../data/colorCatalog.ts';
 import {
   DAILY_COOLDOWN_DAYS,
   generateUniquePaletteTitle,
@@ -45,6 +50,7 @@ import {
 } from '../utils/dailyColor.ts';
 import { normalizeHex } from '../utils/colorMath.ts';
 import {
+  compactBadgeRanks,
   ensurePresetBadgesSeeded,
   extractAndPersistFlaggedUsernameKeywords,
   loadUserBadgesMap,
@@ -217,6 +223,7 @@ export function redactTableRow(
     if ('password_hash' in cloned) cloned.password_hash = '[REDACTED]';
     if ('password_salt' in cloned) cloned.password_salt = '[REDACTED]';
     if ('pending_code' in cloned) cloned.pending_code = cloned.pending_code ? '[REDACTED_HASH]' : null;
+    if ('e2ee_key_backup_json' in cloned && cloned.e2ee_key_backup_json) cloned.e2ee_key_backup_json = '[ENCRYPTED_BACKUP]';
     if (typeof cloned.preferences_json === 'string') {
       try {
         const parsed = JSON.parse(cloned.preferences_json);
@@ -335,9 +342,20 @@ async function hydrateAnnouncementRecords(
 ): Promise<AnnouncementRecord[]> {
   const rows = rawRows || [];
   const authorIds = rows.map((r: any) => String(r?.author_id || '')).filter(Boolean);
-  const badgeMap = await loadUserBadgesMap(db, authorIds);
+  const [badgeMap, resolvedMentions] = await Promise.all([
+    loadUserBadgesMap(db, authorIds),
+    resolveExistingMentionHandles(
+      db,
+      rows.map((r: any) => `${r?.title || ''}\n${r?.body || ''}`)
+    ),
+  ]);
+  const resolvedSet = new Set(resolvedMentions);
   return rows.map((row: any) => {
     const mapped = mapAnnouncementRow(row, env, nowIso);
+    const localMentions = extractMentionHandles(`${row?.title || ''}\n${row?.body || ''}`).filter(
+      (h) => resolvedSet.has(h)
+    );
+    mapped.mentionedUsernames = localMentions;
     if (mapped.author && row?.author_id) {
       mapped.author.assignedBadges = badgeMap.get(String(row.author_id)) || [];
     }
@@ -3057,18 +3075,19 @@ export async function handleAdminRequest(
     const iconName = body?.iconName ? String(body.iconName).trim().slice(0, 40) : 'award';
     const colorHex = normalizeHex(body?.colorHex) || '#8B75C9';
     const bgHex = normalizeHex(body?.bgHex) || '#1F1B2E';
-    let defaultNextRank = 50;
+    let defaultNextRank = 1;
     if (body?.rank === undefined || !Number.isFinite(Number(body?.rank))) {
       const rankRows = await env.DB.prepare(`SELECT rank FROM badges`).all();
       const maxExistingRank = (rankRows.results || []).reduce(
         (acc: number, row: any) => Math.max(acc, Number(row?.rank ?? 0) || 0),
-        40
+        0
       );
-      defaultNextRank = Math.min(10000, maxExistingRank + 10);
+      defaultNextRank = Math.min(10000, maxExistingRank + 1);
     }
-    const rankNum = Number.isFinite(Number(body?.rank))
+    const requestedRank = Number.isFinite(Number(body?.rank))
       ? Math.max(1, Math.min(10000, Math.round(Number(body.rank))))
-      : defaultNextRank;
+      : null;
+    const rankNum = requestedRank ?? defaultNextRank;
 
     const id = crypto.randomUUID();
     await env.DB.prepare(
@@ -3077,6 +3096,12 @@ export async function handleAdminRequest(
     )
       .bind(id, slug, name, description, svgMarkup, iconName, colorHex, bgHex, rankNum, currentUser.id, nowIso, nowIso)
       .run();
+
+    await compactBadgeRanks(
+      env.DB,
+      nowIso,
+      requestedRank !== null ? { id, rank: requestedRank } : undefined
+    );
 
     await recordAuditLog(
       env.DB,
@@ -3111,12 +3136,14 @@ export async function handleAdminRequest(
         const badgeId = String(body.badgeIds[i] || '').trim();
         if (!badgeId) continue;
         await env.DB.prepare(`UPDATE badges SET rank = ?, updated_at = ? WHERE id = ?`)
-          .bind((i + 1) * 10, nowIso, badgeId)
+          .bind((i + 1), nowIso, badgeId)
           .run();
       }
     } else {
       return json({ ok: false, error: 'Provide badgeIds array or ranks array.' }, 400);
     }
+
+    await compactBadgeRanks(env.DB, nowIso);
 
     await recordAuditLog(
       env.DB,
@@ -3159,15 +3186,20 @@ export async function handleAdminRequest(
         : existing.icon_name;
       const colorHex = body?.colorHex ? normalizeHex(body.colorHex) || existing.color_hex : existing.color_hex;
       const bgHex = body?.bgHex ? normalizeHex(body.bgHex) || existing.bg_hex : existing.bg_hex;
-      const rankNum = body?.rank !== undefined && Number.isFinite(Number(body.rank))
+      const requestedRank = body?.rank !== undefined && Number.isFinite(Number(body.rank))
         ? Math.max(1, Math.min(10000, Math.round(Number(body.rank))))
-        : Number(existing.rank ?? 100);
+        : null;
+      const rankNum = requestedRank ?? Number(existing.rank ?? 100);
 
       await env.DB.prepare(
         `UPDATE badges SET name = ?, description = ?, svg_markup = ?, icon_name = ?, color_hex = ?, bg_hex = ?, rank = ?, updated_at = ? WHERE id = ?`
       )
         .bind(name, description, svgMarkup, iconName, colorHex, bgHex, rankNum, nowIso, badgeId)
         .run();
+
+      if (requestedRank !== null && requestedRank !== Number(existing.rank)) {
+        await compactBadgeRanks(env.DB, nowIso, { id: badgeId, rank: requestedRank });
+      }
 
       await recordAuditLog(
         env.DB,
@@ -3193,6 +3225,7 @@ export async function handleAdminRequest(
         await markPresetBadgeDeleted(env.DB, badgeId, currentUser.id, nowIso);
       }
 
+      await compactBadgeRanks(env.DB, nowIso);
       await recordAuditLog(
         env.DB,
         currentUser,

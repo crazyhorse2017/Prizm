@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
 import {
   BADGE_ICON_CATALOG,
@@ -45,6 +46,7 @@ export function AdminBadgesTab({
   showToast,
   adminUsers = [],
 }: AdminBadgesTabProps) {
+  const { badgeRevision, notifyBadgesChanged } = usePrizm();
   const [badges, setBadges] = useState<BadgeDefinition[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -70,8 +72,8 @@ export function AdminBadgesTab({
   const [assignSaving, setAssignSaving] = useState(false);
 
   const computeNextDefaultRank = useCallback((list: BadgeDefinition[]) => {
-    const maxRank = list.reduce((acc, b) => Math.max(acc, Number(b.rank || 0)), 40);
-    return Math.min(10000, maxRank + 10);
+    const maxRank = list.reduce((acc, b) => Math.max(acc, Number(b.rank || 0)), 0);
+    return Math.min(10000, maxRank + 1);
   }, []);
 
   const loadBadges = useCallback(async () => {
@@ -97,6 +99,11 @@ export function AdminBadgesTab({
   useEffect(() => {
     void loadBadges();
   }, [loadBadges]);
+
+  useEffect(() => {
+    if (badgeRevision > 0) void loadBadges();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [badgeRevision]);
 
   const resetForm = (badgeList: BadgeDefinition[] = badges) => {
     setEditingId(null);
@@ -137,6 +144,7 @@ export function AdminBadgesTab({
         return;
       }
       showToast(editingId ? 'Badge updated' : 'Badge created', 'success');
+      void notifyBadgesChanged();
       resetForm();
       await loadBadges();
     } finally {
@@ -161,6 +169,7 @@ export function AdminBadgesTab({
       return;
     }
     showToast(`Deleted "${badge.name}" badge.`, 'info');
+    void notifyBadgesChanged();
     if (editingId === badge.id) resetForm();
     setSelectedBadgeIds((prev) => prev.filter((id) => id !== badge.id));
     await loadBadges();
@@ -176,7 +185,7 @@ export function AdminBadgesTab({
     setBadges(
       nextOrder.map((b, i) => ({
         ...b,
-        rank: (i + 1) * 10,
+        rank: i + 1,
       }))
     );
     const res = await apiClient.adminReorderBadges({ badgeIds });
@@ -186,6 +195,7 @@ export function AdminBadgesTab({
       return;
     }
     showToast('Badge ranking updated', 'success');
+    void notifyBadgesChanged();
     await loadBadges();
   };
 
@@ -266,6 +276,7 @@ export function AdminBadgesTab({
       setSelectedBadgeIds(
         nextAssigned.slice(0, MAX_USER_ASSIGNED_BADGES).map((b: any) => b.badgeId || b.id)
       );
+      void notifyBadgesChanged();
       showToast(
         `Saved ${nextAssigned.length} ranked badge(s) for @${selectedTargetUser.username}`,
         'success'
@@ -308,7 +319,7 @@ export function AdminBadgesTab({
               <span>Badge Catalog &amp; Ranking</span>
             </h2>
             <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-              Badges display in ascending numeric rank order. Max {MAX_USER_ASSIGNED_BADGES} public badges per user.
+              Badges display in rank order (1st, 2nd, 3rd...). Max {MAX_USER_ASSIGNED_BADGES} public badges per user.
             </p>
           </div>
           <button
@@ -463,7 +474,7 @@ export function AdminBadgesTab({
             </div>
             <div>
               <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
-                Rank (Lower = Higher Priority)
+                Rank (1 = Highest Priority)
               </label>
               <input
                 type="number"
@@ -589,7 +600,7 @@ export function AdminBadgesTab({
                       />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-40 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
+                        className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
                       >
                         {hoverText}
                       </span>
@@ -607,7 +618,7 @@ export function AdminBadgesTab({
                     <ChevronDown size={16} />
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-40 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
+                      className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
                     >
                       Show all {BADGE_ICON_CATALOG.length} icons
                     </span>

@@ -95,7 +95,7 @@ function formatUpdateDateTime(iso: string): { dateText: string; timeText: string
 }
 
 export function UpdatesPage() {
-  const { user, showToast, openConfirm } = usePrizm();
+  const { user, showToast, openConfirm, openUserProfile } = usePrizm();
   const [liveUpdates, setLiveUpdates] = useState<SiteUpdateEntry[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -347,7 +347,14 @@ export function UpdatesPage() {
 
                 {entry.authorUsername ? (
                   <div className="mt-4 pt-3 border-t border-[var(--border)]/60 text-[11px] text-[var(--text-secondary)]">
-                    Posted by <span className="font-semibold text-[var(--text)]">@{entry.authorUsername}</span>
+                    Posted by{' '}
+                    <button
+                      type="button"
+                      onClick={() => openUserProfile(entry.authorUsername!)}
+                      className="font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+                    >
+                      @{entry.authorUsername}
+                    </button>
                   </div>
                 ) : null}
               </article>

@@ -10,13 +10,13 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { normalizeHex } from '../utils/colorMath.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
-import { isMaggieCrestUser } from '../utils/plans.ts';
 import {
   filterVisibleAnnouncements,
   isSafeAnnouncementUrl,
   markAnnouncementDismissed,
   readDismissedAnnouncementMap,
 } from '../utils/siteStateHelpers.ts';
+import { MentionText } from './ui/MentionText.tsx';
 import { UserIdentityBadges } from './ui/UserIdentityBadges.tsx';
 import type { AnnouncementLayout, AnnouncementRecord } from '../types/prizm.ts';
 
@@ -56,7 +56,7 @@ export function AnnouncementBanner({
   previewAnnouncement = null,
   previewMode = false,
 }: AnnouncementBannerProps) {
-  const { announcements, setActiveColor, showToast } = usePrizm();
+  const { announcements, setActiveColor, showToast, openUserProfile } = usePrizm();
   const [dismissedMap, setDismissedMap] = useState<Record<string, string>>(() =>
     readDismissedAnnouncementMap()
   );
@@ -164,7 +164,10 @@ export function AnnouncementBanner({
                     </div>
                     {item.body ? (
                       <p className="text-xs sm:text-sm mt-0.5 leading-relaxed" style={{ color: mutedTextColor }}>
-                        {item.body}
+                        <MentionText
+                          text={item.body}
+                          mentionedUsernames={item.mentionedUsernames}
+                        />
                       </p>
                     ) : null}
                   </div>
@@ -258,7 +261,10 @@ export function AnnouncementBanner({
                     }`}
                     style={{ color: mutedTextColor }}
                   >
-                    {item.body}
+                    <MentionText
+                      text={item.body}
+                      mentionedUsernames={item.mentionedUsernames}
+                    />
                   </p>
                 ) : null}
 
@@ -290,7 +296,12 @@ export function AnnouncementBanner({
                 {(showAuthor || safeCta) ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1.5">
                     {showAuthor && item.author ? (
-                      <div className="flex items-center gap-2 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => openUserProfile(item.author!.username)}
+                        className="flex items-center gap-2 min-w-0 text-left hover:opacity-85 transition-opacity cursor-pointer"
+                        title={`View @${item.author.username}'s profile`}
+                      >
                         {item.author.avatarDataUrl ? (
                           <img
                             src={item.author.avatarDataUrl}
@@ -309,21 +320,15 @@ export function AnnouncementBanner({
                           </div>
                         )}
                         <div className="flex items-center gap-1.5 text-xs min-w-0">
-                          <span
-                            className={
-                              isMaggieCrestUser(item.author)
-                                ? 'px-2 py-0.5 rounded-full bg-[#008996]/25 text-[#008996] border border-[#008996]/55 font-bold truncate'
-                                : 'font-medium truncate'
-                            }
-                          >
+                          <span className="font-medium truncate">
                             {item.author.displayName || item.author.username}
                           </span>
                           <UserIdentityBadges user={item.author} size={12} crownSize={10} />
-                          <span className="truncate" style={{ color: mutedTextColor }}>
+                          <span className="truncate hover:underline" style={{ color: mutedTextColor }}>
                             @{item.author.username}
                           </span>
                         </div>
-                      </div>
+                      </button>
                     ) : (
                       <span />
                     )}
