@@ -14,6 +14,7 @@ import {
 import { apiClient } from '../../utils/apiClient.ts';
 import { MAX_USER_ASSIGNED_BADGES } from '../../utils/plans.ts';
 import { ToggleSwitch } from '../ui/ToggleSwitch.tsx';
+import { BadgeGlyphIcon } from '../ui/badgeIconRegistry.tsx';
 import { UserIdentityBadges } from '../ui/UserIdentityBadges.tsx';
 import type {
   AdminNotificationRecord,
@@ -448,10 +449,13 @@ export function UserDossierModerationPanel({
             <UserIdentityBadges
               user={{
                 ...targetUser,
-                assignedBadges: catalogBadges
-                  .filter((b) => assignedIds.includes(b.id))
-                  .sort((a, b) => a.rank - b.rank)
-                  .map((b) => ({ ...b, badgeId: b.id })),
+                assignedBadges:
+                  catalogBadges.length > 0
+                    ? catalogBadges
+                        .filter((b) => assignedIds.includes(b.id))
+                        .sort((a, b) => a.rank - b.rank)
+                        .map((b) => ({ ...b, badgeId: b.id }))
+                    : targetUser.assignedBadges || [],
               }}
               size={13}
               showCrown={false}
@@ -465,12 +469,18 @@ export function UserDossierModerationPanel({
                   key={b.id}
                   type="button"
                   onClick={() => toggleBadge(b.id)}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${
                     active
                       ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)] font-semibold'
                       : 'border-[var(--border)] bg-[var(--panel)] text-[var(--text-secondary)]'
                   }`}
                 >
+                  <BadgeGlyphIcon
+                    svgMarkup={b.svgMarkup}
+                    iconName={b.iconName}
+                    colorHex={b.colorHex}
+                    size={12}
+                  />
                   <span className="font-mono text-[10px]">#{b.rank}</span>
                   <span>{b.name}</span>
                 </button>

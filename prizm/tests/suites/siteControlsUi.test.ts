@@ -24,6 +24,14 @@ import {
   sanitizeBadgeSvg,
   parseBadgeSvgSpec,
 } from '../../src/utils/svgBadge.ts';
+import {
+  BADGE_ICON_CATALOG,
+  PRESET_BADGE_IDS,
+  PRESET_BADGE_DEFINITIONS,
+  resolveEligiblePresetBadgeId,
+  getBadgeIconTooltip,
+  getPublicBadgeTooltip,
+} from '../../src/utils/badgeIcons.ts';
 import { normalizeHex } from '../../src/utils/colorMath.ts';
 import type { AnnouncementRecord, SiteControlsState, UserProfile } from '../../src/types/prizm.ts';
 
@@ -514,5 +522,119 @@ export function register(test: any, assert: any): void {
     const cleanSpec = parseBadgeSvgSpec(dirtySvg);
     assert.ok(cleanSpec !== null);
     assert.equal(cleanSpec.shapes.some((s) => s.tag === 'circle'), true);
+  });
+
+  test('Lucide 144-icon badge grid, preset rankings, public tooltip privacy, and SVG gradient sanitization', () => {
+    assert.equal(BADGE_ICON_CATALOG.length, 144);
+    assert.equal(BADGE_ICON_CATALOG.length % 9, 0);
+    const seenIds = new Set<string>();
+    for (const item of BADGE_ICON_CATALOG) {
+      assert.equal(seenIds.has(item.id), false);
+      seenIds.add(item.id);
+      assert.ok(item.defaultTooltip.trim().length > 0);
+      assert.equal(getBadgeIconTooltip(item.id), item.defaultTooltip);
+    }
+
+    assert.equal(PRESET_BADGE_DEFINITIONS.length, 4);
+    assert.deepEqual(
+      PRESET_BADGE_DEFINITIONS.map((b) => [b.id, b.rank]),
+      [
+        [PRESET_BADGE_IDS.MAGGIE_SHARK, 10],
+        [PRESET_BADGE_IDS.OWNER, 20],
+        [PRESET_BADGE_IDS.ADMIN, 30],
+        [PRESET_BADGE_IDS.MODERATOR, 40],
+      ]
+    );
+
+    assert.equal(
+      resolveEligiblePresetBadgeId({
+        customBadge: 'custom_shark',
+        isOwner: true,
+        isAdmin: true,
+        isModerator: true,
+      }),
+      PRESET_BADGE_IDS.MAGGIE_SHARK
+    );
+    assert.equal(
+      resolveEligiblePresetBadgeId({
+        customBadge: null,
+        isOwner: true,
+        isAdmin: true,
+        isModerator: true,
+      }),
+      PRESET_BADGE_IDS.OWNER
+    );
+    assert.equal(
+      resolveEligiblePresetBadgeId({
+        customBadge: null,
+        isOwner: false,
+        isAdmin: true,
+        isModerator: true,
+      }),
+      PRESET_BADGE_IDS.ADMIN
+    );
+    assert.equal(
+      resolveEligiblePresetBadgeId({
+        customBadge: null,
+        isOwner: false,
+        isAdmin: false,
+        isModerator: true,
+      }),
+      PRESET_BADGE_IDS.MODERATOR
+    );
+    assert.equal(
+      resolveEligiblePresetBadgeId({
+        customBadge: null,
+        isOwner: false,
+        isAdmin: false,
+        isModerator: false,
+      }),
+      null
+    );
+
+    // Public badge tooltip omits admin documentation name when description & customLabel are empty
+    assert.equal(
+      getPublicBadgeTooltip({ description: '', customLabel: null }),
+      ''
+    );
+    assert.equal(
+      getPublicBadgeTooltip({ description: '   ', customLabel: '' }),
+      ''
+    );
+    assert.equal(
+      getPublicBadgeTooltip({ description: 'Core Staff', customLabel: null }),
+      'Core Staff'
+    );
+    assert.equal(
+      getPublicBadgeTooltip({ description: 'Core Staff', customLabel: 'Founder' }),
+      'Founder'
+    );
+
+    // Gradient defs, local url(#id) fill/stroke, external url(...) stripping, and JSX comment cleanup
+    const gradientSvg = `<svg viewBox="0 0 24 24" fill="none">
+      <defs>
+        {/* Shark body gradient */}
+        <linearGradient id="sharkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#B8CAD4" />
+          <stop offset="100%" stopColor="#6D8796" stopOpacity={0.9} />
+        </linearGradient>
+      </defs>
+      <path d="M2 12 L22 12 Z" fill="url(#sharkGrad)" />
+      <path d="M4 6 L20 6 Z" stroke="url(https://evil.example/grad.svg#x)" />
+    </svg>`;
+
+    const normalizedGrad = normalizeBadgeSvgMarkup(gradientSvg);
+    assert.equal(normalizedGrad.includes('{/*'), false);
+    assert.equal(normalizedGrad.includes('stop-color="#B8CAD4"'), true);
+    assert.equal(normalizedGrad.includes('stop-opacity="0.9"'), true);
+
+    const gradSpec = parseBadgeSvgSpec(gradientSvg);
+    assert.ok(gradSpec !== null);
+    assert.ok(Array.isArray(gradSpec.gradients));
+    assert.equal(gradSpec.gradients?.length, 1);
+    assert.equal(gradSpec.gradients?.[0].id, 'sharkGrad');
+    assert.equal(gradSpec.gradients?.[0].stops.length, 2);
+    assert.equal(gradSpec.shapes[0].props.fill, 'url(#sharkGrad)');
+    assert.equal(gradSpec.shapes[1].props.stroke, undefined);
   });
 }

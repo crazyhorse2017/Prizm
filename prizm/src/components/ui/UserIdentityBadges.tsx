@@ -1,23 +1,14 @@
-import React from 'react';
-import {
-  Award,
-  Crown,
-  Eye,
-  Flame,
-  Gem,
-  Heart,
-  Shield,
-  Sparkles,
-  Star,
-  Zap,
-} from 'lucide-react';
+import { Eye } from 'lucide-react';
+import { getPublicBadgeTooltip } from '../../utils/badgeIcons.ts';
 import { resolveIdentityBadges, sortAssignedBadges } from '../../utils/plans.ts';
-import { parseBadgeSvgSpec } from '../../utils/svgBadge.ts';
 import type { UserAssignedBadge } from '../../types/prizm.ts';
 import { OwnerGemBadge } from './OwnerGemBadge.tsx';
 import { AdminShieldBadge } from './AdminShieldBadge.tsx';
 import { MaggieSharkBadge } from './MaggieSharkBadge.tsx';
 import { CrownBadge } from './CrownBadge.tsx';
+import { BadgeGlyphIcon } from './badgeIconRegistry.tsx';
+
+export { getPublicBadgeTooltip };
 
 export interface UserIdentityBadgesProps {
   user: any;
@@ -27,51 +18,62 @@ export interface UserIdentityBadgesProps {
   className?: string;
 }
 
-const BADGE_ICON_COMPONENTS: Record<string, any> = {
-  award: Award,
-  star: Star,
-  sparkles: Sparkles,
-  shield: Shield,
-  flame: Flame,
-  heart: Heart,
-  zap: Zap,
-  crown: Crown,
-  gem: Gem,
-  eye: Eye,
-};
-
-function SafeBadgeGraphic({
+/**
+ * Renders any preset or catalog badge as an unhighlighted icon with an optional hover tooltip.
+ */
+export function PublicBadgeIcon({
   badge,
-  size,
+  size = 15,
+  className = '',
 }: {
-  badge: UserAssignedBadge;
-  size: number;
+  badge: Pick<
+    UserAssignedBadge,
+    'badgeId' | 'svgMarkup' | 'iconName' | 'colorHex' | 'description' | 'customLabel'
+  >;
+  size?: number;
+  className?: string;
 }) {
-  const spec = badge.svgMarkup ? parseBadgeSvgSpec(badge.svgMarkup) : null;
-  if (spec) {
+  const tooltipText = getPublicBadgeTooltip(badge);
+  const glyph = (
+    <BadgeGlyphIcon
+      svgMarkup={badge.svgMarkup}
+      iconName={badge.iconName}
+      colorHex={badge.colorHex}
+      size={size}
+    />
+  );
+
+  if (!tooltipText) {
     return (
-      <svg
-        width={size}
-        height={size}
-        viewBox={spec.viewBox}
-        {...spec.rootProps}
-        aria-hidden="true"
-        className="shrink-0"
+      <span
+        className={`inline-flex items-center justify-center align-middle shrink-0 prizm-ui-noselect ${className}`}
       >
-        {spec.shapes.map((shape, idx) =>
-          React.createElement(shape.tag, { key: idx, ...shape.props })
-        )}
-      </svg>
+        {glyph}
+      </span>
     );
   }
 
-  const IconComp = BADGE_ICON_COMPONENTS[String(badge.iconName || 'award').toLowerCase()] || Award;
-  return <IconComp size={Math.max(10, size - 3)} strokeWidth={2.2} />;
+  return (
+    <span
+      role="img"
+      aria-label={tooltipText}
+      tabIndex={0}
+      className={`relative inline-flex items-center justify-center group align-middle shrink-0 prizm-ui-noselect focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-sm ${className}`}
+    >
+      {glyph}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-40 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
+      >
+        {tooltipText}
+      </span>
+    </span>
+  );
 }
 
 /**
- * Renders the canonical identity crest, optional Plus/Pro crown, up to 3 rank-sorted
- * custom badges, and (for staff viewers only) the Watchlist badge.
+ * Renders a user's rank-sorted public badges (editable presets & custom icons), optional Plus/Pro crown,
+ * fallback crest when assignedBadges is unavailable on partial objects, and staff-only Watchlist indicator.
  */
 export function UserIdentityBadges({
   user,
@@ -85,45 +87,35 @@ export function UserIdentityBadges({
     { showCrown }
   );
 
+  const hasExplicitAssigned = Array.isArray(user?.assignedBadges);
   const customAssigned = sortAssignedBadges(user?.assignedBadges);
+  const showCrestFallback = Boolean(crest) && !hasExplicitAssigned;
   const showWatchlist = Boolean(user?.watchlisted);
 
-  if (!crest && !shouldShowCrown && customAssigned.length === 0 && !showWatchlist) {
+  if (!showCrestFallback && !shouldShowCrown && customAssigned.length === 0 && !showWatchlist) {
     return null;
   }
 
   const resolvedCrownSize = crownSize ?? Math.max(10, size - 4);
-  const pillGlyphSize = Math.max(11, size - 2);
 
   return (
-    <span className={`inline-flex items-center flex-wrap gap-1 shrink-0 ${className}`}>
-      {crest === 'owner' ? <OwnerGemBadge size={size} /> : null}
-      {crest === 'maggie_rose' || crest === 'custom_shark' ? (
+    <span className={`inline-flex items-center flex-wrap gap-1.5 shrink-0 ${className}`}>
+      {showCrestFallback && crest === 'owner' ? <OwnerGemBadge size={size} /> : null}
+      {showCrestFallback && (crest === 'maggie_rose' || crest === 'custom_shark') ? (
         <MaggieSharkBadge size={size} label={crestLabel || 'Maggie'} />
       ) : null}
-      {crest === 'moderator' ? <AdminShieldBadge size={size} variant="moderator" /> : null}
-      {crest === 'admin' ? <AdminShieldBadge size={size} variant="admin" /> : null}
+      {showCrestFallback && crest === 'moderator' ? (
+        <AdminShieldBadge size={size} variant="moderator" />
+      ) : null}
+      {showCrestFallback && crest === 'admin' ? (
+        <AdminShieldBadge size={size} variant="admin" />
+      ) : null}
+      {customAssigned.map((b) => (
+        <PublicBadgeIcon key={b.badgeId} badge={b} size={size} />
+      ))}
       {shouldShowCrown ? (
         <CrownBadge label={crownLabel || 'Pro'} size={resolvedCrownSize} />
       ) : null}
-      {customAssigned.map((b) => {
-        const displayLabel = b.customLabel || b.name;
-        return (
-          <span
-            key={b.badgeId}
-            title={b.description ? `${displayLabel} — ${b.description}` : displayLabel}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none border shrink-0"
-            style={{
-              backgroundColor: b.bgHex || '#1F1B2E',
-              color: b.colorHex || '#8B75C9',
-              borderColor: `${b.colorHex || '#8B75C9'}55`,
-            }}
-          >
-            <SafeBadgeGraphic badge={b} size={pillGlyphSize} />
-            <span className="max-w-[84px] truncate">{displayLabel}</span>
-          </span>
-        );
-      })}
       {showWatchlist ? (
         <span
           title="Watchlisted user (visible only to staff)"

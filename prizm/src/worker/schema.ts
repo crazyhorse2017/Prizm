@@ -9,6 +9,10 @@ import {
   DEFAULT_ADMIN_USERNAME,
   getDefaultAdminPermissions,
 } from '../utils/plans.ts';
+import {
+  syncStaffPresetBadges,
+  syncUserPresetBadge,
+} from './moderationHelpers.ts';
 
 const schemaInitMap = new WeakMap<object, Promise<void>>();
 
@@ -339,6 +343,9 @@ async function runSchemaInit(db: any, nowIso: string): Promise<void> {
 
   // 6. Sync default team admin rows (@genai)
   await syncDefaultTeamAdminRows(db, nowIso);
+
+  // 7. Seed preset badges and sync staff/team preset badges (respecting opt-outs)
+  await syncStaffPresetBadges(db, nowIso);
 }
 
 /**
@@ -408,6 +415,14 @@ export async function syncPermanentOwnerAdminRow(
     )
     .bind(ownerUser.id, permissionsJson, ownerUser.id, nowIso, nowIso)
     .run();
+
+  await syncUserPresetBadge(
+    db,
+    ownerUser.id,
+    { role: 'owner', isOwner: true },
+    nowIso,
+    { removeOtherRolePresets: false }
+  );
 }
 
 /**
@@ -454,6 +469,14 @@ export async function syncDefaultTeamAdminRows(
       )
       .bind(genaiUser.id, permissionsJson, nowIso, nowIso)
       .run();
+
+    await syncUserPresetBadge(
+      db,
+      genaiUser.id,
+      { role: 'admin', isAdmin: true },
+      nowIso,
+      { removeOtherRolePresets: false }
+    );
   }
 
   await db

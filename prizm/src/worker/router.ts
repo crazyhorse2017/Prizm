@@ -3013,8 +3013,15 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       .bind(displayName, bio, avatarDataUrl, JSON.stringify(socials), currentUser.id)
       .run();
     const updated = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(currentUser.id).first();
-    const adminAccess = env?.DB ? await getAdminAccessForUser(env.DB, updated, getNowIso(env)) : null;
-    return json({ ok: true, user: sanitizeUserRow(updated, env, getNowIso(env), adminAccess) });
+    const [adminAccess, badgeMap] = env?.DB
+      ? await Promise.all([
+          getAdminAccessForUser(env.DB, updated, getNowIso(env)),
+          loadUserBadgesMap(env.DB, [currentUser.id]),
+        ])
+      : [null, new Map()];
+    const sanitized = sanitizeUserRow(updated, env, getNowIso(env), adminAccess);
+    sanitized.assignedBadges = badgeMap.get(String(currentUser.id)) || [];
+    return json({ ok: true, user: sanitized });
   }
 
   if (path === '/api/friends/requests' && method === 'GET') {

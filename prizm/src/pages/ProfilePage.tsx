@@ -508,21 +508,13 @@ export function ProfilePage() {
       return <UserIdentityBadges user={user} size={18} showCrown={false} />;
     }
     if (isModerator) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--moderator-badge-soft)] text-[var(--text)] border border-[var(--moderator-badge)]/40 text-xs font-bold">
-          <UserIdentityBadges user={user} size={15} crownSize={12} />
-        </span>
-      );
+      return <UserIdentityBadges user={user} size={16} crownSize={12} />;
     }
     if (isAdmin) {
       return <UserIdentityBadges user={user} size={17} showCrown={false} />;
     }
     if (isPaidTier(planTier)) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/40 text-xs font-bold">
-          <UserIdentityBadges user={user} size={15} crownSize={13} />
-        </span>
-      );
+      return <UserIdentityBadges user={user} size={15} crownSize={13} />;
     }
     return (
       <span className="px-3 py-1 rounded-full bg-[var(--panel)] text-[var(--text-secondary)] border border-[var(--border)] text-xs font-bold">

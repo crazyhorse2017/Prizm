@@ -8,12 +8,322 @@ import type {
   PostStyleConfig,
   UserAssignedBadge,
 } from '../types/prizm.ts';
+import {
+  PRESET_BADGE_DEFINITIONS,
+  PRESET_BADGE_IDS,
+  PRESET_BADGE_OPT_OUTS_SETTING_KEY,
+  isPresetBadgeId,
+  resolveEligiblePresetBadgeId,
+  type PresetBadgeUserEligibilityInput,
+} from '../utils/badgeIcons.ts';
 import { normalizeHex } from '../utils/colorMath.ts';
-import { sortAssignedBadges } from '../utils/plans.ts';
+import { MAX_USER_ASSIGNED_BADGES, sortAssignedBadges } from '../utils/plans.ts';
 import { extractUsernameModerationKeywords } from './keywordModeration.ts';
 import { sanitizeBadgeSvg } from '../utils/svgBadge.ts';
 
 export { sanitizeBadgeSvg };
+
+export const PRESET_BADGES_CATALOG_STATE_KEY = 'preset_badges_catalog_state_v1';
+
+async function readSiteSettingJson<T>(db: any, key: string, fallback: T): Promise<T> {
+  if (!db || typeof db.prepare !== 'function') return fallback;
+  try {
+    const row = await db
+      .prepare(`SELECT value_json FROM site_settings WHERE key = ? LIMIT 1`)
+      .bind(key)
+      .first();
+    if (row && typeof row.value_json === 'string' && row.value_json.trim()) {
+      return JSON.parse(row.value_json) as T;
+    }
+  } catch {
+    // Fallback cleanly if site_settings isn't initialized yet
+  }
+  return fallback;
+}
+
+async function writeSiteSettingJson(
+  db: any,
+  key: string,
+  value: unknown,
+  updatedBy: string | null,
+  nowIso: string
+): Promise<void> {
+  if (!db || typeof db.prepare !== 'function') return;
+  await db
+    .prepare(
+      `INSERT INTO site_settings (key, value_json, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_by = excluded.updated_by, updated_at = excluded.updated_at`
+    )
+    .bind(key, JSON.stringify(value), updatedBy, nowIso)
+    .run();
+}
+
+export async function readDeletedPresetBadgeIds(db: any): Promise<Set<string>> {
+  const state = await readSiteSettingJson<{ deletedIds?: unknown }>(
+    db,
+    PRESET_BADGES_CATALOG_STATE_KEY,
+    {}
+  );
+  const out = new Set<string>();
+  if (Array.isArray(state?.deletedIds)) {
+    for (const id of state.deletedIds) {
+      if (isPresetBadgeId(id)) {
+        out.add(String(id));
+      }
+    }
+  }
+  return out;
+}
+
+export async function markPresetBadgeDeleted(
+  db: any,
+  badgeId: string,
+  actorUserId: string | null,
+  nowIso: string
+): Promise<void> {
+  if (!isPresetBadgeId(badgeId)) return;
+  const deleted = await readDeletedPresetBadgeIds(db);
+  if (deleted.has(badgeId)) return;
+  deleted.add(badgeId);
+  await writeSiteSettingJson(
+    db,
+    PRESET_BADGES_CATALOG_STATE_KEY,
+    { deletedIds: Array.from(deleted) },
+    actorUserId,
+    nowIso
+  );
+}
+
+export async function readPresetBadgeOptOuts(db: any): Promise<Record<string, string[]>> {
+  const raw = await readSiteSettingJson<Record<string, unknown>>(
+    db,
+    PRESET_BADGE_OPT_OUTS_SETTING_KEY,
+    {}
+  );
+  const clean: Record<string, string[]> = {};
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [uid, val] of Object.entries(raw)) {
+      if (!uid || !Array.isArray(val)) continue;
+      const validIds = Array.from(
+        new Set(val.filter((id): id is string => isPresetBadgeId(id)))
+      );
+      if (validIds.length > 0) {
+        clean[uid] = validIds;
+      }
+    }
+  }
+  return clean;
+}
+
+export async function updatePresetBadgeOptOuts(
+  db: any,
+  userId: string,
+  addOptOutIds: string[],
+  clearOptOutIds: string[],
+  actorUserId: string | null,
+  nowIso: string
+): Promise<void> {
+  if (!db || !userId) return;
+  const toAdd = addOptOutIds.filter((id) => isPresetBadgeId(id));
+  const toClear = new Set(clearOptOutIds.filter((id) => isPresetBadgeId(id)));
+  if (toAdd.length === 0 && toClear.size === 0) return;
+
+  const optOuts = await readPresetBadgeOptOuts(db);
+  const nextSet = new Set(optOuts[userId] || []);
+  const beforeSize = nextSet.size;
+  const beforeSerialized = JSON.stringify(Array.from(nextSet).sort());
+
+  for (const id of toClear) {
+    nextSet.delete(id);
+  }
+  for (const id of toAdd) {
+    nextSet.add(id);
+  }
+
+  const nextSorted = Array.from(nextSet).sort();
+  if (nextSet.size === beforeSize && JSON.stringify(nextSorted) === beforeSerialized) {
+    return;
+  }
+
+  if (nextSorted.length > 0) {
+    optOuts[userId] = nextSorted;
+  } else {
+    delete optOuts[userId];
+  }
+
+  await writeSiteSettingJson(
+    db,
+    PRESET_BADGE_OPT_OUTS_SETTING_KEY,
+    optOuts,
+    actorUserId,
+    nowIso
+  );
+}
+
+/**
+ * Ensure the 4 editable, ranked preset badges (Maggie's Shark, Owner, Admin, Moderator)
+ * exist in the catalog unless an admin explicitly deleted them.
+ */
+export async function ensurePresetBadgesSeeded(
+  db: any,
+  nowIso: string = new Date().toISOString()
+): Promise<void> {
+  if (!db || typeof db.prepare !== 'function') return;
+
+  try {
+    const [deletedIds, existingRes] = await Promise.all([
+      readDeletedPresetBadgeIds(db),
+      db.prepare(`SELECT id, slug FROM badges`).all(),
+    ]);
+
+    const existingIds = new Set<string>();
+    const existingSlugs = new Set<string>();
+    for (const row of existingRes?.results || []) {
+      if (row?.id) existingIds.add(String(row.id));
+      if (row?.slug) existingSlugs.add(String(row.slug).toLowerCase());
+    }
+
+    for (const def of PRESET_BADGE_DEFINITIONS) {
+      if (
+        deletedIds.has(def.id) ||
+        existingIds.has(def.id) ||
+        existingSlugs.has(def.slug.toLowerCase())
+      ) {
+        continue;
+      }
+
+      await db
+        .prepare(
+          `INSERT INTO badges (id, slug, name, description, svg_markup, icon_name, color_hex, bg_hex, rank, is_system, created_by, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+           ON CONFLICT(id) DO NOTHING`
+        )
+        .bind(
+          def.id,
+          def.slug,
+          def.name,
+          def.description,
+          '',
+          def.iconName,
+          def.colorHex,
+          def.bgHex,
+          def.rank,
+          null,
+          nowIso,
+          nowIso
+        )
+        .run();
+    }
+  } catch {
+    // Non-fatal guard on transient schema bootstrap
+  }
+}
+
+/**
+ * Assign or update a user's eligible preset badge while honoring admin removals (opt-outs)
+ * and deleted catalog presets, never taking away admin/mod roles or perks.
+ */
+export async function syncUserPresetBadge(
+  db: any,
+  userId: string,
+  eligibilityInput: PresetBadgeUserEligibilityInput,
+  nowIso: string = new Date().toISOString(),
+  options: { removeOtherRolePresets?: boolean } = {}
+): Promise<void> {
+  if (!db || typeof db.prepare !== 'function' || !userId) return;
+
+  try {
+    await ensurePresetBadgesSeeded(db, nowIso);
+
+    const eligiblePresetId = resolveEligiblePresetBadgeId(eligibilityInput);
+    const badgeMap = await loadUserBadgesMap(db, [userId]);
+    let current = [...(badgeMap.get(userId) || [])];
+
+    if (options.removeOtherRolePresets) {
+      const stalePresetIds = current
+        .filter((b) => isPresetBadgeId(b.badgeId) && b.badgeId !== eligiblePresetId)
+        .map((b) => b.badgeId);
+      for (const staleId of stalePresetIds) {
+        await db
+          .prepare(`DELETE FROM user_badges WHERE user_id = ? AND badge_id = ?`)
+          .bind(userId, staleId)
+          .run();
+      }
+      if (stalePresetIds.length > 0) {
+        const staleSet = new Set(stalePresetIds);
+        current = current.filter((b) => !staleSet.has(b.badgeId));
+      }
+    }
+
+    if (!eligiblePresetId) return;
+    if (current.some((b) => b.badgeId === eligiblePresetId)) return;
+    if (current.length >= MAX_USER_ASSIGNED_BADGES) return;
+
+    const [deletedIds, optOuts] = await Promise.all([
+      readDeletedPresetBadgeIds(db),
+      readPresetBadgeOptOuts(db),
+    ]);
+    if (deletedIds.has(eligiblePresetId)) return;
+    if (Array.isArray(optOuts[userId]) && optOuts[userId].includes(eligiblePresetId)) {
+      return;
+    }
+
+    const presetRow = await db
+      .prepare(`SELECT id FROM badges WHERE id = ? LIMIT 1`)
+      .bind(eligiblePresetId)
+      .first();
+    if (!presetRow?.id) return;
+
+    await db
+      .prepare(
+        `INSERT INTO user_badges (user_id, badge_id, custom_label, assigned_by, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, badge_id) DO NOTHING`
+      )
+      .bind(userId, eligiblePresetId, null, null, nowIso)
+      .run();
+  } catch {
+    // Non-fatal guard
+  }
+}
+
+/**
+ * Ensure all existing staff/custom-crest accounts have their default preset badge synced
+ * (respecting admin opt-outs and deleted presets).
+ */
+export async function syncStaffPresetBadges(
+  db: any,
+  nowIso: string = new Date().toISOString()
+): Promise<void> {
+  if (!db || typeof db.prepare !== 'function') return;
+
+  try {
+    await ensurePresetBadgesSeeded(db, nowIso);
+    const adminRes = await db
+      .prepare(
+        `SELECT a.user_id, a.role, a.custom_badge, u.username FROM admin_users a JOIN users u ON u.id = a.user_id`
+      )
+      .all();
+
+    for (const row of adminRes?.results || []) {
+      const uid = String(row?.user_id || '');
+      if (!uid) continue;
+      const role = String(row?.role || '').toLowerCase();
+      await syncUserPresetBadge(
+        db,
+        uid,
+        {
+          role,
+          customBadge: row?.custom_badge ?? null,
+          isOwner: role === 'owner',
+          isAdmin: role === 'admin',
+          isModerator: role === 'moderator',
+        },
+        nowIso,
+        { removeOtherRolePresets: false }
+      );
+    }
+  } catch {
+    // Non-fatal guard
+  }
+}
 
 /**
  * Validate and normalize custom post styling (allowed exclusively for Owners/Admins/Moderators).

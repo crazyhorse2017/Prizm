@@ -41,6 +41,19 @@ const PRESENTATION_ATTR_TO_REACT: Readonly<Record<string, string>> = Object.free
   opacity: 'opacity',
 });
 
+export interface BadgeSvgGradientStopSpec {
+  offset: string;
+  stopColor?: string;
+  stopOpacity?: string;
+}
+
+export interface BadgeSvgGradientSpec {
+  tag: 'linearGradient' | 'radialGradient';
+  id: string;
+  props: Record<string, string>;
+  stops: BadgeSvgGradientStopSpec[];
+}
+
 export interface BadgeSvgShapeSpec {
   tag: 'path' | 'circle' | 'rect' | 'polygon' | 'polyline' | 'line' | 'ellipse';
   props: Record<string, string>;
@@ -49,6 +62,7 @@ export interface BadgeSvgShapeSpec {
 export interface ParsedBadgeSvgSpec {
   viewBox: string;
   rootProps: Record<string, string>;
+  gradients?: BadgeSvgGradientSpec[];
   shapes: BadgeSvgShapeSpec[];
 }
 
@@ -57,7 +71,9 @@ export interface ParsedBadgeSvgSpec {
  * camelCase SVG attributes (`strokeWidth`, `strokeLinecap`, `className`) to valid SVG XML.
  */
 export function normalizeBadgeSvgMarkup(rawSvg: string): string {
-  const trimmed = String(rawSvg || '').trim();
+  const trimmed = String(rawSvg || '')
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    .trim();
   if (!trimmed) return '';
 
   return trimmed.replace(/<[^>]+>/g, (tagToken) => {
@@ -100,14 +116,104 @@ export function sanitizeBadgeSvg(rawSvg: unknown): string {
   return svg.trim();
 }
 
-function readPresentationProps(el: Element): Record<string, string> {
+function isSafePaintValue(val: string, validGradientIds: ReadonlySet<string>): boolean {
+  const trimmed = val.trim();
+  if (!trimmed) return false;
+  if (/javascript:|expression\s*\(/i.test(trimmed)) return false;
+  const urlMatch = /^url\((.+)\)$/i.exec(trimmed);
+  if (urlMatch) {
+    const inner = urlMatch[1].trim().replace(/^['"]|['"]$/g, '');
+    if (!inner.startsWith('#')) return false;
+    const id = inner.slice(1).trim();
+    return /^[a-zA-Z_][\w-]{0,63}$/.test(id) && validGradientIds.has(id);
+  }
+  return true;
+}
+
+function readPresentationProps(
+  el: Element,
+  validGradientIds: ReadonlySet<string> = new Set()
+): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [attr, reactKey] of Object.entries(PRESENTATION_ATTR_TO_REACT)) {
     const val = el.getAttribute(attr);
     if (val !== null) {
+      if ((attr === 'fill' || attr === 'stroke') && !isSafePaintValue(val, validGradientIds)) {
+        continue;
+      }
       out[reactKey] = val;
     }
   }
+  return out;
+}
+
+function collectGradientSpecs(svgEl: Element): BadgeSvgGradientSpec[] {
+  const out: BadgeSvgGradientSpec[] = [];
+  const seenIds = new Set<string>();
+
+  const inspectNode = (el: Element) => {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'defs') {
+      el.childNodes.forEach((child) => {
+        if (child.nodeType === 1) inspectNode(child as Element);
+      });
+      return;
+    }
+    if (tag !== 'lineargradient' && tag !== 'radialgradient') return;
+
+    const id = String(el.getAttribute('id') || '').trim();
+    if (!/^[a-zA-Z_][\w-]{0,63}$/.test(id) || seenIds.has(id)) return;
+
+    const stops: BadgeSvgGradientStopSpec[] = [];
+    el.childNodes.forEach((child) => {
+      if (child.nodeType !== 1) return;
+      const stopEl = child as Element;
+      if (stopEl.tagName.toLowerCase() !== 'stop') return;
+      const offset = String(stopEl.getAttribute('offset') || '0%').trim();
+      const rawColor =
+        stopEl.getAttribute('stop-color') ?? stopEl.getAttribute('stopColor') ?? undefined;
+      const rawOpacity =
+        stopEl.getAttribute('stop-opacity') ?? stopEl.getAttribute('stopOpacity') ?? undefined;
+      if (rawColor && /url\s*\(|javascript:|expression\s*\(/i.test(rawColor)) return;
+      stops.push({
+        offset,
+        ...(rawColor ? { stopColor: rawColor.trim() } : {}),
+        ...(rawOpacity ? { stopOpacity: rawOpacity.trim() } : {}),
+      });
+    });
+    if (stops.length === 0) return;
+
+    seenIds.add(id);
+    const props: Record<string, string> = {};
+    const attrNames =
+      tag === 'lineargradient'
+        ? ['x1', 'y1', 'x2', 'y2', 'gradientUnits', 'gradientunits', 'spreadMethod', 'spreadmethod']
+        : ['cx', 'cy', 'r', 'fx', 'fy', 'gradientUnits', 'gradientunits', 'spreadMethod', 'spreadmethod'];
+    for (const attr of attrNames) {
+      const val = el.getAttribute(attr);
+      if (val !== null) {
+        const reactKey =
+          attr === 'gradientunits'
+            ? 'gradientUnits'
+            : attr === 'spreadmethod'
+              ? 'spreadMethod'
+              : attr;
+        props[reactKey] = val;
+      }
+    }
+
+    out.push({
+      tag: tag === 'radialgradient' ? 'radialGradient' : 'linearGradient',
+      id,
+      props,
+      stops,
+    });
+  };
+
+  svgEl.childNodes.forEach((child) => {
+    if (child.nodeType === 1) inspectNode(child as Element);
+  });
+
   return out;
 }
 
@@ -115,13 +221,18 @@ function collectShapeSpecs(
   parentEl: Element,
   inheritedProps: Record<string, string>,
   hasAncestorPaint: boolean,
+  validGradientIds: ReadonlySet<string>,
   outShapes: BadgeSvgShapeSpec[]
 ) {
   parentEl.childNodes.forEach((child) => {
     if (child.nodeType !== 1) return;
     const el = child as Element;
     const tag = el.tagName.toLowerCase();
-    const ownPresentation = readPresentationProps(el);
+    if (tag === 'defs' || tag === 'lineargradient' || tag === 'radialgradient') {
+      return;
+    }
+
+    const ownPresentation = readPresentationProps(el, validGradientIds);
     const mergedPresentation = { ...inheritedProps, ...ownPresentation };
     const hasPaint =
       hasAncestorPaint ||
@@ -129,7 +240,7 @@ function collectShapeSpecs(
       ownPresentation.stroke !== undefined;
 
     if (tag === 'g') {
-      collectShapeSpecs(el, mergedPresentation, hasPaint, outShapes);
+      collectShapeSpecs(el, mergedPresentation, hasPaint, validGradientIds, outShapes);
       return;
     }
 
@@ -216,19 +327,27 @@ export function parseBadgeSvgSpec(rawSvg: unknown): ParsedBadgeSvgSpec | null {
     }
     if (!svgEl || svgEl.tagName.toLowerCase() !== 'svg') return null;
 
+    const gradients = collectGradientSpecs(svgEl);
+    const validGradientIds = new Set(gradients.map((g) => g.id));
     const viewBox = svgEl.getAttribute('viewBox') || '0 0 24 24';
-    const rootProps = readPresentationProps(svgEl);
+    const rootProps = readPresentationProps(svgEl, validGradientIds);
     if (rootProps.fill === undefined) {
       rootProps.fill = 'none';
     }
     const rootHasPaint = Boolean(
-      (svgEl.getAttribute('fill') && svgEl.getAttribute('fill') !== 'none') ||
-        svgEl.getAttribute('stroke')
+      (rootProps.fill && rootProps.fill !== 'none') || rootProps.stroke
     );
 
     const shapes: BadgeSvgShapeSpec[] = [];
-    collectShapeSpecs(svgEl, {}, rootHasPaint, shapes);
-    return shapes.length > 0 ? { viewBox, rootProps, shapes } : null;
+    collectShapeSpecs(svgEl, {}, rootHasPaint, validGradientIds, shapes);
+    return shapes.length > 0
+      ? {
+          viewBox,
+          rootProps,
+          ...(gradients.length > 0 ? { gradients } : {}),
+          shapes,
+        }
+      : null;
   } catch {
     return null;
   }

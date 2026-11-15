@@ -30,6 +30,10 @@ import {
   normalizeCustomBadge,
   resolveUserIdentitySummary,
 } from '../utils/plans.ts';
+import {
+  isPresetBadgeId,
+  resolveEligiblePresetBadgeId,
+} from '../utils/badgeIcons.ts';
 import { COLOR_CATALOG } from '../data/colorCatalog.ts';
 import {
   DAILY_COOLDOWN_DAYS,
@@ -41,9 +45,14 @@ import {
 } from '../utils/dailyColor.ts';
 import { normalizeHex } from '../utils/colorMath.ts';
 import {
+  ensurePresetBadgesSeeded,
   extractAndPersistFlaggedUsernameKeywords,
   loadUserBadgesMap,
+  markPresetBadgeDeleted,
   sanitizeBadgeSvg,
+  syncStaffPresetBadges,
+  syncUserPresetBadge,
+  updatePresetBadgeOptOuts,
 } from './moderationHelpers.ts';
 
 const json = (data: any, status: number = 200, extraHeaders: Record<string, string> = {}): Response =>
@@ -318,6 +327,24 @@ function mapAnnouncementRow(a: any, env?: Env, nowIso?: string): AnnouncementRec
   };
 }
 
+async function hydrateAnnouncementRecords(
+  db: any,
+  rawRows: any[],
+  env: Env,
+  nowIso: string
+): Promise<AnnouncementRecord[]> {
+  const rows = rawRows || [];
+  const authorIds = rows.map((r: any) => String(r?.author_id || '')).filter(Boolean);
+  const badgeMap = await loadUserBadgesMap(db, authorIds);
+  return rows.map((row: any) => {
+    const mapped = mapAnnouncementRow(row, env, nowIso);
+    if (mapped.author && row?.author_id) {
+      mapped.author.assignedBadges = badgeMap.get(String(row.author_id)) || [];
+    }
+    return mapped;
+  });
+}
+
 /**
  * Fetch active public announcements ordered by priority DESC, updated_at DESC.
  */
@@ -337,7 +364,7 @@ export async function listActivePublicAnnouncements(
     .bind(nowIso, nowIso)
     .all();
 
-  return (rows.results || []).map((row: any) => mapAnnouncementRow(row, env, nowIso));
+  return hydrateAnnouncementRecords(db, rows.results || [], env, nowIso);
 }
 
 async function fetchAnnouncementWithAuthorById(db: any, id: string): Promise<any> {
@@ -1720,6 +1747,30 @@ export async function handleAdminRequest(
           }
         }
 
+        const [prevBadgeMap, targetAdminRow] = await Promise.all([
+          loadUserBadgesMap(env.DB, [targetUserId]),
+          env.DB.prepare(`SELECT role, custom_badge FROM admin_users WHERE user_id = ? LIMIT 1`)
+            .bind(targetUserId)
+            .first(),
+        ]);
+
+        const prevPresetIds = (prevBadgeMap.get(targetUserId) || [])
+          .map((b) => b.badgeId)
+          .filter((id) => isPresetBadgeId(id));
+        const targetIsPermanentOwner = isPermanentOwnerUsername(targetUser.username);
+        const targetRole = targetIsPermanentOwner
+          ? 'owner'
+          : targetAdminRow?.role
+            ? String(targetAdminRow.role).toLowerCase()
+            : null;
+        const eligiblePresetId = resolveEligiblePresetBadgeId({
+          role: targetRole,
+          isOwner: targetRole === 'owner',
+          isAdmin: targetRole === 'admin' || targetRole === 'owner',
+          isModerator: targetRole === 'moderator',
+          customBadge: targetAdminRow?.custom_badge ?? null,
+        });
+
         await env.DB.prepare(`DELETE FROM user_badges WHERE user_id = ?`).bind(targetUserId).run();
 
         for (const badgeId of uniqueIds) {
@@ -1733,6 +1784,22 @@ export async function handleAdminRequest(
             .bind(targetUserId, badgeId, label, currentUser.id, nowIso)
             .run();
         }
+
+        const uniqueSet = new Set(uniqueIds);
+        const optOutCandidates = new Set(prevPresetIds);
+        if (eligiblePresetId) {
+          optOutCandidates.add(eligiblePresetId);
+        }
+        const optOutIds = Array.from(optOutCandidates).filter((id) => !uniqueSet.has(id));
+        const clearOptOutIds = uniqueIds.filter((id) => isPresetBadgeId(id));
+        await updatePresetBadgeOptOuts(
+          env.DB,
+          targetUserId,
+          optOutIds,
+          clearOptOutIds,
+          currentUser.id,
+          nowIso
+        );
 
         await recordAuditLog(
           env.DB,
@@ -2222,7 +2289,10 @@ export async function handleAdminRequest(
     const rows = await env.DB.prepare(
       `SELECT a.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar, u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email, au.role AS author_admin_role, au.custom_badge AS author_custom_badge, au.custom_badge_label AS author_custom_badge_label FROM announcements a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN admin_users au ON au.user_id = u.id ORDER BY a.priority DESC, a.updated_at DESC`
     ).all();
-    return json({ ok: true, announcements: (rows.results || []).map((row: any) => mapAnnouncementRow(row, env, nowIso)) });
+    return json({
+      ok: true,
+      announcements: await hydrateAnnouncementRecords(env.DB, rows.results || [], env, nowIso),
+    });
   }
 
   if (path === '/api/admin/announcements' && method === 'POST') {
@@ -2317,7 +2387,13 @@ export async function handleAdminRequest(
     );
 
     const created = await fetchAnnouncementWithAuthorById(env.DB, id);
-    return json({ ok: true, announcement: mapAnnouncementRow(created, env, nowIso) }, 201);
+    const [hydratedCreated] = await hydrateAnnouncementRecords(
+      env.DB,
+      created ? [created] : [],
+      env,
+      nowIso
+    );
+    return json({ ok: true, announcement: hydratedCreated || mapAnnouncementRow(created, env, nowIso) }, 201);
   }
 
   const announceMatch = path.match(/^\/api\/admin\/announcements\/([a-zA-Z0-9_-]+)$/);
@@ -2422,7 +2498,13 @@ export async function handleAdminRequest(
       );
 
       const updated = await fetchAnnouncementWithAuthorById(env.DB, annId);
-      return json({ ok: true, announcement: mapAnnouncementRow(updated, env, nowIso) });
+      const [hydratedUpdated] = await hydrateAnnouncementRecords(
+        env.DB,
+        updated ? [updated] : [],
+        env,
+        nowIso
+      );
+      return json({ ok: true, announcement: hydratedUpdated || mapAnnouncementRow(updated, env, nowIso) });
     }
 
     if (method === 'DELETE') {
@@ -2633,6 +2715,21 @@ export async function handleAdminRequest(
       customBadgeLabel,
     });
 
+    await syncUserPresetBadge(
+      env.DB,
+      targetUser.id,
+      {
+        role,
+        customBadge,
+        isOwner: summary.isOwner,
+        isAdmin: summary.isAdmin,
+        isModerator: summary.isModerator,
+      },
+      nowIso,
+      { removeOtherRolePresets: roleChanged || hasBadgeField }
+    );
+    const updatedBadgeMap = await loadUserBadgesMap(env.DB, [targetUser.id]);
+
     return json({
       ok: true,
       admin: {
@@ -2651,6 +2748,7 @@ export async function handleAdminRequest(
         badge: summary.badge,
         customBadge: summary.customBadge,
         customBadgeLabel: summary.customBadgeLabel,
+        assignedBadges: updatedBadgeMap.get(targetUser.id) || [],
       },
     });
   }
@@ -2693,6 +2791,20 @@ export async function handleAdminRequest(
     }
 
     await env.DB.prepare(`DELETE FROM admin_users WHERE user_id = ?`).bind(targetUserId).run();
+
+    await syncUserPresetBadge(
+      env.DB,
+      targetUserId,
+      {
+        role: null,
+        customBadge: null,
+        isOwner: false,
+        isAdmin: false,
+        isModerator: false,
+      },
+      nowIso,
+      { removeOtherRolePresets: true }
+    );
 
     if (targetUser?.username && targetUser.username.toLowerCase() === DEFAULT_ADMIN_USERNAME.toLowerCase()) {
       await env.DB.prepare(
@@ -2882,12 +2994,14 @@ export async function handleAdminRequest(
   }
 
   // ==========================================
-  // Custom Badges Studio & Ranking (manage_badges)
+  // Badges Studio & Ranking (manage_badges)
   // ==========================================
   if (path === '/api/admin/badges' && method === 'GET') {
     if (!checkPerm('manage_badges') && !checkPerm('moderate_users')) {
       return json({ ok: false, code: 'FORBIDDEN', error: 'Missing manage_badges permission.' }, 403);
     }
+
+    await syncStaffPresetBadges(env.DB, nowIso);
 
     const badgesRes = await env.DB.prepare(
       `SELECT * FROM badges ORDER BY rank ASC, created_at ASC`
@@ -2918,6 +3032,8 @@ export async function handleAdminRequest(
       return json({ ok: false, code: 'FORBIDDEN', error: 'Missing manage_badges permission.' }, 403);
     }
 
+    await ensurePresetBadgesSeeded(env.DB, nowIso);
+
     const body = await parseJsonBody(request);
     const name = body?.name ? String(body.name).trim() : '';
     if (!name || name.length > 48) {
@@ -2941,9 +3057,18 @@ export async function handleAdminRequest(
     const iconName = body?.iconName ? String(body.iconName).trim().slice(0, 40) : 'award';
     const colorHex = normalizeHex(body?.colorHex) || '#8B75C9';
     const bgHex = normalizeHex(body?.bgHex) || '#1F1B2E';
+    let defaultNextRank = 50;
+    if (body?.rank === undefined || !Number.isFinite(Number(body?.rank))) {
+      const rankRows = await env.DB.prepare(`SELECT rank FROM badges`).all();
+      const maxExistingRank = (rankRows.results || []).reduce(
+        (acc: number, row: any) => Math.max(acc, Number(row?.rank ?? 0) || 0),
+        40
+      );
+      defaultNextRank = Math.min(10000, maxExistingRank + 10);
+    }
     const rankNum = Number.isFinite(Number(body?.rank))
       ? Math.max(1, Math.min(10000, Math.round(Number(body.rank))))
-      : 100;
+      : defaultNextRank;
 
     const id = crypto.randomUUID();
     await env.DB.prepare(
@@ -3063,6 +3188,10 @@ export async function handleAdminRequest(
         env.DB.prepare(`DELETE FROM user_badges WHERE badge_id = ?`).bind(badgeId).run(),
         env.DB.prepare(`DELETE FROM badges WHERE id = ?`).bind(badgeId).run(),
       ]);
+
+      if (isPresetBadgeId(badgeId)) {
+        await markPresetBadgeDeleted(env.DB, badgeId, currentUser.id, nowIso);
+      }
 
       await recordAuditLog(
         env.DB,

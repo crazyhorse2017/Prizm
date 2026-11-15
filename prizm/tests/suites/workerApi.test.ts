@@ -1830,21 +1830,30 @@ export function createMockD1() {
           return { meta: { changes: before - store.developer_ide_drafts.length } };
         } else if (q.startsWith('INSERT INTO badges')) {
           const [id, slug, name, description, svg_markup, icon_name, color_hex, bg_hex, rank, created_by, created_at, updated_at] = params;
-          store.badges.push({
-            id,
-            slug,
-            name,
-            description,
-            svg_markup,
-            icon_name,
-            color_hex,
-            bg_hex,
-            rank,
-            is_system: 0,
-            created_by,
-            created_at,
-            updated_at,
-          });
+          const hasConflict =
+            q.includes('DO NOTHING') &&
+            store.badges.some(
+              (b: any) =>
+                b.id === id ||
+                String(b.slug || '').toLowerCase() === String(slug || '').toLowerCase()
+            );
+          if (!hasConflict) {
+            store.badges.push({
+              id,
+              slug,
+              name,
+              description,
+              svg_markup,
+              icon_name,
+              color_hex,
+              bg_hex,
+              rank,
+              is_system: q.includes(', 1, ') ? 1 : 0,
+              created_by,
+              created_at,
+              updated_at,
+            });
+          }
         } else if (q.startsWith('UPDATE badges SET rank = ?, updated_at = ? WHERE id = ?')) {
           const [rank, updated_at, id] = params;
           const b = store.badges.find((x: any) => x.id === id);
@@ -1869,6 +1878,10 @@ export function createMockD1() {
           store.badges = store.badges.filter((b: any) => b.id !== params[0]);
         } else if (q.startsWith('DELETE FROM user_badges WHERE badge_id = ?')) {
           store.user_badges = store.user_badges.filter((ub: any) => ub.badge_id !== params[0]);
+        } else if (q.startsWith('DELETE FROM user_badges WHERE user_id = ? AND badge_id = ?')) {
+          store.user_badges = store.user_badges.filter(
+            (ub: any) => !(ub.user_id === params[0] && ub.badge_id === params[1])
+          );
         } else if (q.startsWith('DELETE FROM user_badges WHERE user_id = ?')) {
           store.user_badges = store.user_badges.filter((ub: any) => ub.user_id !== params[0]);
         } else if (q.startsWith('INSERT INTO user_badges')) {
@@ -7465,6 +7478,228 @@ export function register(test: any, assert: any): void {
       env
     );
     assert.equal(delRes.status, 200);
+  });
+
+  test('Preset Badges seeding, ranking, editing, opt-out removal without losing perms, and Maggie 1/3 watchlist exclusion', async () => {
+    const db = createMockD1();
+    const env: any = {
+      DB: db,
+      SESSION_SECRET: 'test-secret-v5-preset-badges',
+      OWNER_USERNAME: 'ghostrider279',
+      __PRIZM_TEST_NOW_ISO: '2026-11-15T12:00:00.000Z',
+    };
+
+    const registerWithSession = async (username: string, displayName: string, email: string) => {
+      const res = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, displayName, email, password: 'Password123!' }),
+        }),
+        env
+      );
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      const rawToken = `v5-tok-${username}-${crypto.randomUUID()}`;
+      const tokenHash = await sha256Hex(rawToken + env.SESSION_SECRET);
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: data.user.id,
+        expires_at: '2099-01-01T00:00:00.000Z',
+        created_at: env.__PRIZM_TEST_NOW_ISO,
+      });
+      return { user: data.user, auth: `Bearer ${rawToken}` };
+    };
+
+    const owner = await registerWithSession('ghostrider279', 'Owner', 'owner@prizm.example');
+    const maggie = await registerWithSession('the_black_spider', 'The Black Spider', 'maggie@prizm.example');
+    const genai = await registerWithSession('genai', 'Google Antigravity', 'genai@prizm.example');
+    const modHelper = await registerWithSession('mod_helper', 'Mod Helper', 'modhelper@prizm.example');
+    const watcherTarget = await registerWithSession('regular_target', 'Regular Target', 'target@prizm.example');
+
+    // Promote staff roles: Maggie (moderator + custom_shark), genai (admin), modHelper (moderator)
+    for (const [username, payload] of [
+      ['the_black_spider', { role: 'moderator', customBadge: 'custom_shark' }],
+      ['genai', { role: 'admin' }],
+      ['mod_helper', { role: 'moderator', permissions: { moderate_users: true, manage_badges: false } }],
+    ] as const) {
+      const res = await handleApiRequest(
+        new Request('https://prizm.example/api/admin/team', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+          body: JSON.stringify({ username, ...payload }),
+        }),
+        env
+      );
+      assert.equal(res.status, 200);
+    }
+
+    // 1. GET /api/admin/badges seeds all 4 preset badges in exact rank order (10 -> 20 -> 30 -> 40)
+    const listPresetsRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/badges', {
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(listPresetsRes.status, 200);
+    const listPresetsBody = await listPresetsRes.json();
+    assert.deepEqual(
+      listPresetsBody.badges.map((b: any) => [b.id, b.rank]),
+      [
+        ['preset_badge_maggie_shark', 10],
+        ['preset_badge_owner', 20],
+        ['preset_badge_admin', 30],
+        ['preset_badge_moderator', 40],
+      ]
+    );
+
+    // Creating a new badge with omitted rank defaults after #40 to #50
+    const createCustomRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/badges', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ name: 'Community Star', iconName: 'star', colorHex: '#F59E0B' }),
+      }),
+      env
+    );
+    assert.equal(createCustomRes.status, 201);
+    const createCustomBody = await createCustomRes.json();
+    assert.equal(createCustomBody.badge.rank, 50);
+
+    // 2. Edit Owner preset icon/color and clear public description while preserving Owner perks
+    const editOwnerRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/badges/preset_badge_owner', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({
+          name: 'Owner',
+          iconName: 'shield',
+          colorHex: '#3B82F6',
+          description: '',
+          rank: 20,
+        }),
+      }),
+      env
+    );
+    assert.equal(editOwnerRes.status, 200);
+    const editOwnerBody = await editOwnerRes.json();
+    assert.equal(editOwnerBody.badge.iconName, 'shield');
+    assert.equal(editOwnerBody.badge.colorHex, '#3B82F6');
+    assert.equal(editOwnerBody.badge.description, '');
+
+    const ownerMeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(ownerMeRes.status, 200);
+    const ownerMeBody = await ownerMeRes.json();
+    assert.equal(ownerMeBody.user.isOwner, true);
+    assert.equal(ownerMeBody.user.assignedBadges[0].badgeId, 'preset_badge_owner');
+    assert.equal(ownerMeBody.user.assignedBadges[0].iconName, 'shield');
+
+    // 3. Watchlist does NOT count toward assigned badges: Maggie still shows 1/3 (preset_badge_maggie_shark only)
+    const watchRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${maggie.user.id}/watchlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ watchlisted: true, reason: 'QA watchlist check' }),
+      }),
+      env
+    );
+    assert.equal(watchRes.status, 200);
+
+    const listUsersRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/users?limit=50', {
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(listUsersRes.status, 200);
+    const listUsersBody = await listUsersRes.json();
+    const maggieRow = listUsersBody.users.find((u: any) => u.id === maggie.user.id);
+    assert.ok(maggieRow);
+    assert.equal(maggieRow.watchlisted, true);
+    assert.equal(maggieRow.assignedBadges.length, 1);
+    assert.equal(maggieRow.assignedBadges[0].badgeId, 'preset_badge_maggie_shark');
+
+    // 4. Removing Red Admin Shield from @genai persists across badge syncs AND keeps admin perms
+    const stripGenaiBadgeRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${genai.user.id}/badges`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: owner.auth },
+        body: JSON.stringify({ badgeIds: [] }),
+      }),
+      env
+    );
+    assert.equal(stripGenaiBadgeRes.status, 200);
+
+    // Re-sync via GET /api/admin/badges as @genai: stays opted out AND retains full admin access
+    const genaiAdminBadgesRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/badges', {
+        headers: { Authorization: genai.auth },
+      }),
+      env
+    );
+    assert.equal(genaiAdminBadgesRes.status, 200);
+
+    const genaiMeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: genai.auth },
+      }),
+      env
+    );
+    assert.equal(genaiMeRes.status, 200);
+    const genaiMeBody = await genaiMeRes.json();
+    assert.equal(genaiMeBody.user.isAdmin, true);
+    assert.equal(genaiMeBody.user.assignedBadges.length, 0);
+
+    // 5. Deleting Moderator preset removes it permanently from catalog without revoking Moderator role/perks
+    const delModPresetRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/badges/preset_badge_moderator', {
+        method: 'DELETE',
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(delModPresetRes.status, 200);
+
+    const afterDelCatalogRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/badges', {
+        headers: { Authorization: owner.auth },
+      }),
+      env
+    );
+    assert.equal(afterDelCatalogRes.status, 200);
+    const afterDelCatalogBody = await afterDelCatalogRes.json();
+    assert.equal(
+      afterDelCatalogBody.badges.some((b: any) => b.id === 'preset_badge_moderator'),
+      false
+    );
+
+    const modMeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        headers: { Authorization: modHelper.auth },
+      }),
+      env
+    );
+    assert.equal(modMeRes.status, 200);
+    const modMeBody = await modMeRes.json();
+    assert.equal(modMeBody.user.isModerator, true);
+    assert.equal(modMeBody.user.isPro, true);
+    assert.equal(modMeBody.user.assignedBadges.length, 0);
+
+    // Moderator still exercises moderate_users permission even after Moderator preset badge deletion
+    const modWatchRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${watcherTarget.user.id}/watchlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: modHelper.auth },
+        body: JSON.stringify({ watchlisted: true, reason: 'Verified perm after badge deletion' }),
+      }),
+      env
+    );
+    assert.equal(modWatchRes.status, 200);
   });
 
   test('Site Updates changelog (GET /api/updates & admin CRUD), Staff custom post colors, and Post Comments (likes + author-only edit + admin delete)', async () => {
