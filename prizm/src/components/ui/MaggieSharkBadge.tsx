@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-export interface CustomSharkBadgeProps {
+export interface MaggieSharkBadgeProps {
   size?: number;
   label?: string;
   className?: string;
@@ -11,11 +11,11 @@ export interface CustomSharkBadgeProps {
  * Displays a sculpted oceanic shark SVG in #97AFBD steel-slate blue with countershaded belly,
  * dorsal & pectoral fins, crescent tail fluke, gill slits, and an accessible tooltip.
  */
-export function CustomSharkBadge({
+export function MaggieSharkBadge({
   size = 15,
   label = 'Shark',
   className = '',
-}: CustomSharkBadgeProps) {
+}: MaggieSharkBadgeProps) {
   const uid = useId().replace(/:/g, '');
   const resolvedLabel = typeof label === 'string' && label.trim() ? label.trim() : 'Shark';
   const bodyGradId = `prizm-shark-body-${uid}`;
@@ -96,4 +96,4 @@ export function CustomSharkBadge({
     </span>
   );
 }
-export default CustomSharkBadge;
+export default MaggieSharkBadge;

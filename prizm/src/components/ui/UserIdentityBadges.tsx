@@ -1,7 +1,7 @@
 import { resolveIdentityBadges } from '../../utils/plans.ts';
 import { OwnerGemBadge } from './OwnerGemBadge.tsx';
 import { AdminShieldBadge } from './AdminShieldBadge.tsx';
-import { MaggieRoseBadge } from './MaggieRoseBadge.tsx';
+import { MaggieSharkBadge } from './MaggieSharkBadge.tsx';
 import { CrownBadge } from './CrownBadge.tsx';
 
 export interface UserIdentityBadgesProps {
