@@ -30,70 +30,85 @@ export function MaggieSharkBadge({
       className={`prizm-shark-badge relative inline-flex items-center justify-center group align-middle prizm-ui-noselect focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#97AFBD] rounded-sm ${className}`}
     >
       <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="shrink-0 drop-shadow-[0_1px_4px_rgba(151,175,189,0.5)]"
-        aria-hidden="true"
-      >
-        <defs>
-          {/* Primary #97AFBD shark body gradient */}
-          <linearGradient id={bodyGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#B8CAD4" />
-            <stop offset="48%" stopColor="#97AFBD" />
-            <stop offset="100%" stopColor="#6D8796" />
-          </linearGradient>
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+  className="shrink-0 drop-shadow-[0_1px_4px_rgba(151,175,189,0.5)]"
+  aria-hidden="true"
+>
+  <defs>
+    {/* Primary #97AFBD shark body gradient */}
+    <linearGradient id={bodyGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stopColor="#B8CAD4" />
+      <stop offset="48%" stopColor="#97AFBD" />
+      <stop offset="100%" stopColor="#6D8796" />
+    </linearGradient>
 
-          {/* Countershaded silver-mist belly highlight */}
-          <linearGradient id={bellyGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#E6EEF2" />
-            <stop offset="100%" stopColor="#BFD0DA" />
-          </linearGradient>
+    {/* Countershaded silver-mist belly highlight */}
+    <linearGradient id={bellyGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stopColor="#E6EEF2" />
+      <stop offset="100%" stopColor="#BFD0DA" />
+    </linearGradient>
 
-          {/* Dorsal & pectoral fin shading */}
-          <linearGradient id={finGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#97AFBD" />
-            <stop offset="100%" stopColor="#5C7584" />
-          </linearGradient>
-        </defs>
+    {/* Dorsal & pectoral fin shading */}
+    <linearGradient id={finGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stopColor="#97AFBD" />
+      <stop offset="100%" stopColor="#5C7584" />
+    </linearGradient>
+  </defs>
 
-        {/* Swept Dorsal Fin (shortened & curved slightly back) */}
-        <path
-          d="M9.4 9.0C10.0 7.1 11.3 5.7 13.0 5.3C12.5 6.6 12.6 7.9 13.2 9.1L9.4 9.0Z"
-          fill={`url(#${finGradId})`}
-        />
+  {/* Main curled oceanic shark body, swept tail fluke & head */}
+  <path
+    d="M3.2 13.0 A10.5 10.5 0 0 1 4.4 6.5 C3.5 4.2 2.1 2.1 2.1 2.1 C4.0 2.1 5.8 2.6 7.3 3.7 C8.8 2.7 10.5 2.1 12.6 2.1 H20.1 C21.4 2.1 22.0 2.8 22.0 3.9 C22.0 6.8 18.8 9.0 16.9 10.0 L11.1 13.3 A1.94 1.94 0 1 0 13.0 16.8 L20.9 12.3 C20.8 14.3 20.0 16.0 18.9 17.5 C20.9 19.0 21.9 21.9 21.9 21.9 C19.0 21.9 15.3 20.2 15.3 20.2 A9.05 9.05 0 0 1 3.7 14.9 L2.1 14.9 C2.1 14.9 2.5 13.8 3.2 13.0 Z"
+    fill={`url(#${bodyGradId})`}
+    stroke="#4E6675"
+    strokeWidth="0.55"
+    strokeLinejoin="round"
+    strokeLinecap="round"
+  />
 
-        {/* Hydrodynamic Shark Torso, Snout & Crescent Tail Fluke */}
-        <path
-          d="M2.2 12.2C4.1 9.7 7.6 8.4 11.6 8.5C14.7 8.6 17.3 9.7 19.2 11.1L22.3 7.8C21.9 9.9 21.7 11.2 21.7 12.3C21.7 13.4 21.9 14.7 22.3 16.6L19.1 13.4C17.2 14.7 14.6 15.6 11.5 15.6C7.5 15.6 4.1 14.3 2.2 12.2Z"
-          fill={`url(#${bodyGradId})`}
-        />
+  {/* Countershaded silver-mist underbelly & jaw underside */}
+  <path
+    d="M20.7 6.3 C19.5 6.3 17.8 6.4 16.2 6.8 C14.5 7.2 12.8 8.0 10.2 9.4 C7.9 10.7 6.3 12.5 6.0 14.8 C6.5 17.3 9.2 19.5 14.2 20.0 C11.1 18.5 9.3 16.3 9.7 13.8 C10.0 12.3 11.4 11.1 13.3 10.0 L16.9 8.0 C18.5 7.2 19.8 6.7 20.7 6.3 Z"
+    fill={`url(#${bellyGradId})`}
+    opacity="0.92"
+  />
 
-        {/* Countershaded Underbelly */}
-        <path
-          d="M3.2 12.7C5.2 13.6 8.2 14.1 11.5 14C14.1 13.9 16.4 13.3 18.1 12.5C16.4 14.3 14.1 15.3 11.3 15.3C7.7 15.3 4.8 14.2 3.2 12.7Z"
-          fill={`url(#${bellyGradId})`}
-          opacity="0.92"
-        />
+  {/* Shaded Dorsal Fin & Pectoral Fin */}
+  <path
+    d="M2.1 2.1 C4.0 2.1 5.8 2.6 7.3 3.7 C6.1 4.5 5.1 5.5 4.4 6.5 C3.5 4.2 2.1 2.1 2.1 2.1 Z"
+    fill={`url(#${finGradId})`}
+  />
+  <path
+    d="M9.6 9.7 C5.2 10.6 2.8 12.9 2.1 14.9 H6.1 C6.8 12.9 8.1 11.2 9.6 9.7 Z"
+    fill={`url(#${finGradId})`}
+    stroke="#4E6675"
+    strokeWidth="0.5"
+    strokeLinejoin="round"
+  />
 
-        {/* Swept Pectoral Fin */}
-        <path
-          d="M9.4 13.2L12.7 13.4L10.3 18.6C9.3 17.2 8.9 15.2 9.4 13.2Z"
-          fill={`url(#${finGradId})`}
-        />
+  {/* Subtle Mouth/Jaw Line */}
+  <path
+    d="M17.2 6.4 C18.8 6.1 20.0 5.6 20.8 4.9"
+    stroke="#475E6B"
+    strokeWidth="0.55"
+    strokeLinecap="round"
+  />
 
-        {/* Eye & Gill Slits */}
-        <circle cx="5.6" cy="11.2" r="0.85" fill="#1E293B" />
-        <circle cx="5.4" cy="11.0" r="0.3" fill="#F8FAFC" />
-        <path
-          d="M7.9 10.6V12.5M9.0 10.5V12.6M10.1 10.6V12.5"
-          stroke="#475E6B"
-          strokeWidth="0.65"
-          strokeLinecap="round"
-        />
-      </svg>
+  {/* Eye with bright specular catchlight */}
+  <circle cx="18.1" cy="4.0" r="0.92" fill="#1E293B" />
+  <circle cx="17.8" cy="3.75" r="0.32" fill="#F8FAFC" />
+
+  {/* Three curved Gill Slits nestled behind the head */}
+  <path
+    d="M12.2 3.9 C11.8 4.7 11.8 5.5 12.1 6.3 M13.7 3.7 C13.3 4.5 13.3 5.3 13.6 6.1 M15.2 3.5 C14.8 4.3 14.8 5.1 15.1 5.9"
+    stroke="#475E6B"
+    strokeWidth="0.7"
+    strokeLinecap="round"
+  />
+</svg>
 
       <span
         aria-hidden="true"
