@@ -605,6 +605,7 @@ export const ALLOWED_CONSTRUCTION_ROUTES: readonly RouteId[] = [
   'prizm-ai',
   'profile',
   'settings',
+  'developer-portal',
 ];
 
 const ALLOWED_CONSTRUCTION_ROUTES_SET = new Set<string>(ALLOWED_CONSTRUCTION_ROUTES);

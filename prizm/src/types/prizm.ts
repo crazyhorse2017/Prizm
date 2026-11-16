@@ -67,7 +67,9 @@ export type RouteId =
   | 'messages'
   | 'profile'
   | 'settings'
-  | 'developer';
+  | 'developer'
+  // Standalone /developer-portal (outside the Studio shell); selectable for Under Construction / Coming Soon
+  | 'developer-portal';
 export type HarmonyType =
   | 'complementary'
   | 'analogous'

@@ -196,6 +196,7 @@ export const CONSTRUCTION_ROUTE_OPTIONS: ConstructionRouteOption[] = [
   { id: 'prizm-ai', label: 'Prizm AI Studio', group: 'Analyze & Export' },
   { id: 'profile', label: 'Profile', group: 'Account' },
   { id: 'settings', label: 'Settings', group: 'Account' },
+  { id: 'developer-portal', label: 'Developer Portal', group: 'Developer' },
 ];
 
 export interface AnnouncementStylePreset {

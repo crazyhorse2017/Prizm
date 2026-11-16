@@ -407,7 +407,11 @@ export function register(test: any, assert: any): void {
       CONSTRUCTION_ROUTE_OPTIONS.some((opt) => opt.id === 'daily-palette'),
       true
     );
-    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 21);
+    assert.equal(
+      CONSTRUCTION_ROUTE_OPTIONS.some((opt) => opt.id === 'developer-portal'),
+      true
+    );
+    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 22);
   });
 
   test('DEFAULT_SITE_SETTINGS defaults to Orchid Purple (#8B75C9) and dark mode', () => {
@@ -690,6 +694,35 @@ export function register(test: any, assert: any): void {
     const frozenAndConstruction: any = { ...frozen, underConstructionAll: true };
     assert.equal(isRouteUnderConstruction('home', frozenAndConstruction, admin), true);
     assert.equal(isRouteUnderConstruction('developer', frozenAndConstruction, admin), false);
+  });
+
+  test('Developer Portal can be put Under Construction or Coming Soon like Studio pages', () => {
+    const admin: any = { id: 'a1', username: 'boss', adminAccess: { role: 'admin', permissions: {} } };
+    const regular: any = { id: 'u1', username: 'member' };
+
+    const construction: any = { ...DEFAULT_SITE_STATUS, underConstructionPages: ['developer-portal'] };
+    assert.equal(isRouteUnderConstruction('developer-portal', construction, null), true);
+    assert.equal(isRouteUnderConstruction('developer-portal', construction, regular), true);
+    assert.equal(isRouteUnderConstruction('developer-portal', construction, admin), false);
+    assert.equal(isRouteUnderConstruction('home', construction, regular), false);
+
+    const comingSoon: any = { ...DEFAULT_SITE_STATUS, comingSoonPages: ['developer-portal'] };
+    assert.equal(isRouteComingSoonLocked('developer-portal', comingSoon, regular), true);
+    assert.equal(isRouteComingSoonLocked('developer-portal', comingSoon, admin), false);
+    assert.equal(
+      isRouteComingSoonLocked('developer-portal', { ...comingSoon, comingSoonLockAccess: false }, regular),
+      false
+    );
+
+    // Whole-site construction and the site freeze cover the standalone portal too.
+    assert.equal(
+      isRouteUnderConstruction('developer-portal', { ...DEFAULT_SITE_STATUS, underConstructionAll: true }, regular),
+      true
+    );
+    assert.equal(
+      isRouteUnderConstruction('developer-portal', { ...DEFAULT_SITE_STATUS, siteFrozen: true }, regular),
+      true
+    );
   });
 
   test('Co-Owner role: owner-level permissions, Admin Unlimited perks, and identity flags', () => {

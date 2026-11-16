@@ -16,6 +16,13 @@ import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
 import { hasProAccess } from '../../utils/plans.ts';
 import { PrizmLogo } from '../../components/ui/PrizmLogo.tsx';
+import { UnderConstructionView } from '../../components/ui/UnderConstructionView.tsx';
+import { ComingSoonView } from '../../components/ui/ComingSoonView.tsx';
+import {
+  isRouteComingSoonLocked,
+  isRouteMarkedComingSoon,
+  isRouteUnderConstruction,
+} from '../../utils/siteStateHelpers.ts';
 import { DeveloperPortalIde } from './DeveloperPortalIde.tsx';
 import type { LoadedPortalAsset } from './DeveloperPortalIde.tsx';
 import { DeveloperPortalCatalog } from './DeveloperPortalCatalog.tsx';
@@ -34,6 +41,7 @@ export function DeveloperPortalPage() {
     refreshSession,
     logout,
     showToast,
+    siteStatus,
   } = usePrizm();
 
   const [activeView, setActiveView] = useState<PortalViewTab>('ide');
@@ -189,8 +197,46 @@ export function DeveloperPortalPage() {
 
   const portalInitial = ((user?.displayName || user?.username || 'P').trim().charAt(0) || 'P').toUpperCase();
 
+  // Administrator Tools -> Site Controls can put the standalone portal Under Construction or Coming
+  // Soon (and a full-site freeze / full-site construction covers it too). Visitors get the same
+  // screens the Studio shows; staff keep access per the admin-bypass rules.
+  const portalUnderConstruction = isRouteUnderConstruction('developer-portal', siteStatus, user);
+  const portalComingSoonLocked =
+    !portalUnderConstruction && isRouteComingSoonLocked('developer-portal', siteStatus, user);
+
+  if (portalUnderConstruction || portalComingSoonLocked) {
+    return (
+      <div className="min-h-screen bg-[var(--background)] text-[var(--text)] px-4 flex flex-col">
+        <div className="max-w-6xl w-full mx-auto pt-5">
+          <a
+            href="/"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] prizm-ui-noselect"
+          >
+            <ArrowLeft size={14} /> Back to Prizm Studio
+          </a>
+        </div>
+        {portalUnderConstruction ? <UnderConstructionView /> : <ComingSoonView pageId="developer-portal" />}
+      </div>
+    );
+  }
+
+  // What non-staff visitors currently see (for the admin preview notice below).
+  const visitorsSeeConstruction = isRouteUnderConstruction('developer-portal', siteStatus, null);
+  const visitorsSeeComingSoon =
+    !visitorsSeeConstruction &&
+    siteStatus?.comingSoonLockAccess !== false &&
+    isRouteMarkedComingSoon('developer-portal', siteStatus);
+  const showAdminPreviewNotice =
+    Boolean(user?.adminAccess) && (visitorsSeeConstruction || visitorsSeeComingSoon);
+
   return (
     <div className="prizm-portal-theme min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+      {showAdminPreviewNotice ? (
+        <div className="bg-[#FEF3C7] border-b border-[#F59E0B]/50 px-4 py-2 text-xs text-[#78350F] text-center prizm-ui-noselect">
+          <strong>Admin preview:</strong> visitors currently see the{' '}
+          {visitorsSeeConstruction ? 'Under Construction' : 'Coming Soon'} screen instead of the Developer Portal.
+        </div>
+      ) : null}
       {/* Standalone Daylight Navigation Header */}
       <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-[#FFFFFF]/92 backdrop-blur-md">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
