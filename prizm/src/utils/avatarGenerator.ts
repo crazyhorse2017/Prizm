@@ -300,12 +300,16 @@ export async function compressImageFileToDataUrl(
  */
 export async function compressPostImageFileToDataUrl(
   file: File | Blob | null | undefined,
-  maxDimension: number = 1200
+  maxDimension: number = 1200,
+  maxChars: number = POST_IMAGE_MAX_DATA_URL_LENGTH
 ): Promise<string> {
+  // Callers sending several images at once pass a smaller per-image budget so the whole
+  // message/post stays within the database row size.
+  const budget = Math.max(20000, Math.min(POST_IMAGE_MAX_DATA_URL_LENGTH, Math.round(maxChars)));
   const dataUrl = await readImageFileAsDataUrl(file);
   if (
     /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(dataUrl) &&
-    dataUrl.length <= POST_IMAGE_MAX_DATA_URL_LENGTH &&
+    dataUrl.length <= budget &&
     file?.type === 'image/gif'
   ) {
     return dataUrl;
@@ -321,7 +325,7 @@ export async function compressPostImageFileToDataUrl(
   const naturalWidth = Math.max(1, img.naturalWidth || img.width || 1);
   const naturalHeight = Math.max(1, img.naturalHeight || img.height || 1);
   const initialMax = Math.max(32, Math.round(Number.isFinite(maxDimension) ? maxDimension : 1200));
-  const candidateMaxDims = [initialMax, ...[960, 720, 540, 384].filter((d) => d < initialMax)];
+  const candidateMaxDims = [initialMax, ...[960, 720, 540, 384, 256].filter((d) => d < initialMax)];
   const encodings: Array<{ mime: string; quality?: number }> = [
     { mime: 'image/webp', quality: 0.86 },
     { mime: 'image/webp', quality: 0.75 },
@@ -350,11 +354,13 @@ export async function compressPostImageFileToDataUrl(
     for (const enc of encodings) {
       const encoded =
         enc.quality !== undefined ? canvas.toDataURL(enc.mime, enc.quality) : canvas.toDataURL(enc.mime);
-      if (encoded.startsWith(`data:${enc.mime}`) && encoded.length <= POST_IMAGE_MAX_DATA_URL_LENGTH) {
+      if (encoded.startsWith(`data:${enc.mime}`) && encoded.length <= budget) {
         return encoded;
       }
     }
   }
 
-  throw new Error('Image could not be compressed within the 500 KB post attachment limit.');
+  throw new Error(
+    `Image could not be compressed within the ${Math.round(budget / 1000)} KB attachment limit.`
+  );
 }

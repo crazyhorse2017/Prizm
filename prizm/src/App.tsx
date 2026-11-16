@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Menu, Shield } from 'lucide-react';
+import { AlertTriangle, Shield } from 'lucide-react';
 import { isDeveloperPortalRoute, PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
-import { Sidebar } from './components/Sidebar.tsx';
+import { Topbar } from './components/Topbar.tsx';
 import { AnnouncementBanner } from './components/AnnouncementBanner.tsx';
 import {
   ConstructionContinueNotice,
@@ -19,7 +19,6 @@ import {
   isSiteFreezeLocked,
   normalizeRouteId,
 } from './utils/siteStateHelpers.ts';
-import { PrizmLogo } from './components/ui/PrizmLogo.tsx';
 import { ToastContainer } from './components/ui/ToastContainer.tsx';
 import { ConfirmModal } from './components/ui/ConfirmModal.tsx';
 import { AuthPromptModal } from './components/ui/AuthPromptModal.tsx';
@@ -145,7 +144,6 @@ function AppShell() {
     activeColor,
     openColorPicker,
     setActiveColor,
-    setMobileDrawerOpen,
     settings,
     setSettings,
     siteStatus,
@@ -201,41 +199,15 @@ function AppShell() {
 
       {/* Main Workspace (Filtered during full-screen CVD simulation) */}
       <div
-        className="min-h-screen flex flex-col lg:flex-row bg-[var(--background)] text-[var(--text)] relative"
+        className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--text)] relative"
         style={{
           filter: isScreenCvdActive ? 'url(#prizm-cvd-screen-filter)' : undefined,
         }}
       >
-        {/* Mobile Header Bar */}
-        <header className="lg:hidden sticky top-0 z-20 h-14 px-4 flex items-center justify-between bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--border)] prizm-ui-noselect">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(true)}
-              aria-label="Open navigation menu"
-              className="p-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] cursor-pointer"
-            >
-              <Menu size={18} />
-            </button>
-            <PrizmLogo size={24} />
-          </div>
+        {/* Horizontal topbar: categorized mega menus, account menu, compact nav below desktop */}
+        <Topbar />
 
-          <div className="flex items-center gap-2">
-            <BugReportButton />
-            <button
-              type="button"
-              onClick={() => openColorPicker(activeColor, setActiveColor)}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-semibold text-[var(--text)] cursor-pointer"
-            >
-              <span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: activeColor }} />
-              {activeColor}
-            </button>
-          </div>
-        </header>
-
-        <Sidebar />
-
-        <main className="flex-1 min-w-0 px-4 sm:px-8 pt-6 sm:pt-8">
+        <main className="flex-1 min-w-0 w-full px-4 sm:px-8 pt-6 sm:pt-8">
           <div className="max-w-7xl mx-auto">
             {/* Desktop Top Workspace Bar (Active Color Picker) */}
             <div className="hidden lg:flex items-center justify-between gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">

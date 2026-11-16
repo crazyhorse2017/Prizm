@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AuditLogCalendar, formatDayHeading } from '../components/admin/AuditLogCalendar.tsx';
+import { groupByLocalDay } from '../utils/auditLogDates.ts';
 import {
   Activity,
   AlertTriangle,
@@ -389,6 +391,9 @@ export function DeveloperPage() {
   const [auditPage, setAuditPage] = useState<number>(1);
   const [auditFilter, setAuditFilter] = useState<string>('');
   const [auditLoading, setAuditLoading] = useState<boolean>(false);
+  // Selected local calendar day (YYYY-MM-DD) or null for all dates; offset follows the browser.
+  const [auditDate, setAuditDate] = useState<string | null>(null);
+  const auditTzOffset = useMemo(() => new Date().getTimezoneOffset(), []);
 
   // Loaders per tab
   const loadOverview = useCallback(async () => {
@@ -586,7 +591,12 @@ export function DeveloperPage() {
     async (pageNum: number = auditPage) => {
       setAuditLoading(true);
       try {
-        const res = await apiClient.adminAuditLogs({ page: pageNum, limit: 30 });
+        const res = await apiClient.adminAuditLogs({
+          page: pageNum,
+          limit: 30,
+          date: auditDate,
+          tzOffset: auditTzOffset,
+        });
         if (res.ok) {
           setAuditLogs(res.data.logs || []);
           setAuditTotal(Number(res.data.total || 0));
@@ -597,7 +607,7 @@ export function DeveloperPage() {
         setAuditLoading(false);
       }
     },
-    [auditPage, showToast]
+    [auditPage, auditDate, auditTzOffset, showToast]
   );
 
   const refreshActiveTab = useCallback(() => {
@@ -3808,22 +3818,44 @@ export function DeveloperPage() {
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-[var(--text)]">Administrative Audit Log</h2>
-            <input
-              type="text"
-              value={auditFilter}
-              onChange={(e) => setAuditFilter(e.target.value)}
-              placeholder="Filter by action, @actor, or target..."
-              className="w-full sm:w-64 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
-            />
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <AuditLogCalendar
+                value={auditDate}
+                tzOffset={auditTzOffset}
+                onChange={(day) => {
+                  setAuditDate(day);
+                  setAuditPage(1);
+                }}
+              />
+              <input
+                type="text"
+                value={auditFilter}
+                onChange={(e) => setAuditFilter(e.target.value)}
+                placeholder="Filter by action, @actor, or target..."
+                className="flex-1 min-w-0 sm:w-64 sm:flex-none px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
+              />
+            </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-4">
             {auditLoading ? (
               <div className="py-6 text-center text-xs text-[var(--text-secondary)]">Loading audit trail...</div>
             ) : filteredAuditLogs.length === 0 ? (
-              <div className="py-6 text-center text-xs text-[var(--text-secondary)]">No matching audit entries.</div>
+              <div className="py-6 text-center text-xs text-[var(--text-secondary)]">
+                {auditDate
+                  ? `No audit entries on ${formatDayHeading(auditDate)}.`
+                  : 'No matching audit entries.'}
+              </div>
             ) : (
-              filteredAuditLogs.map((log) => (
+              groupByLocalDay(filteredAuditLogs, auditTzOffset).map((group) => (
+                <section key={group.day} aria-label={formatDayHeading(group.day)} className="space-y-2">
+                  <h3 className="sticky top-0 z-10 -mx-1 px-1 py-1 bg-[var(--surface)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center justify-between gap-2">
+                    <span>{formatDayHeading(group.day)}</span>
+                    <span className="font-mono normal-case tracking-normal">
+                      {group.entries.length} entr{group.entries.length === 1 ? 'y' : 'ies'}
+                    </span>
+                  </h3>
+              {group.entries.map((log) => (
                 <div
                   key={log.id}
                   className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] flex flex-wrap items-start justify-between gap-3"
@@ -3848,12 +3880,16 @@ export function DeveloperPage() {
                     {formatDateTime(log.createdAt)}
                   </div>
                 </div>
+              ))}
+                </section>
               ))
             )}
           </div>
 
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>{auditTotal} total audit event(s)</span>
+            <span>
+              {auditTotal} {auditDate ? 'event(s) on this date' : 'total audit event(s)'}
+            </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"

@@ -62,6 +62,11 @@ const POST_V5_COLUMNS: readonly TableColumnDef[] = [
   { name: 'style_json', definition: "TEXT NOT NULL DEFAULT '{}'" },
 ];
 
+const POST_V8_COLUMNS: readonly TableColumnDef[] = [
+  { name: 'images_json', definition: "TEXT NOT NULL DEFAULT '[]'" },
+  { name: 'file_json', definition: 'TEXT' },
+];
+
 const DDL_STATEMENTS: readonly string[] = [
   'CREATE TABLE IF NOT EXISTS admin_users (\n' +
     '  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n' +
@@ -276,6 +281,15 @@ const DDL_STATEMENTS: readonly string[] = [
     '  PRIMARY KEY (user_id, peer_id)\n' +
     ')',
   'CREATE INDEX IF NOT EXISTS idx_dm_thread_state_user ON dm_thread_states(user_id)',
+  // V8: Direct Message emoji reactions
+  'CREATE TABLE IF NOT EXISTS dm_reactions (\n' +
+    '  message_id TEXT NOT NULL,\n' +
+    '  user_id TEXT NOT NULL,\n' +
+    '  emoji TEXT NOT NULL,\n' +
+    '  created_at TEXT NOT NULL,\n' +
+    '  PRIMARY KEY (message_id, user_id, emoji)\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_dm_reactions_message ON dm_reactions(message_id)',
 ];
 
 /**
@@ -410,6 +424,7 @@ async function runSchemaInit(db: any, nowIso: string): Promise<void> {
   await ensureTableColumns(db, 'admin_users', ADMIN_USER_V4_COLUMNS);
   await ensureTableColumns(db, 'posts', POST_V4_COLUMNS);
   await ensureTableColumns(db, 'posts', POST_V5_COLUMNS);
+  await ensureTableColumns(db, 'posts', POST_V8_COLUMNS);
   await ensureTableColumns(db, 'direct_messages', DM_V6_COLUMNS);
 
   // 3b. V7: widen admin_users.role to allow 'co_owner' (after V4 columns exist so the copy is complete)

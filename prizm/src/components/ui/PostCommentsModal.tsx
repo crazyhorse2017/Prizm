@@ -73,14 +73,25 @@ export function FeedPostExtraActions({
   );
 }
 
-export function PostCommentsModal({
+/**
+ * Comment list + composer for one post. Used inside the comments modal and the expanded
+ * post view so both share one implementation (likes, edit, delete, mentions, frozen state).
+ */
+export function PostCommentsPanel({
   post,
-  onClose,
   onCommentCountChange,
+  onNavigateAway,
+  className = '',
+  listClassName = 'flex-1 overflow-y-auto px-6 py-4 space-y-3',
+  footerClassName = 'px-6 py-4 border-t border-[var(--border)] bg-[var(--panel)]/45',
 }: {
   post: FeedPost | null;
-  onClose: () => void;
   onCommentCountChange: (postId: string, delta: number) => void;
+  /** Called before navigating to a profile (e.g. to close the surrounding modal/view). */
+  onNavigateAway?: () => void;
+  className?: string;
+  listClassName?: string;
+  footerClassName?: string;
 }) {
   const { user, requireAuth, openConfirm, showToast, openUserProfile, badgeRevision } = usePrizm();
   const [comments, setComments] = useState<PostComment[]>([]);
@@ -132,15 +143,6 @@ export function PostCommentsModal({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [badgeRevision]);
-
-  useEffect(() => {
-    if (!post) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [post, onClose]);
 
   if (!post || typeof document === 'undefined') return null;
 
@@ -236,44 +238,14 @@ export function PostCommentsModal({
     showToast('Comment removed', 'info');
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="prizm-comments-modal-title"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-2xl max-h-[86vh] rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl flex flex-col overflow-hidden prizm-modal-enter"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent)]">
-              <MessageSquare size={14} />
-              <span>Discussion ({comments.length})</span>
-            </div>
-            <h2
-              id="prizm-comments-modal-title"
-              className="text-base font-bold text-[var(--text)] truncate mt-0.5"
-            >
-              {post.title}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close comments modal"
-            className="p-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer shrink-0"
-          >
-            <X size={16} />
-          </button>
+  return (
+    <div className={`flex flex-col min-h-0 ${className}`}>
+        <div className="px-6 pt-3 flex items-center gap-2 text-xs font-semibold text-[var(--accent)] prizm-ui-noselect">
+          <MessageSquare size={14} />
+          <span>Discussion ({comments.length})</span>
         </div>
-
         {/* Comments List */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+        <div className={listClassName}>
           {loading ? (
             <div className="py-10 text-center text-xs text-[var(--text-secondary)]">
               Loading comments...
@@ -314,7 +286,7 @@ export function PostCommentsModal({
                             <button
                               type="button"
                               onClick={() => {
-                                onClose();
+                                onNavigateAway?.();
                                 openUserProfile(author.username);
                               }}
                               className="inline-flex flex-wrap items-center gap-1.5 text-left hover:opacity-85 transition-opacity cursor-pointer"
@@ -453,7 +425,7 @@ export function PostCommentsModal({
         </div>
 
         {/* Footer Composer */}
-        <div className="px-6 py-4 border-t border-[var(--border)] bg-[var(--panel)]/45">
+        <div className={footerClassName}>
           {!user ? (
             <button
               type="button"
@@ -491,6 +463,65 @@ export function PostCommentsModal({
             </form>
           )}
         </div>
+    </div>
+  );
+}
+
+/** Modal wrapper around PostCommentsPanel (opened from a feed card's comment button). */
+export function PostCommentsModal({
+  post,
+  onClose,
+  onCommentCountChange,
+}: {
+  post: FeedPost | null;
+  onClose: () => void;
+  onCommentCountChange: (postId: string, delta: number) => void;
+}) {
+  useEffect(() => {
+    if (!post) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [post, onClose]);
+
+  if (!post || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="prizm-comments-modal-title"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl max-h-[86vh] rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl flex flex-col overflow-hidden prizm-modal-enter"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
+          <h2
+            id="prizm-comments-modal-title"
+            className="text-base font-bold text-[var(--text)] truncate min-w-0"
+          >
+            {post.title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close comments modal"
+            className="p-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer shrink-0"
+          >
+            <X size={16} />
+          </button>
+        </div>
+        <PostCommentsPanel
+          post={post}
+          onCommentCountChange={onCommentCountChange}
+          onNavigateAway={onClose}
+          className="flex-1"
+        />
       </div>
     </div>,
     document.body

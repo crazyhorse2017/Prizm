@@ -5,10 +5,15 @@ import {
   Check,
   Clock,
   Copy,
+  CornerUpLeft,
+  Download,
   Eraser,
   FileText,
-  Image as ImageIcon,
+  Forward,
+  Heart,
   KeyRound,
+  Smile,
+  SmilePlus,
   Layers,
   Lock,
   MessageSquare,
@@ -47,6 +52,50 @@ import type {
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import { CustomSelect } from '../components/ui/CustomSelect.tsx';
 import { normalizeHex } from '../utils/colorMath.ts';
+import { copyTextToClipboard } from '../utils/exportHelpers.ts';
+import {
+  DM_ATTACHMENT_LIMITS,
+  DM_PLAINTEXT_PAYLOAD_MAX_CHARS,
+  FILE_INPUT_ACCEPT,
+  describeFileType,
+  formatBytes,
+} from '../utils/attachments.ts';
+import {
+  fitAttachmentsToBudget,
+  getPastedFiles,
+  processIncomingFiles,
+  downloadDataUrl,
+} from '../utils/attachmentFiles.ts';
+import type { PendingAttachment } from '../utils/attachmentFiles.ts';
+import { DEFAULT_REACTION_EMOJI } from '../utils/emoji.ts';
+import {
+  applyEmojiShortcodes,
+  findShortcodeQuery,
+  suggestShortcodes,
+} from '../utils/emojiCatalog.ts';
+import type { EmojiEntry } from '../utils/emojiCatalog.ts';
+import { AttachmentTray } from '../components/media/AttachmentTray.tsx';
+import { ImageViewer } from '../components/media/ImageViewer.tsx';
+import { EmojiPicker } from '../components/media/EmojiPicker.tsx';
+import { DmMessageBubble } from '../components/messages/DmMessageBubble.tsx';
+import { MessageContextMenu } from '../components/messages/MessageContextMenu.tsx';
+import type { ContextMenuItem } from '../components/messages/MessageContextMenu.tsx';
+import { ForwardMessageModal } from '../components/messages/ForwardMessageModal.tsx';
+import type { ForwardTarget } from '../components/messages/ForwardMessageModal.tsx';
+import type { DmReactionSummary } from '../types/prizm.ts';
+
+/** Per-image budget while composing (images are re-fit to the whole-message budget on send). */
+const DM_IMAGE_BUDGET_CHARS = 450_000;
+/** Plain-text preview used for reply quotes and forward previews. */
+function messagePreview(payload: DecryptedDmPayload): string {
+  const text = String(payload.text || '').replace(/\s+/g, ' ').trim();
+  if (text) return text.slice(0, 140);
+  const atts = Array.isArray(payload.attachments) ? payload.attachments : [];
+  const images = atts.filter((a) => a.type === 'image').length;
+  if (images) return images === 1 ? '📷 Photo' : `📷 ${images} photos`;
+  if (atts.length) return `📎 ${atts[0].type === 'file' ? (atts[0] as any).name : atts[0].type}`;
+  return 'Message';
+}
 
 /** Senders may edit or delete a message for 15 minutes after sending (enforced server-side too). */
 const DM_EDIT_WINDOW_MS = 15 * 60 * 1000;
@@ -227,6 +276,35 @@ function AttachmentCard({
     );
   }
 
+  if (attachment.type === 'file') {
+    return (
+      <div className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--background)]/80 p-2.5 flex items-center justify-between gap-3 w-64 max-w-full">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+            <FileText size={17} />
+          </span>
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-[var(--text)] truncate select-text" title={attachment.name}>
+              {attachment.name}
+            </div>
+            <div className="text-[11px] text-[var(--text-secondary)]">
+              {describeFileType(attachment.mimeType)} · {formatBytes(attachment.size)}
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => downloadDataUrl(attachment.dataUrl, attachment.name)}
+          aria-label={`Download ${attachment.name}`}
+          title="Download"
+          className="p-1.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] hover:opacity-90 cursor-pointer shrink-0"
+        >
+          <Download size={14} />
+        </button>
+      </div>
+    );
+  }
+
   if (attachment.type === 'image') {
     return (
       <div className="mt-2 rounded-xl overflow-hidden border border-[var(--border)] bg-black/20">
@@ -344,6 +422,30 @@ export function MessagesPage() {
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<string>('');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  // Attachments (picked or pasted — handled identically) awaiting send
+  const [pendingFiles, setPendingFiles] = useState<PendingAttachment[]>([]);
+  const [processingFiles, setProcessingFiles] = useState<boolean>(false);
+  // Message interactions
+  const [replyingTo, setReplyingTo] = useState<DecryptedMessageView | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ view: DecryptedMessageView; x: number; y: number } | null>(null);
+  const [reactionPicker, setReactionPicker] = useState<{ view: DecryptedMessageView; anchor: DOMRect } | null>(null);
+  const [composerEmojiAnchor, setComposerEmojiAnchor] = useState<DOMRect | null>(null);
+  const [forwardingView, setForwardingView] = useState<DecryptedMessageView | null>(null);
+  const [forwardSending, setForwardSending] = useState<boolean>(false);
+  const [viewer, setViewer] = useState<{ images: string[]; index: number } | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
+  const [shortcodeSuggest, setShortcodeSuggest] = useState<{
+    start: number;
+    end: number;
+    items: EmojiEntry[];
+    index: number;
+  } | null>(null);
+  const reactionInflightRef = useRef<Set<string>>(new Set());
+  const draftInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const emojiButtonRef = useRef<HTMLButtonElement | null>(null);
+  const threadScrollRef = useRef<HTMLDivElement | null>(null);
 
   const [threads, setThreads] = useState<DirectMessageThreadSummary[]>([]);
   const [threadPreviews, setThreadPreviews] = useState<Record<string, string>>({});
@@ -558,6 +660,10 @@ export function MessagesPage() {
         setActivePeerUsername(clean);
         setLoadingThread(true);
         setEditingMessageId(null);
+        setReplyingTo(null);
+        setSelectedMessageId(null);
+        setContextMenu(null);
+        setReactionPicker(null);
       }
       try {
         const threadRes = await apiClient.getMessageThread(clean);
@@ -757,8 +863,9 @@ export function MessagesPage() {
       showToast('Frozen accounts cannot send direct messages. Appeal to labs.prizm@gmail.com.', 'error');
       return;
     }
-    const cleanText = draftText.trim();
-    if (!cleanText && stagedAttachments.length === 0) return;
+    if (sending || processingFiles) return;
+    const cleanText = applyEmojiShortcodes(draftText).trim();
+    if (!cleanText && stagedAttachments.length === 0 && pendingFiles.length === 0) return;
     if (!myPrivateJwk || !myPublicJwk) {
       showToast(
         keysLocked
@@ -798,15 +905,45 @@ export function MessagesPage() {
         return;
       }
 
+      // Fit images (picked + pasted) into the per-message size budget, re-compressing if needed.
+      const reserved = cleanText.length + JSON.stringify(stagedAttachments).length + 20_000;
+      const fitted = await fitAttachmentsToBudget(pendingFiles, DM_PLAINTEXT_PAYLOAD_MAX_CHARS - reserved);
+      if (!fitted) {
+        showToast(
+          'These attachments are too large to send together. Remove some or use smaller files.',
+          'error'
+        );
+        return;
+      }
+      if (fitted !== pendingFiles) setPendingFiles(fitted);
+      const fileAttachments: DmAttachment[] = fitted.map((a) =>
+        a.kind === 'image'
+          ? { type: 'image', dataUrl: a.dataUrl, alt: a.name }
+          : { type: 'file', name: a.name, mimeType: a.mimeType, size: a.size, dataUrl: a.dataUrl }
+      );
+      const replyRef = replyingTo
+        ? {
+            messageId: replyingTo.record.id,
+            preview: messagePreview(replyingTo.payload),
+            fromSelf: replyingTo.record.senderId === user.id,
+          }
+        : null;
+      const payload = {
+        v: 1,
+        text: cleanText,
+        attachments: [...stagedAttachments, ...fileAttachments],
+        ...(replyRef ? { replyTo: replyRef } : {}),
+      };
+      if (JSON.stringify(payload).length > DM_PLAINTEXT_PAYLOAD_MAX_CHARS) {
+        showToast('This message is too large to send. Remove some attachments or shorten it.', 'error');
+        return;
+      }
+
       const envelope = await encryptDirectMessageEnvelope({
         senderPrivateJwk: myPrivateJwk,
         senderPublicJwk: myPublicJwk,
         recipientPublicJwk: peerKey,
-        payload: {
-          v: 1,
-          text: cleanText,
-          attachments: stagedAttachments,
-        },
+        payload,
       });
 
       const res = await apiClient.sendDirectMessage({
@@ -825,6 +962,9 @@ export function MessagesPage() {
 
       setDraftText('');
       setStagedAttachments([]);
+      setPendingFiles([]);
+      setReplyingTo(null);
+      setShortcodeSuggest(null);
       setAttachMenuTab(null);
 
       // Show required non-friend warning popup when sent as message request (Task #4 b & c)
@@ -879,7 +1019,14 @@ export function MessagesPage() {
       senderPrivateJwk: myPrivateJwk,
       senderPublicJwk: myPublicJwk,
       recipientPublicJwk: recipientKey,
-      payload: { v: 1, text: nextText, attachments },
+      // Keep reply / forwarded context when the text is edited.
+      payload: {
+        v: 1,
+        text: applyEmojiShortcodes(nextText),
+        attachments,
+        ...(view.payload.replyTo ? { replyTo: view.payload.replyTo } : {}),
+        ...(view.payload.forwarded ? { forwarded: view.payload.forwarded } : {}),
+      },
     });
     const res = await apiClient.editDirectMessage(view.record.id, {
       encryptedPayloadJson: envelope.encryptedPayloadJson,
@@ -912,6 +1059,294 @@ export function MessagesPage() {
     }
     setMessages((prev) => prev.filter((m) => m.record.id !== view.record.id));
     void loadThreads();
+  };
+
+  // ---------- Reactions ----------
+  const applyReactionSummary = (messageId: string, reactions: DmReactionSummary[]) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.record.id === messageId ? { ...m, record: { ...m.record, reactions } } : m))
+    );
+  };
+
+  /** Toggle (or only add, for double-click) a reaction. Optimistic, de-duplicated, reverted on error. */
+  const reactToMessage = async (view: DecryptedMessageView, emoji: string, mode: 'toggle' | 'add' = 'toggle') => {
+    if (!user) return;
+    const current: DmReactionSummary[] = Array.isArray(view.record.reactions) ? view.record.reactions : [];
+    const live = messages.find((m) => m.record.id === view.record.id)?.record.reactions || current;
+    const mine = live.some((r) => r.emoji === emoji && r.reactedByMe);
+    if (mode === 'add' && mine) return;
+    const removing = mine;
+    const key = `${view.record.id}|${emoji}`;
+    if (reactionInflightRef.current.has(key)) return;
+    reactionInflightRef.current.add(key);
+
+    const optimistic = removing
+      ? live
+          .map((r) => (r.emoji === emoji ? { ...r, count: r.count - 1, reactedByMe: false } : r))
+          .filter((r) => r.count > 0)
+      : live.some((r) => r.emoji === emoji)
+        ? live.map((r) => (r.emoji === emoji ? { ...r, count: r.count + 1, reactedByMe: true } : r))
+        : [...live, { emoji, count: 1, reactedByMe: true }];
+    applyReactionSummary(view.record.id, optimistic);
+    try {
+      const res = removing
+        ? await apiClient.removeDmReaction(view.record.id, emoji)
+        : await apiClient.addDmReaction(view.record.id, emoji);
+      if (res.ok && Array.isArray(res.data?.reactions)) {
+        applyReactionSummary(view.record.id, res.data.reactions);
+      } else {
+        applyReactionSummary(view.record.id, live);
+        showToast(res.data?.error || 'Could not update reaction.', 'error');
+      }
+    } catch {
+      applyReactionSummary(view.record.id, live);
+      showToast('Network error — reaction not saved.', 'error');
+    } finally {
+      reactionInflightRef.current.delete(key);
+    }
+  };
+
+  // ---------- Reply / copy / jump ----------
+  const startReply = (view: DecryptedMessageView) => {
+    setReplyingTo(view);
+    setContextMenu(null);
+    requestAnimationFrame(() => draftInputRef.current?.focus());
+  };
+
+  const copyMessageText = async (view: DecryptedMessageView) => {
+    const text = String(view.payload.text || '');
+    if (!text) {
+      showToast('This message has no text to copy.', 'info');
+      return;
+    }
+    await copyTextToClipboard(text);
+    showToast('Message text copied', 'success');
+  };
+
+  const jumpToMessage = (messageId: string) => {
+    const el = typeof document !== 'undefined' ? document.getElementById(`dm-msg-${messageId}`) : null;
+    if (!el) {
+      showToast('The original message is no longer in this chat.', 'info');
+      return;
+    }
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlightedId(messageId);
+    window.setTimeout(() => setHighlightedId((cur) => (cur === messageId ? null : cur)), 1600);
+  };
+
+  // ---------- Forward ----------
+  const forwardTargets: ForwardTarget[] = useMemo(() => {
+    const map = new Map<string, ForwardTarget>();
+    for (const t of threads) {
+      if (t.peer?.username && t.peer.id !== user?.id) {
+        map.set(t.peer.username.toLowerCase(), {
+          username: t.peer.username,
+          displayName: t.peer.displayName || t.peer.username,
+          avatarDataUrl: t.peer.avatarDataUrl,
+        });
+      }
+    }
+    for (const f of friends) {
+      if (f.id !== user?.id && !map.has(f.username.toLowerCase())) {
+        map.set(f.username.toLowerCase(), {
+          username: f.username,
+          displayName: f.displayName || f.username,
+          avatarDataUrl: f.avatarDataUrl,
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [threads, friends, user?.id]);
+
+  /** Forward = re-encrypt the content for the new recipient with ONLY the original timestamp. */
+  const handleForward = async (targetUsername: string) => {
+    const view = forwardingView;
+    if (!view || !user || !myPrivateJwk || !myPublicJwk || forwardSending) return;
+    if (isFrozenAccount) {
+      showToast('Frozen accounts cannot send direct messages.', 'error');
+      return;
+    }
+    setForwardSending(true);
+    try {
+      const recipientRes = await apiClient.getMessageRecipient(targetUsername);
+      const peerKey = recipientRes.ok ? recipientRes.data?.recipient?.e2eePublicKey : null;
+      if (!recipientRes.ok) {
+        showToast(recipientRes.data?.error || 'Could not find that person.', 'error');
+        return;
+      }
+      if (!isValidEcPublicJwk(peerKey)) {
+        showToast(`@${targetUsername} has no message encryption key yet.`, 'error');
+        return;
+      }
+      const attachments = Array.isArray(view.payload.attachments) ? view.payload.attachments : [];
+      const sharedProfileIds = attachments
+        .filter((a) => a.type === 'profile')
+        .map((a) => String((a as any).userId || ''))
+        .filter(Boolean);
+      const payload = {
+        v: 1,
+        text: String(view.payload.text || ''),
+        attachments,
+        forwarded: {
+          originalCreatedAt: view.payload.forwarded?.originalCreatedAt || view.record.createdAt,
+        },
+      };
+      const envelope = await encryptDirectMessageEnvelope({
+        senderPrivateJwk: myPrivateJwk,
+        senderPublicJwk: myPublicJwk,
+        recipientPublicJwk: peerKey,
+        payload,
+      });
+      const res = await apiClient.sendDirectMessage({
+        recipientUsername: targetUsername,
+        encryptedPayloadJson: envelope.encryptedPayloadJson,
+        senderPubJwk: envelope.senderPubJwk,
+        recipientPubJwk: envelope.recipientPubJwk,
+        iv: envelope.iv,
+        ...(sharedProfileIds.length > 0 ? { sharedProfileIds } : {}),
+      });
+      if (!res.ok) {
+        showToast(res.data?.error || 'Could not forward the message.', 'error');
+        return;
+      }
+      showToast(
+        res.data?.isRequest
+          ? `Forwarded to @${targetUsername} as a message request`
+          : `Forwarded to @${targetUsername}`,
+        'success'
+      );
+      setForwardingView(null);
+      void loadThreads();
+      if (activePeerUsername && activePeerUsername.toLowerCase() === targetUsername.toLowerCase()) {
+        await openThreadByUsername(targetUsername, { silent: true });
+      }
+    } catch {
+      showToast('Network error — message not forwarded.', 'error');
+    } finally {
+      setForwardSending(false);
+    }
+  };
+
+  // ---------- Attachments (picker + paste share one path) ----------
+  const addIncomingFiles = async (files: File[], origin: 'picker' | 'paste') => {
+    if (files.length === 0) return;
+    if (isFrozenAccount) {
+      showToast('Frozen accounts cannot send attachments.', 'error');
+      return;
+    }
+    setProcessingFiles(true);
+    try {
+      const { added, messages: notes } = await processIncomingFiles({
+        files,
+        current: pendingFiles,
+        limits: DM_ATTACHMENT_LIMITS,
+        contextLabel: 'A message',
+        imageBudget: DM_IMAGE_BUDGET_CHARS,
+        origin,
+      });
+      if (added.length) setPendingFiles((prev) => [...prev, ...added]);
+      for (const note of notes) showToast(note, 'error');
+    } finally {
+      setProcessingFiles(false);
+    }
+  };
+
+  // ---------- Composer: emoji + :shortcode: ----------
+  const insertAtCaret = (text: string) => {
+    const el = draftInputRef.current;
+    const start = el?.selectionStart ?? draftText.length;
+    const end = el?.selectionEnd ?? draftText.length;
+    const next = draftText.slice(0, start) + text + draftText.slice(end);
+    setDraftText(next);
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      const caret = start + text.length;
+      el.selectionStart = caret;
+      el.selectionEnd = caret;
+    });
+  };
+
+  const handleDraftChange = (el: HTMLTextAreaElement) => {
+    const raw = el.value;
+    const caret = el.selectionStart ?? raw.length;
+    // Convert completed :shortcodes: before the caret (":sob:" -> 😭) as the user types.
+    const before = applyEmojiShortcodes(raw.slice(0, caret));
+    const next = before + raw.slice(caret);
+    setDraftText(next);
+    if (next !== raw) {
+      requestAnimationFrame(() => {
+        el.selectionStart = before.length;
+        el.selectionEnd = before.length;
+      });
+    }
+    const q = findShortcodeQuery(next, before.length);
+    const items = q ? suggestShortcodes(q.query) : [];
+    setShortcodeSuggest(q && items.length ? { start: q.start, end: q.end, items, index: 0 } : null);
+  };
+
+  const pickShortcodeSuggestion = (entry: EmojiEntry) => {
+    if (!shortcodeSuggest) return;
+    const next =
+      draftText.slice(0, shortcodeSuggest.start) + entry.emoji + draftText.slice(shortcodeSuggest.end);
+    const caret = shortcodeSuggest.start + entry.emoji.length;
+    setDraftText(next);
+    setShortcodeSuggest(null);
+    requestAnimationFrame(() => {
+      const el = draftInputRef.current;
+      if (!el) return;
+      el.focus();
+      el.selectionStart = caret;
+      el.selectionEnd = caret;
+    });
+  };
+
+  const messageMenuItems = (view: DecryptedMessageView): ContextMenuItem[] => {
+    const isMine = view.record.senderId === user?.id;
+    const canModify = isMine && editWindowRemainingMs(view.record.createdAt, Date.now()) > 0;
+    const liked = (view.record.reactions || []).some(
+      (r) => r.emoji === DEFAULT_REACTION_EMOJI && r.reactedByMe
+    );
+    const items: ContextMenuItem[] = [
+      {
+        id: 'like',
+        label: liked ? 'Unlike' : 'Like',
+        icon: <Heart size={14} fill={liked ? 'currentColor' : 'none'} />,
+        onSelect: () => void reactToMessage(view, DEFAULT_REACTION_EMOJI),
+      },
+      {
+        id: 'react',
+        label: 'Add reaction…',
+        icon: <SmilePlus size={14} />,
+        onSelect: () => {
+          const el = document.getElementById(`dm-msg-${view.record.id}`);
+          const rect = el?.getBoundingClientRect() || new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0);
+          setReactionPicker({ view, anchor: rect });
+        },
+      },
+      { id: 'reply', label: 'Reply', icon: <CornerUpLeft size={14} />, onSelect: () => startReply(view) },
+      { id: 'forward', label: 'Forward', icon: <Forward size={14} />, onSelect: () => setForwardingView(view) },
+      {
+        id: 'copy',
+        label: 'Copy text',
+        icon: <Copy size={14} />,
+        disabled: !view.payload.text,
+        onSelect: () => void copyMessageText(view),
+      },
+    ];
+    if (canModify) {
+      items.push(
+        { id: 'edit', label: 'Edit', icon: <Pencil size={14} />, onSelect: () => startEditMessage(view) },
+        {
+          id: 'delete',
+          label: 'Delete',
+          icon: <Trash2 size={14} />,
+          danger: true,
+          onSelect: () => void handleDeleteMessage(view),
+        }
+      );
+    }
+    return items;
   };
 
   const handleClearChat = async () => {
@@ -1458,7 +1893,10 @@ export function MessagesPage() {
               ) : null}
 
               {/* Message Feed */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-3 max-h-[380px]">
+              <div
+                ref={threadScrollRef}
+                className="flex-1 overflow-y-auto px-5 pt-6 pb-5 space-y-5 max-h-[460px]"
+              >
                 {loadingThread ? (
                   <div className="py-10 text-center text-xs text-[var(--text-secondary)]">
                     Decrypting messages locally...
@@ -1477,131 +1915,82 @@ export function MessagesPage() {
                   </div>
                 ) : (
                   messages.map((view) => {
-                    const { record, payload } = view;
+                    const { record } = view;
                     const isMine = record.senderId === user.id;
                     const remainingMs = isMine ? editWindowRemainingMs(record.createdAt, nowMs) : 0;
-                    const canModify = isMine && remainingMs > 0 && !payload.decryptError;
                     const isEditing = editingMessageId === record.id;
-                    const minutesLeft = Math.ceil(remainingMs / 60000);
                     return (
-                      <div
+                      <DmMessageBubble
                         key={record.id}
-                        className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
-                      >
-                        <div
-                          className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 border ${
-                            isMine
-                              ? 'bg-[var(--accent-soft)] border-[var(--accent)]/45 text-[var(--text)]'
-                              : 'bg-[var(--panel)] border-[var(--border)] text-[var(--text)]'
-                          }`}
-                        >
-                          {isEditing ? (
-                            <div className="space-y-1.5">
-                              <textarea
-                                value={editDraft}
-                                onChange={(e) => setEditDraft(e.target.value)}
-                                rows={2}
-                                autoFocus
-                                className="w-full min-w-[220px] px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)] resize-y select-text"
-                              />
-                              <div className="flex items-center justify-end gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingMessageId(null)}
-                                  className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text-secondary)] cursor-pointer"
-                                >
-                                  Cancel
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => void handleSaveEdit(view)}
-                                  className="px-2 py-0.5 rounded-md bg-[var(--accent)] text-[var(--accent-contrast)] text-[10px] font-semibold cursor-pointer"
-                                >
-                                  Save
-                                </button>
-                              </div>
+                        view={view}
+                        isMine={isMine}
+                        peerLabel={activePeerInfo.displayName || activePeerInfo.username}
+                        resolvedMentions={resolvedMentions}
+                        remainingEditMs={remainingMs}
+                        isEditing={isEditing}
+                        highlighted={highlightedId === record.id}
+                        toolbarVisible={selectedMessageId === record.id}
+                        onSelect={() =>
+                          setSelectedMessageId((cur) => (cur === record.id ? null : record.id))
+                        }
+                        onReact={(emoji) => void reactToMessage(view, emoji, 'add')}
+                        onToggleReaction={(emoji) => void reactToMessage(view, emoji)}
+                        onReply={() => startReply(view)}
+                        onOpenMenu={(x, y) => setContextMenu({ view, x, y })}
+                        onOpenReactionPicker={(anchor) => setReactionPicker({ view, anchor })}
+                        onOpenImages={(images, index) => setViewer({ images, index })}
+                        onJumpToMessage={jumpToMessage}
+                        onStartEdit={() => startEditMessage(view)}
+                        onDelete={() => void handleDeleteMessage(view)}
+                        editor={
+                          <div className="space-y-1.5">
+                            <textarea
+                              value={editDraft}
+                              onChange={(e) => setEditDraft(e.target.value)}
+                              rows={2}
+                              autoFocus
+                              aria-label="Edit message"
+                              className="w-full min-w-[220px] px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none focus:border-[var(--accent)] resize-y select-text"
+                            />
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setEditingMessageId(null)}
+                                className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text-secondary)] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleSaveEdit(view)}
+                                className="px-2 py-0.5 rounded-md bg-[var(--accent)] text-[var(--accent-contrast)] text-[10px] font-semibold cursor-pointer"
+                              >
+                                Save
+                              </button>
                             </div>
-                          ) : payload.text ? (
-                            <p
-                              className={`text-xs sm:text-sm whitespace-pre-wrap break-words leading-relaxed select-text ${
-                                payload.decryptError ? 'italic text-[var(--text-secondary)]' : ''
-                              }`}
-                            >
-                              {payload.decryptError ? (
-                                payload.text
-                              ) : (
-                                <MentionText text={payload.text} mentionedUsernames={resolvedMentions} />
-                              )}
-                            </p>
-                          ) : null}
-
-                          {Array.isArray(payload.attachments) &&
-                            payload.attachments.map((att, idx) => (
-                              <AttachmentCard
-                                key={idx}
-                                attachment={att}
-                                onApplyColor={(hex) => {
-                                  setActiveColor(hex);
-                                  showToast(`Applied ${hex} to workspace`, 'success');
-                                }}
-                                onLoadPalette={(colors) => {
-                                  setActivePalette(colors);
-                                  navigate('palette-maker');
-                                  showToast('Loaded palette into Palette Maker', 'success');
-                                }}
-                                onOpenFeed={() => navigate('feed')}
-                                onMessageUser={(uname) => void openThreadByUsername(uname)}
-                                onCopyCss={(css) => {
-                                  void navigator.clipboard?.writeText(css);
-                                  showToast('Gradient CSS copied', 'success');
-                                }}
-                              />
-                            ))}
-
-                          <div className="mt-1.5 flex flex-wrap items-center justify-end gap-2 text-[10px] text-[var(--text-secondary)]">
-                            {canModify && !isEditing ? (
-                              <span className="inline-flex items-center gap-1.5 mr-auto prizm-ui-noselect">
-                                {payload.text || !(payload.attachments || []).length ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => startEditMessage(view)}
-                                    title="Edit message"
-                                    aria-label="Edit message"
-                                    className="inline-flex items-center gap-0.5 hover:text-[var(--text)] cursor-pointer"
-                                  >
-                                    <Pencil size={10} /> Edit
-                                  </button>
-                                ) : null}
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDeleteMessage(view)}
-                                  title="Delete message"
-                                  aria-label="Delete message"
-                                  className="inline-flex items-center gap-0.5 hover:text-[var(--danger)] cursor-pointer"
-                                >
-                                  <Trash2 size={10} /> Delete
-                                </button>
-                                <span
-                                  className="inline-flex items-center gap-0.5 opacity-75"
-                                  title="Messages can be edited or deleted for 15 minutes after sending"
-                                >
-                                  <Clock size={10} /> {minutesLeft}m
-                                </span>
-                              </span>
-                            ) : null}
-                            {record.editedAt ? <span className="italic">edited</span> : null}
-                            {record.requestStatus === 'pending' ? (
-                              <span className="text-amber-300 font-semibold">Pending Request</span>
-                            ) : null}
-                            <span>
-                              {new Date(record.createdAt).toLocaleTimeString(undefined, {
-                                hour: 'numeric',
-                                minute: '2-digit',
-                              })}
-                            </span>
                           </div>
-                        </div>
-                      </div>
+                        }
+                        renderAttachment={(att) => (
+                          <AttachmentCard
+                            attachment={att}
+                            onApplyColor={(hex) => {
+                              setActiveColor(hex);
+                              showToast(`Applied ${hex} to workspace`, 'success');
+                            }}
+                            onLoadPalette={(colors) => {
+                              setActivePalette(colors);
+                              navigate('palette-maker');
+                              showToast('Loaded palette into Palette Maker', 'success');
+                            }}
+                            onOpenFeed={() => navigate('feed')}
+                            onMessageUser={(uname) => void openThreadByUsername(uname)}
+                            onCopyCss={(css) => {
+                              void navigator.clipboard?.writeText(css);
+                              showToast('Gradient CSS copied', 'success');
+                            }}
+                          />
+                        )}
+                      />
                     );
                   })
                 )}
@@ -1970,6 +2359,36 @@ export function MessagesPage() {
                 onSubmit={handleSendMessage}
                 className="p-3.5 border-t border-[var(--border)] space-y-2.5 bg-[var(--surface)]"
               >
+                {replyingTo ? (
+                  <div className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl border-l-2 border-[var(--accent)] bg-[var(--panel)]/70">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold text-[var(--accent)] flex items-center gap-1">
+                        <CornerUpLeft size={11} />
+                        Replying to{' '}
+                        {replyingTo.record.senderId === user.id
+                          ? 'yourself'
+                          : activePeerInfo.displayName || activePeerInfo.username}
+                      </div>
+                      <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                        {messagePreview(replyingTo.payload)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setReplyingTo(null)}
+                      aria-label="Cancel reply"
+                      className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer shrink-0"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                ) : null}
+                <AttachmentTray
+                  attachments={pendingFiles}
+                  busy={processingFiles}
+                  limits={DM_ATTACHMENT_LIMITS}
+                  onRemove={(id) => setPendingFiles((prev) => prev.filter((a) => a.id !== id))}
+                />
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
@@ -1998,10 +2417,12 @@ export function MessagesPage() {
                   <button
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    disabled={isFrozenAccount}
+                    title={`Attach up to ${DM_ATTACHMENT_LIMITS.maxImages} images and ${DM_ATTACHMENT_LIMITS.maxFiles} files — or paste images`}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-50"
                   >
-                    <ImageIcon size={12} />
-                    <span>Image</span>
+                    <Paperclip size={12} />
+                    <span>Attach</span>
                   </button>
                   <button
                     type="button"
@@ -2022,44 +2443,121 @@ export function MessagesPage() {
                   <input
                     ref={imageInputRef}
                     type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    multiple
+                    accept={FILE_INPUT_ACCEPT}
                     className="hidden"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
                       e.target.value = '';
-                      if (!file) return;
-                      try {
-                        const dataUrl = await resizeImageFileToDataUrl(file);
-                        setStagedAttachments((prev) => [
-                          ...prev,
-                          { type: 'image', dataUrl, alt: file.name },
-                        ]);
-                      } catch (err: any) {
-                        showToast(err?.message || 'Could not attach image.', 'error');
-                      }
+                      void addIncomingFiles(files, 'picker');
                     }}
                   />
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={draftText}
-                    onChange={(e) => setDraftText(e.target.value)}
+                  <div className="relative flex-1 min-w-0">
+                    {shortcodeSuggest ? (
+                      <ul
+                        role="listbox"
+                        aria-label="Emoji suggestions"
+                        className="absolute bottom-full left-0 mb-1.5 z-20 w-64 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl p-1"
+                      >
+                        {shortcodeSuggest.items.map((entry, i) => (
+                          <li key={entry.emoji} role="option" aria-selected={i === shortcodeSuggest.index}>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => pickShortcodeSuggestion(entry)}
+                              className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-xs cursor-pointer ${
+                                i === shortcodeSuggest.index ? 'bg-[var(--panel)]' : 'hover:bg-[var(--panel)]'
+                              }`}
+                            >
+                              <span className="text-base leading-none">{entry.emoji}</span>
+                              <span className="font-mono text-[var(--text)]">:{entry.aliases[0]}:</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <textarea
+                      ref={draftInputRef}
+                      value={draftText}
+                      rows={1}
+                      onChange={(e) => handleDraftChange(e.currentTarget)}
+                      onPaste={(e) => {
+                        const files = getPastedFiles(e);
+                        if (files.length > 0) {
+                          e.preventDefault();
+                          void addIncomingFiles(files, 'paste');
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (shortcodeSuggest && shortcodeSuggest.items.length > 0) {
+                          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            const n = shortcodeSuggest.items.length;
+                            const delta = e.key === 'ArrowDown' ? 1 : -1;
+                            setShortcodeSuggest({ ...shortcodeSuggest, index: (shortcodeSuggest.index + delta + n) % n });
+                            return;
+                          }
+                          if (e.key === 'Enter' || e.key === 'Tab') {
+                            e.preventDefault();
+                            pickShortcodeSuggestion(shortcodeSuggest.items[shortcodeSuggest.index]);
+                            return;
+                          }
+                          if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setShortcodeSuggest(null);
+                            return;
+                          }
+                        }
+                        if (e.key === 'Escape' && replyingTo) {
+                          e.preventDefault();
+                          setReplyingTo(null);
+                          return;
+                        }
+                        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          e.currentTarget.form?.requestSubmit();
+                        }
+                      }}
+                      onInput={(e) => {
+                        const el = e.currentTarget;
+                        el.style.height = 'auto';
+                        el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+                      }}
+                      disabled={isFrozenAccount}
+                      aria-label={`Message @${activePeerInfo.username}`}
+                      placeholder={
+                        isFrozenAccount
+                          ? 'Messaging disabled while account is frozen'
+                          : `Message @${activePeerInfo.username} — paste images, :shortcodes: for emoji`
+                      }
+                      className="block w-full resize-none max-h-40 px-3.5 py-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-50 select-text"
+                    />
+                  </div>
+                  <button
+                    ref={emojiButtonRef}
+                    type="button"
                     disabled={isFrozenAccount}
-                    placeholder={
-                      isFrozenAccount
-                        ? 'Messaging disabled while account is frozen'
-                        : `Message @${activePeerInfo.username} (E2EE encrypted)...`
+                    onClick={() =>
+                      setComposerEmojiAnchor((cur) =>
+                        cur ? null : emojiButtonRef.current?.getBoundingClientRect() || null
+                      )
                     }
-                    className="flex-1 px-3.5 py-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-50"
-                  />
+                    aria-label="Insert emoji"
+                    title="Insert emoji"
+                    className="p-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    <Smile size={16} />
+                  </button>
                   <button
                     type="submit"
                     disabled={
                       sending ||
+                      processingFiles ||
                       isFrozenAccount ||
-                      (!draftText.trim() && stagedAttachments.length === 0)
+                      (!draftText.trim() && stagedAttachments.length === 0 && pendingFiles.length === 0)
                     }
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-95 disabled:opacity-40 cursor-pointer shrink-0"
                   >
@@ -2072,6 +2570,65 @@ export function MessagesPage() {
           )}
         </section>
       </div>
+
+      {/* Message interaction overlays (portaled, never clipped by the chat container) */}
+      {contextMenu ? (
+        <MessageContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          items={messageMenuItems(contextMenu.view)}
+          reactedEmojis={(contextMenu.view.record.reactions || [])
+            .filter((r) => r.reactedByMe)
+            .map((r) => r.emoji)}
+          onReact={(emoji) => void reactToMessage(contextMenu.view, emoji)}
+          onMoreReactions={(anchor) => {
+            const view = contextMenu.view;
+            setContextMenu(null);
+            setReactionPicker({ view, anchor });
+          }}
+          onClose={() => setContextMenu(null)}
+        />
+      ) : null}
+      {reactionPicker ? (
+        <EmojiPicker
+          anchor={reactionPicker.anchor}
+          title="React with an emoji"
+          onPick={(emoji) => {
+            const view = reactionPicker.view;
+            setReactionPicker(null);
+            void reactToMessage(view, emoji, 'add');
+          }}
+          onClose={() => setReactionPicker(null)}
+        />
+      ) : null}
+      {composerEmojiAnchor ? (
+        <EmojiPicker
+          anchor={composerEmojiAnchor}
+          title="Insert an emoji"
+          onPick={(emoji) => {
+            setComposerEmojiAnchor(null);
+            insertAtCaret(emoji);
+          }}
+          onClose={() => setComposerEmojiAnchor(null)}
+        />
+      ) : null}
+      {forwardingView ? (
+        <ForwardMessageModal
+          targets={forwardTargets}
+          preview={messagePreview(forwardingView.payload)}
+          sending={forwardSending}
+          onForward={(username) => void handleForward(username)}
+          onClose={() => setForwardingView(null)}
+        />
+      ) : null}
+      {viewer ? (
+        <ImageViewer
+          images={viewer.images}
+          startIndex={viewer.index}
+          title={activePeerInfo ? `Chat with @${activePeerInfo.username}` : undefined}
+          onClose={() => setViewer(null)}
+        />
+      ) : null}
 
       {/* Non-Friend Message Request Warning Popup (exact copy & 2 buttons from Task #4 b & c) */}
       {nonFriendWarning?.open && typeof document !== 'undefined'

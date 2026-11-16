@@ -550,10 +550,26 @@ async function tryDecryptWithKey(
     );
     const decoded = new TextDecoder().decode(plainBuffer);
     const parsed = JSON.parse(decoded);
+    const reply = parsed?.replyTo;
+    const fwd = parsed?.forwarded;
     return {
       v: Number(parsed?.v || 1),
       text: typeof parsed?.text === 'string' ? parsed.text : '',
       attachments: Array.isArray(parsed?.attachments) ? parsed.attachments : [],
+      replyTo:
+        reply && typeof reply === 'object' && typeof reply.messageId === 'string'
+          ? {
+              messageId: reply.messageId,
+              preview: typeof reply.preview === 'string' ? reply.preview.slice(0, 200) : '',
+              fromSelf: Boolean(reply.fromSelf),
+              authorLabel: typeof reply.authorLabel === 'string' ? reply.authorLabel.slice(0, 60) : undefined,
+            }
+          : null,
+      // Forwarded messages carry ONLY the original timestamp — never sender identity.
+      forwarded:
+        fwd && typeof fwd === 'object' && typeof fwd.originalCreatedAt === 'string'
+          ? { originalCreatedAt: fwd.originalCreatedAt }
+          : null,
       decryptError: null,
     };
   } catch {

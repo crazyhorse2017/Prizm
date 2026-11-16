@@ -1410,7 +1410,25 @@ export function createMockD1() {
         } else if (q.startsWith('DELETE FROM saved_palettes WHERE user_id = ?')) {
           store.saved_palettes = store.saved_palettes.filter((p) => p.user_id !== params[0]);
         } else if (q.startsWith('INSERT INTO posts')) {
-          if (q.includes('style_json') && params.length >= 12) {
+          if (q.includes('images_json') && params.length >= 14) {
+            const [id, author_id, kind, title, caption, colors_json, tags_json, style_json, image_data_url, images_json, file_json, code_snippet, code_language, created_at] = params;
+            store.posts.push({
+              id,
+              author_id,
+              kind,
+              title,
+              caption,
+              colors_json,
+              tags_json,
+              style_json: style_json || '{}',
+              image_data_url: image_data_url ?? null,
+              images_json: images_json || '[]',
+              file_json: file_json ?? null,
+              code_snippet: code_snippet ?? null,
+              code_language: code_language ?? null,
+              created_at,
+            });
+          } else if (q.includes('style_json') && params.length >= 12) {
             const [id, author_id, kind, title, caption, colors_json, tags_json, style_json, image_data_url, code_snippet, code_language, created_at] = params;
             store.posts.push({
               id,

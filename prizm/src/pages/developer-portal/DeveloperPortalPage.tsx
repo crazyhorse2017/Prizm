@@ -73,12 +73,17 @@ export function DeveloperPortalPage() {
     }
   }, [user?.id]);
 
-  // Set page title cleanly for the standalone portal tab
+  // Set page title + the portal's own code-xml favicon for the standalone portal tab
+  // (restored when leaving the portal so the Studio keeps the Prizm favicon).
   useEffect(() => {
     const previousTitle = document.title;
     document.title = 'Prizm Developer Portal — Live Sandbox & Marketplace';
+    const iconLink = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+    const previousIconHref = iconLink?.getAttribute('href') ?? null;
+    if (iconLink) iconLink.setAttribute('href', '/developer-portal-favicon.svg');
     return () => {
       document.title = previousTitle;
+      if (iconLink && previousIconHref !== null) iconLink.setAttribute('href', previousIconHref);
     };
   }, []);
 

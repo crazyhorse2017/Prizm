@@ -99,9 +99,23 @@ V6_TOKENS = (
 )
 
 
-def _is_v6_stmt(stmt: str) -> bool:
+# Tokens introduced by migrations/0008_reactions_and_post_attachments.sql (validated by _assert_v8).
+V8_TOKENS = (
+    "dm_reactions",
+    "images_json",
+    "file_json",
+)
+
+
+def _is_v8_stmt(stmt: str) -> bool:
     lowered = stmt.lower()
-    return any(tok in lowered for tok in V6_TOKENS)
+    return any(tok in lowered for tok in V8_TOKENS)
+
+
+def _is_v6_stmt(stmt: str) -> bool:
+    """True for statements needing 0006 or later (pre-V6 checks skip them)."""
+    lowered = stmt.lower()
+    return any(tok in lowered for tok in V6_TOKENS) or _is_v8_stmt(stmt)
 
 
 def _assert_v2_schema_and_queries(db: sqlite3.Connection, label: str, sql_matches: list[str]):
@@ -540,6 +554,8 @@ def _assert_v6_schema_and_queries(db: sqlite3.Connection, label: str, sql_matche
     )
 
     for idx, stmt in enumerate(sql_matches, 1):
+        if _is_v8_stmt(stmt):
+            continue
         try:
             db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
         except Exception as exc:
@@ -596,6 +612,35 @@ def _assert_v7_co_owner_upgrade(db: sqlite3.Connection, label: str, v7_sql: str,
     db.execute("DELETE FROM admin_users WHERE user_id = 'v7-probe'")
     db.execute("DELETE FROM users WHERE id = 'v7-probe'")
     for idx, stmt in enumerate(sql_matches, 1):
+        if _is_v8_stmt(stmt):
+            continue
+        try:
+            db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
+        except Exception as exc:
+            raise AssertionError(f"[{label}] SQL statement #{idx} failed SQLite compile: {stmt}\nError: {exc}")
+
+
+def _assert_v8_reactions_and_attachments(db: sqlite3.Connection, label: str, v8_sql: str, sql_matches: list[str]):
+    """0008 adds dm_reactions + posts.images_json/file_json; every Worker query must compile after it."""
+    db.executescript(v8_sql)
+    tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+    assert "dm_reactions" in tables and len(tables) == 31, f"[{label}] unexpected tables after 0008: {tables}"
+    assert db.execute("SELECT COUNT(*) FROM dm_reactions").fetchone()[0] == 0, f"[{label}] dm_reactions must start empty"
+    react_cols = [r[1] for r in db.execute("PRAGMA table_info(dm_reactions)").fetchall()]
+    assert react_cols == ["message_id", "user_id", "emoji", "created_at"], f"[{label}] dm_reactions columns {react_cols}"
+    db.execute("INSERT INTO dm_reactions VALUES ('dm_x', 'u1', '❤️', '2026-01-01')")
+    db.execute("INSERT OR IGNORE INTO dm_reactions VALUES ('dm_x', 'u1', '❤️', '2026-01-02')")
+    assert db.execute("SELECT COUNT(*) FROM dm_reactions").fetchone()[0] == 1, f"[{label}] duplicate reaction allowed"
+    db.execute("DELETE FROM dm_reactions")
+    post_cols = {r[1]: r for r in db.execute("PRAGMA table_info(posts)").fetchall()}
+    assert "images_json" in post_cols and post_cols["images_json"][4] == "'[]'", f"[{label}] posts.images_json missing/default"
+    assert "file_json" in post_cols, f"[{label}] posts.file_json missing"
+
+    schema_ts = (ROOT / "src" / "worker" / "schema.ts").read_text(encoding="utf-8")
+    for needle in ("CREATE TABLE IF NOT EXISTS dm_reactions", "'images_json'", "'file_json'"):
+        assert needle in schema_ts, f"src/worker/schema.ts must mirror 0008 ({needle})"
+
+    for idx, stmt in enumerate(sql_matches, 1):
         try:
             db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
         except Exception as exc:
@@ -636,6 +681,9 @@ def verify_sqlite_schema_and_worker_queries():
     v7_migration_file = ROOT / "migrations" / "0007_co_owner_role.sql"
     assert v7_migration_file.exists(), "Missing migrations/0007_co_owner_role.sql"
     v7_sql = v7_migration_file.read_text(encoding="utf-8")
+    v8_migration_file = ROOT / "migrations" / "0008_reactions_and_post_attachments.sql"
+    assert v8_migration_file.exists(), "Missing migrations/0008_reactions_and_post_attachments.sql"
+    v8_sql = v8_migration_file.read_text(encoding="utf-8")
 
     router_path = ROOT / "src" / "worker" / "router.ts"
     schema_path = ROOT / "src" / "worker" / "schema.ts"
@@ -685,6 +733,7 @@ def verify_sqlite_schema_and_worker_queries():
             all_sql_matches,
         )
         _assert_v7_co_owner_upgrade(fresh_db, "0001..0007_co_owner_role.sql", v7_sql, all_sql_matches)
+        _assert_v8_reactions_and_attachments(fresh_db, "0001..0008", v8_sql, all_sql_matches)
     finally:
         fresh_db.close()
 
@@ -827,6 +876,7 @@ CREATE TABLE IF NOT EXISTS post_saves (
             all_sql_matches,
         )
         _assert_v7_co_owner_upgrade(upgraded_db, "V1..0007_co_owner_role.sql", v7_sql, all_sql_matches)
+        _assert_v8_reactions_and_attachments(upgraded_db, "V1..0008", v8_sql, all_sql_matches)
     finally:
         upgraded_db.close()
 
@@ -875,7 +925,7 @@ CREATE TABLE IF NOT EXISTS post_saves (
         legacy_friends_db.close()
 
     print(
-        f"PASS: migrations/0001..0007 (30 empty tables, V5/V6 columns, co_owner role rebuild, legacy friends normalization) + {len(all_sql_matches)} Worker SQL queries verified against SQLite"
+        f"PASS: migrations/0001..0008 (31 empty tables, V5/V6 columns, co_owner role rebuild, reactions + post attachments, legacy friends normalization) + {len(all_sql_matches)} Worker SQL queries verified against SQLite"
     )
 
 

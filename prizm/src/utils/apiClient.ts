@@ -222,6 +222,21 @@ export const apiClient = {
     }),
   deleteDirectMessage: (messageId: string) =>
     requestJson(`/api/messages/${encodeURIComponent(messageId)}`, { method: 'DELETE' }),
+  addDmReaction: (messageId: string, emoji: string) =>
+    requestJson(`/api/messages/${encodeURIComponent(messageId)}/reactions`, {
+      method: 'PUT',
+      body: JSON.stringify({ emoji }),
+    }),
+  removeDmReaction: (messageId: string, emoji: string) =>
+    requestJson(
+      `/api/messages/${encodeURIComponent(messageId)}/reactions?emoji=${encodeURIComponent(emoji)}`,
+      { method: 'DELETE' }
+    ),
+  changePassword: (payload: { currentPassword: string; newPassword: string; e2eeKeyBackup?: any }) =>
+    requestJson('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   clearDmThread: (username: string) =>
     requestJson(`/api/messages/thread/${encodeURIComponent(username.replace(/^@/, ''))}/clear`, {
       method: 'POST',
@@ -425,9 +440,20 @@ export const apiClient = {
     }),
   adminRemoveTeamMember: (userId: string) =>
     requestJson(`/api/admin/team/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
-  adminAuditLogs: (params: { page?: number; limit?: number } = {}) => {
-    const qs = buildQueryString({ page: params.page, limit: params.limit });
+  adminAuditLogs: (
+    params: { page?: number; limit?: number; date?: string | null; tzOffset?: number } = {}
+  ) => {
+    const qs = buildQueryString({
+      page: params.page,
+      limit: params.limit,
+      date: params.date || undefined,
+      tzOffset: params.date ? params.tzOffset : undefined,
+    });
     return requestJson(`/api/admin/audit-logs${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  },
+  adminAuditLogDays: (params: { from: string; to: string; tzOffset: number }) => {
+    const qs = buildQueryString({ from: params.from, to: params.to, tzOffset: params.tzOffset });
+    return requestJson(`/api/admin/audit-logs/days?${qs}`, { method: 'GET' });
   },
   adminGetSiteControls: () => requestJson('/api/admin/site-controls', { method: 'GET' }),
   adminUpdateSiteControls: (payload: any) =>

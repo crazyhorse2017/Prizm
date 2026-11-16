@@ -39,7 +39,7 @@ When working on a subsystem, read the corresponding spec in `docs/superpowers/sp
 - **Migrations & D1 Schema:** `migrations/0001_init.sql` through `0007_co_owner_role.sql` (30 tables) + idempotent runtime guard `src/worker/schema.ts` (`ensureDeveloperSchema`, which also rebuilds `admin_users` to allow `'co_owner'` if 0007 was never run).
 - **Cloudflare Worker Backend:** `src/worker/index.ts`, `src/worker/router.ts`, `src/worker/admin.ts` (`/api/admin/*`), `src/worker/portal.ts` (`/api/portal/*`), `src/worker/portalCatalog.ts` (**server-only**), `src/worker/auth.ts`.
 - **Core Math & Domain Engines:** `src/utils/colorMath.ts`, `src/data/colorCatalog.ts` (975 entries), `src/utils/dailyColor.ts` (384-day cooldown), `src/utils/imageQuantizer.ts` (K-means++), `src/utils/prizmIntelligence.ts` (zero-API-key AI + `40–125` credit scorer), `src/utils/plans.ts`, `src/utils/cookieConsent.ts`, `src/utils/keyboardShortcuts.ts`, `src/utils/siteStateHelpers.ts`.
-- **Frontend Shell & State:** `src/App.tsx` (19 Studio routes + `/developer-portal`), `src/context/PrizmContext.tsx`, `src/components/Sidebar.tsx`, `src/index.css`, `src/styles/developerPortal.css`.
+- **Frontend Shell & State:** `src/App.tsx` (19 Studio routes + `/developer-portal`), `src/context/PrizmContext.tsx`, `src/components/Topbar.tsx` (horizontal mega-menu navigation; replaced the old Sidebar), `src/index.css`, `src/styles/developerPortal.css`.
 
 ---
 

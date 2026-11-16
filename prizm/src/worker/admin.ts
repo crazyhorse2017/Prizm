@@ -50,6 +50,7 @@ import {
   subtractDaysIso,
 } from '../utils/dailyColor.ts';
 import { normalizeHex } from '../utils/colorMath.ts';
+import { resolveLocalDayUtcRange } from '../utils/auditLogDates.ts';
 import {
   isPresetBadgeId,
   resolveEligiblePresetBadgeId,
@@ -2933,6 +2934,37 @@ export async function handleAdminRequest(
   // ==========================================
   // Audit Logs Endpoint
   // ==========================================
+  // Per-day entry counts for the audit-log calendar (?from=YYYY-MM-DD&to=YYYY-MM-DD&tzOffset=<min>).
+  if (path === '/api/admin/audit-logs/days' && method === 'GET') {
+    if (!checkPerm('analytics') && !checkPerm('manage_admins')) {
+      return json(
+        { ok: false, code: 'FORBIDDEN', error: 'Missing analytics or manage_admins permission.' },
+        403
+      );
+    }
+    const tzOffsetParam = url.searchParams.get('tzOffset');
+    const fromRange = resolveLocalDayUtcRange(url.searchParams.get('from'), tzOffsetParam);
+    const toRange = resolveLocalDayUtcRange(url.searchParams.get('to'), tzOffsetParam);
+    if (!fromRange || !toRange || fromRange.startIso > toRange.startIso) {
+      return json({ ok: false, error: 'Provide from/to dates in YYYY-MM-DD format.' }, 400);
+    }
+    if (Date.parse(toRange.endIso) - Date.parse(fromRange.startIso) > 62 * 24 * 60 * 60 * 1000) {
+      return json({ ok: false, error: 'Date range may span at most 62 days.' }, 400);
+    }
+    // created_at is UTC; shift by the viewer's offset so days are grouped in local time.
+    const shift = `${-fromRange.tzOffsetMinutes} minutes`;
+    const daysRes = await env.DB.prepare(
+      `SELECT substr(datetime(created_at, ?), 1, 10) AS day, COUNT(*) AS cnt FROM admin_audit_logs WHERE created_at >= ? AND created_at < ? GROUP BY day ORDER BY day ASC`
+    )
+      .bind(shift, fromRange.startIso, toRange.endIso)
+      .all();
+    const days: Record<string, number> = {};
+    for (const r of daysRes.results || []) {
+      if (r && typeof r.day === 'string') days[r.day] = Number(r.cnt || 0);
+    }
+    return json({ ok: true, days });
+  }
+
   if (path === '/api/admin/audit-logs' && method === 'GET') {
     if (!checkPerm('analytics') && !checkPerm('manage_admins')) {
       return json(
@@ -2945,14 +2977,36 @@ export async function handleAdminRequest(
     const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') || '50', 10)));
     const offset = (page - 1) * limit;
 
-    const [rowsRes, countRes] = await Promise.all([
-      env.DB.prepare(
-        `SELECT * FROM admin_audit_logs ORDER BY created_at DESC LIMIT ? OFFSET ?`
-      )
-        .bind(limit, offset)
-        .all(),
-      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM admin_audit_logs`).first(),
-    ]);
+    // Optional single-day filter in the viewer's local timezone (?date=YYYY-MM-DD&tzOffset=<min>).
+    const dayRange = resolveLocalDayUtcRange(
+      url.searchParams.get('date'),
+      url.searchParams.get('tzOffset')
+    );
+    if (url.searchParams.get('date') && !dayRange) {
+      return json({ ok: false, error: 'Date must be in YYYY-MM-DD format.' }, 400);
+    }
+
+    const [rowsRes, countRes] = dayRange
+      ? await Promise.all([
+          env.DB.prepare(
+            `SELECT * FROM admin_audit_logs WHERE created_at >= ? AND created_at < ? ORDER BY created_at DESC LIMIT ? OFFSET ?`
+          )
+            .bind(dayRange.startIso, dayRange.endIso, limit, offset)
+            .all(),
+          env.DB.prepare(
+            `SELECT COUNT(*) AS cnt FROM admin_audit_logs WHERE created_at >= ? AND created_at < ?`
+          )
+            .bind(dayRange.startIso, dayRange.endIso)
+            .first(),
+        ])
+      : await Promise.all([
+          env.DB.prepare(
+            `SELECT * FROM admin_audit_logs ORDER BY created_at DESC LIMIT ? OFFSET ?`
+          )
+            .bind(limit, offset)
+            .all(),
+          env.DB.prepare(`SELECT COUNT(*) AS cnt FROM admin_audit_logs`).first(),
+        ]);
 
     const logs: AdminAuditLogRecord[] = (rowsRes.results || []).map((r: any) => ({
       id: r.id,

@@ -22,6 +22,7 @@ import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import { ProfileAvatar, profileDisplayNameClass } from '../components/profile/ProfileAvatar.tsx';
 import { PublicProfileView } from '../components/profile/PublicProfileView.tsx';
 import { ProfileSearchBar } from '../components/profile/ProfileSearchBar.tsx';
+import { ChangePasswordCard } from '../components/profile/ChangePasswordCard.tsx';
 import {
   getTierGroup,
   hasProAccess,
@@ -902,6 +903,9 @@ export function ProfilePage() {
               )}
             </div>
           </section>
+
+          {/* Change Password (separate form — HTML forms cannot be nested in the profile form) */}
+          <ChangePasswordCard />
 
           {/* Saved Payment Methods Vault */}
           <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">

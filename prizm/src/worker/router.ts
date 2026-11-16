@@ -24,6 +24,18 @@ import {
   sanitizePostStyleConfig,
 } from './moderationHelpers.ts';
 import { extractMentionHandles } from '../utils/mentions.ts';
+import {
+  DM_ENCRYPTED_PAYLOAD_MAX_CHARS,
+  parseStoredPostFile,
+  parseStoredPostImages,
+  validatePostAttachments,
+} from '../utils/attachments.ts';
+import {
+  MAX_REACTIONS_PER_USER_PER_MESSAGE,
+  isValidReactionEmoji,
+  summarizeReactions,
+} from '../utils/emoji.ts';
+import type { ReactionSummary } from '../utils/emoji.ts';
 import { sanitizePreferenceHex } from '../utils/siteStateHelpers.ts';
 import { matchCandidateUsernameAgainstKeywords } from './keywordModeration.ts';
 import {
@@ -144,10 +156,15 @@ function stripInternalPreferences(prefs: Record<string, any>): Record<string, an
     _billing: _internalBilling,
     _verification: _internalVerification,
     _passwordReset: _internalPasswordReset,
+    _passwordChange: _internalPasswordChange,
     ...publicPrefs
   } = prefs || {};
   return publicPrefs;
 }
+
+/** Wrong current-password attempts allowed before password changes are paused. */
+const PASSWORD_CHANGE_MAX_FAILURES = 5;
+const PASSWORD_CHANGE_LOCK_MS = 15 * 60 * 1000;
 
 function isValidEmailAddress(email: string): boolean {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
@@ -1144,6 +1161,8 @@ function mapPostRow(
     tags,
     style: parsedStyle,
     imageDataUrl: r.image_data_url || null,
+    images: parseStoredPostImages(r.images_json, r.image_data_url),
+    file: parseStoredPostFile(r.file_json),
     codeSnippet: r.code_snippet || null,
     codeLanguage: r.code_language || null,
     createdAt: r.created_at,
@@ -1225,8 +1244,28 @@ function mapCommentRow(
   };
 }
 
-function mapDirectMessageRow(row: any) {
+/** Load emoji reaction summaries for every message in one conversation (one query). */
+async function loadConversationReactions(
+  db: any,
+  conversationKey: string,
+  viewerId: string
+): Promise<Map<string, ReactionSummary[]>> {
+  try {
+    const res = await db
+      .prepare(
+        `SELECT r.message_id, r.user_id, r.emoji, r.created_at FROM dm_reactions r WHERE r.message_id IN (SELECT id FROM direct_messages WHERE conversation_key = ?) ORDER BY r.created_at ASC`
+      )
+      .bind(conversationKey)
+      .all();
+    return summarizeReactions(res?.results || [], viewerId);
+  } catch {
+    return new Map();
+  }
+}
+
+function mapDirectMessageRow(row: any, reactions?: ReactionSummary[]) {
   return {
+    reactions: reactions || [],
     id: row.id,
     conversationKey: row.conversation_key,
     senderId: row.sender_id,
@@ -2239,7 +2278,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     if (filter === 'palettes') posts = posts.filter((p) => p.kind === 'palette');
     else if (filter === 'colors') posts = posts.filter((p) => p.kind === 'color');
     else if (filter === 'projects') {
-      posts = posts.filter((p) => Boolean(p.imageDataUrl || p.codeSnippet || p.kind === 'note'));
+      posts = posts.filter((p) =>
+        Boolean(p.imageDataUrl || p.images?.length || p.file || p.codeSnippet || p.kind === 'note')
+      );
     } else if (filter === 'friends' && currentUser) {
       const fRes = await env.DB.prepare(
         `SELECT u.id FROM friends f JOIN users u ON u.id = f.friend_id WHERE f.user_id = ? AND EXISTS (SELECT 1 FROM friends f2 WHERE f2.user_id = f.friend_id AND f2.friend_id = f.user_id)`
@@ -2871,6 +2912,118 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   // All mutating personal/social endpoints require authenticated user
   if (!currentUser) {
     return json({ ok: false, code: 'AUTH_REQUIRED', error: 'Sign in or create an account to save, like, post, or manage preferences.' }, 401);
+  }
+
+  // Change password from the Profile page (requires the current password).
+  // Re-wraps the E2EE key backup with the new password when the client supplies it, keeps the
+  // current session, and signs out every other session. Passwords are never logged or echoed.
+  if (path === '/api/auth/change-password' && method === 'POST') {
+    const body = await parseJson(request);
+    const currentPassword = String(body?.currentPassword || '');
+    const newPassword = String(body?.newPassword || '');
+
+    if ((currentUser.auth_provider || 'local') !== 'local' || !currentUser.password_hash) {
+      return json({ ok: false, error: 'This account does not use a Prizm password.' }, 400);
+    }
+
+    const rawPrefs = readRawPreferences(currentUser);
+    const changeState =
+      rawPrefs._passwordChange && typeof rawPrefs._passwordChange === 'object'
+        ? rawPrefs._passwordChange
+        : { failures: 0, lockedUntil: null };
+    const changeNowMs = Date.parse(nowIso) || Date.now();
+    const lockedUntilMs = changeState.lockedUntil ? Date.parse(changeState.lockedUntil) : 0;
+    if (lockedUntilMs && changeNowMs < lockedUntilMs) {
+      const minutes = Math.max(1, Math.ceil((lockedUntilMs - changeNowMs) / 60000));
+      return json(
+        {
+          ok: false,
+          code: 'TOO_MANY_ATTEMPTS',
+          error: `Too many incorrect attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+          retryAfterSeconds: Math.ceil((lockedUntilMs - changeNowMs) / 1000),
+        },
+        429
+      );
+    }
+
+    if (!currentPassword) {
+      return json({ ok: false, code: 'CURRENT_PASSWORD_REQUIRED', error: 'Enter your current password.' }, 400);
+    }
+
+    const currentOk = await verifyPassword(currentPassword, currentUser.password_salt, currentUser.password_hash);
+    if (!currentOk) {
+      const failures = Number(changeState.failures || 0) + 1;
+      const locked = failures >= PASSWORD_CHANGE_MAX_FAILURES;
+      rawPrefs._passwordChange = {
+        failures: locked ? 0 : failures,
+        lockedUntil: locked ? new Date(changeNowMs + PASSWORD_CHANGE_LOCK_MS).toISOString() : null,
+      };
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(rawPrefs), currentUser.id)
+        .run();
+      const remaining = PASSWORD_CHANGE_MAX_FAILURES - failures;
+      return json(
+        {
+          ok: false,
+          code: locked ? 'TOO_MANY_ATTEMPTS' : 'INCORRECT_PASSWORD',
+          error: locked
+            ? 'Too many incorrect attempts. Password changes are paused for 15 minutes.'
+            : `Your current password is incorrect. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+        },
+        locked ? 429 : 400
+      );
+    }
+
+    if (newPassword.length < 6) {
+      return json({ ok: false, code: 'WEAK_PASSWORD', error: 'New password must be at least 6 characters.' }, 400);
+    }
+    if (newPassword.length > 200) {
+      return json({ ok: false, code: 'WEAK_PASSWORD', error: 'New password must be 200 characters or fewer.' }, 400);
+    }
+    if (newPassword === currentPassword) {
+      return json(
+        { ok: false, code: 'SAME_PASSWORD', error: 'Choose a new password that is different from your current one.' },
+        400
+      );
+    }
+
+    const { salt: newSalt, hash: newHash } = await hashPassword(newPassword);
+    delete rawPrefs._passwordChange;
+    const parsedKeyBackup = parseE2eeKeyBackupJson(body?.e2eeKeyBackup);
+    if (parsedKeyBackup) {
+      await env.DB.prepare(
+        `UPDATE users SET password_hash = ?, password_salt = ?, preferences_json = ?, e2ee_key_backup_json = ? WHERE id = ?`
+      )
+        .bind(newHash, newSalt, JSON.stringify(rawPrefs), JSON.stringify(parsedKeyBackup), currentUser.id)
+        .run();
+    } else {
+      await env.DB.prepare(`UPDATE users SET password_hash = ?, password_salt = ?, preferences_json = ? WHERE id = ?`)
+        .bind(newHash, newSalt, JSON.stringify(rawPrefs), currentUser.id)
+        .run();
+    }
+
+    // Keep this session; sign out every other device.
+    const sessionToken = parseSessionCookie(request);
+    let otherSessionsRevoked = 0;
+    if (sessionToken) {
+      const currentTokenHash = await sha256Hex(sessionToken + (env.SESSION_SECRET || ''));
+      const countRow = await env.DB.prepare(
+        `SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = ? AND token_hash <> ?`
+      )
+        .bind(currentUser.id, currentTokenHash)
+        .first();
+      otherSessionsRevoked = Number(countRow?.cnt || 0);
+      await env.DB.prepare(`DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?`)
+        .bind(currentUser.id, currentTokenHash)
+        .run();
+    }
+
+    return json({
+      ok: true,
+      message: 'Password updated.',
+      keyBackupUpdated: Boolean(parsedKeyBackup),
+      otherSessionsRevoked,
+    });
   }
 
   // 7. Preferences Sync (PUT /api/preferences)
@@ -4003,23 +4156,14 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       if (tags.length >= 10) break;
     }
 
-    let imageDataUrl: string | null = null;
-    if (body?.imageDataUrl !== undefined && body?.imageDataUrl !== null && String(body.imageDataUrl).trim() !== '') {
-      const rawImg = String(body.imageDataUrl).trim();
-      if (
-        rawImg.length > 500000 ||
-        !/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(rawImg)
-      ) {
-        return json(
-          {
-            ok: false,
-            error: 'Invalid or oversized image attachment. Upload a PNG, JPEG, WebP, or GIF image under 500 KB.',
-          },
-          400
-        );
-      }
-      imageDataUrl = rawImg;
+    // Attachments: up to 5 images + 1 non-image file (same rules the composer enforces).
+    const attachmentCheck = validatePostAttachments(body);
+    if (!attachmentCheck.ok) {
+      return json({ ok: false, code: 'ATTACHMENT_INVALID', error: attachmentCheck.error }, 400);
     }
+    const postImages = attachmentCheck.images;
+    const postFile = attachmentCheck.file;
+    const imageDataUrl: string | null = postImages[0] || null;
 
     const rawCodeSnippet = typeof body?.codeSnippet === 'string' ? body.codeSnippet.replace(/\r\n/g, '\n').slice(0, 12000) : '';
     const hasCodeSnippet = rawCodeSnippet.trim().length > 0;
@@ -4052,7 +4196,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const styleJson = staffStyle ? JSON.stringify(staffStyle) : '{}';
 
     await env.DB.prepare(
-      `INSERT INTO posts (id, author_id, kind, title, caption, colors_json, tags_json, style_json, image_data_url, code_snippet, code_language, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO posts (id, author_id, kind, title, caption, colors_json, tags_json, style_json, image_data_url, images_json, file_json, code_snippet, code_language, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         postId,
@@ -4064,6 +4208,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         JSON.stringify(tags),
         styleJson,
         imageDataUrl,
+        JSON.stringify(postImages),
+        postFile ? JSON.stringify(postFile) : null,
         codeSnippet,
         codeLanguage,
         nowIso
@@ -4100,6 +4246,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       tags,
       style: staffStyle,
       imageDataUrl,
+      images: postImages,
+      file: postFile,
       codeSnippet,
       codeLanguage,
       createdAt: nowIso,
@@ -4904,9 +5052,10 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const retentionMode = resolveEffectiveDmRetention(stateRow, userPrefs);
     const visibleAfterIso = computeDmVisibleAfterIso(stateRow, retentionMode, readNow);
 
+    const reactionsByMessage = await loadConversationReactions(env.DB, convKey, currentUser.id);
     const messages = (msgRes.results || [])
       .filter((m: any) => !visibleAfterIso || String(m.created_at) > visibleAfterIso)
-      .map(mapDirectMessageRow);
+      .map((m: any) => mapDirectMessageRow(m, reactionsByMessage.get(String(m.id))));
 
     const pendingFriendRequest = pendingReqRow
       ? pendingReqRow.sender_id === currentUser.id
@@ -5013,8 +5162,15 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       return json({ ok: false, error: 'End-to-end encrypted payload, IV, and sender public key are required.' }, 400);
     }
 
-    if (encJson.length > 750000) {
-      return json({ ok: false, error: 'Encrypted message payload exceeds size limit (750 KB).' }, 400);
+    if (encJson.length > DM_ENCRYPTED_PAYLOAD_MAX_CHARS) {
+      return json(
+        {
+          ok: false,
+          code: 'PAYLOAD_TOO_LARGE',
+          error: 'This message and its attachments are too large to send. Remove some attachments or use smaller files.',
+        },
+        413
+      );
     }
 
     const senderJwkStr = typeof rawSenderJwk === 'string' ? rawSenderJwk : JSON.stringify(rawSenderJwk);
@@ -5127,6 +5283,79 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     );
   }
 
+  // Emoji reactions on a direct message: PUT adds (idempotent), DELETE removes.
+  // Only the two participants of the conversation may react.
+  const dmReactionMatch = path.match(/^\/api\/messages\/(dm_[^/]+)\/reactions$/);
+  if (dmReactionMatch && (method === 'PUT' || method === 'POST' || method === 'DELETE')) {
+    const messageId = safeDecodeUriComponent(dmReactionMatch[1]);
+    if (!messageId) return json({ ok: false, error: 'Invalid message identifier.' }, 400);
+
+    const body = method === 'DELETE' ? null : await parseJson(request);
+    const emoji = String(
+      (method === 'DELETE' ? url.searchParams.get('emoji') : body?.emoji) || ''
+    ).trim();
+    if (!isValidReactionEmoji(emoji)) {
+      return json({ ok: false, error: 'Choose a single emoji to react with.' }, 400);
+    }
+
+    const msgRow = await env.DB.prepare(
+      `SELECT id, sender_id, recipient_id, conversation_key, request_status, deleted_at FROM direct_messages WHERE id = ? LIMIT 1`
+    )
+      .bind(messageId)
+      .first();
+    if (
+      !msgRow ||
+      msgRow.deleted_at ||
+      (msgRow.sender_id !== currentUser.id && msgRow.recipient_id !== currentUser.id)
+    ) {
+      // Same response whether the message is missing or belongs to someone else.
+      return json({ ok: false, error: 'Direct message not found.' }, 404);
+    }
+    if (msgRow.request_status === 'declined') {
+      return json({ ok: false, error: 'You cannot react to a declined message request.' }, 403);
+    }
+
+    const reactNow = getNowIso(env);
+    if (method === 'DELETE') {
+      await env.DB.prepare(`DELETE FROM dm_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?`)
+        .bind(messageId, currentUser.id, emoji)
+        .run();
+    } else {
+      const frozenRes = enforceNotFrozen(currentUser);
+      if (frozenRes) return frozenRes;
+      const mineRow = await env.DB.prepare(
+        `SELECT COUNT(*) AS cnt FROM dm_reactions WHERE message_id = ? AND user_id = ?`
+      )
+        .bind(messageId, currentUser.id)
+        .first();
+      const already = await env.DB.prepare(
+        `SELECT 1 AS yes FROM dm_reactions WHERE message_id = ? AND user_id = ? AND emoji = ? LIMIT 1`
+      )
+        .bind(messageId, currentUser.id, emoji)
+        .first();
+      if (!already && Number(mineRow?.cnt || 0) >= MAX_REACTIONS_PER_USER_PER_MESSAGE) {
+        return json(
+          { ok: false, error: `You can add up to ${MAX_REACTIONS_PER_USER_PER_MESSAGE} reactions to one message.` },
+          400
+        );
+      }
+      // INSERT OR IGNORE keeps double-clicks / retries from creating duplicate reactions.
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO dm_reactions (message_id, user_id, emoji, created_at) VALUES (?, ?, ?, ?)`
+      )
+        .bind(messageId, currentUser.id, emoji, reactNow)
+        .run();
+    }
+
+    const rowsRes = await env.DB.prepare(
+      `SELECT message_id, user_id, emoji, created_at FROM dm_reactions WHERE message_id = ? ORDER BY created_at ASC`
+    )
+      .bind(messageId)
+      .all();
+    const summary = summarizeReactions(rowsRes?.results || [], currentUser.id).get(messageId) || [];
+    return json({ ok: true, messageId, reactions: summary });
+  }
+
   const dmItemMatch = path.match(/^\/api\/messages\/(?!keys$|threads$|send$|recipient\/|thread\/|requests\/)([^/]+)$/);
   if (dmItemMatch && (method === 'PATCH' || method === 'PUT' || method === 'DELETE')) {
     const messageId = safeDecodeUriComponent(dmItemMatch[1]);
@@ -5166,6 +5395,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       await env.DB.prepare(`DELETE FROM direct_messages WHERE id = ? AND sender_id = ?`)
         .bind(messageId, currentUser.id)
         .run();
+      try {
+        await env.DB.prepare(`DELETE FROM dm_reactions WHERE message_id = ?`).bind(messageId).run();
+      } catch {
+        // Reactions table may not exist yet on un-migrated databases
+      }
       return json({ ok: true, deleted: true, id: messageId });
     }
 
@@ -5197,8 +5431,15 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     ) {
       return json({ ok: false, error: 'Updated encrypted payload, IV, and sender public key are required.' }, 400);
     }
-    if (encJson.length > 750000) {
-      return json({ ok: false, error: 'Encrypted message payload exceeds size limit (750 KB).' }, 400);
+    if (encJson.length > DM_ENCRYPTED_PAYLOAD_MAX_CHARS) {
+      return json(
+        {
+          ok: false,
+          code: 'PAYLOAD_TOO_LARGE',
+          error: 'This message and its attachments are too large to send. Remove some attachments or use smaller files.',
+        },
+        413
+      );
     }
 
     const rawSharedProfileIds: string[] = Array.isArray(body?.sharedProfileIds)

@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react';
 import {
   Bookmark,
   Code2,
   Compass,
   Copy,
+  Download,
+  FileText,
   Hash,
   Heart,
   ImagePlus,
   Layers,
   Layout,
-  Maximize2,
   Palette,
   Plus,
   Search,
@@ -29,8 +29,28 @@ import {
   formatCodeSnippet,
   tokenizeCodeForHighlight,
 } from '../utils/codeFormatter.ts';
-import { compressPostImageFileToDataUrl } from '../utils/avatarGenerator.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
+import {
+  FILE_INPUT_ACCEPT,
+  MAX_IMAGE_DATA_URL_CHARS,
+  POST_ATTACHMENT_LIMITS,
+  POST_ATTACHMENTS_TOTAL_MAX_CHARS,
+  POST_IMAGES_TOTAL_MAX_CHARS,
+  describeFileType,
+  formatBytes,
+} from '../utils/attachments.ts';
+import {
+  downloadDataUrl,
+  fitAttachmentsToBudget,
+  getPastedFiles,
+  processIncomingFiles,
+} from '../utils/attachmentFiles.ts';
+import type { PendingAttachment } from '../utils/attachmentFiles.ts';
+import { AttachmentTray } from '../components/media/AttachmentTray.tsx';
+import { ImageGallery } from '../components/media/ImageGallery.tsx';
+import { ImageViewer } from '../components/media/ImageViewer.tsx';
+import { ClampedPostContent } from '../components/feed/ClampedPostContent.tsx';
+import { ExpandedPostView } from '../components/feed/ExpandedPostView.tsx';
 import { MentionText } from '../components/ui/MentionText.tsx';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import {
@@ -52,6 +72,9 @@ const WEBPAGE_ROLE_META: { key: keyof WebpagePaletteRoles; label: string; shortL
   { key: 'accent', label: 'Accent', shortLabel: 'Accent' },
   { key: 'text', label: 'Text', shortLabel: 'Text' },
 ];
+
+/** Per-image budget when an image is first attached (re-compressed at publish if they don't fit together). */
+const POST_IMAGE_BUDGET_CHARS = Math.min(MAX_IMAGE_DATA_URL_CHARS - 10_000, 480_000);
 
 const FEED_FILTERS = [
   { id: 'all', label: 'All Posts' },
@@ -113,19 +136,25 @@ export function FeedPage() {
   const [caption, setCaption] = useState('');
   const [tagList, setTagList] = useState<string[]>(['ui', 'prizm']);
   const [tagInput, setTagInput] = useState('');
-  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
-  const [imageCompressing, setImageCompressing] = useState(false);
+  // Up to 5 images + 1 file (picked or pasted — both handled the same way).
+  const [pendingFiles, setPendingFiles] = useState<PendingAttachment[]>([]);
+  const [processingFiles, setProcessingFiles] = useState(false);
   const [showCodeEditor, setShowCodeEditor] = useState(false);
   const [codeLanguage, setCodeLanguage] = useState('css');
   const [customCodeLanguage, setCustomCodeLanguage] = useState('');
   const [autoFormatCode, setAutoFormatCode] = useState(true);
   const [codeSnippet, setCodeSnippet] = useState('');
   const [publishing, setPublishing] = useState(false);
-  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
+  const [viewer, setViewer] = useState<{ images: string[]; index: number; title: string } | null>(null);
+  // Expanded ("Show more") post, tracked by id so feed reloads/filters keep it stable.
+  const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const [staffStyle, setStaffStyle] = useState<PostStyleConfig | null>(null);
   const [commentModalPost, setCommentModalPost] = useState<FeedPost | null>(null);
 
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const expandedIndex = expandedPostId ? posts.findIndex((p) => p.id === expandedPostId) : -1;
+  const postImages = (post: FeedPost): string[] =>
+    Array.isArray(post.images) && post.images.length ? post.images : post.imageDataUrl ? [post.imageDataUrl] : [];
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
@@ -278,20 +307,29 @@ export function FeedPage() {
     });
   };
 
-  const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setImageCompressing(true);
+  const addPostFiles = async (files: File[], origin: 'picker' | 'paste') => {
+    if (files.length === 0) return;
+    setProcessingFiles(true);
     try {
-      const compressed = await compressPostImageFileToDataUrl(file);
-      setImageDataUrl(compressed);
-      showToast('Image attached to post', 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Could not process image file.', 'error');
+      const { added, messages } = await processIncomingFiles({
+        files,
+        current: pendingFiles,
+        limits: POST_ATTACHMENT_LIMITS,
+        contextLabel: 'A post',
+        imageBudget: POST_IMAGE_BUDGET_CHARS,
+        origin,
+      });
+      if (added.length) setPendingFiles((prev) => [...prev, ...added]);
+      for (const note of messages) showToast(note, 'error');
     } finally {
-      setImageCompressing(false);
+      setProcessingFiles(false);
     }
+  };
+
+  const handleAttachmentInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    void addPostFiles(files, 'picker');
   };
 
   const handleSelectCodeLanguage = (langId: string) => {
@@ -392,13 +430,27 @@ export function FeedPage() {
           )
         : null;
 
+      // Fit all attachments into the post size limits, re-compressing images if needed.
+      const fileChars = pendingFiles.filter((a) => a.kind === 'file').reduce((s, a) => s + a.dataUrl.length, 0);
+      const budget = Math.min(POST_ATTACHMENTS_TOTAL_MAX_CHARS, POST_IMAGES_TOTAL_MAX_CHARS + fileChars) - 5_000;
+      const fitted = pendingFiles.length ? await fitAttachmentsToBudget(pendingFiles, budget) : [];
+      if (!fitted) {
+        showToast('These attachments are too large to post together. Remove some or use smaller files.', 'error');
+        return;
+      }
+      const fittedImages = fitted.filter((a) => a.kind === 'image').map((a) => a.dataUrl);
+      const fittedFile = fitted.find((a) => a.kind === 'file');
+
       const res = await apiClient.createPost({
         kind: kindPayload,
         title: title.trim(),
         caption: caption.trim(),
         colors: colorsPayload,
         tags: mergedTags,
-        imageDataUrl: imageDataUrl || null,
+        images: fittedImages,
+        file: fittedFile
+          ? { name: fittedFile.name, mimeType: fittedFile.mimeType, size: fittedFile.size, dataUrl: fittedFile.dataUrl }
+          : null,
         codeSnippet: hasCode
           ? autoFormatCode && formattedResult
             ? formattedResult.formatted
@@ -421,7 +473,7 @@ export function FeedPage() {
       setTitle('');
       setCaption('');
       setTagInput('');
-      setImageDataUrl(null);
+      setPendingFiles([]);
       setCodeSnippet('');
       setCustomCodeLanguage('');
       setShowCodeEditor(false);
@@ -430,6 +482,431 @@ export function FeedPage() {
     } finally {
       setPublishing(false);
     }
+  };
+
+  // ---- Shared post rendering (compact feed card + expanded post view) ----
+  const getWebpageRoles = (post: FeedPost): WebpagePaletteRoles | null => {
+    const isWebpagePost = Boolean(
+      Array.isArray(post.colors) &&
+        post.colors.length === 6 &&
+        Array.isArray(post.tags) &&
+        post.tags.some((t) => String(t).toLowerCase() === 'webpage-palette')
+    );
+    return isWebpagePost
+      ? {
+          background: post.colors[0],
+          surface: post.colors[1],
+          primary: post.colors[2],
+          secondary: post.colors[3],
+          accent: post.colors[4],
+          text: post.colors[5],
+        }
+      : null;
+  };
+
+  const renderPostBody = (post: FeedPost, mode: 'compact' | 'expanded') => {
+    const postWebpageRoles = getWebpageRoles(post);
+    const isWebpagePost = Boolean(postWebpageRoles);
+    return (
+                <div>
+                  {/* Swatch Strip */}
+                  {Array.isArray(post.colors) && post.colors.length > 0 && (
+                    <div className="flex h-24 w-full border-b border-[var(--border)] rounded-t-[calc(1.5rem-1px)] overflow-hidden">
+                      {post.colors.map((hex, i) => {
+                        const roleMeta = isWebpagePost ? WEBPAGE_ROLE_META[i] : null;
+                        return (
+                          <button
+                            key={`${hex}_${i}`}
+                            type="button"
+                            onClick={async () => {
+                              await copyTextToClipboard(hex);
+                              setActiveColor(hex);
+                              showToast(`Copied ${hex} & set active`);
+                            }}
+                            title={
+                              roleMeta
+                                ? `${roleMeta.label}: ${hex} (click to copy)`
+                                : `Click to copy ${hex}`
+                            }
+                            className="flex-1 h-full flex flex-col items-center justify-between py-2 font-mono text-[10px] font-bold opacity-95 hover:opacity-100 cursor-pointer"
+                            style={{
+                              backgroundColor: hex,
+                              color: '#FFFFFF',
+                              textShadow: '0 1px 2px rgba(0,0,0,0.75)',
+                            }}
+                          >
+                            {roleMeta ? (
+                              <span className="px-1.5 py-0.5 rounded bg-black/35 text-[9px] uppercase tracking-wider">
+                                {roleMeta.shortLabel}
+                              </span>
+                            ) : (
+                              <span />
+                            )}
+                            <span>{hex}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                <div className="p-5 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      disabled={!post.author?.username}
+                      onClick={() =>
+                        post.author?.username && openUserProfile(post.author.username)
+                      }
+                      className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-85 transition-opacity cursor-pointer disabled:cursor-default"
+                      title={
+                        post.author?.username
+                          ? `View @${post.author.username}'s profile`
+                          : undefined
+                      }
+                    >
+                      {post.author?.avatarDataUrl ? (
+                        <img
+                          src={post.author.avatarDataUrl}
+                          alt={post.author.username}
+                          className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">
+                          {(post.author?.username || 'U').slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-xs font-bold text-[var(--text)] truncate">
+                            {post.author?.displayName || post.author?.username}
+                          </span>
+                          {post.author && (
+                            <UserIdentityBadges user={post.author} size={14} crownSize={10} />
+                          )}
+                        </div>
+                        <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate hover:underline">
+                          @{post.author?.username}
+                        </div>
+                      </div>
+                    </button>
+
+                    {user && post.author?.id === user.id && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePost(post)}
+                        aria-label="Delete post"
+                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--panel)] cursor-pointer"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-[var(--text)]">
+                      <MentionText
+                        text={post.title}
+                        mentionedUsernames={post.mentionedUsernames}
+                      />
+                    </h3>
+                    {post.caption && (
+                      <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed whitespace-pre-wrap select-text">
+                        <MentionText
+                          text={post.caption}
+                          mentionedUsernames={post.mentionedUsernames}
+                        />
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Webpage Palette Mini Layout Preview */}
+                  {postWebpageRoles && (
+                    <div
+                      className="rounded-2xl border border-[var(--border)] p-3.5 space-y-2.5"
+                      style={{
+                        backgroundColor: postWebpageRoles.background,
+                        color: postWebpageRoles.text,
+                      }}
+                    >
+                      <div
+                        className="px-3 py-2 rounded-xl flex items-center justify-between text-[11px]"
+                        style={{ backgroundColor: postWebpageRoles.surface }}
+                      >
+                        <div className="flex items-center gap-2 font-bold">
+                          <span
+                            className="w-2.5 h-2.5 rounded-xs"
+                            style={{ backgroundColor: postWebpageRoles.primary }}
+                          />
+                          <span>Webpage Palette</span>
+                        </div>
+                        <span
+                          className="px-2 py-0.5 rounded text-[9px] font-bold uppercase"
+                          style={{
+                            backgroundColor: postWebpageRoles.accent,
+                            color: recommendedTextColor(postWebpageRoles.accent),
+                          }}
+                        >
+                          Accent
+                        </span>
+                      </div>
+                      <div
+                        className="p-3 rounded-xl flex items-center justify-between gap-2"
+                        style={{ backgroundColor: postWebpageRoles.surface }}
+                      >
+                        <div className="text-[11px] font-semibold">Surface & Buttons</div>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="px-2 py-0.5 rounded text-[10px] font-semibold"
+                            style={{
+                              backgroundColor: postWebpageRoles.primary,
+                              color: recommendedTextColor(postWebpageRoles.primary),
+                            }}
+                          >
+                            Primary
+                          </span>
+                          <span
+                            className="px-2 py-0.5 rounded text-[10px] font-semibold"
+                            style={{
+                              backgroundColor: postWebpageRoles.secondary,
+                              color: recommendedTextColor(postWebpageRoles.secondary),
+                            }}
+                          >
+                            Secondary
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Attached Images (compact gallery; the expanded view shows them in its own pane) */}
+                  {mode === 'compact' && postImages(post).length > 0 ? (
+                    <ImageGallery
+                      images={postImages(post)}
+                      onOpen={(i) => setViewer({ images: postImages(post), index: i, title: post.title })}
+                      altPrefix={post.title || 'Post image'}
+                      maxHeightClass="max-h-64"
+                      tileAspectClass="aspect-[4/3]"
+                      wideTileAspectClass="aspect-[8/3]"
+                    />
+                  ) : null}
+
+                  {/* Attached File */}
+                  {post.file ? (
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                          <FileText size={17} />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[var(--text)] truncate select-text" title={post.file.name}>
+                            {post.file.name}
+                          </div>
+                          <div className="text-[11px] text-[var(--text-secondary)]">
+                            {describeFileType(post.file.mimeType)} · {formatBytes(post.file.size)}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => post.file && downloadDataUrl(post.file.dataUrl, post.file.name)}
+                        aria-label={`Download ${post.file.name}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer shrink-0"
+                      >
+                        <Download size={12} /> Download
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {/* Attached Code Snippet */}
+                  {post.codeSnippet &&
+                    (() => {
+                      const formattedDisplay = formatCodeSnippet(
+                        post.codeSnippet,
+                        post.codeLanguage || 'other'
+                      );
+                      const highlightedLines = tokenizeCodeForHighlight(
+                        formattedDisplay.formatted
+                      );
+                      return (
+                        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+                          <div className="px-3.5 py-2 border-b border-[var(--border)] bg-[var(--panel)]/60 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-[var(--accent)]">
+                                <Code2 size={12} />
+                                {formattedDisplay.resolvedBadgeLabel || post.codeLanguage || 'code'}
+                              </span>
+                              <span className="text-[10px] font-mono text-[var(--text-secondary)]">
+                                {highlightedLines.length}{' '}
+                                {highlightedLines.length === 1 ? 'line' : 'lines'}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await copyTextToClipboard(formattedDisplay.formatted);
+                                showToast('Copied formatted code snippet to clipboard', 'success');
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text)] cursor-pointer"
+                            >
+                              <Copy size={11} /> Copy Code
+                            </button>
+                          </div>
+                          <pre className="p-3.5 text-xs font-mono text-[var(--text)] overflow-x-auto max-h-72 leading-relaxed select-text">
+                            <code>
+                              {highlightedLines.map((tokens, lineIdx) => (
+                                <div key={lineIdx} className="table-row">
+                                  <span className="table-cell pr-3 text-right text-[10px] text-[var(--text-secondary)]/50 select-none prizm-ui-noselect">
+                                    {lineIdx + 1}
+                                  </span>
+                                  <span className="table-cell whitespace-pre">
+                                    {tokens.map((tok, tokIdx) => {
+                                      if (tok.type === 'hex' && tok.hexValue) {
+                                        return (
+                                          <button
+                                            key={tokIdx}
+                                            type="button"
+                                            onClick={async () => {
+                                              await copyTextToClipboard(tok.hexValue!);
+                                              setActiveColor(tok.hexValue!);
+                                              showToast(`Copied ${tok.hexValue} & set active`);
+                                            }}
+                                            title={`Copy ${tok.hexValue} & set active`}
+                                            className="inline-flex items-center gap-1 px-1 py-0.2 rounded bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] font-semibold text-[var(--text)] cursor-pointer align-baseline mx-0.5"
+                                          >
+                                            <span
+                                              className="w-2.5 h-2.5 rounded-xs border border-white/25 inline-block shrink-0"
+                                              style={{ backgroundColor: tok.hexValue }}
+                                            />
+                                            <span>{tok.text}</span>
+                                          </button>
+                                        );
+                                      }
+                                      const colorClass =
+                                        tok.type === 'comment'
+                                          ? 'text-[var(--text-secondary)] italic opacity-75'
+                                          : tok.type === 'string'
+                                            ? 'text-emerald-400'
+                                            : tok.type === 'keyword' || tok.type === 'tag'
+                                              ? 'text-[var(--accent)] font-semibold'
+                                              : tok.type === 'property'
+                                                ? 'text-sky-400'
+                                                : tok.type === 'number'
+                                                  ? 'text-amber-400'
+                                                  : 'text-[var(--text)]';
+                                      return (
+                                        <span key={tokIdx} className={colorClass}>
+                                          {tok.text}
+                                        </span>
+                                      );
+                                    })}
+                                  </span>
+                                </div>
+                              ))}
+                            </code>
+                          </pre>
+                        </div>
+                      );
+                    })()}
+
+                  {Array.isArray(post.tags) && post.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {post.tags.map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => setSearch(`#${tag}`)}
+                          title={`Filter by #${tag}`}
+                          className="px-2 py-0.5 rounded-md bg-[var(--background)] hover:bg-[var(--accent-soft)] border border-[var(--border)] hover:border-[var(--accent)]/40 text-[10px] font-mono text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                        >
+                          #{tag}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+    );
+  };
+
+  const renderPostFooter = (post: FeedPost) => {
+    const postWebpageRoles = getWebpageRoles(post);
+    // Actions footer
+    return (
+              <div className="px-5 py-3 border-t border-[var(--border)] bg-[var(--background)]/40 rounded-b-[calc(1.5rem-1px)] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleLike(post.id)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                      post.likedByMe
+                        ? 'bg-red-500/15 border-red-500/40 text-red-400'
+                        : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    <Heart size={13} fill={post.likedByMe ? 'currentColor' : 'none'} />
+                    <span>{post.likeCount}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSavePost(post.id)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                      post.savedByMe
+                        ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
+                        : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    <Bookmark size={13} fill={post.savedByMe ? 'currentColor' : 'none'} />
+                    <span>{post.saveCount}</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {post.colors?.length >= 2 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActivePalette(post.colors);
+                          navigate('palette-maker');
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                      >
+                        <Layers size={12} /> Palette
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (postWebpageRoles) {
+                            openWebpagePaletteInPreview(postWebpageRoles);
+                            return;
+                          }
+                          setActivePalette(post.colors);
+                          navigate('design-preview');
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                      >
+                        <Layout size={12} /> {postWebpageRoles ? 'Open Webpage' : 'Preview'}
+                      </button>
+                    </>
+                  )}
+                  {post.colors?.length >= 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveColor(post.colors[0]);
+                        navigate('explorer');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                    >
+                      <Compass size={12} /> Explore
+                    </button>
+                  )}
+                  <FeedPostExtraActions post={post} onOpenComments={setCommentModalPost} />
+                  {post.style?.badgeLabel && <StaffPostStyleBadge style={post.style} />}
+                </div>
+              </div>
+    );
   };
 
   const isTagSearch = search.trim().startsWith('#');
@@ -797,6 +1274,13 @@ export function FeedPage() {
           <textarea
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
+            onPaste={(e) => {
+              const files = getPastedFiles(e);
+              if (files.length > 0) {
+                e.preventDefault();
+                void addPostFiles(files, 'paste');
+              }
+            }}
             rows={3}
             maxLength={2000}
             placeholder="Share inspiration, project architecture, pairing notes, or implementation details..."
@@ -809,33 +1293,21 @@ export function FeedPage() {
               <input
                 ref={imageInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                onChange={handleImageFileChange}
+                multiple
+                accept={FILE_INPUT_ACCEPT}
+                onChange={handleAttachmentInputChange}
                 className="hidden"
               />
               <button
                 type="button"
                 onClick={() => imageInputRef.current?.click()}
-                disabled={imageCompressing}
+                disabled={processingFiles}
+                title="Attach up to 5 images and 1 file (you can also paste them into the caption)"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--background)] hover:bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-50"
               >
                 <ImagePlus size={14} className="text-[var(--accent)]" />
-                {imageCompressing
-                  ? 'Optimizing Image...'
-                  : imageDataUrl
-                    ? 'Replace Image'
-                    : 'Upload Image'}
+                {processingFiles ? 'Processing…' : 'Add Images / File'}
               </button>
-
-              {imageDataUrl && (
-                <button
-                  type="button"
-                  onClick={() => setImageDataUrl(null)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[var(--background)] hover:bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--danger)] cursor-pointer"
-                >
-                  <Trash2 size={13} /> Remove Image
-                </button>
-              )}
 
               <button
                 type="button"
@@ -851,15 +1323,12 @@ export function FeedPage() {
               </button>
             </div>
 
-            {imageDataUrl && (
-              <div className="relative rounded-2xl border border-[var(--border)] bg-[var(--background)] p-2 max-w-md">
-                <img
-                  src={imageDataUrl}
-                  alt="Post upload preview"
-                  className="max-h-56 w-auto mx-auto rounded-xl object-contain"
-                />
-              </div>
-            )}
+            <AttachmentTray
+              attachments={pendingFiles}
+              busy={processingFiles}
+              limits={POST_ATTACHMENT_LIMITS}
+              onRemove={(id) => setPendingFiles((prev) => prev.filter((a) => a.id !== id))}
+            />
 
             {showCodeEditor && (
               <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-3">
@@ -959,7 +1428,7 @@ export function FeedPage() {
           <div className="flex justify-end">
             <button
               type="submit"
-              disabled={publishing || imageCompressing}
+              disabled={publishing || processingFiles}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
               style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
             >
@@ -1037,443 +1506,50 @@ export function FeedPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {posts.map((post) => {
-            const isWebpagePost = Boolean(
-              Array.isArray(post.colors) &&
-                post.colors.length === 6 &&
-                Array.isArray(post.tags) &&
-                post.tags.some((t) => String(t).toLowerCase() === 'webpage-palette')
-            );
-            const postWebpageRoles: WebpagePaletteRoles | null = isWebpagePost
-              ? {
-                  background: post.colors[0],
-                  surface: post.colors[1],
-                  primary: post.colors[2],
-                  secondary: post.colors[3],
-                  accent: post.colors[4],
-                  text: post.colors[5],
-                }
-              : null;
-
-            return (
-              <article
-                key={post.id}
-                className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col justify-between shadow-sm"
-                style={getStaffPostCardStyle(post.style)}
-              >
-                <div>
-                  {/* Swatch Strip */}
-                  {Array.isArray(post.colors) && post.colors.length > 0 && (
-                    <div className="flex h-24 w-full border-b border-[var(--border)] rounded-t-[calc(1.5rem-1px)] overflow-hidden">
-                      {post.colors.map((hex, i) => {
-                        const roleMeta = isWebpagePost ? WEBPAGE_ROLE_META[i] : null;
-                        return (
-                          <button
-                            key={`${hex}_${i}`}
-                            type="button"
-                            onClick={async () => {
-                              await copyTextToClipboard(hex);
-                              setActiveColor(hex);
-                              showToast(`Copied ${hex} & set active`);
-                            }}
-                            title={
-                              roleMeta
-                                ? `${roleMeta.label}: ${hex} (click to copy)`
-                                : `Click to copy ${hex}`
-                            }
-                            className="flex-1 h-full flex flex-col items-center justify-between py-2 font-mono text-[10px] font-bold opacity-95 hover:opacity-100 cursor-pointer"
-                            style={{
-                              backgroundColor: hex,
-                              color: '#FFFFFF',
-                              textShadow: '0 1px 2px rgba(0,0,0,0.75)',
-                            }}
-                          >
-                            {roleMeta ? (
-                              <span className="px-1.5 py-0.5 rounded bg-black/35 text-[9px] uppercase tracking-wider">
-                                {roleMeta.shortLabel}
-                              </span>
-                            ) : (
-                              <span />
-                            )}
-                            <span>{hex}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                <div className="p-5 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <button
-                      type="button"
-                      disabled={!post.author?.username}
-                      onClick={() =>
-                        post.author?.username && openUserProfile(post.author.username)
-                      }
-                      className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-85 transition-opacity cursor-pointer disabled:cursor-default"
-                      title={
-                        post.author?.username
-                          ? `View @${post.author.username}'s profile`
-                          : undefined
-                      }
-                    >
-                      {post.author?.avatarDataUrl ? (
-                        <img
-                          src={post.author.avatarDataUrl}
-                          alt={post.author.username}
-                          className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0"
-                        />
-                      ) : (
-                        <div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">
-                          {(post.author?.username || 'U').slice(0, 1).toUpperCase()}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-xs font-bold text-[var(--text)] truncate">
-                            {post.author?.displayName || post.author?.username}
-                          </span>
-                          {post.author && (
-                            <UserIdentityBadges user={post.author} size={14} crownSize={10} />
-                          )}
-                        </div>
-                        <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate hover:underline">
-                          @{post.author?.username}
-                        </div>
-                      </div>
-                    </button>
-
-                    {user && post.author?.id === user.id && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePost(post)}
-                        aria-label="Delete post"
-                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--panel)] cursor-pointer"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                  </div>
-
-                  <div>
-                    <h3 className="text-base font-bold text-[var(--text)]">
-                      <MentionText
-                        text={post.title}
-                        mentionedUsernames={post.mentionedUsernames}
-                      />
-                    </h3>
-                    {post.caption && (
-                      <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed whitespace-pre-wrap select-text">
-                        <MentionText
-                          text={post.caption}
-                          mentionedUsernames={post.mentionedUsernames}
-                        />
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Webpage Palette Mini Layout Preview */}
-                  {postWebpageRoles && (
-                    <div
-                      className="rounded-2xl border border-[var(--border)] p-3.5 space-y-2.5"
-                      style={{
-                        backgroundColor: postWebpageRoles.background,
-                        color: postWebpageRoles.text,
-                      }}
-                    >
-                      <div
-                        className="px-3 py-2 rounded-xl flex items-center justify-between text-[11px]"
-                        style={{ backgroundColor: postWebpageRoles.surface }}
-                      >
-                        <div className="flex items-center gap-2 font-bold">
-                          <span
-                            className="w-2.5 h-2.5 rounded-xs"
-                            style={{ backgroundColor: postWebpageRoles.primary }}
-                          />
-                          <span>Webpage Palette</span>
-                        </div>
-                        <span
-                          className="px-2 py-0.5 rounded text-[9px] font-bold uppercase"
-                          style={{
-                            backgroundColor: postWebpageRoles.accent,
-                            color: recommendedTextColor(postWebpageRoles.accent),
-                          }}
-                        >
-                          Accent
-                        </span>
-                      </div>
-                      <div
-                        className="p-3 rounded-xl flex items-center justify-between gap-2"
-                        style={{ backgroundColor: postWebpageRoles.surface }}
-                      >
-                        <div className="text-[11px] font-semibold">Surface & Buttons</div>
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold"
-                            style={{
-                              backgroundColor: postWebpageRoles.primary,
-                              color: recommendedTextColor(postWebpageRoles.primary),
-                            }}
-                          >
-                            Primary
-                          </span>
-                          <span
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold"
-                            style={{
-                              backgroundColor: postWebpageRoles.secondary,
-                              color: recommendedTextColor(postWebpageRoles.secondary),
-                            }}
-                          >
-                            Secondary
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Attached Image */}
-                  {post.imageDataUrl && (
-                    <div className="relative group rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--background)]">
-                      <img
-                        src={post.imageDataUrl}
-                        alt={post.title}
-                        onClick={() => setLightboxImage({ url: post.imageDataUrl!, title: post.title })}
-                        className="w-full max-h-72 object-cover cursor-pointer transition-transform duration-200 group-hover:scale-[1.01]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setLightboxImage({ url: post.imageDataUrl!, title: post.title })}
-                        aria-label="Expand image"
-                        className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-black/65 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                      >
-                        <Maximize2 size={13} />
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Attached Code Snippet */}
-                  {post.codeSnippet &&
-                    (() => {
-                      const formattedDisplay = formatCodeSnippet(
-                        post.codeSnippet,
-                        post.codeLanguage || 'other'
-                      );
-                      const highlightedLines = tokenizeCodeForHighlight(
-                        formattedDisplay.formatted
-                      );
-                      return (
-                        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] overflow-hidden">
-                          <div className="px-3.5 py-2 border-b border-[var(--border)] bg-[var(--panel)]/60 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-[var(--accent)]">
-                                <Code2 size={12} />
-                                {formattedDisplay.resolvedBadgeLabel || post.codeLanguage || 'code'}
-                              </span>
-                              <span className="text-[10px] font-mono text-[var(--text-secondary)]">
-                                {highlightedLines.length}{' '}
-                                {highlightedLines.length === 1 ? 'line' : 'lines'}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await copyTextToClipboard(formattedDisplay.formatted);
-                                showToast('Copied formatted code snippet to clipboard', 'success');
-                              }}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text)] cursor-pointer"
-                            >
-                              <Copy size={11} /> Copy Code
-                            </button>
-                          </div>
-                          <pre className="p-3.5 text-xs font-mono text-[var(--text)] overflow-x-auto max-h-72 leading-relaxed select-text">
-                            <code>
-                              {highlightedLines.map((tokens, lineIdx) => (
-                                <div key={lineIdx} className="table-row">
-                                  <span className="table-cell pr-3 text-right text-[10px] text-[var(--text-secondary)]/50 select-none prizm-ui-noselect">
-                                    {lineIdx + 1}
-                                  </span>
-                                  <span className="table-cell whitespace-pre">
-                                    {tokens.map((tok, tokIdx) => {
-                                      if (tok.type === 'hex' && tok.hexValue) {
-                                        return (
-                                          <button
-                                            key={tokIdx}
-                                            type="button"
-                                            onClick={async () => {
-                                              await copyTextToClipboard(tok.hexValue!);
-                                              setActiveColor(tok.hexValue!);
-                                              showToast(`Copied ${tok.hexValue} & set active`);
-                                            }}
-                                            title={`Copy ${tok.hexValue} & set active`}
-                                            className="inline-flex items-center gap-1 px-1 py-0.2 rounded bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] font-semibold text-[var(--text)] cursor-pointer align-baseline mx-0.5"
-                                          >
-                                            <span
-                                              className="w-2.5 h-2.5 rounded-xs border border-white/25 inline-block shrink-0"
-                                              style={{ backgroundColor: tok.hexValue }}
-                                            />
-                                            <span>{tok.text}</span>
-                                          </button>
-                                        );
-                                      }
-                                      const colorClass =
-                                        tok.type === 'comment'
-                                          ? 'text-[var(--text-secondary)] italic opacity-75'
-                                          : tok.type === 'string'
-                                            ? 'text-emerald-400'
-                                            : tok.type === 'keyword' || tok.type === 'tag'
-                                              ? 'text-[var(--accent)] font-semibold'
-                                              : tok.type === 'property'
-                                                ? 'text-sky-400'
-                                                : tok.type === 'number'
-                                                  ? 'text-amber-400'
-                                                  : 'text-[var(--text)]';
-                                      return (
-                                        <span key={tokIdx} className={colorClass}>
-                                          {tok.text}
-                                        </span>
-                                      );
-                                    })}
-                                  </span>
-                                </div>
-                              ))}
-                            </code>
-                          </pre>
-                        </div>
-                      );
-                    })()}
-
-                  {Array.isArray(post.tags) && post.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {post.tags.map((tag) => (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => setSearch(`#${tag}`)}
-                          title={`Filter by #${tag}`}
-                          className="px-2 py-0.5 rounded-md bg-[var(--background)] hover:bg-[var(--accent-soft)] border border-[var(--border)] hover:border-[var(--accent)]/40 text-[10px] font-mono text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-                        >
-                          #{tag}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Actions Footer */}
-              <div className="px-5 py-3 border-t border-[var(--border)] bg-[var(--background)]/40 rounded-b-[calc(1.5rem-1px)] flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleLike(post.id)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
-                      post.likedByMe
-                        ? 'bg-red-500/15 border-red-500/40 text-red-400'
-                        : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
-                    }`}
-                  >
-                    <Heart size={13} fill={post.likedByMe ? 'currentColor' : 'none'} />
-                    <span>{post.likeCount}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSavePost(post.id)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
-                      post.savedByMe
-                        ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
-                        : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
-                    }`}
-                  >
-                    <Bookmark size={13} fill={post.savedByMe ? 'currentColor' : 'none'} />
-                    <span>{post.saveCount}</span>
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  {post.colors?.length >= 2 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActivePalette(post.colors);
-                          navigate('palette-maker');
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
-                      >
-                        <Layers size={12} /> Palette
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (postWebpageRoles) {
-                            openWebpagePaletteInPreview(postWebpageRoles);
-                            return;
-                          }
-                          setActivePalette(post.colors);
-                          navigate('design-preview');
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
-                      >
-                        <Layout size={12} /> {postWebpageRoles ? 'Open Webpage' : 'Preview'}
-                      </button>
-                    </>
-                  )}
-                  {post.colors?.length >= 1 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveColor(post.colors[0]);
-                        navigate('explorer');
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
-                    >
-                      <Compass size={12} /> Explore
-                    </button>
-                  )}
-                  <FeedPostExtraActions post={post} onOpenComments={setCommentModalPost} />
-                  {post.style?.badgeLabel && <StaffPostStyleBadge style={post.style} />}
-                </div>
-              </div>
+          {posts.map((post) => (
+            <article
+              key={post.id}
+              className="h-[36rem] rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col overflow-hidden shadow-sm"
+              style={getStaffPostCardStyle(post.style)}
+            >
+              <ClampedPostContent postTitle={post.title} onShowMore={() => setExpandedPostId(post.id)}>
+                {renderPostBody(post, 'compact')}
+              </ClampedPostContent>
+              {renderPostFooter(post)}
             </article>
-            );
-          })}
+          ))}
         </div>
       )}
 
-      {/* Lightbox Image Modal */}
-      {lightboxImage &&
-        typeof document !== 'undefined' &&
-        document.body &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 prizm-modal-enter"
-            onClick={() => setLightboxImage(null)}
-          >
-            <div
-              className="relative max-w-4xl w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3 shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between gap-2 px-2">
-                <h3 className="text-sm font-bold text-[var(--text)] truncate">{lightboxImage.title}</h3>
-                <button
-                  type="button"
-                  onClick={() => setLightboxImage(null)}
-                  aria-label="Close image preview"
-                  className="p-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              <img
-                src={lightboxImage.url}
-                alt={lightboxImage.title}
-                className="max-h-[78vh] w-auto mx-auto rounded-2xl object-contain"
-              />
-            </div>
-          </div>,
-          document.body
-        )}
+      {/* Expanded post view (Show more) */}
+      {expandedIndex >= 0 ? (
+        <ExpandedPostView
+          posts={posts}
+          index={expandedIndex}
+          onNavigate={(i) => setExpandedPostId(posts[i]?.id || null)}
+          onClose={() => setExpandedPostId(null)}
+          renderBody={(post) => renderPostBody(post, 'expanded')}
+          renderFooter={renderPostFooter}
+          onCommentCountChange={(postId, delta) =>
+            setPosts((prev) =>
+              prev.map((p) =>
+                p.id === postId ? { ...p, commentCount: Math.max(0, (p.commentCount ?? 0) + delta) } : p
+              )
+            )
+          }
+          onOpenImages={(images, index, title) => setViewer({ images, index, title })}
+        />
+      ) : null}
+
+      {/* Fullscreen image viewer (all images of the selected post) */}
+      {viewer ? (
+        <ImageViewer
+          images={viewer.images}
+          startIndex={viewer.index}
+          title={viewer.title}
+          onClose={() => setViewer(null)}
+        />
+      ) : null}
 
       <PostCommentsModal
         post={commentModalPost}

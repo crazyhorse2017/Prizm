@@ -649,7 +649,7 @@ export function AvatarCropModal({
               </div>
             </div>
             <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
-              Avatars use Prizm&apos;s uniform <strong className="text-[var(--text)]">{AVATAR_BORDER_RADIUS_PERCENT}% rounded-square</strong> frame across Profile, Feed, and Sidebar.
+              Avatars use Prizm&apos;s uniform <strong className="text-[var(--text)]">{AVATAR_BORDER_RADIUS_PERCENT}% rounded-square</strong> frame across Profile, Feed, and the top navigation bar.
             </p>
           </div>
         </div>

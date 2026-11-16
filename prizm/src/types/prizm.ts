@@ -335,6 +335,7 @@ export type DmAttachment =
       angle?: number;
     }
   | { type: 'image'; dataUrl: string; alt?: string }
+  | { type: 'file'; name: string; mimeType: string; size: number; dataUrl: string }
   | {
       type: 'post';
       postId: string;
@@ -353,11 +354,38 @@ export type DmAttachment =
       avatarDataUrl?: string;
     };
 
+/** Quoted message shown above a reply (lives inside the encrypted payload). */
+export interface DmReplyReference {
+  messageId: string;
+  /** Short plain-text preview of the quoted message. */
+  preview: string;
+  /** True when the quoted message was sent by the replier themself. */
+  fromSelf?: boolean;
+  /** Display name of the quoted message's sender (participants only — never forwarded). */
+  authorLabel?: string;
+}
+
+/**
+ * Forwarded-message marker. Deliberately contains ONLY the original timestamp —
+ * never the original sender's name, username, avatar, or ids.
+ */
+export interface DmForwardInfo {
+  originalCreatedAt: string;
+}
+
 export interface DecryptedDmPayload {
   v: number;
   text: string;
   attachments?: DmAttachment[];
+  replyTo?: DmReplyReference | null;
+  forwarded?: DmForwardInfo | null;
   decryptError?: 'key_mismatch' | 'corrupted' | null;
+}
+
+export interface DmReactionSummary {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
 }
 
 export interface DirectMessageRecord {
@@ -375,6 +403,7 @@ export interface DirectMessageRecord {
   readAt?: string | null;
   editedAt?: string | null;
   deletedAt?: string | null;
+  reactions?: DmReactionSummary[];
 }
 
 export interface DirectMessageThreadSummary {
@@ -727,7 +756,12 @@ export interface FeedPost {
   mentionedUsernames?: string[];
   colors: string[];
   tags: string[];
+  /** First image (legacy single-image field). */
   imageDataUrl?: string | null;
+  /** All attached images (up to 5). */
+  images?: string[];
+  /** Optional non-image file attachment (download only). */
+  file?: { name: string; mimeType: string; size: number; dataUrl: string } | null;
   codeSnippet?: string | null;
   codeLanguage?: string | null;
   style?: PostStyleConfig | null;
