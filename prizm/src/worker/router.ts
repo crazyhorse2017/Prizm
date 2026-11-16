@@ -37,6 +37,13 @@ import {
 } from '../utils/emoji.ts';
 import type { ReactionSummary } from '../utils/emoji.ts';
 import { sanitizePreferenceHex } from '../utils/siteStateHelpers.ts';
+import {
+  APPEAL_EMAIL,
+  NOREPLY_EMAIL,
+  NOREPLY_SENDER,
+  PRIZM_SITE_ORIGIN,
+  SUPPORT_EMAIL,
+} from '../utils/contactEmails.ts';
 import { matchCandidateUsernameAgainstKeywords } from './keywordModeration.ts';
 import {
   contrastRatio,
@@ -267,7 +274,7 @@ function maskEmailAddress(email: string): string {
   return `${local.charAt(0)}***@${domain}`;
 }
 
-const PRIZM_NOTIFICATION_SENDER = 'Prizm Studio <labs.prizm@gmail.com>';
+const PRIZM_NOTIFICATION_SENDER = NOREPLY_SENDER;
 
 async function sendTransactionalEmail(
   toEmail: string,
@@ -279,7 +286,8 @@ async function sendTransactionalEmail(
   failureContext: string = 'transactional email',
   fromOverride?: string
 ): Promise<{ ok: boolean; status: number; error?: string }> {
-  const sender = parseSenderIdentity(fromOverride || env.EMAIL_FROM);
+  // EMAIL_FROM (Worker variable) can override; otherwise the verified noreply@ domain sender.
+  const sender = parseSenderIdentity(fromOverride || env.EMAIL_FROM || NOREPLY_SENDER);
   if (!sender.email || !isValidEmailAddress(sender.email)) {
     return {
       ok: false,
@@ -301,6 +309,8 @@ async function sendTransactionalEmail(
         },
         body: JSON.stringify({
           sender: { name: sender.name, email: sender.email },
+          // Replies to automated mail (sent from noreply@) reach the support inbox.
+          replyTo: { email: SUPPORT_EMAIL, name: 'Prizm Support' },
           to: [{ email: toEmail, name: recipientName }],
           subject,
           textContent,
@@ -325,6 +335,7 @@ async function sendTransactionalEmail(
       },
       body: JSON.stringify({
         from: `${sender.name} <${sender.email}>`,
+        reply_to: SUPPORT_EMAIL,
         to: [toEmail],
         subject,
         text: textContent,
@@ -356,7 +367,7 @@ async function dispatchCommunityNotificationEmail(
     return;
   }
 
-  let origin = 'https://prizm.studio';
+  let origin = PRIZM_SITE_ORIGIN;
   try {
     origin = new URL(request.url).origin;
   } catch {
@@ -400,7 +411,7 @@ async function dispatchCommunityNotificationEmail(
 
   if (Array.isArray((globalThis as any).__PRIZM_TEST_EMAILS)) {
     (globalThis as any).__PRIZM_TEST_EMAILS.push({
-      from: 'labs.prizm@gmail.com',
+      from: NOREPLY_EMAIL,
       fromHeader: PRIZM_NOTIFICATION_SENDER,
       to: recipientEmail,
       subject,
@@ -552,10 +563,10 @@ function enforceNotFrozen(userRow: any): Response | null {
     {
       ok: false,
       code: 'ACCOUNT_FROZEN',
-      appealEmail: 'labs.prizm@gmail.com',
+      appealEmail: APPEAL_EMAIL,
       frozenReason: userRow.frozen_reason || '',
       error:
-        'Your account is currently frozen. You can continue making and saving colors and palettes, while creating posts, commenting, adding friends, and sending messages are blocked. Appeals may be sent to labs.prizm@gmail.com.',
+        `Your account is currently frozen. You can continue making and saving colors and palettes, while creating posts, commenting, adding friends, and sending messages are blocked. Appeals may be sent to ${APPEAL_EMAIL}.`,
     },
     403
   );
@@ -2334,7 +2345,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
             displayName: suspendedSessionUser.display_name || suspendedSessionUser.username,
             reason: suspendedSessionUser.suspended_reason || 'Account suspended by moderation.',
             suspendedAt: suspendedSessionUser.suspended_at || null,
-            appealEmail: 'labs.prizm@gmail.com',
+            appealEmail: APPEAL_EMAIL,
           }
         : null;
       return json({
@@ -2592,14 +2603,14 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         {
           ok: false,
           code: 'ACCOUNT_SUSPENDED',
-          error: 'This account has been suspended. Every studio page is locked until you appeal via labs.prizm@gmail.com.',
+          error: `This account has been suspended. Every studio page is locked until you appeal via ${APPEAL_EMAIL}.`,
           suspendedAccount: {
             suspended: true,
             username: userRow.username,
             displayName: userRow.display_name || userRow.username,
             reason: userRow.suspended_reason || 'Account suspended by moderation.',
             suspendedAt: userRow.suspended_at,
-            appealEmail: 'labs.prizm@gmail.com',
+            appealEmail: APPEAL_EMAIL,
           },
         },
         403

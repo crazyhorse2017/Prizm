@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
+import { APPEAL_EMAIL } from '../../utils/contactEmails.ts';
 import { MAX_USER_ASSIGNED_BADGES, getMaxAssignedBadgesForUser } from '../../utils/plans.ts';
 import { formatBadgeRank } from '../../utils/badgeIcons.ts';
 import { ToggleSwitch } from '../ui/ToggleSwitch.tsx';
@@ -306,7 +307,7 @@ export function UserDossierModerationPanel({
       const ok = await openConfirm({
         title: `Freeze @${targetUser.username}?`,
         message:
-          'They can still create and save colors & palettes, but cannot post, comment, add friends, or send DMs. Appeals allowed via labs.prizm@gmail.com.',
+          `They can still create and save colors & palettes, but cannot post, comment, add friends, or send DMs. Appeals allowed via ${APPEAL_EMAIL}.`,
         confirmLabel: 'Freeze Account',
         destructive: true,
       });

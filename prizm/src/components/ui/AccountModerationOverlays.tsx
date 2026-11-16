@@ -1,8 +1,7 @@
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Lock, LogOut, Mail, ShieldAlert, Snowflake } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
-
-const APPEAL_EMAIL = 'labs.prizm@gmail.com';
+import { APPEAL_EMAIL } from '../../utils/contactEmails.ts';
 
 export function FrozenAccountBanner() {
   const { user } = usePrizm();

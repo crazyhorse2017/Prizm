@@ -8078,7 +8078,7 @@ export function register(test: any, assert: any): void {
     assert.equal(blockedFriendRes.status, 403);
     assert.equal((await blockedFriendRes.json()).code, 'ACCOUNT_FROZEN');
 
-    // 2. SUSPEND: sessions cleared, login returns 403 suspendedAccount w/ labs.prizm@gmail.com appeal email
+    // 2. SUSPEND: sessions cleared, login returns 403 suspendedAccount w/ support@prizmstudios.app appeal email
     const suspendRes = await handleApiRequest(
       new Request(`https://prizm.example/api/admin/users/${target.user.id}/suspend`, {
         method: 'POST',
@@ -8100,7 +8100,7 @@ export function register(test: any, assert: any): void {
     assert.equal(suspLoginRes.status, 403);
     const suspLoginBody = await suspLoginRes.json();
     assert.equal(suspLoginBody.code, 'ACCOUNT_SUSPENDED');
-    assert.equal(suspLoginBody.suspendedAccount.appealEmail, 'labs.prizm@gmail.com');
+    assert.equal(suspLoginBody.suspendedAccount.appealEmail, 'support@prizmstudios.app');
 
     // 3. BAN: account deleted + permanently blocked + no appeals
     const banRes = await handleApiRequest(
@@ -8350,9 +8350,9 @@ export function register(test: any, assert: any): void {
       const storedRow = db._store.direct_messages[0];
       assert.equal(storedRow.encrypted_payload_json.includes(secretText), false);
 
-      // Email check: from labs.prizm@gmail.com, exact subject, zero message preview
+      // Email check: from noreply@prizmstudios.app, exact subject, zero message preview
       assert.equal(sentEmails.length, 1);
-      assert.equal(sentEmails[0].from, 'labs.prizm@gmail.com');
+      assert.equal(sentEmails[0].from, 'noreply@prizmstudios.app');
       assert.equal(sentEmails[0].subject, 'New Message Request');
       assert.equal(sentEmails[0].textContent.includes(secretText), false);
       assert.equal(sentEmails[0].htmlContent.includes(secretText), false);
@@ -8369,7 +8369,7 @@ export function register(test: any, assert: any): void {
       assert.equal(frRes.status, 201);
       const frEmail = sentEmails.find((e) => e.subject === 'New Friend Request');
       assert.ok(frEmail);
-      assert.equal(frEmail.from, 'labs.prizm@gmail.com');
+      assert.equal(frEmail.from, 'noreply@prizmstudios.app');
 
       // Bob accepts message request, loads thread, and decrypts all 6 attachment types
       const acceptReqRes = await handleApiRequest(
@@ -8431,7 +8431,7 @@ export function register(test: any, assert: any): void {
 
       const newMsgEmail = sentEmails.find((e) => e.subject === 'New Message From Alice DM');
       assert.ok(newMsgEmail);
-      assert.equal(newMsgEmail.from, 'labs.prizm@gmail.com');
+      assert.equal(newMsgEmail.from, 'noreply@prizmstudios.app');
       assert.equal(newMsgEmail.textContent.includes('Straight through secret'), false);
     } finally {
       delete (globalThis as any).__PRIZM_TEST_EMAILS;

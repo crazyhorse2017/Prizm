@@ -10,6 +10,7 @@ import type {
   UserPreferences,
   UserProfile,
 } from '../types/prizm.ts';
+import { BUG_REPORT_EMAIL } from './contactEmails.ts';
 
 export interface SiteSettings {
   theme: 'dark' | 'light';
@@ -139,7 +140,7 @@ export const ROUTE_ALIASES: Record<string, RouteId> = {
 };
 
 /** Where bug reports go (Under Construction "Continue Anyway" notice + the top-bar bug button). */
-export const BUG_REPORT_EMAIL = 'labs.prizm@gmail.com';
+export { BUG_REPORT_EMAIL };
 
 export interface BugReportContext {
   /** Human-readable page name, e.g. "Color Explorer". */

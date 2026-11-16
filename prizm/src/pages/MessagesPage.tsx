@@ -68,6 +68,7 @@ import {
 } from '../utils/attachmentFiles.ts';
 import type { PendingAttachment } from '../utils/attachmentFiles.ts';
 import { DEFAULT_REACTION_EMOJI } from '../utils/emoji.ts';
+import { APPEAL_EMAIL } from '../utils/contactEmails.ts';
 import {
   applyEmojiShortcodes,
   findShortcodeQuery,
@@ -860,7 +861,7 @@ export function MessagesPage() {
     e.preventDefault();
     if (!user || !activePeerInfo) return;
     if (isFrozenAccount) {
-      showToast('Frozen accounts cannot send direct messages. Appeal to labs.prizm@gmail.com.', 'error');
+      showToast(`Frozen accounts cannot send direct messages. Appeal to ${APPEAL_EMAIL}.`, 'error');
       return;
     }
     if (sending || processingFiles) return;
@@ -1577,8 +1578,8 @@ export function MessagesPage() {
         <div className="rounded-2xl border border-sky-400/40 bg-sky-500/10 px-4 py-3 text-xs text-[var(--text)] flex flex-wrap items-center justify-between gap-2">
           <span>
             <strong>Account Frozen:</strong> Sending new messages is disabled while your account is frozen. You may appeal by emailing{' '}
-            <a href="mailto:labs.prizm@gmail.com" className="font-semibold underline text-[var(--accent)]">
-              labs.prizm@gmail.com
+            <a href={`mailto:${APPEAL_EMAIL}`} className="font-semibold underline text-[var(--accent)]">
+              {APPEAL_EMAIL}
             </a>
             .
           </span>

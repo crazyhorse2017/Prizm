@@ -10,7 +10,7 @@ import {
 import type { BugReportContext, BugReportProvider } from '../../utils/siteStateHelpers.ts';
 
 /**
- * Open a pre-filled bug report to labs.prizm@gmail.com (recipient, subject, template body with
+ * Open a pre-filled bug report to BUG_REPORT_EMAIL (bugs@prizmstudios.app) (recipient, subject, template body with
  * page / account / browser details). Gmail and Outlook open their web compose screen in a new
  * tab; 'default' hands off to the computer's default email app via mailto:.
  */

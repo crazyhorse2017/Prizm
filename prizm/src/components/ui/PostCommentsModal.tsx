@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
+import { APPEAL_EMAIL } from '../../utils/contactEmails.ts';
 import { MentionText } from './MentionText.tsx';
 import { UserIdentityBadges } from './UserIdentityBadges.tsx';
 import type { FeedPost, PostComment } from '../../types/prizm.ts';
@@ -152,7 +153,7 @@ export function PostCommentsPanel({
     e.preventDefault();
     if (!requireAuth('Sign in to comment on community posts.')) return;
     if (isFrozen) {
-      showToast('Frozen accounts cannot post comments. Appeal to labs.prizm@gmail.com.', 'error');
+      showToast(`Frozen accounts cannot post comments. Appeal to ${APPEAL_EMAIL}.`, 'error');
       return;
     }
     const text = draft.trim();
@@ -438,7 +439,7 @@ export function PostCommentsPanel({
             <div className="flex items-center gap-2 text-xs text-sky-300 bg-sky-500/10 border border-sky-400/30 rounded-xl px-3.5 py-2.5">
               <Snowflake size={14} className="shrink-0" />
               <span>
-                Your account is frozen. Commenting is disabled — appeal via labs.prizm@gmail.com.
+                Your account is frozen. Commenting is disabled — appeal via {APPEAL_EMAIL}.
               </span>
             </div>
           ) : (

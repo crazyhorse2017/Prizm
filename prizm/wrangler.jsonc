@@ -1,8 +1,13 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "prizm-studios",
+  "name": "prizm-labs",
   "compatibility_date": "2026-01-01",
   "main": "./src/worker/index.ts",
+  // Custom domains (kept attached on every deploy). workers.dev stays available too.
+  "routes": [
+    { "pattern": "prizmstudios.app", "custom_domain": true },
+    { "pattern": "www.prizmstudios.app", "custom_domain": true }
+  ],
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",

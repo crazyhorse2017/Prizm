@@ -702,15 +702,15 @@ export function register(test: any, assert: any): void {
   });
 
   test('Bug report email pre-fills recipient, subject, and a template with page/account/browser details', () => {
-    assert.equal(BUG_REPORT_EMAIL, 'labs.prizm@gmail.com');
+    assert.equal(BUG_REPORT_EMAIL, 'bugs@prizmstudios.app');
     const href = buildBugReportMailto({
       pageLabel: 'Color Explorer',
-      pageUrl: 'https://prizm-labs.r279.workers.dev/explorer',
+      pageUrl: 'https://prizmstudios.app/explorer',
       username: '@ghostrider279',
       userAgent: 'TestAgent/1.0',
       timestampIso: '2026-11-16T12:00:00.000Z',
     });
-    assert.ok(href.startsWith('mailto:labs.prizm@gmail.com?subject='));
+    assert.ok(href.startsWith('mailto:bugs@prizmstudios.app?subject='));
     const params = new URLSearchParams(href.slice(href.indexOf('?') + 1));
     assert.equal(params.get('subject'), 'Prizm Bug Report — Color Explorer');
     const body = params.get('body') || '';
@@ -718,7 +718,7 @@ export function register(test: any, assert: any): void {
       'What happened:',
       'Steps to reproduce:',
       'Page: Color Explorer',
-      'URL: https://prizm-labs.r279.workers.dev/explorer',
+      'URL: https://prizmstudios.app/explorer',
       'Account: @ghostrider279',
       'Time: 2026-11-16T12:00:00.000Z',
       'Browser: TestAgent/1.0',
@@ -737,14 +737,14 @@ export function register(test: any, assert: any): void {
     const gmail = new URL(buildBugReportGmailUrl(ctx));
     assert.equal(gmail.origin + gmail.pathname, 'https://mail.google.com/mail/');
     assert.equal(gmail.searchParams.get('view'), 'cm');
-    assert.equal(gmail.searchParams.get('to'), 'labs.prizm@gmail.com');
+    assert.equal(gmail.searchParams.get('to'), 'bugs@prizmstudios.app');
     assert.equal(gmail.searchParams.get('su'), 'Prizm Bug Report — Feed');
     assert.ok((gmail.searchParams.get('body') || '').includes('Account: @maggie'));
 
     const outlook = new URL(buildBugReportOutlookUrl(ctx));
     assert.equal(outlook.origin, 'https://outlook.live.com');
     assert.ok(outlook.pathname.endsWith('/deeplink/compose'));
-    assert.equal(outlook.searchParams.get('to'), 'labs.prizm@gmail.com');
+    assert.equal(outlook.searchParams.get('to'), 'bugs@prizmstudios.app');
     assert.equal(outlook.searchParams.get('subject'), 'Prizm Bug Report — Feed');
     assert.ok((outlook.searchParams.get('body') || '').includes('Page: Feed'));
 

@@ -43,7 +43,7 @@ Prizm uses **React + TypeScript + Vite + Tailwind CSS v4** on the frontend and *
 4. **Enable Live Stripe Checkout (`STRIPE_SECRET_KEY` & `STRIPE_WEBHOOK_SECRET`):**
    - In Worker **Settings -> Variables and Secrets**, add:
      - `STRIPE_SECRET_KEY`: Your live Stripe Secret Key (`sk_live_...` from your Stripe Dashboard -> Developers -> API keys) for account `acct_1UbRt2PLEC1hgHe1` (`Prizm Labs`).
-     - `STRIPE_WEBHOOK_SECRET`: *(Optional but recommended)* Your Stripe Webhook signing secret (`whsec_...`) pointing to `https://your-prizm-domain.workers.dev/api/billing/webhook` for events `checkout.session.completed`, `invoice.paid`, and `customer.subscription.deleted`.
+     - `STRIPE_WEBHOOK_SECRET`: *(Optional but recommended)* Your Stripe Webhook signing secret (`whsec_...`) pointing to `https://prizmstudios.app/api/billing/webhook` for events `checkout.session.completed`, `invoice.paid`, and `customer.subscription.deleted`.
    - All 6 live Product/Price IDs (`plus_monthly`, `plus_yearly`, `plus_lifetime`, `pro_monthly`, `pro_yearly`, `pro_lifetime`) and first-month promotional coupons (`PRIZM_PLUS_FIRST_MONTH_20` for 20% off first month, `PRIZM_PRO_FIRST_MONTH_40` for 40% off first month) are pre-wired in [src/utils/plans.ts](file:///C:/Users/Ghost/.gemini/antigravity/scratch/prizm/src/utils/plans.ts).
    - When `STRIPE_SECRET_KEY` is set, clicking **Continue with Plus** or **Continue with Pro** redirects to Stripe Hosted Checkout and automatically activates the buyer's tier + public Gold Crown flex badge upon return (`/?checkout=success&session_id={CHECKOUT_SESSION_ID}`).
 5. **Enable Free Real Email Verification via Brevo (`BREVO_API_KEY` & `EMAIL_FROM` — \$0/mo, No Custom Domain Required):**
@@ -52,8 +52,8 @@ Prizm uses **React + TypeScript + Vite + Tailwind CSS v4** on the frontend and *
    - Generate an SMTP/Transactional API key (`xkeysib-...`) in Brevo (**SMTP & API -> API Keys**).
    - In your Cloudflare Worker **Settings -> Variables and Secrets**, add:
      - `BREVO_API_KEY`: Your `xkeysib-...` API key (added as an encrypted **Secret**).
-     - `EMAIL_FROM`: Your verified Brevo sender address (e.g. `Prizm Labs <your-verified-email@gmail.com>`).
-   - *(Optional later: If you buy a custom domain in the future, you can alternatively set `RESEND_API_KEY` and `EMAIL_FROM`.)*
+     - `EMAIL_FROM`: *(Optional)* Your verified Brevo sender. If unset, Prizm sends as `Prizm Studio <noreply@prizmstudios.app>`.
+   - **Custom domain (`prizmstudios.app`):** authenticate the domain in Brevo (DKIM + DMARC records in Cloudflare DNS, and a single merged SPF record `v=spf1 include:_spf.mx.cloudflare.net include:spf.brevo.com ~all`). Automated mail is sent from `noreply@`, replies go to `support@`, bug reports to `bugs@` — all forwarded by Cloudflare Email Routing. Addresses live in `src/utils/contactEmails.ts`.
    - Once `BREVO_API_KEY` and `EMAIL_FROM` are set, Prizm sends real styled 6-digit verification codes via HTTP `fetch()`, hashes codes with SHA-256, and enforces a 10-minute expiration, 5-attempt lockout, and 60s resend cooldown.
 
 ## Step 4: What Works Even Before Connecting D1

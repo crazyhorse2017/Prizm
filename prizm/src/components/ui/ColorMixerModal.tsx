@@ -24,7 +24,6 @@ const QUICK_MIX_COLORS = [
   '#E58B72',
   '#FFFFFF',
   '#0B0F19',
-  '#808080',
 ];
 
 interface MixSlot {
