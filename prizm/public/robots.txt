@@ -1,12 +1,13 @@
-# Prizm — search engine crawling rules
+# Prizm - search engine crawling rules
 User-agent: *
 Allow: /
 
-# Server API and signed-in-only pages (nothing useful to index)
+# Server API and signed-in-only pages (nothing useful to index).
+# "$" means "exactly this path", so /developer does not also block /developer-portal.
 Disallow: /api/
 Disallow: /administrator-tools
-Disallow: /admin
-Disallow: /developer
+Disallow: /admin$
+Disallow: /developer$
 Disallow: /messages
 Disallow: /settings
 Disallow: /saved
