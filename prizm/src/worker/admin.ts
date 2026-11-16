@@ -20,9 +20,11 @@ import type {
 import {
   syncPermanentOwnerAdminRow,
 } from './schema.ts';
+import { avatarUrlFor } from './avatarUrls.ts';
 import {
   ADMIN_PERMISSION_KEYS,
   DEFAULT_ADMIN_USERNAME,
+  PERMANENT_OWNER_USERNAME,
   BADGE_LIMIT_ADMIN,
   BADGE_LIMIT_OWNER,
   getMaxAssignedBadgesForUser,
@@ -339,7 +341,7 @@ function mapAnnouncementRow(a: any, env?: Env, nowIso?: string): AnnouncementRec
             id: a.author_id,
             username: a.author_username || '',
             displayName: a.author_display_name || '',
-            avatarDataUrl: a.author_avatar || '',
+            avatarDataUrl: avatarUrlFor(a.author_id, a.author_avatar),
             isOwner: authorSummary.isOwner,
             isCoOwner: authorSummary.isCoOwner,
             isAdmin: authorSummary.isAdmin,
@@ -899,6 +901,8 @@ export async function handleAdminRequest(
     }
 
     const todayIso = nowIso.slice(0, 10);
+    const envOwnerUsername = String(env?.OWNER_USERNAME || '').trim().toLowerCase();
+    const envOwnerEmail = String(env?.OWNER_EMAIL || '').trim().toLowerCase();
 
     const [
       usersRes,
@@ -920,9 +924,19 @@ export async function handleAdminRequest(
       unreadNotificationsRes,
       flaggedKeywordsRes,
     ] = await Promise.all([
+      // Counted by the database in groups (plan, expiry, role, owner match) instead of reading
+      // every user row into the Worker, so the overview stays fast as the user base grows.
       env.DB.prepare(
-        `SELECT u.id, u.plan_tier, u.premium_expires_at, u.username, u.email, u.verified_email, u.suspended_at, u.frozen_at, u.watchlisted_at, au.role AS admin_role FROM users u LEFT JOIN admin_users au ON au.user_id = u.id`
-      ).all(),
+        `SELECT u.plan_tier, u.premium_expires_at, au.role AS admin_role, CASE WHEN LOWER(TRIM(u.username)) = ? OR (? <> '' AND LOWER(TRIM(u.username)) = ?) OR (? <> '' AND LOWER(TRIM(u.email)) = ?) THEN 1 ELSE 0 END AS owner_match, COUNT(*) AS cnt, SUM(CASE WHEN u.verified_email = 1 THEN 1 ELSE 0 END) AS verified_cnt, SUM(CASE WHEN u.suspended_at IS NOT NULL THEN 1 ELSE 0 END) AS suspended_cnt, SUM(CASE WHEN u.frozen_at IS NOT NULL THEN 1 ELSE 0 END) AS frozen_cnt, SUM(CASE WHEN u.watchlisted_at IS NOT NULL THEN 1 ELSE 0 END) AS watchlisted_cnt FROM users u LEFT JOIN admin_users au ON au.user_id = u.id GROUP BY u.plan_tier, u.premium_expires_at, au.role, owner_match`
+      )
+        .bind(
+          PERMANENT_OWNER_USERNAME,
+          envOwnerUsername,
+          envOwnerUsername,
+          envOwnerEmail,
+          envOwnerEmail
+        )
+        .all(),
       env.DB.prepare(`SELECT COUNT(*) AS cnt FROM sessions WHERE expires_at > ?`).bind(nowIso).first(),
       env.DB.prepare(`SELECT kind, COUNT(*) AS cnt FROM posts GROUP BY kind`).all(),
       env.DB.prepare(`SELECT COUNT(*) AS cnt FROM post_likes`).first(),
@@ -942,25 +956,38 @@ export async function handleAdminRequest(
       env.DB.prepare(`SELECT COUNT(*) AS cnt FROM flagged_username_keywords`).first(),
     ]);
 
-    const allUsers = usersRes.results || [];
+    let totalUsers = 0;
     let verifiedCount = 0;
     let suspendedCount = 0;
     let frozenCount = 0;
     let watchlistedCount = 0;
     const tierCounts = { free: 0, plus: 0, pro: 0, owner: 0, admin: 0, moderator: 0 };
 
-    for (const u of allUsers) {
-      if (Number(u.verified_email) === 1) verifiedCount++;
-      if (u.suspended_at) suspendedCount++;
-      if (u.frozen_at) frozenCount++;
-      if (u.watchlisted_at) watchlistedCount++;
-      const summary = resolveUserIdentitySummary(u, env, nowIso);
-      if (summary.isOwner) tierCounts.owner++;
-      else if (summary.isAdmin) tierCounts.admin++;
-      else if (summary.isModerator) tierCounts.moderator++;
-      else if (summary.effectiveTier.startsWith('pro') || summary.effectiveTier.startsWith('premium')) tierCounts.pro++;
-      else if (summary.effectiveTier.startsWith('plus')) tierCounts.plus++;
-      else tierCounts.free++;
+    // Each row is one group of identical (plan, expiry, role, owner-match) users with counts.
+    for (const g of usersRes.results || []) {
+      const cnt = Number(g.cnt) || 0;
+      totalUsers += cnt;
+      verifiedCount += Number(g.verified_cnt) || 0;
+      suspendedCount += Number(g.suspended_cnt) || 0;
+      frozenCount += Number(g.frozen_cnt) || 0;
+      watchlistedCount += Number(g.watchlisted_cnt) || 0;
+      const summary = resolveUserIdentitySummary(
+        {
+          // Owner identity was matched in SQL (username / OWNER_USERNAME / OWNER_EMAIL).
+          username: Number(g.owner_match) === 1 ? PERMANENT_OWNER_USERNAME : '',
+          plan_tier: g.plan_tier,
+          premium_expires_at: g.premium_expires_at,
+          admin_role: g.admin_role,
+        },
+        {},
+        nowIso
+      );
+      if (summary.isOwner) tierCounts.owner += cnt;
+      else if (summary.isAdmin) tierCounts.admin += cnt;
+      else if (summary.isModerator) tierCounts.moderator += cnt;
+      else if (summary.effectiveTier.startsWith('pro') || summary.effectiveTier.startsWith('premium')) tierCounts.pro += cnt;
+      else if (summary.effectiveTier.startsWith('plus')) tierCounts.plus += cnt;
+      else tierCounts.free += cnt;
     }
 
     const postsByKind: Record<string, number> = { palette: 0, color: 0, note: 0 };
@@ -975,7 +1002,7 @@ export async function handleAdminRequest(
       ok: true,
       stats: {
         users: {
-          total: allUsers.length,
+          total: totalUsers,
           verified: verifiedCount,
           suspended: suspendedCount,
           frozen: frozenCount,

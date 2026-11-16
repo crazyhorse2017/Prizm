@@ -467,6 +467,34 @@ code,
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease;
 }
 
+/* Navigation item colors: each destination's icon tile gets its own soft hue (--nav-hue, set
+   inline). Lightened on dark backgrounds, darkened on light ones so the icon stays legible;
+   High Contrast mode drops the tint for maximum clarity. */
+.prizm-nav-hue {
+  color: color-mix(in srgb, var(--nav-hue) 82%, #fff);
+  background-color: color-mix(in srgb, var(--nav-hue) 16%, transparent);
+  border-color: color-mix(in srgb, var(--nav-hue) 34%, transparent);
+}
+.prizm-nav-dot {
+  background-color: color-mix(in srgb, var(--nav-hue) 85%, #fff);
+}
+html:not(.dark) .prizm-nav-hue {
+  color: color-mix(in srgb, var(--nav-hue) 70%, #000);
+  background-color: color-mix(in srgb, var(--nav-hue) 13%, #fff);
+  border-color: color-mix(in srgb, var(--nav-hue) 30%, #fff);
+}
+html:not(.dark) .prizm-nav-dot {
+  background-color: color-mix(in srgb, var(--nav-hue) 80%, #000);
+}
+html[data-high-contrast="true"] .prizm-nav-hue {
+  color: inherit;
+  background-color: transparent;
+  border-color: currentColor;
+}
+html[data-high-contrast="true"] .prizm-nav-dot {
+  background-color: currentColor;
+}
+
 .prizm-rose-badge:hover svg,
 .prizm-rose-badge:focus-visible svg {
   transform: scale(1.1) rotate(-4deg);

@@ -37,6 +37,7 @@ import {
 } from '../utils/emoji.ts';
 import type { ReactionSummary } from '../utils/emoji.ts';
 import { sanitizePreferenceHex } from '../utils/siteStateHelpers.ts';
+import { avatarImageResponse, avatarUrlFor } from './avatarUrls.ts';
 import {
   APPEAL_EMAIL,
   NOREPLY_EMAIL,
@@ -1138,7 +1139,7 @@ function mapPostRow(
     id: r.author_id,
     username: r.author_username,
     displayName: r.author_display_name,
-    avatarDataUrl: r.author_avatar || '',
+    avatarDataUrl: avatarUrlFor(r.author_id, r.author_avatar),
     planTier: authorSummary.effectiveTier,
     isPro: authorSummary.isPro,
     badge: authorSummary.badge,
@@ -1218,7 +1219,7 @@ function mapCommentRow(
     id: r.author_id,
     username: r.author_username,
     displayName: r.author_display_name,
-    avatarDataUrl: r.author_avatar || '',
+    avatarDataUrl: avatarUrlFor(r.author_id, r.author_avatar),
     planTier: authorSummary.effectiveTier,
     isPro: authorSummary.isPro,
     badge: authorSummary.badge,
@@ -1328,6 +1329,17 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       engine: 'cloudflare-workers-prizm',
       timestamp: getNowIso(env),
     });
+  }
+
+  // Public avatar images (linked from posts, comments, and announcements; cached by the browser).
+  const avatarMatch = /^\/api\/avatars\/([A-Za-z0-9_-]{1,80})$/.exec(path);
+  if (avatarMatch && method === 'GET') {
+    if (!env?.DB) return new Response('Not found', { status: 404 });
+    const row = await env.DB.prepare(`SELECT avatar_data_url FROM users WHERE id = ? LIMIT 1`)
+      .bind(avatarMatch[1])
+      .first();
+    const image = avatarImageResponse(row?.avatar_data_url, url.searchParams.has('v'));
+    return image || new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
 
   // Public Site Status endpoint
@@ -2413,7 +2425,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
           images,
           imageDataUrl: images.length ? null : h.image_data_url || null,
           file: parseStoredPostFile(h.file_json),
-          author: { ...p.author, avatarDataUrl: h.author_avatar || null },
+          author: { ...p.author, avatarDataUrl: avatarUrlFor(p.author?.id, h.author_avatar) },
         };
       });
     }

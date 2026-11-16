@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
+  CSSProperties,
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -40,11 +41,35 @@ import { BugReportButton } from './ui/BugReportButton.tsx';
 import { isPaidTier, hasProAccess } from '../utils/plans.ts';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 
-type NavItem = { id: string; label: string; hint: string; icon: LucideIcon };
+/** `hue`: the item's own soft color, used for its icon tile (see .prizm-nav-hue in index.css). */
+type NavItem = { id: string; label: string; hint: string; icon: LucideIcon; hue: string };
+
+/** Inline style that hands an item's hue to the .prizm-nav-hue CSS. */
+function hueStyle(hue: string | undefined): CSSProperties | undefined {
+  return hue ? ({ '--nav-hue': hue } as CSSProperties) : undefined;
+}
 type NavSection = { label: string; items: NavItem[] };
 type CategoryId = 'explore' | 'create' | 'community' | 'workspace';
 type MenuId = CategoryId | 'account';
 type NavCategory = { id: CategoryId; label: string; sections: NavSection[] };
+
+/** A small colored dot beside each top-level menu name. */
+const CATEGORY_HUES: Record<CategoryId, string> = {
+  explore: '#3FA7A9',
+  create: '#7C6FD0',
+  community: '#C9804F',
+  workspace: '#7D8BA6',
+};
+
+function CategoryDot({ id }: { id: CategoryId }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="w-1.5 h-1.5 rounded-full shrink-0 prizm-nav-dot"
+      style={hueStyle(CATEGORY_HUES[id])}
+    />
+  );
+}
 
 /**
  * Every Studio destination, grouped into the topbar's categories. Each route appears exactly
@@ -58,18 +83,18 @@ export const NAV_CATEGORIES: NavCategory[] = [
       {
         label: 'Explore & Learn',
         items: [
-          { id: 'home', label: 'Home', hint: 'Start here', icon: Home },
-          { id: 'explorer', label: 'Color Explorer', hint: 'Inspect any color', icon: Compass },
-          { id: 'harmony', label: 'Color Harmony', hint: 'Harmony rules', icon: Layers },
-          { id: 'pairing', label: 'Color Pairing', hint: 'Colors that work together', icon: Palette },
-          { id: 'catalog', label: 'Color Catalog', hint: 'Browse named colors', icon: Sparkles },
+          { id: 'home', hue: '#6F86C9', label: 'Home', hint: 'Start here', icon: Home },
+          { id: 'explorer', hue: '#3FA7A9', label: 'Color Explorer', hint: 'Inspect any color', icon: Compass },
+          { id: 'harmony', hue: '#8B75C9', label: 'Color Harmony', hint: 'Harmony rules', icon: Layers },
+          { id: 'pairing', hue: '#C9759A', label: 'Color Pairing', hint: 'Colors that work together', icon: Palette },
+          { id: 'catalog', hue: '#C99A4F', label: 'Color Catalog', hint: 'Browse named colors', icon: Sparkles },
         ],
       },
       {
         label: 'Daily Highlight',
         items: [
-          { id: 'daily-color', label: 'Color of the Day', hint: "Today's color", icon: Sun },
-          { id: 'daily-palette', label: 'Palette of the Day', hint: "Today's palette", icon: Palette },
+          { id: 'daily-color', hue: '#D9893A', label: 'Color of the Day', hint: "Today's color", icon: Sun },
+          { id: 'daily-palette', hue: '#B0679E', label: 'Palette of the Day', hint: "Today's palette", icon: Palette },
         ],
       },
     ],
@@ -81,18 +106,18 @@ export const NAV_CATEGORIES: NavCategory[] = [
       {
         label: 'Create',
         items: [
-          { id: 'quick-create', label: 'Quick Create', hint: 'Instant palettes', icon: Wand2 },
-          { id: 'palette-maker', label: 'Palette Maker', hint: 'Build by hand', icon: Sliders },
-          { id: 'gradient-generator', label: 'Gradient Generator', hint: 'Blend colors', icon: Palette },
-          { id: 'eyedropper', label: 'Image Eyedropper', hint: 'Colors from images', icon: Pipette },
+          { id: 'quick-create', hue: '#7C6FD0', label: 'Quick Create', hint: 'Instant palettes', icon: Wand2 },
+          { id: 'palette-maker', hue: '#4F9A7A', label: 'Palette Maker', hint: 'Build by hand', icon: Sliders },
+          { id: 'gradient-generator', hue: '#D0716F', label: 'Gradient Generator', hint: 'Blend colors', icon: Palette },
+          { id: 'eyedropper', hue: '#4F9BCF', label: 'Image Eyedropper', hint: 'Colors from images', icon: Pipette },
         ],
       },
       {
         label: 'Validate & Export',
         items: [
-          { id: 'contrast', label: 'Contrast Checker', hint: 'WCAG contrast', icon: Contrast },
-          { id: 'design-preview', label: 'Design Preview', hint: 'See it on a UI', icon: Layout },
-          { id: 'css-generator', label: 'CSS Generator', hint: 'Export code', icon: Code2 },
+          { id: 'contrast', hue: '#7A9E4F', label: 'Contrast Checker', hint: 'WCAG contrast', icon: Contrast },
+          { id: 'design-preview', hue: '#A06FC9', label: 'Design Preview', hint: 'See it on a UI', icon: Layout },
+          { id: 'css-generator', hue: '#4F7FC9', label: 'CSS Generator', hint: 'Export code', icon: Code2 },
         ],
       },
     ],
@@ -104,16 +129,16 @@ export const NAV_CATEGORIES: NavCategory[] = [
       {
         label: 'Community',
         items: [
-          { id: 'feed', label: 'Community Feed', hint: 'Shared palettes', icon: Users },
-          { id: 'messages', label: 'Messages', hint: 'Direct messages', icon: MessageSquare },
-          { id: 'ai', label: 'Prizm AI', hint: 'Ask about color', icon: Bot },
+          { id: 'feed', hue: '#C9804F', label: 'Community Feed', hint: 'Shared palettes', icon: Users },
+          { id: 'messages', hue: '#3FA88A', label: 'Messages', hint: 'Direct messages', icon: MessageSquare },
+          { id: 'ai', hue: '#9B7BD6', label: 'Prizm AI', hint: 'Ask about color', icon: Bot },
         ],
       },
       {
         label: 'Your Account',
         items: [
-          { id: 'saved', label: 'Saved Palettes', hint: 'Your library', icon: Bookmark },
-          { id: 'profile', label: 'Profile', hint: 'Profile & friends', icon: User },
+          { id: 'saved', hue: '#C7A23F', label: 'Saved Palettes', hint: 'Your library', icon: Bookmark },
+          { id: 'profile', hue: '#5F94C9', label: 'Profile', hint: 'Profile & friends', icon: User },
         ],
       },
     ],
@@ -125,15 +150,28 @@ export const NAV_CATEGORIES: NavCategory[] = [
       {
         label: 'Workspace',
         items: [
-          { id: 'updates', label: 'Updates', hint: "What's new", icon: History },
-          { id: 'settings', label: 'Settings', hint: 'Theme & accessibility', icon: Settings },
+          { id: 'updates', hue: '#8E9A4F', label: 'Updates', hint: "What's new", icon: History },
+          { id: 'settings', hue: '#7D8BA6', label: 'Settings', hint: 'Theme & accessibility', icon: Settings },
         ],
       },
     ],
   },
 ];
 
-const ADMIN_ITEM: NavItem = { id: 'developer', label: 'Administrator Tools', hint: 'Administration', icon: Terminal };
+const ADMIN_ITEM: NavItem = {
+  id: 'developer',
+  hue: '#C9606E',
+  label: 'Administrator Tools',
+  hint: 'Administration',
+  icon: Terminal,
+};
+
+const RESOURCE_HUES = { portal: '#5B8FD6', cssReference: '#B08A5A', keyboard: '#8C80B4' };
+
+/** Hue per route id, so the account menu matches the same destinations in the mega menus. */
+const ITEM_HUES: Record<string, string> = Object.fromEntries(
+  NAV_CATEGORIES.flatMap((c) => c.sections.flatMap((s) => s.items.map((i) => [i.id, i.hue])))
+);
 
 const ACCOUNT_ITEM_IDS = ['profile', 'settings', 'saved'];
 const ACCOUNT_ICONS: Record<string, LucideIcon> = { profile: User, settings: Settings, saved: Bookmark };
@@ -425,11 +463,10 @@ export function Topbar() {
         }`}
       >
         <span
-          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-            active
-              ? 'border-[var(--accent)]/40 bg-[var(--surface)]'
-              : 'border-[var(--border)] bg-[var(--background)]'
+          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border prizm-nav-hue ${
+            active ? 'ring-1 ring-[var(--accent)]/50' : ''
           }`}
+          style={hueStyle(item.hue)}
         >
           <Icon size={15} />
         </span>
@@ -465,7 +502,10 @@ export function Topbar() {
         }}
         className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
       >
-        <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-[var(--border)] bg-[var(--background)] text-[var(--accent)]">
+        <span
+          className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border prizm-nav-hue"
+          style={hueStyle(RESOURCE_HUES.portal)}
+        >
           <Code2 size={15} />
         </span>
         <span className="min-w-0 flex-1">
@@ -485,7 +525,10 @@ export function Topbar() {
         }}
         className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
       >
-        <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-[var(--border)] bg-[var(--background)]">
+        <span
+          className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border prizm-nav-hue"
+          style={hueStyle(RESOURCE_HUES.cssReference)}
+        >
           <ArrowUpRight size={15} />
         </span>
         <span className="min-w-0 flex-1">
@@ -504,7 +547,10 @@ export function Topbar() {
       onClick={openShortcuts}
       className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
     >
-      <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-[var(--border)] bg-[var(--background)]">
+      <span
+        className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border prizm-nav-hue"
+        style={hueStyle(RESOURCE_HUES.keyboard)}
+      >
         <Keyboard size={15} />
       </span>
       <span className="min-w-0 flex-1">
@@ -644,6 +690,7 @@ export function Topbar() {
                         : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
                   }`}
                 >
+                  <CategoryDot id={cat.id} />
                   {cat.label}
                   {cat.id === 'community' && communityAlerts > 0 ? (
                     <span
@@ -806,7 +853,12 @@ export function Topbar() {
                           : 'text-[var(--text)] font-medium hover:bg-[var(--panel)]'
                       }`}
                     >
-                      <Icon size={15} className="shrink-0" />
+                      <span
+                        className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border prizm-nav-hue"
+                        style={hueStyle(ITEM_HUES[id])}
+                      >
+                        <Icon size={14} />
+                      </span>
                       <span className="truncate">{ACCOUNT_LABELS[id]}</span>
                       {id === 'profile' && incomingFriendRequestsCount > 0 ? renderBadges('profile') : null}
                     </button>
@@ -844,7 +896,8 @@ export function Topbar() {
                       onClick={() => setMobileExpanded(expanded ? null : cat.id)}
                       className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left cursor-pointer rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                     >
-                      <span className={`text-sm font-bold ${isActive ? 'text-[var(--accent)]' : 'text-[var(--text)]'}`}>
+                      <span className={`inline-flex items-center gap-2 text-sm font-bold ${isActive ? 'text-[var(--accent)]' : 'text-[var(--text)]'}`}>
+                        <CategoryDot id={cat.id} />
                         {cat.label}
                         {isActive ? <span className="sr-only"> (current section)</span> : null}
                       </span>

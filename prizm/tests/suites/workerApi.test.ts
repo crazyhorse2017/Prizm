@@ -337,6 +337,29 @@ export function createMockD1() {
         return res.results[0] || null;
       },
       async all() {
+        // Administrator Tools overview: grouped user counts (one group per user is fine for the mock).
+        if (q.startsWith('SELECT') && q.includes('AS owner_match') && q.includes('GROUP BY')) {
+          const [ownerHandle, envUser, , envEmail] = params.map((x: any) => String(x || '').toLowerCase());
+          return {
+            results: store.users.map((u: any) => {
+              const au = store.admin_users.find((a: any) => a.user_id === u.id);
+              const handle = String(u.username || '').trim().toLowerCase();
+              const email = String(u.email || '').trim().toLowerCase();
+              return {
+                plan_tier: u.plan_tier,
+                premium_expires_at: u.premium_expires_at ?? null,
+                admin_role: au?.role || null,
+                owner_match:
+                  handle === ownerHandle || (envUser && handle === envUser) || (envEmail && email === envEmail) ? 1 : 0,
+                cnt: 1,
+                verified_cnt: Number(u.verified_email) === 1 ? 1 : 0,
+                suspended_cnt: u.suspended_at ? 1 : 0,
+                frozen_cnt: u.frozen_at ? 1 : 0,
+                watchlisted_cnt: u.watchlisted_at ? 1 : 0,
+              };
+            }),
+          };
+        }
         if (q.startsWith('SELECT') && q.includes('FROM sessions') && q.includes('JOIN users')) {
           const [tokenHash, now] = params;
           const sess = store.sessions.find((s) => s.token_hash === tokenHash && s.expires_at > now);
@@ -8449,7 +8472,7 @@ export function register(test: any, assert: any): void {
         username,
         display_name: username,
         email: `${username}@example.com`,
-        avatar_data_url: `data:image/png;base64,AVATAR${id}`,
+        avatar_data_url: id === 'u_a' ? 'data:image/png;base64,iVBORw0KGgo=' : '',
         password_hash: 'h',
         password_salt: 's',
         auth_provider: 'local',
@@ -8494,7 +8517,19 @@ export function register(test: any, assert: any): void {
     assert.equal(page.posts[0].id, 'post_4');
     assert.deepEqual(page.posts[0].images, ['data:image/png;base64,IMG']);
     assert.equal(page.posts[0].imageDataUrl, null);
-    assert.equal(page.posts[0].author.avatarDataUrl, 'data:image/png;base64,AVATARu_a');
+    // Avatars arrive as a short cacheable link, not the embedded image.
+    const avatarLink = page.posts[0].author.avatarDataUrl;
+    assert.match(avatarLink, /^\/api\/avatars\/u_a\?v=[a-z0-9]+$/);
+    const avatarRes = await handleApiRequest(new Request(`https://prizm.example${avatarLink}`), env);
+    assert.equal(avatarRes.status, 200);
+    assert.equal(avatarRes.headers.get('Content-Type'), 'image/png');
+    assert.ok(String(avatarRes.headers.get('Cache-Control')).includes('immutable'));
+    assert.equal(avatarRes.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.deepEqual(Array.from(new Uint8Array(await avatarRes.arrayBuffer())), [137, 80, 78, 71, 13, 10, 26, 10]);
+    // A user without an avatar keeps an empty value (initials), and unknown users 404.
+    assert.equal(page.posts[1].author.avatarDataUrl, '');
+    const missing = await handleApiRequest(new Request('https://prizm.example/api/avatars/nobody'), env);
+    assert.equal(missing.status, 404);
     seen.push(...page.posts.map((p: any) => p.id));
     while (page.nextCursor) {
       page = await get(`&limit=2&cursor=${encodeURIComponent(page.nextCursor)}`);
