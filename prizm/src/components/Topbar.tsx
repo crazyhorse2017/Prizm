@@ -192,6 +192,7 @@ export function Topbar() {
     activeColor,
     openColorPicker,
     setActiveColor,
+    sessionRestoring,
   } = usePrizm();
 
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
@@ -558,7 +559,13 @@ export function Topbar() {
   const communityAlerts = totalDmAlerts + incomingFriendRequestsCount;
 
   const avatar = (sizeClass: string) =>
-    user?.avatarDataUrl ? (
+    sessionRestoring && !user ? (
+      // Restoring a signed-in session: a neutral placeholder instead of the guest icon.
+      <span
+        aria-hidden="true"
+        className={`${sizeClass} rounded-[20%] bg-[var(--panel)] border border-[var(--border)] animate-pulse motion-reduce:animate-none shrink-0`}
+      />
+    ) : user?.avatarDataUrl ? (
       <img
         src={user.avatarDataUrl}
         alt=""
@@ -776,10 +783,10 @@ export function Topbar() {
                   {avatar('w-9 h-9')}
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-[var(--text)] truncate">
-                      {user ? user.displayName || user.username : 'Guest Mode'}
+                      {user ? user.displayName || user.username : sessionRestoring ? 'Signing in…' : 'Guest Mode'}
                     </div>
                     <div className="text-[11px] text-[var(--text-secondary)] truncate">
-                      {user ? `@${user.username}` : 'Sign in to save'}
+                      {user ? `@${user.username}` : sessionRestoring ? 'Restoring your session' : 'Sign in to save'}
                     </div>
                   </div>
                 </div>

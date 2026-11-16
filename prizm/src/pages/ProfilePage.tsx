@@ -234,7 +234,7 @@ export function ProfilePage() {
       website: user.socials?.website || '',
     });
 
-    apiClient.getPosts('all', '').then((res) => {
+    apiClient.getPosts('all', '', { author: user.id }).then((res) => {
       if (res.ok && Array.isArray(res.data?.posts)) {
         setMyPosts(res.data.posts.filter((p: FeedPost) => p.author?.id === user.id));
       }

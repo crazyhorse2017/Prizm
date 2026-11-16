@@ -7190,7 +7190,9 @@ export function register(test: any, assert: any): void {
     assert.equal(projectPostBody.post.kind, 'note');
     assert.deepEqual(projectPostBody.post.colors, []);
     assert.deepEqual(projectPostBody.post.tags, ['webgl', 'glass-ui', 'typescript']);
-    assert.equal(projectPostBody.post.imageDataUrl, tinyPngDataUrl);
+    // The image is sent once, in `images` (imageDataUrl is only kept for legacy posts).
+    assert.deepEqual(projectPostBody.post.images, [tinyPngDataUrl]);
+    assert.equal(projectPostBody.post.imageDataUrl, null);
     assert.equal(
       projectPostBody.post.codeSnippet,
       'export const glassCard = {\n  backdropFilter: "blur(16px)"\n};'
@@ -8436,5 +8438,82 @@ export function register(test: any, assert: any): void {
     } finally {
       delete (globalThis as any).__PRIZM_TEST_EMAILS;
     }
+  });
+
+  test('Community feed pages with limit + cursor, filters by author, and serves the announcements-only endpoint', async () => {
+    const db: any = createMockD1();
+    const env: any = { DB: db, __PRIZM_TEST_NOW_ISO: '2026-11-16T12:00:00.000Z' };
+    for (const [id, username] of [['u_a', 'alice'], ['u_b', 'bobby']]) {
+      db._store.users.push({
+        id,
+        username,
+        display_name: username,
+        email: `${username}@example.com`,
+        avatar_data_url: `data:image/png;base64,AVATAR${id}`,
+        password_hash: 'h',
+        password_salt: 's',
+        auth_provider: 'local',
+        plan_tier: 'free',
+        preferences_json: '{}',
+        created_at: '2026-11-01T00:00:00.000Z',
+      });
+    }
+    // 5 posts; two share a timestamp to exercise the id tie-break.
+    const stamps = ['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-12', '2026-11-13'];
+    stamps.forEach((day, i) => {
+      db._store.posts.push({
+        id: `post_${i}`,
+        author_id: i % 2 === 0 ? 'u_a' : 'u_b',
+        kind: 'note',
+        title: `Post ${i}`,
+        caption: '',
+        colors_json: '[]',
+        tags_json: '[]',
+        style_json: '{}',
+        image_data_url: null,
+        images_json: i === 4 ? JSON.stringify(['data:image/png;base64,IMG']) : '[]',
+        file_json: null,
+        code_snippet: null,
+        code_language: null,
+        created_at: `${day}T00:00:00.000Z`,
+      });
+    });
+
+    const get = async (qs: string) => {
+      const res = await handleApiRequest(new Request(`https://prizm.example/api/posts?filter=all&q=${qs}`), env);
+      assert.equal(res.status, 200);
+      return res.json();
+    };
+
+    const seen: string[] = [];
+    let page = await get('&limit=2');
+    assert.equal(page.posts.length, 2);
+    assert.equal(page.hasMore, true);
+    assert.ok(page.nextCursor);
+    // Newest first; heavy fields are attached to the page's posts.
+    assert.equal(page.posts[0].id, 'post_4');
+    assert.deepEqual(page.posts[0].images, ['data:image/png;base64,IMG']);
+    assert.equal(page.posts[0].imageDataUrl, null);
+    assert.equal(page.posts[0].author.avatarDataUrl, 'data:image/png;base64,AVATARu_a');
+    seen.push(...page.posts.map((p: any) => p.id));
+    while (page.nextCursor) {
+      page = await get(`&limit=2&cursor=${encodeURIComponent(page.nextCursor)}`);
+      seen.push(...page.posts.map((p: any) => p.id));
+    }
+    assert.deepEqual(seen, ['post_4', 'post_3', 'post_2', 'post_1', 'post_0'], 'every post exactly once, in order');
+    assert.equal(page.hasMore, false);
+
+    // No limit = every post (older clients).
+    assert.equal((await get('')).posts.length, 5);
+    // Author filter.
+    const bobPosts = await get('&author=u_b');
+    assert.deepEqual(bobPosts.posts.map((p: any) => p.id), ['post_3', 'post_1']);
+
+    // Announcements-only endpoint returns no posts.
+    const annRes = await handleApiRequest(new Request('https://prizm.example/api/announcements'), env);
+    const annBody = await annRes.json();
+    assert.equal(annBody.ok, true);
+    assert.ok(Array.isArray(annBody.announcements));
+    assert.equal('posts' in annBody, false);
   });
 }

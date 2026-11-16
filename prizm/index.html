@@ -4,6 +4,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Prizm</title>
+    <script>
+      // Apply the saved theme before the app loads (no dark flash for light-mode accounts).
+      // Reads only the theme/contrast from the signed-in session hint, or the guest settings when
+      // preference cookies were accepted. See src/utils/sessionHint.ts.
+      (function () {
+        try {
+          if (location.pathname === '/developer-portal') return;
+          var s = window.localStorage;
+          var hint = JSON.parse(s.getItem('prizm_session_hint_v1') || 'null');
+          var prefs = hint && hint.signedIn === true ? hint.settings : null;
+          if (!prefs) {
+            var consent = JSON.parse(s.getItem('prizm_cookie_consent') || 'null');
+            if (consent && consent.preferences) prefs = JSON.parse(s.getItem('prizm_v1_guest_state') || 'null');
+          }
+          if (!prefs) return;
+          var html = document.documentElement;
+          if (prefs.theme === 'light') {
+            html.classList.remove('dark');
+            html.setAttribute('data-theme', 'light');
+          }
+          if (prefs.highContrast === true) html.setAttribute('data-high-contrast', 'true');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

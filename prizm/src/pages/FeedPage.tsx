@@ -73,6 +73,9 @@ const WEBPAGE_ROLE_META: { key: keyof WebpagePaletteRoles; label: string; shortL
   { key: 'text', label: 'Text', shortLabel: 'Text' },
 ];
 
+/** Posts per page in the Community Feed (the server allows up to 50). */
+const FEED_PAGE_SIZE = 20;
+
 /** Per-image budget when an image is first attached (re-compressed at publish if they don't fit together). */
 const POST_IMAGE_BUDGET_CHARS = Math.min(MAX_IMAGE_DATA_URL_CHARS - 10_000, 480_000);
 
@@ -156,35 +159,86 @@ export function FeedPage() {
   const postImages = (post: FeedPost): string[] =>
     Array.isArray(post.images) && post.images.length ? post.images : post.imageDataUrl ? [post.imageDataUrl] : [];
 
+  // Paging: the feed loads FEED_PAGE_SIZE posts at a time; scrolling near the end (or "Load more")
+  // fetches the next page using the server's cursor.
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Bumped on every fresh load so slow, outdated responses (e.g. while typing a search) are ignored.
+  const feedRequestRef = useRef(0);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
+
   const loadFeed = useCallback(async () => {
+    const requestId = ++feedRequestRef.current;
     setLoading(true);
     try {
       if (!backendStatus.checked || !backendStatus.d1Bound) {
         setPosts([]);
+        setNextCursor(null);
         return;
       }
-      const res = await apiClient.getPosts(filter, search);
+      const res = await apiClient.getPosts(filter, search, { limit: FEED_PAGE_SIZE });
+      if (requestId !== feedRequestRef.current) return;
       if (res.ok && Array.isArray(res.data?.posts)) {
         setPosts(res.data.posts);
+        setNextCursor(res.data.nextCursor || null);
       } else {
         setPosts([]);
+        setNextCursor(null);
       }
     } finally {
-      setLoading(false);
+      if (requestId === feedRequestRef.current) setLoading(false);
     }
   }, [backendStatus.checked, backendStatus.d1Bound, filter, search]);
+
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || loadingMore || loading) return;
+    const requestId = feedRequestRef.current;
+    setLoadingMore(true);
+    try {
+      const res = await apiClient.getPosts(filter, search, { limit: FEED_PAGE_SIZE, cursor: nextCursor });
+      if (requestId !== feedRequestRef.current) return;
+      if (res.ok && Array.isArray(res.data?.posts)) {
+        const incoming: FeedPost[] = res.data.posts;
+        setPosts((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [...prev, ...incoming.filter((p) => !seen.has(p.id))];
+        });
+        setNextCursor(res.data.nextCursor || null);
+      } else {
+        showToast(res.data?.error || 'Could not load more posts.', 'error');
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [nextCursor, loadingMore, loading, filter, search, showToast]);
 
   useEffect(() => {
     loadFeed();
   }, [loadFeed]);
 
-  // Live badge sync: silently re-fetch posts when badges are created/edited/re-ranked/assigned
+  // Load the next page automatically when the end of the feed scrolls into view.
+  useEffect(() => {
+    const el = loadMoreSentinelRef.current;
+    if (!el || !nextCursor || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) void loadMore();
+      },
+      { rootMargin: '600px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [nextCursor, loadMore]);
+
+  // Live badge sync: silently refresh the loaded posts when badges are created/edited/assigned.
   useEffect(() => {
     if (badgeRevision === 0 || !backendStatus.checked || !backendStatus.d1Bound) return;
     let cancelled = false;
-    apiClient.getPosts(filter, search).then((res) => {
+    const limit = Math.min(50, Math.max(FEED_PAGE_SIZE, posts.length));
+    apiClient.getPosts(filter, search, { limit }).then((res) => {
       if (!cancelled && res.ok && Array.isArray(res.data?.posts)) {
-        setPosts(res.data.posts);
+        const fresh = new Map<string, FeedPost>(res.data.posts.map((p: FeedPost) => [p.id, p]));
+        setPosts((prev) => prev.map((p) => fresh.get(p.id) || p));
       }
     });
     return () => {
@@ -1501,10 +1555,20 @@ export function FeedPage() {
           <div className="w-12 h-12 mx-auto rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
             <Users size={22} />
           </div>
-          <h2 className="text-lg font-bold text-[var(--text)]">No community posts yet</h2>
-          <p className="text-sm text-[var(--text-secondary)]">Be the first!</p>
+          {search.trim() || filter !== 'all' ? (
+            <>
+              <h2 className="text-lg font-bold text-[var(--text)]">No posts match</h2>
+              <p className="text-sm text-[var(--text-secondary)]">Try a different search or filter.</p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-lg font-bold text-[var(--text)]">No community posts yet</h2>
+              <p className="text-sm text-[var(--text-secondary)]">Be the first!</p>
+            </>
+          )}
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {posts.map((post) => (
             <article
@@ -1519,6 +1583,21 @@ export function FeedPage() {
             </article>
           ))}
         </div>
+        {nextCursor ? (
+          <div ref={loadMoreSentinelRef} className="flex justify-center pt-2">
+            <button
+              type="button"
+              onClick={() => void loadMore()}
+              disabled={loadingMore}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-60 disabled:cursor-wait focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              {loadingMore ? 'Loading more posts…' : 'Load more posts'}
+            </button>
+          </div>
+        ) : posts.length > FEED_PAGE_SIZE ? (
+          <p className="text-center text-xs text-[var(--text-secondary)] pt-2">You&apos;re all caught up.</p>
+        ) : null}
+        </>
       )}
 
       {/* Expanded post view (Show more) */}
@@ -1526,7 +1605,11 @@ export function FeedPage() {
         <ExpandedPostView
           posts={posts}
           index={expandedIndex}
-          onNavigate={(i) => setExpandedPostId(posts[i]?.id || null)}
+          onNavigate={(i) => {
+            setExpandedPostId(posts[i]?.id || null);
+            // Reading near the end of what's loaded: fetch the next page so "next" keeps working.
+            if (i >= posts.length - 2 && nextCursor) void loadMore();
+          }}
           onClose={() => setExpandedPostId(null)}
           renderBody={(post) => renderPostBody(post, 'expanded')}
           renderFooter={renderPostFooter}

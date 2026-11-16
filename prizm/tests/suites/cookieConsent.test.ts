@@ -17,6 +17,12 @@ import {
   persistPortalIdeDraft,
   readPortalIdeDraft,
 } from '../../src/utils/cookieConsent.ts';
+import {
+  SESSION_HINT_KEY,
+  clearSessionHint,
+  readSessionHint,
+  writeSessionHint,
+} from '../../src/utils/sessionHint.ts';
 
 function createMockStorage(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -254,5 +260,47 @@ export function register(test: any, assert: any): void {
     const readBack = readPortalIdeDraft('u1', storage);
     assert.equal(readBack?.mode, 'stylesheet');
     assert.equal(readBack?.files?.['tokens.css'], ':root { --prizm-accent: #8B75C9; }');
+  });
+
+  test('session hint keeps a signed-in theme only with preference consent and is purged on decline', () => {
+    const settings = {
+      theme: 'light',
+      accent: 'custom',
+      customAccentHex: '#FF2E93',
+      highContrast: true,
+      cvdMode: 'normal',
+      cvdAssist: true,
+      cvdSimulateScreen: false,
+      somethingElse: 'not stored',
+    };
+
+    // No consent yet: nothing is written.
+    const noConsent = createMockStorage();
+    assert.equal(writeSessionHint(settings, noConsent), false);
+    assert.equal(readSessionHint(noConsent), null);
+
+    // With preference consent: theme/display settings only (no identity, no extra fields).
+    const storage = createMockStorage();
+    acceptAllCookies(storage);
+    assert.equal(writeSessionHint(settings, storage), true);
+    const hint = readSessionHint(storage);
+    assert.equal(hint?.signedIn, true);
+    assert.equal(hint?.settings.theme, 'light');
+    assert.equal(hint?.settings.highContrast, true);
+    assert.equal(hint?.settings.customAccentHex, '#FF2E93');
+    assert.equal('somethingElse' in (hint?.settings || {}), false);
+    assert.equal(isEssentialAccountStorageKey(SESSION_HINT_KEY), false);
+
+    // Declining cookies removes it like any optional prizm_* key.
+    declineCookies(storage);
+    assert.equal(readSessionHint(storage), null);
+
+    // Corrupt data and explicit clearing are handled.
+    const bad = createMockStorage({ [SESSION_HINT_KEY]: '{not json' });
+    assert.equal(readSessionHint(bad), null);
+    acceptAllCookies(bad);
+    writeSessionHint(settings, bad);
+    clearSessionHint(bad);
+    assert.equal(readSessionHint(bad), null);
   });
 }

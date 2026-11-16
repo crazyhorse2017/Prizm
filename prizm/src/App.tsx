@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { AlertTriangle, Shield } from 'lucide-react';
 import { isDeveloperPortalRoute, PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
 import { Topbar } from './components/Topbar.tsx';
@@ -48,19 +48,54 @@ import { SavedPalettesPage } from './pages/SavedPalettesPage.tsx';
 import { PrizmAiPage } from './pages/PrizmAiPage.tsx';
 import { ProfilePage } from './pages/ProfilePage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
-import { DeveloperPage } from './pages/DeveloperPage.tsx';
-import { DeveloperPortalPage } from './pages/developer-portal/DeveloperPortalPage.tsx';
 import { UpdatesPage } from './pages/UpdatesPage.tsx';
-import { MessagesPage } from './pages/MessagesPage.tsx';
 import {
   FrozenAccountBanner,
   SuspendedLockOverlay,
   FlaggedUsernameModal,
 } from './components/ui/AccountModerationOverlays.tsx';
 
-function PageView() {
-  const { currentPage } = usePrizm();
+// The three largest pages (Administrator Tools, Messages with its emoji data, and the Developer
+// Portal IDE) load on demand, so every other page downloads and starts faster.
+const DeveloperPage = lazy(() =>
+  import('./pages/DeveloperPage.tsx').then((m) => ({ default: m.DeveloperPage }))
+);
+const MessagesPage = lazy(() =>
+  import('./pages/MessagesPage.tsx').then((m) => ({ default: m.MessagesPage }))
+);
+const DeveloperPortalPage = lazy(() =>
+  import('./pages/developer-portal/DeveloperPortalPage.tsx').then((m) => ({
+    default: m.DeveloperPortalPage,
+  }))
+);
 
+function PageLoading({ label = 'Loading…' }: { label?: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="min-h-[50vh] flex flex-col items-center justify-center gap-3 text-[var(--text-secondary)] prizm-ui-noselect"
+    >
+      <span className="w-8 h-8 rounded-full border-2 border-[var(--border)] border-t-[var(--accent)] animate-spin motion-reduce:animate-none" />
+      <span className="text-xs font-semibold">{label}</span>
+    </div>
+  );
+}
+
+function PageView() {
+  const { currentPage, sessionRestoring } = usePrizm();
+
+  // Signed in last time: wait for the account to load instead of flashing Guest Mode.
+  if (sessionRestoring) return <PageLoading label="Signing you back in…" />;
+
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <PageSwitch currentPage={currentPage} />
+    </Suspense>
+  );
+}
+
+function PageSwitch({ currentPage }: { currentPage: string }) {
   switch (currentPage) {
     case 'home':
       return <HomePage />;
@@ -371,7 +406,9 @@ function AppShell() {
 function PortalShell() {
   return (
     <>
-      <DeveloperPortalPage />
+      <Suspense fallback={<PageLoading />}>
+        <DeveloperPortalPage />
+      </Suspense>
       <AuthPromptModal />
       <PremiumCheckoutModal />
       <ConfirmModal />

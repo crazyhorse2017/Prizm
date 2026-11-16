@@ -1161,6 +1161,7 @@ function mapPostRow(
         postMentionSet.has(h)
       )
     : [];
+  const postImageList = parseStoredPostImages(r.images_json, r.image_data_url);
 
   return {
     id: r.id,
@@ -1171,8 +1172,10 @@ function mapPostRow(
     colors,
     tags,
     style: parsedStyle,
-    imageDataUrl: r.image_data_url || null,
-    images: parseStoredPostImages(r.images_json, r.image_data_url),
+    // The first image used to be sent twice (here and in `images`), doubling feed downloads.
+    // Clients read `images`; `imageDataUrl` stays only for legacy posts that have no images list.
+    imageDataUrl: postImageList.length ? null : r.image_data_url || null,
+    images: postImageList,
     file: parseStoredPostFile(r.file_json),
     codeSnippet: r.code_snippet || null,
     codeLanguage: r.code_language || null,
@@ -2238,6 +2241,14 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   }
 
   // 5. Public Community Feed Read
+  // Announcements only (the site banner). Loading them used to download the whole feed.
+  if (path === '/api/announcements' && method === 'GET') {
+    const announcements = env?.DB
+      ? await listActivePublicAnnouncements(env.DB, env, getNowIso(env))
+      : [];
+    return json({ ok: true, announcements });
+  }
+
   if (path === '/api/posts' && method === 'GET') {
     const uid = currentUser ? currentUser.id : '';
     const filter = (url.searchParams.get('filter') || 'all').toLowerCase();
@@ -2248,8 +2259,25 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       ? await listActivePublicAnnouncements(env.DB, env, nowIso)
       : [];
 
+    // Paging: `limit` (1–50) + `cursor` ("<createdAt>|<id>" of the last post already shown).
+    // Without `limit` every matching post is returned (older clients).
+    const limitParam = url.searchParams.get('limit');
+    const pageLimit = limitParam ? Math.min(50, Math.max(1, Math.floor(Number(limitParam)) || 20)) : 0;
+    const cursorRaw = String(url.searchParams.get('cursor') || '');
+    const cursorSep = cursorRaw.lastIndexOf('|');
+    const cursorAt = cursorSep > 0 ? cursorRaw.slice(0, cursorSep) : '';
+    const cursorId = cursorSep > 0 ? cursorRaw.slice(cursorSep + 1) : '';
+    const authorFilter = String(url.searchParams.get('author') || '').trim();
+
+    // 1. Light scan for filtering/search: text, counts, and media flags only. Images, files, and
+    //    avatars (the heavy part) are loaded afterwards for just the page being returned.
     const rowsRes = await env.DB.prepare(
-      `SELECT p.*, u.username AS author_username, u.display_name AS author_display_name, u.avatar_data_url AS author_avatar,
+      `SELECT p.id, p.author_id, p.kind, p.title, p.caption, p.colors_json, p.tags_json, p.style_json,
+        p.code_snippet, p.code_language, p.created_at,
+        (p.image_data_url IS NOT NULL AND p.image_data_url <> '') AS has_legacy_image,
+        (p.images_json IS NOT NULL AND p.images_json <> '[]') AS has_images,
+        (p.file_json IS NOT NULL AND p.file_json <> '') AS has_file,
+        u.username AS author_username, u.display_name AS author_display_name,
         u.plan_tier AS author_plan_tier, u.premium_expires_at AS author_premium_expires_at, u.email AS author_email,
         u.watchlisted_at AS author_watchlisted_at,
         au.role AS author_admin_role, au.custom_badge AS author_custom_badge, au.custom_badge_label AS author_custom_badge_label,
@@ -2261,12 +2289,26 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       FROM posts p
       JOIN users u ON u.id = p.author_id
       LEFT JOIN admin_users au ON au.user_id = u.id
-      ORDER BY p.created_at DESC`
+      ORDER BY p.created_at DESC, p.id DESC`
     )
       .bind(uid, uid)
       .all();
 
     const rawPostRows = rowsRes.results || [];
+    const hasMediaById = new Map<string, boolean>();
+    for (const r of rawPostRows) {
+      hasMediaById.set(
+        String(r.id),
+        Boolean(
+          Number(r.has_images) ||
+            Number(r.has_legacy_image) ||
+            Number(r.has_file) ||
+            (typeof r.images_json === 'string' && r.images_json !== '[]' && r.images_json !== '') ||
+            r.image_data_url ||
+            r.file_json
+        )
+      );
+    }
     const [postAuthorBadges, postMentions] = await Promise.all([
       loadUserBadgesMap(
         env.DB,
@@ -2290,7 +2332,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     else if (filter === 'colors') posts = posts.filter((p) => p.kind === 'color');
     else if (filter === 'projects') {
       posts = posts.filter((p) =>
-        Boolean(p.imageDataUrl || p.images?.length || p.file || p.codeSnippet || p.kind === 'note')
+        Boolean(hasMediaById.get(String(p.id)) || p.codeSnippet || p.kind === 'note')
       );
     } else if (filter === 'friends' && currentUser) {
       const fRes = await env.DB.prepare(
@@ -2332,7 +2374,51 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         );
       }
     }
-    return json({ ok: true, posts, announcements });
+
+    if (authorFilter) posts = posts.filter((p) => String(p.author?.id || '') === authorFilter);
+
+    // Newest first, ties broken by id, so the cursor is stable.
+    posts.sort((a, b) =>
+      a.createdAt === b.createdAt
+        ? String(b.id).localeCompare(String(a.id))
+        : String(b.createdAt).localeCompare(String(a.createdAt))
+    );
+    if (cursorAt) {
+      posts = posts.filter(
+        (p) => p.createdAt < cursorAt || (p.createdAt === cursorAt && String(p.id) < cursorId)
+      );
+    }
+    const hasMore = pageLimit > 0 && posts.length > pageLimit;
+    if (pageLimit > 0) posts = posts.slice(0, pageLimit);
+    const lastPost = posts[posts.length - 1];
+    const nextCursor = hasMore && lastPost ? `${lastPost.createdAt}|${lastPost.id}` : null;
+
+    // 2. Heavy fields (images, file, author avatar) for just this page.
+    if (posts.length > 0) {
+      const ids = posts.map((p) => String(p.id));
+      const placeholders = ids.map(() => '?').join(', ');
+      const heavyRes = await env.DB.prepare(
+        `SELECT p.id, p.image_data_url, p.images_json, p.file_json, u.avatar_data_url AS author_avatar FROM posts p JOIN users u ON u.id = p.author_id WHERE p.id IN (${placeholders})`
+      )
+        .bind(...ids)
+        .all();
+      const heavyById = new Map<string, any>();
+      for (const h of heavyRes.results || []) heavyById.set(String(h.id), h);
+      posts = posts.map((p) => {
+        const h = heavyById.get(String(p.id));
+        if (!h) return p;
+        const images = parseStoredPostImages(h.images_json, h.image_data_url);
+        return {
+          ...p,
+          images,
+          imageDataUrl: images.length ? null : h.image_data_url || null,
+          file: parseStoredPostFile(h.file_json),
+          author: { ...p.author, avatarDataUrl: h.author_avatar || null },
+        };
+      });
+    }
+
+    return json({ ok: true, posts, announcements, nextCursor, hasMore });
   }
 
   // 6. Auth Endpoints
@@ -4218,7 +4304,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         JSON.stringify(colors),
         JSON.stringify(tags),
         styleJson,
-        imageDataUrl,
+        // Images live in images_json; the legacy column stays empty so each image is stored once.
+        postImages.length ? null : imageDataUrl,
         JSON.stringify(postImages),
         postFile ? JSON.stringify(postFile) : null,
         codeSnippet,
@@ -4256,7 +4343,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       colors,
       tags,
       style: staffStyle,
-      imageDataUrl,
+      imageDataUrl: postImages.length ? null : imageDataUrl,
       images: postImages,
       file: postFile,
       codeSnippet,

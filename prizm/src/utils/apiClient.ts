@@ -88,6 +88,7 @@ export const apiClient = {
   getDailyColor: () => requestJson('/api/daily-color', { method: 'GET' }),
   getDailyPalette: () => requestJson('/api/daily-palette', { method: 'GET' }),
   getMe: () => requestJson('/api/auth/me', { method: 'GET' }),
+  getAnnouncements: () => requestJson('/api/announcements', { method: 'GET' }),
   register: (payload: any) => requestJson('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload: any) => requestJson('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   logout: () => requestJson('/api/auth/logout', { method: 'POST' }),
@@ -133,8 +134,18 @@ export const apiClient = {
     requestJson(`/api/saved/palettes/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteSavedPalette: (idOrAll: string) =>
     requestJson(`/api/saved/palettes/${encodeURIComponent(idOrAll)}`, { method: 'DELETE' }),
-  getPosts: (filter: string = 'all', q: string = '') =>
-    requestJson(`/api/posts?filter=${encodeURIComponent(filter)}&q=${encodeURIComponent(q)}`, { method: 'GET' }),
+  /** Community posts. Pass `limit` (max 50) and the previous response's `nextCursor` to page. */
+  getPosts: (
+    filter: string = 'all',
+    q: string = '',
+    opts: { limit?: number; cursor?: string | null; author?: string } = {}
+  ) => {
+    let url = `/api/posts?filter=${encodeURIComponent(filter)}&q=${encodeURIComponent(q)}`;
+    if (opts.limit) url += `&limit=${encodeURIComponent(String(opts.limit))}`;
+    if (opts.cursor) url += `&cursor=${encodeURIComponent(opts.cursor)}`;
+    if (opts.author) url += `&author=${encodeURIComponent(opts.author)}`;
+    return requestJson(url, { method: 'GET' });
+  },
   createPost: (payload: any) => requestJson('/api/posts', { method: 'POST', body: JSON.stringify(payload) }),
   toggleLikePost: (id: string) => requestJson(`/api/posts/${encodeURIComponent(id)}/like`, { method: 'POST' }),
   toggleSavePost: (id: string) => requestJson(`/api/posts/${encodeURIComponent(id)}/save`, { method: 'POST' }),

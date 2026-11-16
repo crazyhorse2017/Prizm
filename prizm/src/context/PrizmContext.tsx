@@ -55,6 +55,7 @@ import {
   reopenCookieBanner as reopenCookieBannerUtil,
   DEFAULT_GUEST_STATE,
 } from '../utils/cookieConsent.ts';
+import { readSessionHint, writeSessionHint, clearSessionHint } from '../utils/sessionHint.ts';
 import { getTierEntitlements, canUseExportFormat } from '../utils/plans.ts';
 import { resolveKeyboardShortcut } from '../utils/keyboardShortcuts.ts';
 
@@ -269,6 +270,8 @@ export interface PrizmContextValue {
   toggleTheme: () => void;
   randomizeActiveColor: () => void;
   backendStatus: { checked: boolean; d1Bound: boolean };
+  /** True on load while a previously signed-in session is being restored (avoids a Guest Mode flash). */
+  sessionRestoring: boolean;
   user: UserProfile | null;
   setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>;
   planTier: PlanTier;
@@ -383,6 +386,8 @@ const DEFAULT_GUEST_AI_QUOTA: AiQuotaState = Object.freeze({
 
 export function PrizmProvider({ children }: { children: ReactNode }) {
   const initialGuest = readGuestStateIfAllowed(null, DEFAULT_GUEST_STATE);
+  // Signed-in last time? Start with that account's theme instead of the dark default.
+  const [initialSessionHint] = useState(() => readSessionHint());
 
   const [currentPage, setCurrentPage] = useState<string>(() => {
     if (typeof window === 'undefined' || isDeveloperPortalRoute()) {
@@ -399,8 +404,11 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const [activeColor, setActiveColorState] = useState<string>(initialGuest.activeColor);
   const [activePalette, setActivePaletteState] = useState<string[]>(initialGuest.activePalette);
   const [settings, setSettingsState] = useState<WorkspaceSettings>(() =>
-    resolveNextSessionPreferences(initialGuest)
+    resolveNextSessionPreferences(
+      initialSessionHint ? (initialSessionHint.settings as any) : initialGuest
+    )
   );
+  const [sessionRestoring, setSessionRestoring] = useState<boolean>(() => Boolean(initialSessionHint));
   const previousUserIdRef = useRef<string | null>(null);
 
   // Cookie Consent State
@@ -731,7 +739,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
 
   const refreshAnnouncements = useCallback(async () => {
     try {
-      const res = await apiClient.getPosts('all', '');
+      const res = await apiClient.getAnnouncements();
       if (res.ok && Array.isArray(res.data?.announcements)) {
         setAnnouncements(res.data.announcements);
       }
@@ -859,25 +867,49 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
 
   const refreshSession = useCallback(async () => {
     try {
+      // Health, account, and announcements load side by side (sign-in used to wait for health).
+      const mePromise = apiClient.getMe().catch(() => null);
+      void refreshAnnouncements();
       const h = await apiClient.health();
-      setBackendStatus({ checked: true, d1Bound: Boolean(h?.data?.d1Bound) });
       if (h?.data?.d1Bound) {
-        const [me] = await Promise.all([apiClient.getMe(), refreshAnnouncements()]);
-        if (me.ok && me.data?.authenticated && me.data?.user) {
+        const me = await mePromise;
+        setBackendStatus({ checked: true, d1Bound: true });
+        if (me && me.ok && me.data?.authenticated && me.data?.user) {
           applyAuthSessionBundle(me.data);
         } else {
           applyAuthSessionBundle({
             authenticated: false,
             user: null,
-            siteStatus: me.data?.siteStatus,
-            suspendedAccount: me.data?.suspendedAccount,
+            siteStatus: me?.data?.siteStatus,
+            suspendedAccount: me?.data?.suspendedAccount,
           } as any);
         }
+      } else {
+        setBackendStatus({ checked: true, d1Bound: false });
       }
     } catch {
       setBackendStatus({ checked: true, d1Bound: false });
+    } finally {
+      setSessionRestoring(false);
     }
   }, [applyAuthSessionBundle, refreshAnnouncements]);
+
+  // Keep the session hint in sync: remember the signed-in account's display settings; forget
+  // them once the visit is confirmed to be a guest.
+  useEffect(() => {
+    if (user) {
+      writeSessionHint(settings as any);
+    } else if (backendStatus.checked && !sessionRestoring) {
+      clearSessionHint();
+    }
+  }, [user, settings, backendStatus.checked, sessionRestoring, cookieConsent]);
+
+  // Never leave the "restoring" state up forever (e.g. offline).
+  useEffect(() => {
+    if (!sessionRestoring) return;
+    const t = window.setTimeout(() => setSessionRestoring(false), 10000);
+    return () => window.clearTimeout(t);
+  }, [sessionRestoring]);
 
   // Live badge sync: refresh own badges + friend badges and bump `badgeRevision`
   // so feeds, DMs, comments & admin tools re-fetch without a page reload.
@@ -1376,6 +1408,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     toggleTheme,
     randomizeActiveColor,
     backendStatus,
+    sessionRestoring,
     user,
     setUser,
     planTier,

@@ -1,14 +1,14 @@
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Lock, LogOut, Mail, ShieldAlert, Snowflake } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
-import { APPEAL_EMAIL } from '../../utils/contactEmails.ts';
+import { APPEAL_EMAIL, buildGmailComposeUrl, buildMailtoUrl } from '../../utils/contactEmails.ts';
 
 export function FrozenAccountBanner() {
   const { user } = usePrizm();
   if (!user || user.accountStatus !== 'frozen') return null;
 
-  const subject = encodeURIComponent(`Account Freeze Appeal — @${user.username}`);
-  const mailHref = `mailto:${APPEAL_EMAIL}?subject=${subject}`;
+  // Appeals open a Gmail compose tab by default (not the computer's default mail app).
+  const mailHref = buildGmailComposeUrl(APPEAL_EMAIL, `Account Freeze Appeal — @${user.username}`);
 
   return (
     <div
@@ -46,6 +46,9 @@ export function FrozenAccountBanner() {
 
       <a
         href={mailHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Opens Gmail in a new tab"
         className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-sky-400/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 transition-colors shrink-0"
       >
         <Mail size={14} />
@@ -72,8 +75,10 @@ export function SuspendedLockOverlay() {
   const appealEmail = suspendedLock?.appealEmail || APPEAL_EMAIL;
   const suspendedAt = suspendedLock?.suspendedAt || user?.suspendedAt || null;
 
-  const subject = encodeURIComponent(`Account Suspension Appeal — @${username}`);
-  const mailHref = `mailto:${appealEmail}?subject=${subject}`;
+  const subject = `Account Suspension Appeal — @${username}`;
+  // Gmail compose tab by default; a small link below offers the computer's own email app.
+  const mailHref = buildGmailComposeUrl(appealEmail, subject);
+  const otherAppHref = buildMailtoUrl(appealEmail, subject);
 
   const handleSwitchAccount = async () => {
     clearSuspendedLock();
@@ -133,6 +138,9 @@ export function SuspendedLockOverlay() {
         <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <a
             href={mailHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Opens Gmail in a new tab"
             className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90"
             style={{
               backgroundColor: 'var(--accent)',
@@ -151,6 +159,12 @@ export function SuspendedLockOverlay() {
             Switch Account
           </button>
         </div>
+        <p className="mt-3 text-[11px] text-[var(--text-secondary)] text-center sm:text-left">
+          Don&apos;t use Gmail?{' '}
+          <a href={otherAppHref} className="font-semibold underline text-[var(--text)] hover:text-[var(--accent)]">
+            Use another email app
+          </a>
+        </p>
       </div>
     </div>,
     document.body

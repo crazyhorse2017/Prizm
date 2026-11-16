@@ -405,7 +405,64 @@ WHERE NOT EXISTS (
   }
 }
 
+const COLUMN_UPGRADES: readonly { table: string; columns: readonly TableColumnDef[] }[] = [
+  { table: 'users', columns: [...USER_V3_COLUMNS, ...USER_V5_COLUMNS, ...USER_V6_COLUMNS] },
+  { table: 'admin_users', columns: ADMIN_USER_V4_COLUMNS },
+  { table: 'posts', columns: [...POST_V4_COLUMNS, ...POST_V5_COLUMNS, ...POST_V8_COLUMNS] },
+  { table: 'direct_messages', columns: DM_V6_COLUMNS },
+];
+
+/**
+ * Fast path for real D1: send every CREATE ... IF NOT EXISTS plus the column checks as ONE batch
+ * (one network round trip instead of ~50 sequential ones), then add only the columns that are
+ * actually missing. Returns false when batching is unavailable or fails, so the caller falls back
+ * to the original statement-by-statement path.
+ */
+async function runBatchedSchemaInit(db: any): Promise<boolean> {
+  if (typeof db.batch !== 'function') return false;
+  let results: any[];
+  try {
+    results = await db.batch([
+      ...DDL_STATEMENTS.map((sql) => db.prepare(sql)),
+      ...COLUMN_UPGRADES.map((u) => db.prepare(`PRAGMA table_info(${u.table})`)),
+    ]);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(results) || results.length !== DDL_STATEMENTS.length + COLUMN_UPGRADES.length) {
+    return false;
+  }
+  const pragmaResults = results.slice(DDL_STATEMENTS.length);
+  const alters: string[] = [];
+  for (let i = 0; i < COLUMN_UPGRADES.length; i++) {
+    const rows = Array.isArray(pragmaResults[i]?.results) ? pragmaResults[i].results : [];
+    if (rows.length === 0) return false; // couldn't inspect: use the careful path
+    const existing = new Set(rows.map((r: any) => String(r?.name || '').toLowerCase()));
+    for (const col of COLUMN_UPGRADES[i].columns) {
+      if (!existing.has(col.name.toLowerCase())) {
+        alters.push(`ALTER TABLE ${COLUMN_UPGRADES[i].table} ADD COLUMN ${col.name} ${col.definition}`);
+      }
+    }
+  }
+  for (const sql of alters) {
+    try {
+      await db.prepare(sql).run();
+    } catch {
+      // Another isolate may have added it concurrently
+    }
+  }
+  return true;
+}
+
 async function runSchemaInit(db: any, nowIso: string): Promise<void> {
+  if (await runBatchedSchemaInit(db)) {
+    // Independent steps run side by side; staff badges need the admin rows, so they go last.
+    await Promise.all([upgradeAdminRoleConstraint(db), normalizeLegacyFriends(db)]);
+    await Promise.all([syncPermanentOwnerAdminRow(db, nowIso), syncDefaultTeamAdminRows(db, nowIso)]);
+    await syncStaffPresetBadges(db, nowIso);
+    return;
+  }
+
   // 1. Conditionally add missing V3/V5/V6 columns to users
   await ensureTableColumns(db, 'users', USER_V3_COLUMNS);
   await ensureTableColumns(db, 'users', USER_V5_COLUMNS);
