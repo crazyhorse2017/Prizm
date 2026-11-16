@@ -224,7 +224,14 @@ function AppShell() {
     if (currentPage === 'profile' && viewedProfileUsername) {
       document.title = `@${viewedProfileUsername} — Prizm Profile`;
     } else {
-      document.title = PAGE_TITLES[currentPage] || 'Prizm';
+      // Branded titles (shown in browser tabs and Google results), e.g. "Color Explorer — Prizm".
+      const pageTitle = PAGE_TITLES[currentPage] || 'Prizm';
+      document.title =
+        currentPage === 'home'
+          ? 'Prizm — Color Studio'
+          : pageTitle.includes('Prizm')
+            ? pageTitle
+            : `${pageTitle} — Prizm`;
     }
   }, [currentPage, viewedProfileUsername]);
 

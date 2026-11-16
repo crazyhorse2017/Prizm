@@ -1,0 +1,14 @@
+# Prizm — search engine crawling rules
+User-agent: *
+Allow: /
+
+# Server API and signed-in-only pages (nothing useful to index)
+Disallow: /api/
+Disallow: /administrator-tools
+Disallow: /admin
+Disallow: /developer
+Disallow: /messages
+Disallow: /settings
+Disallow: /saved
+
+Sitemap: https://prizmstudios.app/sitemap.xml

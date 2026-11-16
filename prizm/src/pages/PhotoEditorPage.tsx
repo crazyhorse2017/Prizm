@@ -30,7 +30,7 @@ const PLACEHOLDER_SIZE = { width: 1500, height: 1000 };
  * and set this to its path, e.g. '/photo-editor-sample.jpg'.
  * null = the colorful sample generated in code. If the file can't load, that sample is used.
  */
-const SAMPLE_PHOTO_URL: string | null = '/photo-editor-sample.jpg';
+const SAMPLE_PHOTO_URL: string | null = null;
 
 function fitWithin(width: number, height: number, max: number): { width: number; height: number } {
   const scale = Math.min(1, max / Math.max(width, height));
