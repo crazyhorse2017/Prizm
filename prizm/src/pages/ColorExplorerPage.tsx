@@ -58,7 +58,6 @@ const QUICK_COLORS = [
   '#10B981',
   '#F59E0B',
   '#0B0F19',
-  '#808080',
 ];
 
 export function ColorExplorerPage() {
