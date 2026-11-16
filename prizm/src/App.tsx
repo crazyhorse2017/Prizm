@@ -30,47 +30,93 @@ import { CookieConsentBanner } from './components/ui/CookieConsentBanner.tsx';
 import { CvdScreenFilterSvg } from './components/ui/CvdScreenFilterSvg.tsx';
 
 import { HomePage } from './pages/HomePage.tsx';
-import { ColorExplorerPage } from './pages/ColorExplorerPage.tsx';
-import { ColorHarmonyPage } from './pages/ColorHarmonyPage.tsx';
-import { ColorPairingPage } from './pages/ColorPairingPage.tsx';
-import { ColorCatalogPage } from './pages/ColorCatalogPage.tsx';
-import { ColorOfTheDayPage } from './pages/ColorOfTheDayPage.tsx';
-import { PaletteOfTheDayPage } from './pages/PaletteOfTheDayPage.tsx';
-import { QuickCreatePage } from './pages/QuickCreatePage.tsx';
-import { PaletteMakerPage } from './pages/PaletteMakerPage.tsx';
-import { GradientGeneratorPage } from './pages/GradientGeneratorPage.tsx';
-import { ImageEyedropperPage } from './pages/ImageEyedropperPage.tsx';
-import { ContrastCheckerPage } from './pages/ContrastCheckerPage.tsx';
-import { DesignPreviewPage } from './pages/DesignPreviewPage.tsx';
-import { CssGeneratorPage } from './pages/CssGeneratorPage.tsx';
-import { FeedPage } from './pages/FeedPage.tsx';
-import { SavedPalettesPage } from './pages/SavedPalettesPage.tsx';
-import { PrizmAiPage } from './pages/PrizmAiPage.tsx';
-import { ProfilePage } from './pages/ProfilePage.tsx';
-import { SettingsPage } from './pages/SettingsPage.tsx';
-import { UpdatesPage } from './pages/UpdatesPage.tsx';
 import {
   FrozenAccountBanner,
   SuspendedLockOverlay,
   FlaggedUsernameModal,
 } from './components/ui/AccountModerationOverlays.tsx';
 
-// The three largest pages (Administrator Tools, Messages with its emoji data, and the Developer
-// Portal IDE) load on demand, so every other page downloads and starts faster.
-const DeveloperPage = lazy(() =>
-  import('./pages/DeveloperPage.tsx').then((m) => ({ default: m.DeveloperPage }))
-);
-const MessagesPage = lazy(() =>
-  import('./pages/MessagesPage.tsx').then((m) => ({ default: m.MessagesPage }))
-);
-const PhotoEditorPage = lazy(() =>
-  import('./pages/PhotoEditorPage.tsx').then((m) => ({ default: m.PhotoEditorPage }))
-);
+// Every page except Home loads on demand, so the first download (what phones and Google's
+// PageSpeed measure) is only the app shell + Home. The same loaders are prefetched in idle time
+// after the page settles, so moving to another page is still instant.
+const PAGE_LOADERS = {
+  explorer: () => import('./pages/ColorExplorerPage.tsx').then((m) => ({ default: m.ColorExplorerPage })),
+  harmony: () => import('./pages/ColorHarmonyPage.tsx').then((m) => ({ default: m.ColorHarmonyPage })),
+  pairing: () => import('./pages/ColorPairingPage.tsx').then((m) => ({ default: m.ColorPairingPage })),
+  catalog: () => import('./pages/ColorCatalogPage.tsx').then((m) => ({ default: m.ColorCatalogPage })),
+  dailyColor: () => import('./pages/ColorOfTheDayPage.tsx').then((m) => ({ default: m.ColorOfTheDayPage })),
+  dailyPalette: () => import('./pages/PaletteOfTheDayPage.tsx').then((m) => ({ default: m.PaletteOfTheDayPage })),
+  quickCreate: () => import('./pages/QuickCreatePage.tsx').then((m) => ({ default: m.QuickCreatePage })),
+  paletteMaker: () => import('./pages/PaletteMakerPage.tsx').then((m) => ({ default: m.PaletteMakerPage })),
+  gradients: () => import('./pages/GradientGeneratorPage.tsx').then((m) => ({ default: m.GradientGeneratorPage })),
+  eyedropper: () => import('./pages/ImageEyedropperPage.tsx').then((m) => ({ default: m.ImageEyedropperPage })),
+  photoEditor: () => import('./pages/PhotoEditorPage.tsx').then((m) => ({ default: m.PhotoEditorPage })),
+  contrast: () => import('./pages/ContrastCheckerPage.tsx').then((m) => ({ default: m.ContrastCheckerPage })),
+  designPreview: () => import('./pages/DesignPreviewPage.tsx').then((m) => ({ default: m.DesignPreviewPage })),
+  cssGenerator: () => import('./pages/CssGeneratorPage.tsx').then((m) => ({ default: m.CssGeneratorPage })),
+  feed: () => import('./pages/FeedPage.tsx').then((m) => ({ default: m.FeedPage })),
+  messages: () => import('./pages/MessagesPage.tsx').then((m) => ({ default: m.MessagesPage })),
+  updates: () => import('./pages/UpdatesPage.tsx').then((m) => ({ default: m.UpdatesPage })),
+  saved: () => import('./pages/SavedPalettesPage.tsx').then((m) => ({ default: m.SavedPalettesPage })),
+  ai: () => import('./pages/PrizmAiPage.tsx').then((m) => ({ default: m.PrizmAiPage })),
+  profile: () => import('./pages/ProfilePage.tsx').then((m) => ({ default: m.ProfilePage })),
+  settings: () => import('./pages/SettingsPage.tsx').then((m) => ({ default: m.SettingsPage })),
+  developer: () => import('./pages/DeveloperPage.tsx').then((m) => ({ default: m.DeveloperPage })),
+};
+
+const ColorExplorerPage = lazy(PAGE_LOADERS.explorer);
+const ColorHarmonyPage = lazy(PAGE_LOADERS.harmony);
+const ColorPairingPage = lazy(PAGE_LOADERS.pairing);
+const ColorCatalogPage = lazy(PAGE_LOADERS.catalog);
+const ColorOfTheDayPage = lazy(PAGE_LOADERS.dailyColor);
+const PaletteOfTheDayPage = lazy(PAGE_LOADERS.dailyPalette);
+const QuickCreatePage = lazy(PAGE_LOADERS.quickCreate);
+const PaletteMakerPage = lazy(PAGE_LOADERS.paletteMaker);
+const GradientGeneratorPage = lazy(PAGE_LOADERS.gradients);
+const ImageEyedropperPage = lazy(PAGE_LOADERS.eyedropper);
+const PhotoEditorPage = lazy(PAGE_LOADERS.photoEditor);
+const ContrastCheckerPage = lazy(PAGE_LOADERS.contrast);
+const DesignPreviewPage = lazy(PAGE_LOADERS.designPreview);
+const CssGeneratorPage = lazy(PAGE_LOADERS.cssGenerator);
+const FeedPage = lazy(PAGE_LOADERS.feed);
+const MessagesPage = lazy(PAGE_LOADERS.messages);
+const UpdatesPage = lazy(PAGE_LOADERS.updates);
+const SavedPalettesPage = lazy(PAGE_LOADERS.saved);
+const PrizmAiPage = lazy(PAGE_LOADERS.ai);
+const ProfilePage = lazy(PAGE_LOADERS.profile);
+const SettingsPage = lazy(PAGE_LOADERS.settings);
+const DeveloperPage = lazy(PAGE_LOADERS.developer);
 const DeveloperPortalPage = lazy(() =>
   import('./pages/developer-portal/DeveloperPortalPage.tsx').then((m) => ({
     default: m.DeveloperPortalPage,
   }))
 );
+
+/** Warm up the other pages once the visit has settled (doesn't compete with the first load). */
+function usePrefetchPagesWhenIdle(skip: boolean) {
+  useEffect(() => {
+    if (skip || typeof window === 'undefined') return;
+    const loaders = Object.values(PAGE_LOADERS);
+    let cancelled = false;
+    let timer = 0;
+    const idle = (cb: () => void) => {
+      const ric = (window as any).requestIdleCallback;
+      if (typeof ric === 'function') ric(cb, { timeout: 2000 });
+      else window.setTimeout(cb, 200);
+    };
+    const next = (i: number) => {
+      if (cancelled || i >= loaders.length) return;
+      idle(() => {
+        loaders[i]().catch(() => {}).finally(() => next(i + 1));
+      });
+    };
+    timer = window.setTimeout(() => next(0), 6000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [skip]);
+}
 
 function PageLoading({ label = 'Loading…' }: { label?: string }) {
   return (
@@ -192,6 +238,8 @@ function AppShell() {
     setAuthModal,
     constructionBypassedPages,
   } = usePrizm();
+
+  usePrefetchPagesWhenIdle(false);
 
   const canonicalPage = normalizeRouteId(currentPage);
   // Visitors can "Continue Anyway" past an Under Construction page (but never past a Site Freeze).
