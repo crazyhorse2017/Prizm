@@ -245,7 +245,7 @@ export function UserDossierModerationPanel({
   onRefresh: () => Promise<void> | void;
   onBannedDeleted: () => void;
 }) {
-  const { badgeRevision, notifyBadgesChanged } = usePrizm();
+  const { notifyBadgesChanged } = usePrizm();
   const [catalogBadges, setCatalogBadges] = useState<BadgeDefinition[]>([]);
   const [assignedIds, setAssignedIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -274,7 +274,7 @@ export function UserDossierModerationPanel({
     return () => {
       cancelled = true;
     };
-  }, [canManageBadges, badgeRevision]);
+  }, [canManageBadges]);
 
   if (!targetUser || targetUser.isOwner) return null;
 

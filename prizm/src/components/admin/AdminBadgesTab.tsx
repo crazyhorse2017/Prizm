@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -47,7 +47,7 @@ export function AdminBadgesTab({
   showToast,
   adminUsers = [],
 }: AdminBadgesTabProps) {
-  const { badgeRevision, notifyBadgesChanged } = usePrizm();
+  const { notifyBadgesChanged } = usePrizm();
   const [badges, setBadges] = useState<BadgeDefinition[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -77,39 +77,46 @@ export function AdminBadgesTab({
     return Math.min(10000, maxRank + 1);
   }, []);
 
+  // Read the form state through refs so loadBadges stays stable (starting an edit must not reload).
+  const editingIdRef = useRef<string | null>(null);
+  editingIdRef.current = editingId;
+  const rankDirtyRef = useRef(false);
+  rankDirtyRef.current = rankDirty;
+
+  /**
+   * Badge Studio loads the catalog once when opened, then ONLY after a save/delete/reorder
+   * (the handlers below call this). There is no background polling. Reloads after saves swap
+   * the list in place without a loading spinner.
+   */
   const loadBadges = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      // Background (live-sync) refreshes swap data in place: no spinner, no error toasts.
-      const silent = Boolean(opts?.silent);
-      if (!silent) setLoading(true);
+    async (opts?: { initial?: boolean }) => {
+      const initial = Boolean(opts?.initial);
+      if (initial) setLoading(true);
       try {
         const res = await apiClient.adminGetBadges(false);
         if (res.ok && Array.isArray(res.data?.badges)) {
           const sorted = [...res.data.badges].sort(
             (a: BadgeDefinition, b: BadgeDefinition) => Number(a.rank) - Number(b.rank)
           );
-          setBadges((prev) => (JSON.stringify(prev) === JSON.stringify(sorted) ? prev : sorted));
-          if (!editingId && !rankDirty) {
+          setBadges(sorted);
+          if (!editingIdRef.current && !rankDirtyRef.current) {
             setRank(computeNextDefaultRank(sorted));
           }
-        } else if (!silent) {
+        } else {
           showToast(res.data?.error || 'Could not load badges.', 'error');
         }
       } finally {
-        if (!silent) setLoading(false);
+        if (initial) setLoading(false);
       }
     },
-    [computeNextDefaultRank, editingId, rankDirty, showToast]
+    [computeNextDefaultRank, showToast]
   );
 
   useEffect(() => {
-    void loadBadges();
-  }, [loadBadges]);
-
-  useEffect(() => {
-    if (badgeRevision > 0) void loadBadges({ silent: true });
+    void loadBadges({ initial: true });
+    // Load once when Badge Studio opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [badgeRevision]);
+  }, []);
 
   const resetForm = (badgeList: BadgeDefinition[] = badges) => {
     setEditingId(null);

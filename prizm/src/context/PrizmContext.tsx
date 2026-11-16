@@ -450,7 +450,6 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const [dmShareDraft, setDmShareDraft] = useState<DmAttachment | null>(null);
   const [dmOpenPeerUsername, setDmOpenPeerUsername] = useState<string | null>(null);
   const [badgeRevision, setBadgeRevision] = useState<number>(0);
-  const badgeRevisionTokenRef = useRef<string | null>(null);
 
   const setSuspendedLock = useCallback((notice: SuspendedAccountNotice | null) => {
     setSuspendedLockState(notice);
@@ -894,51 +893,13 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     setBadgeRevision((n) => n + 1);
   }, [refreshAnnouncements]);
 
+  // Called by admin tools right after a badge change is saved.
   const notifyBadgesChanged = useCallback(async () => {
-    try {
-      const res = await apiClient.getBadgeRevision();
-      if (res.ok) {
-        badgeRevisionTokenRef.current = String(res.data?.revision ?? '');
-      }
-    } catch {
-      // ignore
-    }
     await refreshBadgeData();
   }, [refreshBadgeData]);
 
-  useEffect(() => {
-    if (!backendStatus.d1Bound || isPortalRoute || typeof window === 'undefined') return;
-    let cancelled = false;
-    const check = async () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      try {
-        const res = await apiClient.getBadgeRevision();
-        if (cancelled || !res.ok) return;
-        const token = String(res.data?.revision ?? '');
-        if (badgeRevisionTokenRef.current === null) {
-          badgeRevisionTokenRef.current = token;
-          return;
-        }
-        if (token !== badgeRevisionTokenRef.current) {
-          badgeRevisionTokenRef.current = token;
-          await refreshBadgeData();
-        }
-      } catch {
-        // ignore transient network errors
-      }
-    };
-    void check();
-    const timer = window.setInterval(() => void check(), 10000);
-    const onWake = () => void check();
-    window.addEventListener('focus', onWake);
-    document.addEventListener('visibilitychange', onWake);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', onWake);
-      document.removeEventListener('visibilitychange', onWake);
-    };
-  }, [backendStatus.d1Bound, isPortalRoute, refreshBadgeData]);
+  // No background badge polling: badge data refreshes only when an admin saves a badge change
+  // (notifyBadgesChanged) or the page is loaded/refreshed. Polling every 10s caused visible reloads.
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || '');
