@@ -1,13 +1,16 @@
-import { Clock, Home, Lock, Terminal, Wrench } from 'lucide-react';
+import { ArrowRight, Clock, Home, Lock, Terminal, Wrench } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import {
+  BUG_REPORT_EMAIL,
   DEFAULT_FREEZE_MESSAGE,
   DEFAULT_FREEZE_TITLE,
+  getRouteOptionLabel,
   isSiteFreezeLocked,
 } from '../../utils/siteStateHelpers.ts';
+import { BugReportLink } from './BugReportButton.tsx';
 
-export function UnderConstructionView() {
-  const { siteStatus, user, navigate, setAuthModal } = usePrizm();
+export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
+  const { siteStatus, user, navigate, setAuthModal, continueToConstructionPage } = usePrizm();
 
   // A Global Site Freeze shows its own title / message / ETA on every page for non-admins.
   const frozen = isSiteFreezeLocked(siteStatus, user);
@@ -109,8 +112,49 @@ export function UnderConstructionView() {
               <span>Return to Home</span>
             </button>
           ) : null}
+
+          {/* Visitors may still enter a page under construction (never during a Site Freeze). */}
+          {!frozen && pageId ? (
+            <button
+              type="button"
+              onClick={() => continueToConstructionPage(pageId)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-[var(--warning)]/45 bg-[var(--warning)]/10 hover:bg-[var(--warning)]/20 text-[var(--text)] cursor-pointer transition-colors"
+            >
+              <span>Continue Anyway</span>
+              <ArrowRight size={14} />
+            </button>
+          ) : null}
         </div>
+
+        {!frozen && pageId ? (
+          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto select-text">
+            Parts of this page may not work while we build it. If something goes wrong, we&apos;d greatly
+            appreciate a bug report at{' '}
+            <BugReportLink pageLabel={getRouteOptionLabel(pageId)}>{BUG_REPORT_EMAIL}</BugReportLink>.
+          </p>
+        ) : null}
       </div>
     </section>
+  );
+}
+
+/**
+ * Slim reminder shown above a page the visitor entered with "Continue Anyway".
+ */
+export function ConstructionContinueNotice({ pageId }: { pageId: string }) {
+  const pageLabel = getRouteOptionLabel(pageId);
+  return (
+    <div className="mb-4 rounded-xl border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text)]">
+      <div className="flex items-center gap-2">
+        <Wrench size={14} className="text-[var(--warning)] shrink-0" />
+        <span>
+          <strong className="font-semibold">Under Construction:</strong> {pageLabel} may not work as expected
+          right now.
+        </span>
+      </div>
+      <BugReportLink pageLabel={pageLabel} className="shrink-0">
+        Report a bug
+      </BugReportLink>
+    </div>
   );
 }

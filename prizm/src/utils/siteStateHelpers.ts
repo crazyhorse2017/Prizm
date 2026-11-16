@@ -138,6 +138,88 @@ export const ROUTE_ALIASES: Record<string, RouteId> = {
   theory: 'home',
 };
 
+/** Where bug reports go (Under Construction "Continue Anyway" notice + the top-bar bug button). */
+export const BUG_REPORT_EMAIL = 'labs.prizm@gmail.com';
+
+export interface BugReportContext {
+  /** Human-readable page name, e.g. "Color Explorer". */
+  pageLabel?: string;
+  /** Full page URL the report is about. */
+  pageUrl?: string;
+  /** Reporter's @username when signed in. */
+  username?: string | null;
+  /** Browser user agent string. */
+  userAgent?: string;
+  /** ISO timestamp of when the report was started. */
+  timestampIso?: string;
+}
+
+export type BugReportProvider = 'gmail' | 'outlook' | 'default';
+
+/** Recipient, subject, and template body shared by every bug-report link. */
+export function buildBugReportDraft(ctx: BugReportContext = {}): { to: string; subject: string; body: string } {
+  const pageLabel = String(ctx.pageLabel || '').trim() || 'Prizm';
+  const subject = `Prizm Bug Report — ${pageLabel}`;
+  const body = [
+    'Hi Prizm team,',
+    '',
+    'I found a bug.',
+    '',
+    'What happened:',
+    '',
+    '',
+    'What I expected to happen:',
+    '',
+    '',
+    'Steps to reproduce:',
+    '1. ',
+    '2. ',
+    '3. ',
+    '',
+    '— Details (filled in automatically) —',
+    `Page: ${pageLabel}`,
+    `URL: ${String(ctx.pageUrl || '').trim() || 'unknown'}`,
+    `Account: ${ctx.username ? `@${String(ctx.username).replace(/^@/, '')}` : 'not signed in'}`,
+    `Time: ${String(ctx.timestampIso || '').trim() || new Date().toISOString()}`,
+    `Browser: ${String(ctx.userAgent || '').trim() || 'unknown'}`,
+  ].join('\n');
+  return { to: BUG_REPORT_EMAIL, subject, body };
+}
+
+/**
+ * `mailto:` link for the computer's default email app. (No email link can set the sender —
+ * the visitor's own account always fills in "From".)
+ */
+export function buildBugReportMailto(ctx: BugReportContext = {}): string {
+  const { to, subject, body } = buildBugReportDraft(ctx);
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+/** Gmail web compose window with To / Subject / Body pre-filled. */
+export function buildBugReportGmailUrl(ctx: BugReportContext = {}): string {
+  const { to, subject, body } = buildBugReportDraft(ctx);
+  return (
+    'https://mail.google.com/mail/?view=cm&fs=1' +
+    `&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  );
+}
+
+/** Outlook on the web compose window with To / Subject / Body pre-filled. */
+export function buildBugReportOutlookUrl(ctx: BugReportContext = {}): string {
+  const { to, subject, body } = buildBugReportDraft(ctx);
+  return (
+    'https://outlook.live.com/mail/0/deeplink/compose' +
+    `?to=${encodeURIComponent(to)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  );
+}
+
+/** Link for the chosen email provider. */
+export function buildBugReportUrl(provider: BugReportProvider, ctx: BugReportContext = {}): string {
+  if (provider === 'gmail') return buildBugReportGmailUrl(ctx);
+  if (provider === 'outlook') return buildBugReportOutlookUrl(ctx);
+  return buildBugReportMailto(ctx);
+}
+
 /** Defaults for the full-page Global Site Freeze screen (editable in Administrator Tools). */
 export const DEFAULT_FREEZE_TITLE = 'Site Temporarily Frozen';
 export const DEFAULT_FREEZE_MESSAGE =

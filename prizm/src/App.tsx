@@ -3,7 +3,11 @@ import { AlertTriangle, Menu, Shield } from 'lucide-react';
 import { isDeveloperPortalRoute, PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { AnnouncementBanner } from './components/AnnouncementBanner.tsx';
-import { UnderConstructionView } from './components/ui/UnderConstructionView.tsx';
+import {
+  ConstructionContinueNotice,
+  UnderConstructionView,
+} from './components/ui/UnderConstructionView.tsx';
+import { BugReportButton } from './components/ui/BugReportButton.tsx';
 import {
   ComingSoonInlineNotice,
   ComingSoonView,
@@ -12,6 +16,7 @@ import {
   isRouteComingSoonLocked,
   isRouteMarkedComingSoon,
   isRouteUnderConstruction,
+  isSiteFreezeLocked,
   normalizeRouteId,
 } from './utils/siteStateHelpers.ts';
 import { PrizmLogo } from './components/ui/PrizmLogo.tsx';
@@ -146,13 +151,20 @@ function AppShell() {
     siteStatus,
     user,
     setAuthModal,
+    constructionBypassedPages,
   } = usePrizm();
 
-  const underConstruction = isRouteUnderConstruction(currentPage, siteStatus, user);
+  const canonicalPage = normalizeRouteId(currentPage);
+  // Visitors can "Continue Anyway" past an Under Construction page (but never past a Site Freeze).
+  const constructionLocked = isRouteUnderConstruction(currentPage, siteStatus, user);
+  const continuedPastConstruction =
+    constructionLocked &&
+    !isSiteFreezeLocked(siteStatus, user) &&
+    constructionBypassedPages.includes(canonicalPage);
+  const underConstruction = constructionLocked && !continuedPastConstruction;
   const comingSoonMarked = isRouteMarkedComingSoon(currentPage, siteStatus);
   const comingSoonLocked =
     !underConstruction && isRouteComingSoonLocked(currentPage, siteStatus, user);
-  const canonicalPage = normalizeRouteId(currentPage);
   const isBypassActive =
     Boolean(user?.adminAccess) &&
     Boolean(siteStatus?.allowAdminBypass) &&
@@ -208,14 +220,17 @@ function AppShell() {
             <PrizmLogo size={24} />
           </div>
 
-          <button
-            type="button"
-            onClick={() => openColorPicker(activeColor, setActiveColor)}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-semibold text-[var(--text)] cursor-pointer"
-          >
-            <span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: activeColor }} />
-            {activeColor}
-          </button>
+          <div className="flex items-center gap-2">
+            <BugReportButton />
+            <button
+              type="button"
+              onClick={() => openColorPicker(activeColor, setActiveColor)}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-semibold text-[var(--text)] cursor-pointer"
+            >
+              <span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: activeColor }} />
+              {activeColor}
+            </button>
+          </div>
         </header>
 
         <Sidebar />
@@ -229,6 +244,8 @@ function AppShell() {
                   ? `Profile · @${viewedProfileUsername}`
                   : PAGE_TITLES[currentPage] || 'Prizm Studio'}
               </div>
+              <div className="flex items-center gap-2 shrink-0">
+              <BugReportButton />
               <button
                 type="button"
                 onClick={() => openColorPicker(activeColor, (chosen) => setActiveColor(chosen))}
@@ -247,6 +264,7 @@ function AppShell() {
                   {activeColor}
                 </span>
               </button>
+              </div>
             </div>
 
             {/* Non-admins get the full-page freeze screen on every page; staff see this reminder. */}
@@ -324,11 +342,12 @@ function AppShell() {
             ) : null}
 
             {underConstruction ? (
-              <UnderConstructionView />
+              <UnderConstructionView pageId={canonicalPage} />
             ) : comingSoonLocked ? (
               <ComingSoonView pageId={canonicalPage} />
             ) : (
               <>
+                {continuedPastConstruction ? <ConstructionContinueNotice pageId={canonicalPage} /> : null}
                 <AnnouncementBanner />
                 {comingSoonMarked && siteStatus?.comingSoonLockAccess === false ? (
                   <ComingSoonInlineNotice pageId={canonicalPage} />

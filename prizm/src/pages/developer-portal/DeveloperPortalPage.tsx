@@ -22,7 +22,9 @@ import {
   isRouteComingSoonLocked,
   isRouteMarkedComingSoon,
   isRouteUnderConstruction,
+  isSiteFreezeLocked,
 } from '../../utils/siteStateHelpers.ts';
+import { openBugReportEmail } from '../../components/ui/BugReportButton.tsx';
 import { DeveloperPortalIde } from './DeveloperPortalIde.tsx';
 import type { LoadedPortalAsset } from './DeveloperPortalIde.tsx';
 import { DeveloperPortalCatalog } from './DeveloperPortalCatalog.tsx';
@@ -42,6 +44,7 @@ export function DeveloperPortalPage() {
     logout,
     showToast,
     siteStatus,
+    constructionBypassedPages,
   } = usePrizm();
 
   const [activeView, setActiveView] = useState<PortalViewTab>('ide');
@@ -200,9 +203,15 @@ export function DeveloperPortalPage() {
   // Administrator Tools -> Site Controls can put the standalone portal Under Construction or Coming
   // Soon (and a full-site freeze / full-site construction covers it too). Visitors get the same
   // screens the Studio shows; staff keep access per the admin-bypass rules.
-  const portalUnderConstruction = isRouteUnderConstruction('developer-portal', siteStatus, user);
+  const portalConstructionLocked = isRouteUnderConstruction('developer-portal', siteStatus, user);
+  // Visitors may "Continue Anyway" past Under Construction (never past a Site Freeze).
+  const portalContinuedPastConstruction =
+    portalConstructionLocked &&
+    !isSiteFreezeLocked(siteStatus, user) &&
+    constructionBypassedPages.includes('developer-portal');
+  const portalUnderConstruction = portalConstructionLocked && !portalContinuedPastConstruction;
   const portalComingSoonLocked =
-    !portalUnderConstruction && isRouteComingSoonLocked('developer-portal', siteStatus, user);
+    !portalConstructionLocked && isRouteComingSoonLocked('developer-portal', siteStatus, user);
 
   if (portalUnderConstruction || portalComingSoonLocked) {
     return (
@@ -215,7 +224,11 @@ export function DeveloperPortalPage() {
             <ArrowLeft size={14} /> Back to Prizm Studio
           </a>
         </div>
-        {portalUnderConstruction ? <UnderConstructionView /> : <ComingSoonView pageId="developer-portal" />}
+        {portalUnderConstruction ? (
+          <UnderConstructionView pageId="developer-portal" />
+        ) : (
+          <ComingSoonView pageId="developer-portal" />
+        )}
       </div>
     );
   }
@@ -231,6 +244,20 @@ export function DeveloperPortalPage() {
 
   return (
     <div className="prizm-portal-theme min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+      {portalContinuedPastConstruction ? (
+        <div className="bg-[#FEF3C7] border-b border-[#F59E0B]/50 px-4 py-2 text-xs text-[#78350F] flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <span>
+            <strong>Under Construction:</strong> the Developer Portal may not work as expected right now.
+          </span>
+          <button
+            type="button"
+            onClick={() => openBugReportEmail({ pageLabel: 'Developer Portal', username: user?.username })}
+            className="font-semibold underline cursor-pointer bg-transparent border-0 p-0 text-[#78350F]"
+          >
+            Report a bug
+          </button>
+        </div>
+      ) : null}
       {showAdminPreviewNotice ? (
         <div className="bg-[#FEF3C7] border-b border-[#F59E0B]/50 px-4 py-2 text-xs text-[#78350F] text-center prizm-ui-noselect">
           <strong>Admin preview:</strong> visitors currently see the{' '}

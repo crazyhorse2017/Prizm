@@ -30,6 +30,7 @@ import {
   DEFAULT_ACTIVE_PALETTE,
   DEFAULT_CUSTOM_ACCENT_HEX,
   DEFAULT_SITE_STATUS,
+  normalizeRouteId,
   resolveNextSessionPreferences,
 } from '../utils/siteStateHelpers.ts';
 import {
@@ -358,6 +359,9 @@ export interface PrizmContextValue {
   setDmShareDraft: React.Dispatch<React.SetStateAction<DmAttachment | null>>;
   openDmShare: (attachment: DmAttachment) => void;
   /** Username whose DM thread the Messages page should open next (set via openDirectMessage). */
+  /** Canonical route ids whose Under Construction screen the visitor chose to skip ("Continue Anyway"). */
+  constructionBypassedPages: string[];
+  continueToConstructionPage: (routeId: string) => void;
   dmOpenPeerUsername: string | null;
   setDmOpenPeerUsername: React.Dispatch<React.SetStateAction<string | null>>;
   openDirectMessage: (username: string) => void;
@@ -449,6 +453,14 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const [pendingMessageRequestsCount, setPendingMessageRequestsCount] = useState<number>(0);
   const [dmShareDraft, setDmShareDraft] = useState<DmAttachment | null>(null);
   const [dmOpenPeerUsername, setDmOpenPeerUsername] = useState<string | null>(null);
+  // "Continue Anyway" past Under Construction screens. Kept in memory only (no cookies/storage),
+  // so it lasts until the page is reloaded.
+  const [constructionBypassedPages, setConstructionBypassedPages] = useState<string[]>([]);
+  const continueToConstructionPage = useCallback((routeId: string) => {
+    const canonical = normalizeRouteId(routeId);
+    if (!canonical) return;
+    setConstructionBypassedPages((prev) => (prev.includes(canonical) ? prev : [...prev, canonical]));
+  }, []);
   const [badgeRevision, setBadgeRevision] = useState<number>(0);
 
   const setSuspendedLock = useCallback((notice: SuspendedAccountNotice | null) => {
@@ -1447,6 +1459,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     dmShareDraft,
     setDmShareDraft,
     openDmShare,
+    constructionBypassedPages,
+    continueToConstructionPage,
     dmOpenPeerUsername,
     setDmOpenPeerUsername,
     openDirectMessage,
