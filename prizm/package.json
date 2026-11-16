@@ -1,0 +1,31 @@
+{
+  "name": "prizm-labs",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Prizm — Interactive color exploration, theory, accessibility, gradient, palette, community & zero-API-key AI studio powered by React, Vite, Tailwind CSS, Cloudflare Workers & Cloudflare D1.",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "vite build && wrangler deploy"
+  },
+  "dependencies": {
+    "lucide-react": "^1.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.0.0",
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.1.0",
+    "wrangler": "^4.0.0"
+  }
+}

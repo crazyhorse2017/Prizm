@@ -1,0 +1,556 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --crown-gold: #E0AF68;
+    --crown-gold-soft: rgba(224, 175, 104, 0.16);
+  }
+
+  :root,
+  html.dark {
+    --background: #0B0F19;
+    --surface: #121826;
+    --panel: #181F2E;
+    --panel-hover: #1F283B;
+    --border: #283244;
+
+    --text: #E5E7EB;
+    --text-secondary: #94A3B8;
+
+    --success: #22C55E;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+
+    --status-success: #22C55E;
+    --status-warning: #F59E0B;
+    --status-danger: #EF4444;
+
+    /* Orchid Purple is default accent in Dark mode */
+    --accent: #8B75C9;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(139, 117, 201, 0.16);
+
+    --accent-purple: #8B75C9;
+    --accent-coral: #E58B72;
+    --accent-green: #65BFA5;
+    --accent-blue: #75A9D6;
+    --accent-gold: #D6A85F;
+
+    --owner-badge: #07AEF5;
+    --owner-badge-soft: rgba(7, 174, 245, 0.14);
+    --admin-badge: #EF4444;
+    --admin-badge-soft: rgba(239, 68, 68, 0.14);
+    --moderator-badge: #34D399;
+    --moderator-badge-soft: rgba(52, 211, 153, 0.14);
+
+    color-scheme: dark;
+  }
+
+  html:not(.dark) {
+    --background: #F4F6FA;
+    --surface: #FFFFFF;
+    --panel: #EBEEF5;
+    --panel-hover: #E2E7F0;
+    --border: #D5DCE8;
+
+    --text: #0F172A;
+    --text-secondary: #475569;
+
+    --success: #16A34A;
+    --warning: #D97706;
+    --danger: #DC2626;
+
+    --status-success: #16A34A;
+    --status-warning: #D97706;
+    --status-danger: #DC2626;
+
+    /* Orchid Purple is default accent in Light mode */
+    --accent: #725BB8;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(114, 91, 184, 0.16);
+
+    --owner-badge: #042A8A;
+    --owner-badge-soft: rgba(4, 42, 138, 0.10);
+    --admin-badge: #DC2626;
+    --admin-badge-soft: rgba(220, 38, 38, 0.10);
+    --moderator-badge: #059669;
+    --moderator-badge-soft: rgba(5, 150, 105, 0.12);
+
+    color-scheme: light;
+  }
+
+  /* Accent presets in standard mode */
+  html[data-accent="purple"] {
+    --accent: #8B75C9;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(139, 117, 201, 0.16);
+  }
+
+  html:not(.dark)[data-accent="purple"] {
+    --accent: #725BB8;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(114, 91, 184, 0.16);
+  }
+
+  html[data-accent="coral"] {
+    --accent: #E58B72;
+    --accent-contrast: #0B0F19;
+    --accent-soft: rgba(229, 139, 114, 0.16);
+  }
+
+  html:not(.dark)[data-accent="coral"] {
+    --accent: #D8684A;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(216, 104, 74, 0.16);
+  }
+
+  html[data-accent="green"] {
+    --accent: #65BFA5;
+    --accent-contrast: #0B0F19;
+    --accent-soft: rgba(101, 191, 165, 0.16);
+  }
+
+  html:not(.dark)[data-accent="green"] {
+    --accent: #2E9E7E;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(46, 158, 126, 0.16);
+  }
+
+  html[data-accent="blue"] {
+    --accent: #75A9D6;
+    --accent-contrast: #0B0F19;
+    --accent-soft: rgba(117, 169, 214, 0.16);
+  }
+
+  html:not(.dark)[data-accent="blue"] {
+    --accent: #3A81C2;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(58, 129, 194, 0.16);
+  }
+
+  html[data-accent="gold"] {
+    --accent: #E0AF68;
+    --accent-contrast: #0B0F19;
+    --accent-soft: rgba(224, 175, 104, 0.16);
+  }
+
+  html:not(.dark)[data-accent="gold"] {
+    --accent: #C48B36;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(196, 139, 54, 0.14);
+  }
+
+  /* High Contrast Mode Base Tokens */
+  html[data-high-contrast="true"] {
+    --background: #000000;
+    --surface: #0A0D14;
+    --panel: #141923;
+    --panel-hover: #1E2535;
+    --border: #CBD5E1;
+    --text: #FFFFFF;
+    --text-secondary: #E2E8F0;
+  }
+
+  html:not(.dark)[data-high-contrast="true"] {
+    --background: #FFFFFF;
+    --surface: #F8FAFC;
+    --panel: #EEF2F7;
+    --panel-hover: #E2E8F0;
+    --border: #1E293B;
+    --text: #000000;
+    --text-secondary: #1E293B;
+
+    /* Light High Contrast Accent Polarity (AAA >= 7:1 against light surface) */
+    --accent: #4C2D9E;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(76, 45, 158, 0.16);
+  }
+
+  /* Light High Contrast preset accent overrides with >= 7:1 AAA contrast */
+  html:not(.dark)[data-high-contrast="true"][data-accent="purple"] {
+    --accent: #4C2D9E;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(76, 45, 158, 0.16);
+  }
+
+  html:not(.dark)[data-high-contrast="true"][data-accent="gold"] {
+    --accent: #6E4600;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(110, 70, 0, 0.16);
+  }
+
+  html:not(.dark)[data-high-contrast="true"][data-accent="coral"] {
+    --accent: #922814;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(146, 40, 20, 0.16);
+  }
+
+  html:not(.dark)[data-high-contrast="true"][data-accent="green"] {
+    --accent: #005A3C;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(0, 90, 60, 0.16);
+  }
+
+  html:not(.dark)[data-high-contrast="true"][data-accent="blue"] {
+    --accent: #0C4585;
+    --accent-contrast: #FFFFFF;
+    --accent-soft: rgba(12, 69, 133, 0.16);
+  }
+
+  /* Assistive CVD Re-coloring (Okabe-Ito Color Universal Design pairs) */
+  html[data-cvd-assist="protanopia"],
+  html[data-cvd-assist="deuteranopia"] {
+    --status-success: #0072B2;
+    --status-warning: #E69F00;
+    --status-danger: #D55E00;
+    --success: #0072B2;
+    --warning: #E69F00;
+    --danger: #D55E00;
+  }
+
+  html[data-cvd-assist="tritanopia"] {
+    --status-success: #009E73;
+    --status-warning: #CC79A7;
+    --status-danger: #E11D48;
+    --success: #009E73;
+    --warning: #CC79A7;
+    --danger: #E11D48;
+  }
+
+  /* Achromatopsia High Contrast Status Luminance Tiers */
+  html[data-cvd-assist="achromatopsia"] {
+    --status-success: #F8FAFC;
+    --status-warning: #CBD5E1;
+    --status-danger: #94A3B8;
+    --success: #F8FAFC;
+    --warning: #CBD5E1;
+    --danger: #94A3B8;
+  }
+
+  html:not(.dark)[data-cvd-assist="achromatopsia"] {
+    --status-success: #0F172A;
+    --status-warning: #334155;
+    --status-danger: #475569;
+    --success: #0F172A;
+    --warning: #334155;
+    --danger: #475569;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--background);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button[role="switch"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Custom utility tokens */
+.bg-prizm-bg { background-color: var(--background); }
+.bg-prizm-surface { background-color: var(--surface); }
+.bg-prizm-panel { background-color: var(--panel); }
+.text-prizm-text { color: var(--text); }
+.text-prizm-muted { color: var(--text-secondary); }
+.border-prizm { border-color: var(--border); }
+
+/* Crown gold tokens */
+.text-crown-gold { color: var(--crown-gold); }
+.bg-crown-gold { background-color: var(--crown-gold); }
+.bg-crown-gold-soft { background-color: var(--crown-gold-soft); }
+.border-crown-gold { border-color: var(--crown-gold); }
+
+/* Assistive status classes */
+.prizm-status-success { color: var(--status-success); }
+.prizm-status-warning { color: var(--status-warning); }
+.prizm-status-danger { color: var(--status-danger); }
+.bg-prizm-status-success { background-color: var(--status-success); }
+.bg-prizm-status-warning { background-color: var(--status-warning); }
+.bg-prizm-status-danger { background-color: var(--status-danger); }
+.border-prizm-status-success { border-color: var(--status-success); }
+.border-prizm-status-warning { border-color: var(--status-warning); }
+.border-prizm-status-danger { border-color: var(--status-danger); }
+
+/* Achromatopsia stroke pattern differentiation */
+html[data-cvd-assist="achromatopsia"] .prizm-status-success,
+html[data-cvd-assist="achromatopsia"] .border-prizm-status-success {
+  border-style: solid;
+}
+
+html[data-cvd-assist="achromatopsia"] .prizm-status-warning,
+html[data-cvd-assist="achromatopsia"] .border-prizm-status-warning {
+  border-style: dashed;
+}
+
+html[data-cvd-assist="achromatopsia"] .prizm-status-danger,
+html[data-cvd-assist="achromatopsia"] .border-prizm-status-danger {
+  border-style: double;
+  border-width: 2px;
+}
+
+/* Unselectable UI Chrome */
+.prizm-ui-noselect {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.prizm-ui-noselect input,
+.prizm-ui-noselect textarea,
+.prizm-ui-noselect pre,
+.prizm-ui-noselect code,
+.prizm-ui-noselect .select-text,
+input,
+textarea,
+pre,
+code,
+.select-text {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Smooth modal & toast animations */
+@keyframes prizmModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes prizmToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes prizmPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.prizm-modal-enter {
+  animation: prizmModalIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.prizm-toast-enter {
+  animation: prizmToastIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.prizm-page-enter {
+  animation: prizmPageIn 160ms ease-out;
+}
+
+@keyframes prizmTypingDot {
+  0%, 80%, 100% {
+    transform: translateY(0) scale(0.85);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-4px) scale(1.1);
+    opacity: 1;
+  }
+}
+
+.prizm-typing-dot {
+  animation: prizmTypingDot 1.2s infinite ease-in-out;
+}
+
+.prizm-typing-dot-1 {
+  animation-delay: 0ms;
+}
+
+.prizm-typing-dot-2 {
+  animation-delay: 160ms;
+}
+
+.prizm-typing-dot-3 {
+  animation-delay: 320ms;
+}
+
+/* 3D Vertical Flip Swatch (Quick Create — Section 37) */
+.prizm-flip-perspective {
+  perspective: 1000px;
+}
+
+.prizm-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.prizm-flip-inner.is-flipped {
+  transform: rotateX(180deg);
+}
+
+.prizm-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.prizm-flip-back {
+  transform: rotateX(180deg);
+}
+
+/* Homepage feature card icon-matched hover highlight */
+.prizm-feature-card {
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.prizm-feature-card:hover,
+.prizm-feature-card:focus-within {
+  transform: translateY(-2px);
+  border-color: var(--card-accent);
+  box-shadow: 0 0 0 1px var(--card-accent), 0 10px 28px -10px var(--card-accent-glow);
+}
+
+.prizm-feature-card:hover .prizm-card-open,
+.prizm-feature-card:focus-within .prizm-card-open {
+  color: var(--card-accent);
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+.prizm-rose-badge svg {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease;
+}
+
+.prizm-rose-badge:hover svg,
+.prizm-rose-badge:focus-visible svg {
+  transform: scale(1.1) rotate(-4deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prizm-modal-enter,
+  .prizm-toast-enter,
+  .prizm-page-enter,
+  .prizm-typing-dot {
+    animation: none !important;
+  }
+
+  .prizm-flip-inner,
+  .prizm-feature-card,
+  .prizm-rose-badge svg {
+    transition: none !important;
+  }
+
+  .prizm-rose-badge:hover svg,
+  .prizm-rose-badge:focus-visible svg {
+    transform: none !important;
+  }
+}
+
+/* =====================================================================
+   HIGH CONTRAST UNLAYERED OVERRIDES (OUTSIDE @layer base)
+   Ensures Tailwind v4 @layer utilities (focus-visible:outline-none,
+   .border, .border-b, etc.) NEVER override High Contrast accessibility!
+   ===================================================================== */
+
+html[data-high-contrast="true"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-high-contrast="true"] :focus-visible {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+
+html[data-high-contrast="true"] a:not(.no-underline) {
+  text-decoration: underline !important;
+}
+
+/* Side-preserving crisp 2px border overrides */
+html[data-high-contrast="true"] .border {
+  border-width: 2px !important;
+}
+
+html[data-high-contrast="true"] .border-t {
+  border-top-width: 2px !important;
+}
+
+html[data-high-contrast="true"] .border-b {
+  border-bottom-width: 2px !important;
+}
+
+html[data-high-contrast="true"] .border-r {
+  border-right-width: 2px !important;
+}
+
+html[data-high-contrast="true"] .border-l {
+  border-left-width: 2px !important;
+}
+
+html[data-high-contrast="true"] button:not([role="switch"]),
+html[data-high-contrast="true"] input,
+html[data-high-contrast="true"] textarea {
+  border-width: 2px !important;
+}
+
+html[data-high-contrast="true"] button:not([role="switch"]),
+html[data-high-contrast="true"] input,
+html[data-high-contrast="true"] textarea,
+html[data-high-contrast="true"] .border,
+html[data-high-contrast="true"] [class*="border-"] {
+  border-color: var(--border) !important;
+}
+
+html[data-high-contrast="true"] button[role="switch"] {
+  border-width: 0 !important;
+}
+
+html.dark[data-high-contrast="true"] button[role="switch"][aria-checked="false"] {
+  background-color: #334155 !important;
+}

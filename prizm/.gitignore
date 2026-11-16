@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+__pycache__/
+.DS_Store
+Thumbs.db
+prizm-users.txt
+tests/.typecheck-cache/

@@ -1,0 +1,85 @@
+# CLAUDE.md — Prizm Engineering, Architecture & Design System Rules
+
+**Workspace:** `C:\Users\Ghost\.gemini\antigravity\scratch\prizm`  
+**Stack:** React 19 + TypeScript 5.8 (strict erasable syntax) + Vite 6 + Tailwind CSS v4 + Cloudflare Workers + Cloudflare D1 (`prizm-db`)  
+**Deployment:** Remote build & deploy via **GitHub + Cloudflare Workers Builds** (`npm run build` / `npx wrangler deploy`).
+
+---
+
+## 1. Windows Host Environment & Verification Commands (CRITICAL)
+- **No Local Node / Git / `.venv`:** `node`, `npm`, `npx`, `pnpm`, and `git` are NOT installed on this Windows machine. **Never** run MSI/UAC installers, **never** create `.venv` folders, and **never** download or execute unsigned local binaries (blocked by Windows Smart App Control `os error 4551`).
+- **Always Verify With CPython 3.12:** After every change, run both verification scripts using signed CPython 3.12:
+  1. Static repo, SQLite D1 schema/query compiler & AST/JSX integrity audit:
+     ```powershell
+     uv run --no-project --python 3.12 python tests/verify_repo.py
+     ```
+  2. Headless Chromium V8 ES-module test suite (strips erasable TypeScript on the fly via `tests/ts_strip.py`):
+     ```powershell
+     uv run --no-project --python 3.12 python tests/run_js_tests.py all
+     ```
+  3. Full TypeScript type check (`tsc --noEmit` equivalent, no Node.js): runs the official TypeScript compiler inside the same headless Chromium. First run downloads TypeScript + type definitions from the npm registry with Python stdlib (sha512-verified), keeps only type files, and caches them OUTSIDE the project in `%LOCALAPPDATA%\prizm-typecheck-cache`; later runs are offline. Must report `0 error(s)`:
+     ```powershell
+     uv run --no-project --python 3.12 python tests/typecheck.py
+     ```
+     *(VS Code shows hundreds of "Cannot find module 'react'" / JSX `any` errors because the project has no `node_modules`; those are expected. Trust `typecheck.py`.)*
+     *(Individual suites: `colorMath`, `colorCatalog`, `keyboardShortcuts`, `rippleMath`, `prizmIntelligence`, `plans`, `dailyAndQuantizer`, `cookieConsent`, `siteControlsUi`, `developerPortal`, `workerApi`.)*
+
+---
+
+## 2. Canonical Spec & File Map (Read Before Major Changes)
+When working on a subsystem, read the corresponding spec in `docs/superpowers/specs/` for full edge-case details:
+- **Core V1 & 77-Section Baseline:** `docs/superpowers/specs/README.md` & `2026-11-12-prizm-design.md`
+- **V2 Features, Quotas, Cooldown & Gradients:** `docs/superpowers/specs/2026-11-13-prizm-v2-design.md`
+- **Owner Badge & Administrator Tools:** `docs/superpowers/specs/2026-11-13-owner-badge-and-developer-console-design.md`
+- **Brevo Real Email Verification:** `docs/superpowers/specs/2026-11-13-prizm-email-verification-design.md`
+- **Live Stripe Checkout & Gold Crown:** `docs/superpowers/specs/2026-11-13-prizm-stripe-checkout-design.md`
+- **Developer Portal, Staff Badges & UX Overhaul:** `docs/superpowers/specs/2026-11-14-developer-portal-and-admin-restructure-design.md`
+
+### Key Codebase Locations
+- **Migrations & D1 Schema:** `migrations/0001_init.sql` through `0007_co_owner_role.sql` (30 tables) + idempotent runtime guard `src/worker/schema.ts` (`ensureDeveloperSchema`, which also rebuilds `admin_users` to allow `'co_owner'` if 0007 was never run).
+- **Cloudflare Worker Backend:** `src/worker/index.ts`, `src/worker/router.ts`, `src/worker/admin.ts` (`/api/admin/*`), `src/worker/portal.ts` (`/api/portal/*`), `src/worker/portalCatalog.ts` (**server-only**), `src/worker/auth.ts`.
+- **Core Math & Domain Engines:** `src/utils/colorMath.ts`, `src/data/colorCatalog.ts` (975 entries), `src/utils/dailyColor.ts` (384-day cooldown), `src/utils/imageQuantizer.ts` (K-means++), `src/utils/prizmIntelligence.ts` (zero-API-key AI + `40–125` credit scorer), `src/utils/plans.ts`, `src/utils/cookieConsent.ts`, `src/utils/keyboardShortcuts.ts`, `src/utils/siteStateHelpers.ts`.
+- **Frontend Shell & State:** `src/App.tsx` (19 Studio routes + `/developer-portal`), `src/context/PrizmContext.tsx`, `src/components/Sidebar.tsx`, `src/index.css`, `src/styles/developerPortal.css`.
+
+---
+
+## 3. TypeScript & Security Boundaries
+- **Strictly Erasable TypeScript Only:** `tests/ts_strip.py` strips TypeScript types directly for V8 execution. Use `import type`, `export type`, `interface`, `type`, `: Type`, and `as Type`. **NEVER** use `enum`, `namespace`, or constructor parameter properties (`constructor(private x: number)`).
+- **Zero External AI or Paid Cloud Dependencies:** Never introduce `@google/genai`, OpenAI keys, Firebase keys, third-party Stripe iframe embeds, or Cloudflare R2 dependencies.
+- **Server-Only Portal Catalog Isolation:** `src/worker/portalCatalog.ts` holds paid Developer Portal source files (`$5–$10` a la carte / free with Pro). **NEVER** import `portalCatalog.ts` from any client file (`src/pages/**`, `src/components/**`, `src/context/**`, `src/utils/**`), and never return locked item `files` in `GET /api/portal/catalog`.
+- **Preview Sandbox Security:** Any live preview `<iframe>` inside `/developer-portal` must strictly use `sandbox="allow-scripts"` and **NEVER** include `allow-same-origin`.
+- **Stripe & Billing Integrity:** Never allow `body.sandbox === true` to bypass Stripe Hosted Checkout when `STRIPE_SECRET_KEY` is set. Redact `password_hash`, `password_salt`, `pending_code`, `sessions.token_hash`, and internal `_verification`/`_billing` blobs from public and admin table endpoints.
+
+---
+
+## 4. UI & UX Design System Rules (Enforced by `verify_repo.py`)
+- **Zero Native Browser Dialogs or Form Controls:** **NEVER** use `alert()`, `confirm()`, `prompt()`, `<select>`, `<input type="color">`, or `<input type="range">`. Always use `CustomSelect`, `CustomSlider`, `ColorPickerModal`, `ColorMixerModal`, `ConfirmModal`, `AuthPromptModal`, `ToastContainer`, and `PremiumCheckoutModal`.
+- **Avatar Shape Invariant:** All user profile pictures (`<img>` or initial avatars) must remain **rounded squares (`rounded-[20%]`)**—never circular (`rounded-full` is forbidden on avatars).
+- **Selection Discipline (`.prizm-ui-noselect`):** Keep `prizm-ui-noselect` on navigation/display chrome (sidebar, hero banner, tabs, selector buttons), and **NEVER** put `prizm-ui-noselect` or `user-select: none` on copyable values, paragraphs, inputs, `<textarea>`, or IDE code editors.
+- **Theme, Contrast & Crown Tokens:**
+  - Dark Mode default (`#0B0F19` background, `#121826` surface, `#181F2E` panel, `#283244` border, `#8B75C9` Orchid Purple default accent).
+  - Fixed Crown Gold (`--crown-gold: #E0AF68`) always stays gold regardless of active accent preset.
+  - Support Light Mode, WCAG 2.2 AAA High Contrast (`data-high-contrast="true"`), and all 4 CVD modes (`protanopia`, `deuteranopia`, `tritanopia`, `achromatopsia`), plus `@media (prefers-reduced-motion: reduce)`.
+
+---
+
+## 5. Routes, Roles, Quotas & State Invariants
+- **Exact Studio Route Count (`19` Routes):** `src/App.tsx` `<PageView />` switch must contain exact `19` routes (`'theory'` / `ColorTheoryPage.tsx` was permanently removed; legacy `'theory'` aliases map to `'home'`).
+- **Standalone `/developer-portal` Route:** Renders via `window.location.pathname === '/developer-portal'` outside `<AppShell />` in an isolated daylight-first light theme (`.prizm-portal-theme`). Never include it in the 19 Studio sidebar routes and never let it overwrite main Studio dark mode preferences.
+- **Terminology Separation:** Internal admin tools are always labeled **"Administrator Tools"** / **"Administration"** in UI copy (never `"Developer Console"`), while keeping internal route ID `'developer'` and `/api/admin/*` endpoints intact.
+- **Empty Initial State:** Migrations (`0001`–`0004`) and `src/worker/schema.ts` must never seed fake users, fake posts, dummy friends, or sample purchases.
+- **Role & Staff Identity Hierarchy (``):**
+  1. **Owner (`@ghostrider279`):** Permanent `'owner'` tier, Free Unlimited (`Infinity`), hollow diamond crest `<OwnerGemBadge />` (`#042A8A` light / `#07AEF5` dark, `"Owner"` tooltip, zero text pills). Cannot be demoted, suspended, or deleted.
+  1b. **Co-Owner (`admin_users.role === 'co_owner'`):** Appointed ONLY by the Owner (Team Management). Every owner right (`hasOwnerRights` in `admin.ts`) + Admin Unlimited perks; only the Owner can appoint, edit, moderate, or remove Co-Owners. Crest falls back to the Admin shield with a `"Co-Owner"` label.
+  - **Badge slots (`getMaxAssignedBadgesForUser` in `plans.ts`):** members & moderators 3, Admins (incl. Maggie) 5, Owner & Co-Owner 7 — enforced server-side on assignment.
+  - **Global Site Freeze:** acts as full-site Under Construction for non-admins (freeze title/message/ETA, editable defaults); staff are never locked out by a freeze.
+  2. **Maggie (`custom_badge === 'maggie_shark'`):** Owner-assignable in Administrator Tools -> Team Management; renders pink shark crest `<MaggieRoseBadge />` (`"Maggie"` tooltip) in place of the red Admin shield with full Admin Unlimited perks.
+  3. **Administrators (`@genai` / `role === 'admin'`):** Free Unlimited (`Infinity`), crimson shield `<AdminShieldBadge variant="admin" />` (`"Admin"` tooltip).
+  4. **Moderators (`role === 'moderator'`):** Receive **Free Pro Plan** (`50` palettes, `200` colors, `3,000` daily AI credits, unlimited moods, all exports & Developer Portal, `unlimited: false`) + green shield `<AdminShieldBadge variant="moderator" />` (`"Moderator"` tooltip).
+  5. **Paid Subscribers (`plus_*`, `pro_*`, `premium_*`):** Public `<CrownBadge />` (`#E0AF68`).
+- **Pro Feature Gate Helper:** Always check `hasProAccess(entitlements)` (from `src/utils/plans.ts`)—never raw `isPaidTier(planTier)`—so Moderators and Staff receive their entitled Pro/Unlimited access across UI and Worker endpoints.
+- **Account Switch, Modals, Friends & Cookies:**
+  - Switching accounts or signing out resets `activeColor` (`#8B75C9`) and `settings.accent` (`'purple'`) cleanly before hydrating the incoming user's saved preferences.
+  - Auth, password-reset, and email verification modals clear all inputs on open/tab-switch and use `autoComplete="off"` / `autoComplete="new-password"`.
+  - Friendships operate strictly via two-step `friend_requests` (`Send Request` -> `Accept` / `Decline`) with reciprocal `friends` rows.
+  - Declining cookies (`src/utils/cookieConsent.ts`) purges optional guest `localStorage`, while preserving essential account-gated IDE drafts (`prizm_portal_ide_draft_*`).
