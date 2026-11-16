@@ -207,8 +207,9 @@ function AppShell() {
         {/* Horizontal topbar: categorized mega menus, account menu, compact nav below desktop */}
         <Topbar />
 
-        <main className="flex-1 min-w-0 w-full px-4 sm:px-8 pt-6 sm:pt-8">
-          <div className="max-w-7xl mx-auto">
+        {/* Same max width and side padding as the topbar so content lines up with the navigation. */}
+        <main className="flex-1 min-w-0 w-full px-3 sm:px-5 pt-6 sm:pt-8">
+          <div className="max-w-[1600px] mx-auto">
             {/* Desktop Top Workspace Bar (Active Color Picker) */}
             <div className="hidden lg:flex items-center justify-between gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
               <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] truncate">
