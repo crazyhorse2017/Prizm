@@ -269,6 +269,7 @@ export const CONSTRUCTION_ROUTE_OPTIONS: ConstructionRouteOption[] = [
   { id: 'cotd', label: 'Color of the Day', group: 'Discover' },
   { id: 'daily-palette', label: 'Palette of the Day', group: 'Discover' },
   { id: 'eyedropper', label: 'Image Eyedropper', group: 'Create' },
+  { id: 'photo-editor', label: 'Photo Editor', group: 'Create' },
   { id: 'quick-create', label: 'Quick Palette', group: 'Create' },
   { id: 'palette-maker', label: 'Palette Maker', group: 'Create' },
   { id: 'saved-palettes', label: 'Saved Palettes', group: 'Create' },

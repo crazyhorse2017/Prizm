@@ -25,6 +25,7 @@ import {
   Pipette,
   Settings,
   Sliders,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Terminal,
@@ -110,6 +111,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
           { id: 'palette-maker', hue: '#4F9A7A', label: 'Palette Maker', hint: 'Build by hand', icon: Sliders },
           { id: 'gradient-generator', hue: '#D0716F', label: 'Gradient Generator', hint: 'Blend colors', icon: Palette },
           { id: 'eyedropper', hue: '#4F9BCF', label: 'Image Eyedropper', hint: 'Colors from images', icon: Pipette },
+          { id: 'photo-editor', hue: '#D6669B', label: 'Photo Editor', hint: 'Adjust, filters & effects', icon: SlidersHorizontal },
         ],
       },
       {

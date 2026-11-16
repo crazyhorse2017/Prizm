@@ -39,7 +39,7 @@ When working on a subsystem, read the corresponding spec in `docs/superpowers/sp
 - **Migrations & D1 Schema:** `migrations/0001_init.sql` through `0007_co_owner_role.sql` (30 tables) + idempotent runtime guard `src/worker/schema.ts` (`ensureDeveloperSchema`, which also rebuilds `admin_users` to allow `'co_owner'` if 0007 was never run).
 - **Cloudflare Worker Backend:** `src/worker/index.ts`, `src/worker/router.ts`, `src/worker/admin.ts` (`/api/admin/*`), `src/worker/portal.ts` (`/api/portal/*`), `src/worker/portalCatalog.ts` (**server-only**), `src/worker/auth.ts`.
 - **Core Math & Domain Engines:** `src/utils/colorMath.ts`, `src/data/colorCatalog.ts` (975 entries), `src/utils/dailyColor.ts` (384-day cooldown), `src/utils/imageQuantizer.ts` (K-means++), `src/utils/prizmIntelligence.ts` (zero-API-key AI + `40–125` credit scorer), `src/utils/plans.ts`, `src/utils/cookieConsent.ts`, `src/utils/keyboardShortcuts.ts`, `src/utils/siteStateHelpers.ts`.
-- **Frontend Shell & State:** `src/App.tsx` (19 Studio routes + `/developer-portal`), `src/context/PrizmContext.tsx`, `src/components/Topbar.tsx` (horizontal mega-menu navigation; replaced the old Sidebar), `src/index.css`, `src/styles/developerPortal.css`.
+- **Frontend Shell & State:** `src/App.tsx` (23 Studio routes + `/developer-portal`), `src/context/PrizmContext.tsx`, `src/components/Topbar.tsx` (horizontal mega-menu navigation; replaced the old Sidebar), `src/index.css`, `src/styles/developerPortal.css`.
 
 ---
 
@@ -64,8 +64,8 @@ When working on a subsystem, read the corresponding spec in `docs/superpowers/sp
 ---
 
 ## 5. Routes, Roles, Quotas & State Invariants
-- **Exact Studio Route Count (`19` Routes):** `src/App.tsx` `<PageView />` switch must contain exact `19` routes (`'theory'` / `ColorTheoryPage.tsx` was permanently removed; legacy `'theory'` aliases map to `'home'`).
-- **Standalone `/developer-portal` Route:** Renders via `window.location.pathname === '/developer-portal'` outside `<AppShell />` in an isolated daylight-first light theme (`.prizm-portal-theme`). Never include it in the 19 Studio sidebar routes and never let it overwrite main Studio dark mode preferences.
+- **Exact Studio Route Count (`23` Routes):** `src/App.tsx` page switch must contain exactly `23` routes (enforced by `verify_repo.py`; latest addition: `'photo-editor'` / `PhotoEditorPage.tsx`, engine in `src/utils/photoEditor.ts`) (`'theory'` / `ColorTheoryPage.tsx` was permanently removed; legacy `'theory'` aliases map to `'home'`).
+- **Standalone `/developer-portal` Route:** Renders via `window.location.pathname === '/developer-portal'` outside `<AppShell />` in an isolated daylight-first light theme (`.prizm-portal-theme`). Never include it in the Studio topbar routes and never let it overwrite main Studio dark mode preferences.
 - **Terminology Separation:** Internal admin tools are always labeled **"Administrator Tools"** / **"Administration"** in UI copy (never `"Developer Console"`), while keeping internal route ID `'developer'` and `/api/admin/*` endpoints intact.
 - **Empty Initial State:** Migrations (`0001`–`0004`) and `src/worker/schema.ts` must never seed fake users, fake posts, dummy friends, or sample purchases.
 - **Role & Staff Identity Hierarchy (``):**

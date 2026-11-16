@@ -416,7 +416,8 @@ export function register(test: any, assert: any): void {
       CONSTRUCTION_ROUTE_OPTIONS.some((opt) => opt.id === 'developer-portal'),
       true
     );
-    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 22);
+    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 23);
+    assert.ok(CONSTRUCTION_ROUTE_OPTIONS.some((opt) => opt.id === 'photo-editor'));
   });
 
   test('DEFAULT_SITE_SETTINGS defaults to Orchid Purple (#8B75C9) and dark mode', () => {

@@ -55,6 +55,7 @@ export type RouteId =
   | 'cotd'
   | 'daily-palette'
   | 'eyedropper'
+  | 'photo-editor'
   | 'quick-create'
   | 'palette-maker'
   | 'saved-palettes'

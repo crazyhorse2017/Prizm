@@ -598,6 +598,7 @@ export const ALLOWED_CONSTRUCTION_ROUTES: readonly RouteId[] = [
   'cotd',
   'daily-palette',
   'eyedropper',
+  'photo-editor',
   'quick-create',
   'palette-maker',
   'saved-palettes',

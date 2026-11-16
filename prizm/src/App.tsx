@@ -63,6 +63,9 @@ const DeveloperPage = lazy(() =>
 const MessagesPage = lazy(() =>
   import('./pages/MessagesPage.tsx').then((m) => ({ default: m.MessagesPage }))
 );
+const PhotoEditorPage = lazy(() =>
+  import('./pages/PhotoEditorPage.tsx').then((m) => ({ default: m.PhotoEditorPage }))
+);
 const DeveloperPortalPage = lazy(() =>
   import('./pages/developer-portal/DeveloperPortalPage.tsx').then((m) => ({
     default: m.DeveloperPortalPage,
@@ -119,6 +122,8 @@ function PageSwitch({ currentPage }: { currentPage: string }) {
       return <GradientGeneratorPage />;
     case 'eyedropper':
       return <ImageEyedropperPage />;
+    case 'photo-editor':
+      return <PhotoEditorPage />;
     case 'contrast':
       return <ContrastCheckerPage />;
     case 'design-preview':
@@ -158,6 +163,7 @@ const PAGE_TITLES: Record<string, string> = {
   'palette-maker': 'Palette Maker',
   'gradient-generator': 'Gradient Generator',
   eyedropper: 'Image Eyedropper',
+  'photo-editor': 'Photo Editor',
   contrast: 'Contrast Checker',
   'design-preview': 'Design Preview',
   'css-generator': 'CSS Generator',

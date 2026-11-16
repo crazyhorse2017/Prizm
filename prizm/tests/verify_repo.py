@@ -1059,7 +1059,7 @@ def verify_source_modules():
     app_src = (src_dir / "App.tsx").read_text(encoding="utf-8")
     app_routes = set(re.findall(r"case\s+'([a-z-]+)'\s*:", app_src))
     assert "theory" not in app_routes, "Legacy 'theory' route must be removed from App.tsx"
-    assert len(app_routes) == 22, f"Expected 22 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
+    assert len(app_routes) == 23, f"Expected 23 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
 
     for f in files:
         text = f.read_text(encoding="utf-8")
@@ -1101,7 +1101,7 @@ def verify_source_modules():
                     continue
                 assert tag in known_components, f"Unresolved JSX component <{tag}> in {rel_path}"
 
-    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 22 routes)")
+    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 23 routes)")
 
 
 if __name__ == "__main__":
