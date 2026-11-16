@@ -13,3 +13,6 @@ Disallow: /settings
 Disallow: /saved
 
 Sitemap: https://prizmstudios.app/sitemap.xml
+
+# AI agents: resource manifest (Agent Resource Discovery) and site guide (/llms.txt)
+Agentmap: https://prizmstudios.app/ard.json

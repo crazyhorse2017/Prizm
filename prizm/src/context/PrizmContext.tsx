@@ -277,6 +277,8 @@ export interface PrizmContextValue {
   backendStatus: { checked: boolean; d1Bound: boolean };
   /** True on load while a previously signed-in session is being restored (avoids a Guest Mode flash). */
   sessionRestoring: boolean;
+  /** True once the first announcements load finished (or timed out). */
+  announcementsReady: boolean;
   user: UserProfile | null;
   setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>;
   planTier: PlanTier;
@@ -437,6 +439,9 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const [aiQuota, setAiQuota] = useState<AiQuotaState>(DEFAULT_GUEST_AI_QUOTA);
   const [siteStatus, setSiteStatus] = useState<SiteControlsState>(DEFAULT_SITE_STATUS);
   const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
+  // False until the first announcements response (or a short timeout): pages wait for it so the
+  // banner and the page appear together, with no layout jump.
+  const [announcementsReady, setAnnouncementsReady] = useState<boolean>(false);
 
   // Global UI Modals & Notifications
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -744,14 +749,33 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
 
   const refreshAnnouncements = useCallback(async () => {
     try {
+      // First load: use the request index.html already started (see __prizmAnnouncements there).
+      const early = typeof window !== 'undefined' ? (window as any).__prizmAnnouncements : null;
+      if (early) {
+        (window as any).__prizmAnnouncements = null;
+        const data = await early;
+        if (data && Array.isArray(data.announcements)) {
+          setAnnouncements(data.announcements);
+          return;
+        }
+      }
       const res = await apiClient.getAnnouncements();
       if (res.ok && Array.isArray(res.data?.announcements)) {
         setAnnouncements(res.data.announcements);
       }
     } catch {
       // Keep current announcements if backend is unreachable
+    } finally {
+      setAnnouncementsReady(true);
     }
   }, []);
+
+  // Never hold the page for the banner longer than this (slow or offline network).
+  useEffect(() => {
+    if (announcementsReady) return;
+    const t = window.setTimeout(() => setAnnouncementsReady(true), 1500);
+    return () => window.clearTimeout(t);
+  }, [announcementsReady]);
 
   const applyAuthSessionBundle = useCallback(
     (
@@ -1414,6 +1438,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     randomizeActiveColor,
     backendStatus,
     sessionRestoring,
+    announcementsReady,
     user,
     setUser,
     planTier,

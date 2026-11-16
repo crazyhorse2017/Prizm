@@ -132,10 +132,12 @@ function PageLoading({ label = 'Loading…' }: { label?: string }) {
 }
 
 function PageView() {
-  const { currentPage, sessionRestoring } = usePrizm();
+  const { currentPage, sessionRestoring, announcementsReady } = usePrizm();
 
   // Signed in last time: wait for the account to load instead of flashing Guest Mode.
   if (sessionRestoring) return <PageLoading label="Signing you back in…" />;
+  // Wait (briefly) for the announcement banner so it doesn't push the page down after it draws.
+  if (!announcementsReady) return <PageLoading />;
 
   return (
     <Suspense fallback={<PageLoading />}>

@@ -1,0 +1,42 @@
+# Prizm
+
+> Prizm (https://prizmstudios.app) is a free, browser-based color studio. People use it to explore any color, build palettes and gradients, check WCAG contrast, pick colors from images, edit photos, export CSS, and share work with a community. Everything runs in the browser; uploaded images stay on the user's device.
+
+Most tools work without an account. Signing in is only needed to save palettes, post to the Community Feed, send messages, or use account features. Paid Plus and Pro plans raise limits (saved palettes, daily AI credits, export formats).
+
+## Explore and learn
+
+- [Home](https://prizmstudios.app/): Overview of every Prizm tool.
+- [Color Explorer](https://prizmstudios.app/explorer): Inspect any color in HEX, RGB, HSL, HSV, HWB, CMYK and OKLCH, with tints, shades and accessibility info.
+- [Color Harmony](https://prizmstudios.app/harmony): Complementary, analogous, triadic and other harmony schemes for a base color.
+- [Color Pairing](https://prizmstudios.app/pairing): Colors that work well together with a chosen color.
+- [Color Catalog](https://prizmstudios.app/catalog): Browse and search hundreds of named colors.
+- [Color of the Day](https://prizmstudios.app/daily-color): A new featured color every day.
+- [Palette of the Day](https://prizmstudios.app/daily-palette): A new featured palette every day.
+
+## Create and validate
+
+- [Quick Create](https://prizmstudios.app/quick-create): Generate a palette instantly.
+- [Palette Maker](https://prizmstudios.app/palette-maker): Build and fine-tune a palette by hand.
+- [Gradient Generator](https://prizmstudios.app/gradient-generator): Multi-stop linear, radial and conic gradients in OKLCH, Lab or sRGB.
+- [Image Eyedropper](https://prizmstudios.app/eyedropper): Pick colors from an image and extract its dominant palette.
+- [Photo Editor](https://prizmstudios.app/photo-editor): Adjust exposure, contrast, saturation, hue and more; apply filters and effects; export PNG.
+- [Contrast Checker](https://prizmstudios.app/contrast): WCAG 2.2 contrast ratios for text and UI colors.
+- [Design Preview](https://prizmstudios.app/design-preview): See a palette applied to a sample web page.
+- [CSS Generator](https://prizmstudios.app/css-generator): Export palettes as CSS, SCSS or Tailwind code.
+
+## Community and AI
+
+- [Community Feed](https://prizmstudios.app/feed): Palettes, colors and projects shared by Prizm users.
+- [Prizm AI](https://prizmstudios.app/prizm-ai): Ask color questions and get palette suggestions.
+- [Updates](https://prizmstudios.app/updates): Release notes and what's new.
+
+## Developers
+
+- [Developer Portal](https://prizmstudios.app/developer-portal): Live code sandbox and catalog of ready-made color UI components.
+
+## Optional
+
+- [Sitemap](https://prizmstudios.app/sitemap.xml): All public pages.
+- [Agent resource manifest](https://prizmstudios.app/.well-known/ard.json): Machine-readable list of resources for AI agents.
+- Contact: support@prizmstudios.app (questions) and bugs@prizmstudios.app (bug reports).

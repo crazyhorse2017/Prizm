@@ -19,6 +19,9 @@
     />
     <meta property="og:url" content="https://prizmstudios.app/" />
     <meta name="twitter:card" content="summary" />
+    <!-- For AI agents: resource manifest + plain-language site guide -->
+    <link rel="ard" href="/ard.json" />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="Prizm guide for AI agents" />
     <script>
       // Apply the saved theme before the app loads (no dark flash for light-mode accounts).
       // Reads only the theme/contrast from the signed-in session hint, or the guest settings when
@@ -40,6 +43,16 @@
             html.setAttribute('data-theme', 'light');
           }
           if (prefs.highContrast === true) html.setAttribute('data-high-contrast', 'true');
+        } catch (e) {}
+      })();
+      // Start loading the announcement banner now (in parallel with the app code), so the page
+      // can draw with the banner already in place instead of jumping down when it arrives.
+      (function () {
+        try {
+          if (location.pathname === '/developer-portal' || !window.fetch) return;
+          window.__prizmAnnouncements = fetch('/api/announcements', { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
         } catch (e) {}
       })();
     </script>
