@@ -467,6 +467,9 @@ export async function ensureDeveloperSchema(
 
 /**
  * Sync the permanent owner admin row in admin_users if @ghostrider279 exists in users table.
+ * Runs on every Owner request, so the upsert only writes (and bumps updated_at) when the row is
+ * actually out of date — otherwise the live badge-revision check would see a "change" every poll
+ * and refresh every open page.
  * Preserves empty initial database state if no user row exists yet.
  */
 export async function syncPermanentOwnerAdminRow(
@@ -491,7 +494,7 @@ export async function syncPermanentOwnerAdminRow(
 
   await db
     .prepare(
-      `INSERT INTO admin_users (user_id, role, permissions_json, granted_by, notes, created_at, updated_at) VALUES (?, 'owner', ?, ?, 'Permanent Prizm owner', ?, ?) ON CONFLICT(user_id) DO UPDATE SET role = 'owner', permissions_json = excluded.permissions_json, updated_at = excluded.updated_at`
+      `INSERT INTO admin_users (user_id, role, permissions_json, granted_by, notes, created_at, updated_at) VALUES (?, 'owner', ?, ?, 'Permanent Prizm owner', ?, ?) ON CONFLICT(user_id) DO UPDATE SET role = 'owner', permissions_json = excluded.permissions_json, updated_at = excluded.updated_at WHERE admin_users.role <> 'owner' OR admin_users.permissions_json <> excluded.permissions_json`
     )
     .bind(ownerUser.id, permissionsJson, ownerUser.id, nowIso, nowIso)
     .run();

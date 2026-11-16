@@ -634,10 +634,17 @@ export function DeveloperPage() {
     usersPage,
   ]);
 
+  // Reload tab data only when the tab or the admin's actual role/permissions change — NOT whenever
+  // the session user object is re-created (badge sync, focus checks), which wiped in-progress edits.
+  const adminAccessKey = user?.adminAccess ? JSON.stringify(user.adminAccess) : '';
+  const latestUserRef = useRef(user);
+  latestUserRef.current = user;
+
   useEffect(() => {
-    if (!user?.adminAccess || !backendStatus.d1Bound) return;
+    const currentUser = latestUserRef.current;
+    if (!currentUser?.adminAccess || !backendStatus.d1Bound) return;
     const activeTabDef = DEV_TABS.find((t) => t.id === activeTab);
-    if (!activeTabDef || !activeTabDef.allowed(user)) return;
+    if (!activeTabDef || !activeTabDef.allowed(currentUser)) return;
     if (activeTab === 'overview') loadOverview();
     else if (activeTab === 'tables') loadTablesMeta();
     else if (activeTab === 'posts') loadPosts(postsPage);
@@ -662,15 +669,15 @@ export function DeveloperPage() {
     loadTeam,
     loadUsers,
     postsPage,
-    user,
+    adminAccessKey,
     usersPage,
   ]);
 
   useEffect(() => {
-    if (activeTab === 'tables' && selectedTable && user?.adminAccess && backendStatus.d1Bound) {
+    if (activeTab === 'tables' && selectedTable && adminAccessKey && backendStatus.d1Bound) {
       loadTableQuery(selectedTable, { page: tablePage, limit: tableLimit, sort: tableSort, dir: tableDir });
     }
-  }, [activeTab, backendStatus.d1Bound, loadTableQuery, selectedTable, tableDir, tableLimit, tablePage, tableSort, user?.adminAccess]);
+  }, [activeTab, backendStatus.d1Bound, loadTableQuery, selectedTable, tableDir, tableLimit, tablePage, tableSort, adminAccessKey]);
 
   if (!user || !user.adminAccess) {
     return (

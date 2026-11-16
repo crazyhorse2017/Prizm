@@ -874,13 +874,17 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     try {
       const me = await apiClient.getMe();
       if (me.ok && me.data?.authenticated && me.data?.user) {
-        setUser((prev) =>
-          prev && prev.id === me.data.user.id
-            ? { ...prev, ...me.data.user, preferences: prev.preferences }
-            : prev
-        );
+        // Keep the same object when nothing changed so pages don't re-render or re-fetch.
+        setUser((prev) => {
+          if (!prev || prev.id !== me.data.user.id) return prev;
+          const merged = { ...prev, ...me.data.user, preferences: prev.preferences };
+          return JSON.stringify(merged) === JSON.stringify(prev) ? prev : merged;
+        });
         if (Array.isArray(me.data.friends)) {
-          setFriends(me.data.friends);
+          const nextFriends = me.data.friends;
+          setFriends((prev) =>
+            JSON.stringify(prev) === JSON.stringify(nextFriends) ? prev : nextFriends
+          );
         }
       }
     } catch {

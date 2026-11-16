@@ -77,32 +77,37 @@ export function AdminBadgesTab({
     return Math.min(10000, maxRank + 1);
   }, []);
 
-  const loadBadges = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await apiClient.adminGetBadges(false);
-      if (res.ok && Array.isArray(res.data?.badges)) {
-        const sorted = [...res.data.badges].sort(
-          (a: BadgeDefinition, b: BadgeDefinition) => Number(a.rank) - Number(b.rank)
-        );
-        setBadges(sorted);
-        if (!editingId && !rankDirty) {
-          setRank(computeNextDefaultRank(sorted));
+  const loadBadges = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      // Background (live-sync) refreshes swap data in place: no spinner, no error toasts.
+      const silent = Boolean(opts?.silent);
+      if (!silent) setLoading(true);
+      try {
+        const res = await apiClient.adminGetBadges(false);
+        if (res.ok && Array.isArray(res.data?.badges)) {
+          const sorted = [...res.data.badges].sort(
+            (a: BadgeDefinition, b: BadgeDefinition) => Number(a.rank) - Number(b.rank)
+          );
+          setBadges((prev) => (JSON.stringify(prev) === JSON.stringify(sorted) ? prev : sorted));
+          if (!editingId && !rankDirty) {
+            setRank(computeNextDefaultRank(sorted));
+          }
+        } else if (!silent) {
+          showToast(res.data?.error || 'Could not load badges.', 'error');
         }
-      } else {
-        showToast(res.data?.error || 'Could not load badges.', 'error');
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
-  }, [computeNextDefaultRank, editingId, rankDirty, showToast]);
+    },
+    [computeNextDefaultRank, editingId, rankDirty, showToast]
+  );
 
   useEffect(() => {
     void loadBadges();
   }, [loadBadges]);
 
   useEffect(() => {
-    if (badgeRevision > 0) void loadBadges();
+    if (badgeRevision > 0) void loadBadges({ silent: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [badgeRevision]);
 
