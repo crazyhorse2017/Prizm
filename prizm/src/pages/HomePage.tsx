@@ -94,8 +94,16 @@ const FEATURE_CARDS: {
   },
 ];
 
+// Product Hunt "Featured" badge (official embed from the Prizm launch page).
+const PRODUCT_HUNT_URL =
+  'https://www.producthunt.com/products/prizm-6?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-prizm-7';
+const PRODUCT_HUNT_BADGE_LIGHT =
+  'https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1319579&theme=light&t=1794885149348';
+const PRODUCT_HUNT_BADGE_DARK =
+  'https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1319579&theme=dark&t=1794885163491';
+
 export function HomePage() {
-  const { navigate, siteStatus } = usePrizm();
+  const { navigate, siteStatus, settings } = usePrizm();
 
   return (
     <div className="prizm-page-enter space-y-10 pb-12">
@@ -141,6 +149,23 @@ export function HomePage() {
               <Bookmark size={15} />
               <span>Create a Palette</span>
             </button>
+
+            {/* Product Hunt badge: light or dark version to match the site theme */}
+            <a
+              href={PRODUCT_HUNT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Prizm on Product Hunt (opens in a new tab)"
+              className="inline-flex rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
+            >
+              <img
+                src={settings.theme === 'light' ? PRODUCT_HUNT_BADGE_LIGHT : PRODUCT_HUNT_BADGE_DARK}
+                alt="Prizm - A free color studio for designers and developers | Product Hunt"
+                width={250}
+                height={54}
+                className="block h-[54px] w-[250px]"
+              />
+            </a>
           </div>
 
           {/* COLOR SYSTEMS Strip */}

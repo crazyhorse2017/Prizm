@@ -18,6 +18,13 @@ export const SCREENSHOT_HEIGHT = 1080;
 
 export const PRIZM_SCREENSHOTS: readonly ScreenshotEntry[] = [
   {
+    file: 'homepage-1.png',
+    title: 'Home',
+    caption: 'Every color, fully unfolded.',
+    alt: 'Prizm home page with the "Every color, fully unfolded" hero and color system badges for HEX, RGB, HSL, HSV, HWB, CMYK, OKLCH and WCAG.',
+    route: 'home',
+  },
+  {
     file: 'color-explorer-1.png',
     title: 'Color Explorer',
     caption: 'Seven color formats, live sliders, and contrast analysis.',
