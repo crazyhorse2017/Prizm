@@ -8,6 +8,7 @@ import {
   rgbToHsl,
   hslToRgb,
   rgbToHsv,
+  rgbToHsvExact,
   hsvToRgb,
   rgbToHwb,
   hwbToRgb,
@@ -43,9 +44,75 @@ import {
   formatW3cTokensJson,
   formatBatchLibraryCss,
   formatBatchLibraryBundle,
+  formatBatchLibraryFiles,
 } from '../../src/utils/exportHelpers.ts';
+import { createZip, crc32 } from '../../src/utils/zipWriter.ts';
 
 export function register(test: any, assert: any): void {
+  test('Bundle .zip: CRC-32 check values and archive parses back to the exact files', () => {
+    const enc = new TextEncoder();
+    assert.equal(crc32(enc.encode('123456789')), 0xcbf43926); // standard CRC-32 check value
+    assert.equal(crc32(enc.encode('hello')), 0x3610a686);
+    assert.equal(crc32(new Uint8Array(0)), 0);
+
+    const files = [
+      { name: 'prizm-tokens/tokens.css', content: ':root {\n  --primary: #8B75C9;\n}\n' },
+      { name: 'prizm-tokens/tokens.json', content: '{ "a": 1 }\n' },
+      { name: 'prizm-tokens/Paletté ✓.md', content: 'ünïcødé' },
+    ];
+    const zip = createZip(files, new Date(2026, 10, 17, 12, 30, 10));
+    const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+    const dec = new TextDecoder();
+
+    // End of central directory record is the last 22 bytes (no archive comment).
+    const eocd = zip.length - 22;
+    assert.equal(view.getUint32(eocd, true), 0x06054b50);
+    assert.equal(view.getUint16(eocd + 10, true), files.length);
+    let cd = view.getUint32(eocd + 16, true);
+    assert.equal(cd + view.getUint32(eocd + 12, true), eocd);
+
+    for (const file of files) {
+      assert.equal(view.getUint32(cd, true), 0x02014b50);
+      assert.equal(view.getUint16(cd + 8, true) & 0x0800, 0x0800); // UTF-8 names flag
+      const nameLen = view.getUint16(cd + 28, true);
+      const size = view.getUint32(cd + 24, true);
+      const crc = view.getUint32(cd + 16, true);
+      const local = view.getUint32(cd + 42, true);
+      assert.equal(dec.decode(zip.subarray(cd + 46, cd + 46 + nameLen)), file.name);
+      assert.equal(view.getUint32(local, true), 0x04034b50);
+      assert.equal(view.getUint16(local + 8, true), 0); // stored
+      const dataStart = local + 30 + view.getUint16(local + 26, true);
+      const data = zip.subarray(dataStart, dataStart + size);
+      assert.equal(dec.decode(data), file.content);
+      assert.equal(crc32(data), crc);
+      cd += 46 + nameLen;
+    }
+
+    const lib = formatBatchLibraryFiles([{ name: 'Ocean Vibe', colors: ['#0B0F19', '#65BFA5'] }]);
+    assert.ok(lib.css.includes('--ocean-vibe-1: #0B0F19;'));
+    assert.ok(lib.scss.includes('$ocean-vibe-2: #65BFA5;'));
+    assert.ok(lib.tailwind.startsWith('@theme {') && lib.tailwind.includes('--color-ocean-vibe-1'));
+    assert.ok(JSON.parse(lib.json)['ocean-vibe']);
+  });
+
+  test('Color picker HSV round trip keeps typed HEX exact (#708090 must not become #6F7F8F)', () => {
+    const roundTrip = (hex: string) => rgbToHex(hsvToRgb(rgbToHsvExact(hexToRgb(hex) as any)));
+    for (const hex of ['#708090', '#000000', '#FFFFFF', '#808080', '#8B75C9', '#0B0F19', '#E0AF68', '#010203']) {
+      assert.equal(roundTrip(hex), hex);
+    }
+    // The rounded variant is what drifted: document the old failure mode.
+    assert.equal(rgbToHex(hsvToRgb(rgbToHsv(hexToRgb('#708090') as any))), '#6F7F8F');
+    let seed = 12345;
+    const rand = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % 256;
+    };
+    for (let i = 0; i < 2000; i++) {
+      const hex = rgbToHex({ r: rand(), g: rand(), b: rand() });
+      assert.equal(roundTrip(hex), hex);
+    }
+  });
+
   test('HEX and RGB conversions match spec benchmarks and reject malformed inputs', () => {
     assert.equal(normalizeHex('ff00ff'), '#FF00FF');
     assert.equal(normalizeHex('#abc'), '#AABBCC');

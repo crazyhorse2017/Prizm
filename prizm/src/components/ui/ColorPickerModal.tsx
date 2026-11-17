@@ -9,7 +9,7 @@ import {
   parseRgbInput,
   recommendedTextColor,
   rgbToHex,
-  rgbToHsv,
+  rgbToHsvExact,
 } from '../../utils/colorMath.ts';
 import { CustomSlider } from './CustomSlider.tsx';
 
@@ -18,7 +18,7 @@ export function ColorPickerModal() {
 
   const initialHex = normalizeHex(pickerState?.initialHex) || '#8B75C9';
   const [hsv, setHsv] = useState<{ h: number; s: number; v: number }>(() =>
-    rgbToHsv(hexToRgb(initialHex) || { r: 139, g: 117, b: 201 })
+    rgbToHsvExact(hexToRgb(initialHex) || { r: 139, g: 117, b: 201 })
   );
   const [hexDraft, setHexDraft] = useState<string>(initialHex);
   const [rgbDraft, setRgbDraft] = useState<string>(() =>
@@ -32,7 +32,7 @@ export function ColorPickerModal() {
     if (!pickerState) return;
     const norm = normalizeHex(pickerState.initialHex) || '#8B75C9';
     const baseRgb = hexToRgb(norm) || { r: 139, g: 117, b: 201 };
-    const nextHsv = rgbToHsv(baseRgb);
+    const nextHsv = rgbToHsvExact(baseRgb);
     setHsv(nextHsv);
     setHexDraft(norm);
     setRgbDraft(formatRgb(baseRgb));
@@ -88,7 +88,7 @@ export function ColorPickerModal() {
     const norm = normalizeHex(val);
     if (norm) {
       const rgb = hexToRgb(norm) || { r: 139, g: 117, b: 201 };
-      setHsv(rgbToHsv(rgb));
+      setHsv(rgbToHsvExact(rgb));
       setRgbDraft(formatRgb(rgb));
     }
   };
@@ -97,7 +97,7 @@ export function ColorPickerModal() {
     setRgbDraft(val);
     const parsed = parseRgbInput(val);
     if (parsed) {
-      setHsv(rgbToHsv(parsed));
+      setHsv(rgbToHsvExact(parsed));
       setHexDraft(rgbToHex(parsed));
     }
   };
@@ -174,7 +174,7 @@ export function ColorPickerModal() {
         <div className="mt-4">
           <CustomSlider
             label="Hue"
-            value={hsv.h}
+            value={Math.round(hsv.h)}
             min={0}
             max={359}
             unit="°"
@@ -216,7 +216,7 @@ export function ColorPickerModal() {
             type="button"
             onClick={() => {
               const rgb = hexToRgb(initialHex) || { r: 139, g: 117, b: 201 };
-              setHsv(rgbToHsv(rgb));
+              setHsv(rgbToHsvExact(rgb));
               setHexDraft(initialHex);
               setRgbDraft(formatRgb(rgb));
             }}

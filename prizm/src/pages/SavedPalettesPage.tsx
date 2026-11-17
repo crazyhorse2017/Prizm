@@ -25,8 +25,9 @@ import {
   formatCssVariablesExport,
   formatTxtExport,
   formatBatchLibraryCss,
-  formatBatchLibraryBundle,
+  formatBatchLibraryFiles,
 } from '../utils/exportHelpers.ts';
+import { downloadZipFile } from '../utils/zipWriter.ts';
 import type { SavedColor, SavedPalette } from '../types/prizm.ts';
 
 export function SavedPalettesPage() {
@@ -187,7 +188,7 @@ export function SavedPalettesPage() {
   const handleBatchCssExport = () => {
     if (!canExportBundle) {
       openCheckoutModal(
-        'Unlock batch library exports (.txt, SCSS, Tailwind, W3C JSON) with Prizm Pro.'
+        'Unlock batch library exports (CSS, plus a .zip with SCSS, Tailwind, and W3C JSON) with Prizm Pro.'
       );
       return;
     }
@@ -206,7 +207,7 @@ export function SavedPalettesPage() {
   const handleBatchBundleExport = () => {
     if (!canExportBundle) {
       openCheckoutModal(
-        'Unlock batch library exports (.txt, SCSS, Tailwind, W3C JSON) with Prizm Pro.'
+        'Download your whole palette library as one .zip (CSS, SCSS, Tailwind, W3C JSON) with Prizm Pro.'
       );
       return;
     }
@@ -214,12 +215,20 @@ export function SavedPalettesPage() {
       showToast('No saved palettes to export', 'warning');
       return;
     }
-    downloadTextFile(
-      'prizm-library-bundle.txt',
-      formatBatchLibraryBundle(savedPalettes),
-      'text/plain;charset=utf-8'
-    );
-    showToast('Downloaded prizm-library-bundle.txt', 'success');
+    const files = formatBatchLibraryFiles(savedPalettes);
+    downloadZipFile('prizm-library.zip', [
+      { name: 'prizm-library/library.css', content: files.css.endsWith('\n') ? files.css : `${files.css}\n` },
+      { name: 'prizm-library/library.scss', content: files.scss },
+      { name: 'prizm-library/library-tailwind-theme.css', content: files.tailwind },
+      { name: 'prizm-library/library-tokens.json', content: files.json },
+      {
+        name: 'prizm-library/README.md',
+        content: `# Prizm palette library\n\n${savedPalettes.length} saved palette${
+          savedPalettes.length === 1 ? '' : 's'
+        }, exported as CSS custom properties, Sass variables, a Tailwind v4 @theme block, and W3C Design Tokens JSON.\n\nGenerated with Prizm Studio: https://prizmstudios.app\n`,
+      },
+    ]);
+    showToast('Downloaded prizm-library.zip', 'success');
   };
 
   return (
@@ -291,8 +300,8 @@ export function SavedPalettesPage() {
                 }`}
                 title={
                   canExportBundle
-                    ? 'Export complete CSS, SCSS, Tailwind, and W3C bundle'
-                    : 'Unlock batch library multi-format bundle export with Prizm Pro'
+                    ? 'Download your library as prizm-library.zip (CSS, SCSS, Tailwind, W3C JSON + README)'
+                    : 'Download your whole library as one .zip with Prizm Pro'
                 }
               >
                 <Download

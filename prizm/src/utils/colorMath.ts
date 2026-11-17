@@ -180,6 +180,30 @@ export function rgbToHsv({ r, g, b }: { r: number; g: number; b: number }): { h:
   };
 }
 
+/**
+ * Unrounded RGB -> HSV. Use this when the HSV value is stored and converted back to RGB (e.g. the
+ * color picker): rgbToHsv rounds to whole numbers, so a round trip can drift, e.g. #708090 -> #6F7F8F.
+ */
+export function rgbToHsvExact({ r, g, b }: { r: number; g: number; b: number }): { h: number; s: number; v: number } {
+  const rn = clamp(r, 0, 255) / 255;
+  const gn = clamp(g, 0, 255) / 255;
+  const bn = clamp(b, 0, 255) / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const d = max - min;
+  let h = 0;
+  if (d !== 0) {
+    if (max === rn) h = 60 * (((gn - bn) / d) % 6);
+    else if (max === gn) h = 60 * ((bn - rn) / d + 2);
+    else h = 60 * ((rn - gn) / d + 4);
+  }
+  return {
+    h: mod360(h),
+    s: max === 0 ? 0 : (d / max) * 100,
+    v: max * 100,
+  };
+}
+
 export function hsvToRgb({ h, s, v }: { h: number; s: number; v: number }): RgbColor {
   const hn = mod360(h);
   const sn = clamp(s, 0, 100) / 100;

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Code2, Copy, Download, Layers, Sliders } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
+import { downloadZipFile } from '../utils/zipWriter.ts';
 import {
   copyTextToClipboard,
   downloadTextFile,
@@ -39,26 +40,33 @@ export function CssGeneratorPage() {
     [activePalette]
   );
 
-  const combinedBundle = useMemo(
-    () =>
-      [
-        '/* Prizm Design Tokens Bundle */',
-        '/* Generated with Prizm Studio (https://prizm.app) */',
-        '',
-        '/* === 1. CSS Custom Properties === */',
-        cssVars,
-        '',
-        '/* === 2. SCSS Variables === */',
-        scssVars,
-        '',
-        '/* === 3. Tailwind CSS v4 @theme === */',
-        tailwindTheme,
-        '',
-        '/* === 4. W3C Design Tokens JSON === */',
-        w3cTokens,
-        '',
-      ].join('\n'),
-    [cssVars, scssVars, tailwindTheme, w3cTokens]
+  // Pro bundle: a real .zip with one file per format (folder "prizm-tokens/" inside the archive).
+  const bundleEntries = useMemo(
+    () => [
+      { name: 'prizm-tokens/tokens.css', content: `${cssVars}\n` },
+      { name: 'prizm-tokens/variables.scss', content: `${scssVars}\n` },
+      { name: 'prizm-tokens/tailwind-theme.css', content: `${tailwindTheme}\n` },
+      { name: 'prizm-tokens/tokens.json', content: `${w3cTokens}\n` },
+      {
+        name: 'prizm-tokens/README.md',
+        content: [
+          '# Prizm design tokens',
+          '',
+          `Palette: ${activePalette.join(', ')}`,
+          '',
+          '| File | Use it for |',
+          '| --- | --- |',
+          '| tokens.css | CSS custom properties (`:root { --name: value }`) |',
+          '| variables.scss | Sass variables |',
+          '| tailwind-theme.css | Tailwind CSS v4 `@theme` block (import it in your main CSS) |',
+          '| tokens.json | W3C Design Tokens (DTCG) JSON for Figma plugins and Style Dictionary |',
+          '',
+          'Generated with Prizm Studio: https://prizmstudios.app',
+          '',
+        ].join('\n'),
+      },
+    ],
+    [cssVars, scssVars, tailwindTheme, w3cTokens, activePalette]
   );
 
   const canScss = canUseExport('scss');
@@ -66,11 +74,22 @@ export function CssGeneratorPage() {
   const canJson = canUseExport('json');
   const canBundle = canUseExport('bundle');
 
-  const handleProAction = () => {
+  // Each locked format names the cheapest plan that includes it and opens checkout on that plan:
+  // SCSS + Tailwind come with Plus (and Pro); W3C JSON + the full bundle are Pro only.
+  const handleUnlock = (plan: 'plus' | 'pro', formatTitle?: string) => {
+    if (plan === 'plus') {
+      openCheckoutModal(
+        `${formatTitle || 'SCSS and Tailwind'} exports are included with Prizm Plus ($5/mo) and Prizm Pro. Pro adds W3C JSON and the full bundle.`,
+        { initialTier: 'plus_monthly' }
+      );
+      return;
+    }
     openCheckoutModal(
-      'Unlock SCSS, Tailwind v4 @theme, W3C Design Tokens JSON, and full bundle exports with Prizm Pro.'
+      `${formatTitle || 'W3C Design Tokens JSON and the full bundle'} ${formatTitle ? 'is' : 'are'} included with Prizm Pro, along with SCSS and Tailwind exports.`,
+      { initialTier: 'pro_monthly' }
     );
   };
+  const handleProAction = () => handleUnlock('pro');
 
   const copyBlock = async (label: string, text: string) => {
     await copyTextToClipboard(text);
@@ -88,8 +107,8 @@ export function CssGeneratorPage() {
       handleProAction();
       return;
     }
-    downloadTextFile('prizm-tokens-bundle.txt', combinedBundle, 'text/plain;charset=utf-8');
-    showToast('Downloaded prizm-tokens-bundle.txt', 'success');
+    downloadZipFile('prizm-tokens.zip', bundleEntries);
+    showToast('Downloaded prizm-tokens.zip', 'success');
   };
 
   const panels = [
@@ -98,6 +117,7 @@ export function CssGeneratorPage() {
       title: 'CSS Custom Properties',
       format: 'css',
       isPro: false,
+      requiredPlan: null as 'plus' | 'pro' | null,
       badgeLabel: '',
       unlocked: true,
       filename: 'prizm-tokens.css',
@@ -110,6 +130,7 @@ export function CssGeneratorPage() {
       title: 'SCSS Variables',
       format: 'scss',
       isPro: true,
+      requiredPlan: 'plus' as 'plus' | 'pro' | null,
       badgeLabel: 'Plus',
       unlocked: canScss,
       filename: 'prizm-variables.scss',
@@ -122,6 +143,7 @@ export function CssGeneratorPage() {
       title: 'Tailwind v4 @theme',
       format: 'tailwind',
       isPro: true,
+      requiredPlan: 'plus' as 'plus' | 'pro' | null,
       badgeLabel: 'Plus',
       unlocked: canTailwind,
       filename: 'prizm-tailwind-theme.css',
@@ -134,6 +156,7 @@ export function CssGeneratorPage() {
       title: 'W3C Design Tokens JSON',
       format: 'json',
       isPro: true,
+      requiredPlan: 'pro' as 'plus' | 'pro' | null,
       badgeLabel: 'Pro',
       unlocked: canJson,
       filename: 'prizm-tokens.json',
@@ -178,7 +201,11 @@ export function CssGeneratorPage() {
                 ? 'bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] border-[var(--border)]'
                 : 'bg-[var(--crown-gold-soft)] border-[var(--crown-gold)]/40 text-[var(--text)] hover:border-[var(--crown-gold)]'
             }`}
-            title={canBundle ? 'Download complete 4-format bundle (.txt)' : 'Unlock combined multi-format bundle with Prizm Pro'}
+            title={
+              canBundle
+                ? 'Download all 4 formats as prizm-tokens.zip (CSS, SCSS, Tailwind, W3C JSON + README)'
+                : 'Download all 4 formats as one .zip with Prizm Pro'
+            }
           >
             <Layers size={14} className={canBundle ? 'text-[var(--accent)]' : 'text-[var(--crown-gold)]'} />
             <span>Download Bundle</span>
@@ -223,7 +250,11 @@ export function CssGeneratorPage() {
 
       {/* 4 Token Panels */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {panels.map((block) => (
+        {panels.map((block) => {
+          const plan = block.requiredPlan || 'pro';
+          const planName = plan === 'plus' ? 'Plus' : 'Pro';
+          const includedIn = plan === 'plus' ? 'Included with Plus or Pro' : 'Included with Pro';
+          return (
           <section
             key={block.id}
             className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col justify-between space-y-3 relative overflow-hidden"
@@ -244,7 +275,7 @@ export function CssGeneratorPage() {
                   type="button"
                   onClick={() => {
                     if (!block.unlocked) {
-                      handleProAction();
+                      handleUnlock(plan, block.title);
                       return;
                     }
                     copyBlock(block.title, block.code);
@@ -254,10 +285,10 @@ export function CssGeneratorPage() {
                       ? 'bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--accent)]'
                       : 'bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] hover:bg-[var(--crown-gold-soft)]/80'
                   }`}
-                  title={block.unlocked ? `Copy ${block.title}` : 'Unlock with Prizm Pro'}
+                  title={block.unlocked ? `Copy ${block.title}` : `${includedIn}. Unlock with Prizm ${planName}.`}
                 >
                   <Copy size={12} />
-                  <span>{block.unlocked ? 'Copy' : 'Unlock'}</span>
+                  <span>{block.unlocked ? 'Copy' : `Unlock with ${planName}`}</span>
                 </button>
 
                 {block.unlocked && (
@@ -292,31 +323,33 @@ export function CssGeneratorPage() {
                   aria-hidden="true"
                   className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--text)] leading-relaxed overflow-hidden select-none filter blur-[3px] opacity-35 max-h-[170px]"
                 >
-                  {block.code.split('\n').slice(0, 3).join('\n') + '\n/* Upgrade to Pro to unlock full tokens... */'}
+                  {block.code.split('\n').slice(0, 3).join('\n') +
+                    `\n/* ${plan === 'plus' ? 'Unlock with Plus or Pro' : 'Unlock with Pro'} to see the full tokens... */`}
                 </pre>
 
-                {/* Pro Locked Overlay */}
+                {/* Locked overlay: names the same plan as the card's badge */}
                 <div className="absolute inset-0 rounded-2xl bg-[var(--surface)]/85 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center space-y-2.5 prizm-ui-noselect border border-[var(--border)]">
-                  <CrownBadge label="Pro Token Format" size={14} />
-                  <div className="text-xs font-bold text-[var(--text)]">
-                    Unlock with Prizm Pro
-                  </div>
+                  <CrownBadge label={`${planName} Format`} size={14} />
+                  <div className="text-xs font-bold text-[var(--text)]">{includedIn}</div>
                   <p className="text-[11px] text-[var(--text-secondary)] max-w-xs leading-normal">
-                    Copy, customize, and export {block.title} alongside full design token bundles.
+                    {plan === 'plus'
+                      ? `Copy and download ${block.title} with Prizm Plus ($5/mo). Pro includes it too, plus W3C JSON and the full bundle.`
+                      : `Copy and download ${block.title} with Prizm Pro, along with SCSS, Tailwind, and the full bundle.`}
                   </p>
                   <button
                     type="button"
-                    onClick={handleProAction}
+                    onClick={() => handleUnlock(plan, block.title)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer shadow-sm"
                     style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
                   >
-                    Unlock w/ Pro
+                    Unlock with {planName}
                   </button>
                 </div>
               </div>
             )}
           </section>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

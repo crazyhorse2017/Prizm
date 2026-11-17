@@ -182,6 +182,31 @@ export function formatBatchLibraryCss(palettes: any[]): string {
   return `:root {\n${sections.join('\n\n')}\n}`;
 }
 
+/** The saved-palette library as separate files (for the Pro .zip bundle). */
+export function formatBatchLibraryFiles(palettes: any[]): { css: string; scss: string; tailwind: string; json: string } {
+  const entries = normalizePaletteList(palettes);
+  const css = formatBatchLibraryCss(palettes);
+  if (entries.length === 0) {
+    return { css, scss: '// No saved palettes\n', tailwind: '@theme {\n}\n', json: '{}\n' };
+  }
+  const scss = entries
+    .map((entry) => [`// ${entry.name}`, ...entry.colors.map((hex, idx) => `$${entry.slug}-${idx + 1}: ${hex};`)].join('\n'))
+    .join('\n\n');
+  const tailwindSections = entries.map((entry) =>
+    [`  /* ${entry.name} */`, ...entry.colors.map((hex, idx) => `  --color-${entry.slug}-${idx + 1}: ${hex};`)].join('\n')
+  );
+  const w3c: Record<string, any> = {};
+  entries.forEach((entry) => {
+    w3c[entry.slug] = buildW3cTokenGroup(entry.colors);
+  });
+  return {
+    css,
+    scss: `${scss}\n`,
+    tailwind: `@theme {\n${tailwindSections.join('\n\n')}\n}\n`,
+    json: `${JSON.stringify(w3c, null, 2)}\n`,
+  };
+}
+
 /** Format an array of saved palettes as a complete CSS, SCSS, Tailwind v4, and W3C JSON bundle. */
 export function formatBatchLibraryBundle(palettes: any[]): string {
   const entries = normalizePaletteList(palettes);
