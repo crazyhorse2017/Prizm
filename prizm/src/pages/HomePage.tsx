@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { RippleBannerCanvas } from '../components/ui/RippleBannerCanvas.tsx';
+import { ScreenshotGallery } from '../components/home/ScreenshotGallery.tsx';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 
 const COLOR_SYSTEMS = ['HEX', 'RGB', 'HSL', 'HSV', 'HWB', 'CMYK', 'OKLCH', 'WCAG'];
@@ -224,6 +225,9 @@ export function HomePage() {
           })}
         </div>
       </section>
+
+      {/* Screenshot gallery ("Inside Prizm") */}
+      <ScreenshotGallery />
     </div>
   );
 }
