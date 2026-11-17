@@ -77,27 +77,42 @@ const FEATURED_BADGES: readonly FeaturedBadge[] = [
       </svg>
     ),
   },
-    {
+  {
     id: 'launch-orbit',
-    kind: 'image',
+    kind: 'pill',
     href: 'https://launchorbit.co',
     rel: 'noopener noreferrer',
+    kicker: 'Featured on',
+    name: 'Launch Orbit',
     ariaLabel: 'View Prizm on Launch Orbit (opens in a new tab)',
-    src: 'https://launchorbit.co',
-    alt: 'View this product on Launch Orbit',
-    width: 240,
-    height: 64,
+    themeClass: 'prizm-lo-badge',
+    // Launch Orbit's official planet logo, used as a mask (see .prizm-lo-mark).
+    logo: (
+      <LogoCircle>
+        <span className="prizm-lo-mark absolute inset-[3px]" />
+      </LogoCircle>
+    ),
   },
   {
     id: 'submit-your-startup',
-    kind: 'image',
-    href: 'https://submityourstartup.now',
+    kind: 'pill',
+    href: 'https://submityourstartup.now/s/prizm-studios',
     rel: 'noopener',
-    ariaLabel: 'Prizm Studios: launched on Submit Your Startup (opens in a new tab)',
-    src: 'https://submityourstartup.now/badge.png?bg=ecf6fb&accent=0369a1',
-    alt: 'Prizm Studios: launched on Submit Your Startup',
-    width: 260,
-    height: 60,
+    kicker: 'Launched on',
+    name: 'Submit Your Startup',
+    ariaLabel: 'Prizm Studios launched on Submit Your Startup (opens in a new tab)',
+    themeClass: 'prizm-sys-badge',
+    // Their "S/" mark, set in a serif like their badge.
+    logo: (
+      <LogoCircle>
+        <span
+          className="text-[9.5px] font-bold leading-none tracking-[-0.04em]"
+          style={{ color: 'var(--badge-bg)', fontFamily: 'Georgia, "Times New Roman", serif' }}
+        >
+          S/
+        </span>
+      </LogoCircle>
+    ),
   },
   {
     // Official Launchpadly badge, kept in its original styling (it also shows a live upvote count).
@@ -115,7 +130,6 @@ const FEATURED_BADGES: readonly FeaturedBadge[] = [
     width: 260,
     height: 48,
   },
-
 ];
 
 /** How many times the badge list repeats inside one half of the loop, so it fills wide screens. */

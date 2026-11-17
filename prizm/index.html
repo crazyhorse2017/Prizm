@@ -64,6 +64,43 @@
         } catch (e) {}
       })();
     </script>
+    <style>
+      /* Static launch-directory footer (see the end of <body>). Official badge images, kept as-is,
+         scaled to one height so the row is tidy. Launch Orbit shows its dark or light badge to match
+         the theme. */
+      #prizm-launch-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 12px 14px;
+        padding: 28px 16px 40px;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      #prizm-launch-badges .plb-label {
+        width: 100%;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #8a93a6;
+      }
+      #prizm-launch-badges a { display: block; border-radius: 12px; transition: transform 0.2s ease; }
+      #prizm-launch-badges a:hover { transform: translateY(-2px); }
+      #prizm-launch-badges a:focus-visible { outline: 2px solid #8b75c9; outline-offset: 3px; }
+      #prizm-launch-badges img { display: block; height: 44px; width: auto; border: 0; }
+      /* Hidden until the app has rendered above it (no flash at the top, no layout shift). It is
+         still in the HTML, which is all directory checkers read. */
+      #root:empty + #prizm-launch-badges { display: none; }
+      #prizm-launch-badges .plb-light { display: none; }
+      html:not(.dark) #prizm-launch-badges .plb-dark { display: none; }
+      html:not(.dark) #prizm-launch-badges .plb-light { display: block; }
+      html:not(.dark) #prizm-launch-badges .plb-label { color: #5b6270; }
+      @media (prefers-reduced-motion: reduce) {
+        #prizm-launch-badges a, #prizm-launch-badges a:hover { transition: none; transform: none; }
+      }
+    </style>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -83,6 +120,28 @@
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      Launch directory badges, written into the static HTML on purpose: directory checkers download
+      the page without running JavaScript, so badges rendered only by React (the "As featured on" strip)
+      are invisible to them. These are each site's official snippet (link + image unchanged; images
+      lazy-load so they cost nothing until scrolled into view). Shown at the bottom of every page.
+    -->
+    <footer id="prizm-launch-badges" aria-label="Launch directories">
+      <span class="plb-label">Launched on</span>
+      <span class="plb-dark">
+        <a href="https://launchorbit.co" target="_blank" rel="noopener noreferrer"><img src="https://launchorbit.co/api/badge?theme=dark&v=10" alt="View this product on Launch Orbit" width="240" height="64" loading="lazy" /></a>
+      </span>
+      <span class="plb-light">
+        <a href="https://launchorbit.co" target="_blank" rel="noopener noreferrer"><img src="https://launchorbit.co/api/badge?theme=light&v=10" alt="View this product on Launch Orbit" width="240" height="64" loading="lazy" /></a>
+      </span>
+      <a href="https://submityourstartup.now/s/prizm-studios" target="_blank" rel="noopener">
+        <img src="https://submityourstartup.now/s/prizm-studios/badge.png" alt="Prizm Studios: launched on Submit Your Startup" width="260" height="60" loading="lazy" />
+      </a>
+      <!-- Launchpadly — Prizm Studios (listed-on) -->
+      <a href="https://launchpadly.co/startup/prizm-studios?ref=badge" target="_blank" rel="noopener noreferrer" data-launchpadly-badge="prizm-studios" data-launchpadly-badge-variant="listed-on">
+        <img src="https://launchpadly.co/embed/badges/startup/prizm-studios.svg?variant=listed-on" alt="Launchpadly Startup Directory" width="260" height="48" style="display:block;border:0;" loading="lazy" />
+      </a>
+    </footer>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
