@@ -296,6 +296,8 @@ export interface PostStyleConfig {
 export interface PostComment {
   id: string;
   postId: string;
+  /** null for a top-level comment; otherwise the id of the comment this replies to. */
+  parentId?: string | null;
   body: string;
   mentionedUsernames?: string[];
   createdAt: string;
@@ -970,6 +972,10 @@ export interface PortalCatalogItemSummary {
   priceDisplay: string;
   freeWithPro: boolean;
   runnableInIde: boolean;
+  /** Semver of the bundle (e.g. "1.2.0"). */
+  version?: string;
+  /** True when the bundle ships a README.md with usage docs. */
+  hasDocs?: boolean;
   techStack: string[];
   tags: string[];
   previewColors: string[];

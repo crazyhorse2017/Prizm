@@ -337,6 +337,48 @@ export function createMockD1() {
         return res.results[0] || null;
       },
       async all() {
+        // Community notifications: emulate the UNION ALL of replies, comments, mentions and likes.
+        if (q.startsWith('SELECT n.kind') && q.includes("SELECT 'reply' AS kind")) {
+          const me = params[0];
+          const since = String(params[2]);
+          const likePattern = String(params[8]).toLowerCase().replace(/%/g, '');
+          const comments = store.post_comments || [];
+          const posts = store.posts || [];
+          const rows: any[] = [];
+          const push = (kind: string, eventId: string, createdAt: string, actorId: string, postId: any, commentId: any, snippet: any) => {
+            if (String(createdAt) < since) return;
+            const u = (store.users || []).find((x: any) => x.id === actorId);
+            if (!u) return;
+            const po = posts.find((x: any) => x.id === postId);
+            rows.push({
+              kind, event_id: eventId, created_at: createdAt, actor_id: actorId, post_id: postId, comment_id: commentId, snippet,
+              actor_username: u.username, actor_display_name: u.display_name, actor_avatar: u.avatar_data_url || null,
+              post_title: po ? po.title : null,
+            });
+          };
+          for (const c of comments) {
+            if (c.author_id === me) continue;
+            const parent = c.parent_id ? comments.find((p: any) => p.id === c.parent_id) : null;
+            if (parent && parent.author_id === me) push('reply', c.id, c.created_at, c.author_id, c.post_id, c.id, c.body);
+            const post = posts.find((p: any) => p.id === c.post_id);
+            if (!c.parent_id && post && post.author_id === me) push('comment', c.id, c.created_at, c.author_id, c.post_id, c.id, c.body);
+            if (likePattern && String(c.body).toLowerCase().includes(likePattern)) push('mention', c.id, c.created_at, c.author_id, c.post_id, c.id, c.body);
+          }
+          for (const cl of store.comment_likes || []) {
+            const c = comments.find((x: any) => x.id === cl.comment_id);
+            if (c && c.author_id === me && cl.user_id !== me) push('comment_like', `${cl.comment_id}:${cl.user_id}`, cl.created_at, cl.user_id, c.post_id, c.id, c.body);
+          }
+          for (const pl of store.post_likes || []) {
+            const po = posts.find((x: any) => x.id === pl.post_id);
+            if (po && po.author_id === me && pl.user_id !== me) push('post_like', `${pl.post_id}:${pl.user_id}`, pl.created_at, pl.user_id, pl.post_id, null, null);
+          }
+          rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+          return { results: rows.slice(0, 80) };
+        }
+        if (q.startsWith('SELECT notifications_seen_at FROM users WHERE id = ?')) {
+          const u = (store.users || []).find((x: any) => x.id === params[0]);
+          return { results: u ? [{ notifications_seen_at: u.notifications_seen_at || null }] : [] };
+        }
         // Administrator Tools overview: grouped user counts (one group per user is fine for the mock).
         if (q.startsWith('SELECT') && q.includes('AS owner_match') && q.includes('GROUP BY')) {
           const [ownerHandle, envUser, , envEmail] = params.map((x: any) => String(x || '').toLowerCase());
@@ -785,6 +827,17 @@ export function createMockD1() {
           ).length;
           return { results: [{ cnt }] };
         }
+        if (q.includes('FROM direct_messages dm JOIN users u ON u.id = dm.sender_id WHERE dm.recipient_id = ? AND dm.read_at IS NULL')) {
+          const rows = (store.direct_messages || [])
+            .filter((m: any) => m.recipient_id === params[0] && !m.read_at)
+            .sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at)))
+            .slice(0, 1)
+            .map((m: any) => {
+              const u = store.users.find((x: any) => x.id === m.sender_id) || {};
+              return { ...m, username: u.username, display_name: u.display_name };
+            });
+          return { results: rows };
+        }
         if (q.startsWith("SELECT COUNT(DISTINCT sender_id) AS cnt FROM direct_messages WHERE recipient_id = ? AND request_status = 'pending'")) {
           const senders = new Set(
             (store.direct_messages || [])
@@ -1031,6 +1084,11 @@ export function createMockD1() {
         return { results: [] };
       },
       async run() {
+        if (q.startsWith('UPDATE users SET notifications_seen_at = ? WHERE id = ?')) {
+          const u = (store.users || []).find((x: any) => x.id === params[1]);
+          if (u) u.notifications_seen_at = params[0];
+          return { success: true, meta: { changes: u ? 1 : 0 } };
+        }
         if (q.startsWith('INSERT INTO users')) {
           const id = params[0];
           const username = params[1];
@@ -1947,8 +2005,13 @@ export function createMockD1() {
         } else if (q.startsWith('DELETE FROM site_updates WHERE id = ?')) {
           store.site_updates = store.site_updates.filter((r: any) => r.id !== params[0]);
         } else if (q.startsWith('INSERT INTO post_comments')) {
-          const [id, post_id, author_id, body, created_at, updated_at] = params;
-          store.post_comments.push({ id, post_id, author_id, body, created_at, updated_at });
+          const [id, post_id, author_id, body, parent_id, created_at, updated_at] = params;
+          store.post_comments.push({ id, post_id, author_id, body, parent_id, created_at, updated_at });
+        } else if (q.startsWith('UPDATE post_comments SET parent_id = ? WHERE parent_id = ?')) {
+          const [nextParent, oldParent] = params;
+          for (const c of store.post_comments) {
+            if (c.parent_id === oldParent) c.parent_id = nextParent;
+          }
         } else if (q.startsWith('UPDATE post_comments SET body = ?, updated_at = ? WHERE id = ?')) {
           const [body, updated_at, id] = params;
           const c = store.post_comments.find((x: any) => x.id === id);
@@ -7321,10 +7384,12 @@ export function register(test: any, assert: any): void {
     // 2. With GEMINI_API_KEY -> calls generativelanguage.googleapis.com and returns aiEngine: 'gemini'
     const origFetch = globalThis.fetch;
     let geminiUrlCalled = '';
+    let geminiRequestBody: any = null;
     globalThis.fetch = async (input: any, init?: any) => {
       const urlStr = typeof input === 'string' ? input : input?.url || '';
       if (urlStr.includes('generativelanguage.googleapis.com')) {
         geminiUrlCalled = urlStr;
+        geminiRequestBody = JSON.parse(String(init?.body || '{}'));
         return new Response(
           JSON.stringify({
             outputs: [
@@ -7349,6 +7414,11 @@ export function register(test: any, assert: any): void {
             message: 'Critique my palette #0B0F19 #8B75C9 #65BFA5',
             activeColor: '#8B75C9',
             activePalette: ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'],
+            history: [
+              { role: 'user', text: 'Hi there' },
+              { role: 'assistant', text: 'Hello! What are you working on?' },
+              { role: 'user', text: 'Critique my palette #0B0F19 #8B75C9 #65BFA5' },
+            ],
           }),
         }),
         { DB: db, SESSION_SECRET: 'test-ai-brain-secret', GEMINI_API_KEY: 'AIzaSyTestLiveGeminiKey123' }
@@ -7358,7 +7428,22 @@ export function register(test: any, assert: any): void {
       assert.equal(geminiBody.ok, true);
       assert.equal(geminiBody.aiEngine, 'gemini');
       assert.ok(geminiUrlCalled.includes('generativelanguage.googleapis.com'));
+      assert.ok(geminiUrlCalled.includes('/models/gemini-3.8-flash:generateContent'));
       assert.ok(geminiBody.reply.includes('Gemini Color Critique:'));
+
+      // Focused instructions (no forced essay length) and a real multi-turn conversation.
+      const sys = geminiRequestBody.systemInstruction.parts[0].text;
+      assert.ok(sys.includes('Answer exactly what the user asked'));
+      assert.equal(sys.includes('2 to 5 short paragraphs'), false);
+      const roles = geminiRequestBody.contents.map((c: any) => c.role);
+      assert.deepEqual(roles, ['user', 'model', 'user'], 'history sent as alternating turns, current message last');
+      const lastParts = geminiRequestBody.contents[2].parts.map((p: any) => p.text || '');
+      assert.equal(lastParts[lastParts.length - 1], 'Critique my palette #0B0F19 #8B75C9 #65BFA5');
+      // A critique is not a calculation, so Prizm Core's template answer is NOT passed as "ground truth".
+      assert.equal(JSON.stringify(geminiRequestBody.contents).includes('Prizm calculations for this request'), false);
+      // Swatches come only from colors the reply mentions; code is not duplicated below the reply.
+      assert.deepEqual(geminiBody.swatches, ['#0B0F19', '#8B75C9', '#65BFA5']);
+      assert.equal(geminiBody.cssSnippet, null);
     } finally {
       globalThis.fetch = origFetch;
     }
@@ -7880,6 +7965,73 @@ export function register(test: any, assert: any): void {
     );
     assert.equal(addCommentRes.status, 201);
     const comment = (await addCommentRes.json()).comment;
+    assert.equal(comment.parentId, null);
+
+    // Threaded replies: reply -> reply-to-reply; unknown or cross-post parents are rejected
+    const postReply = (payload: any, auth: string, postId: string = staffPost.id) =>
+      handleApiRequest(
+        new Request(`https://prizm.example/api/posts/${postId}/comments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: auth },
+          body: JSON.stringify(payload),
+        }),
+        env
+      );
+    const replyRes = await postReply({ body: 'Agreed, it pops.', parentId: comment.id }, owner.auth);
+    assert.equal(replyRes.status, 201);
+    const reply = (await replyRes.json()).comment;
+    assert.equal(reply.parentId, comment.id);
+    const nestedRes = await postReply({ body: 'Same here.', parentId: reply.id }, author.auth);
+    assert.equal(nestedRes.status, 201);
+    const nested = (await nestedRes.json()).comment;
+    assert.equal(nested.parentId, reply.id);
+    assert.equal((await postReply({ body: 'Ghost parent', parentId: 'cmt_missing' }, author.auth)).status, 404);
+    assert.equal((await postReply({ body: 'Wrong post', parentId: comment.id }, author.auth, userPost.id)).status, 404);
+
+    // Notifications: Sam sees Owner's reply; Owner sees Sam's reply + a mention; seen clears unread
+    const getNotes = async (auth: string) =>
+      (await handleApiRequest(new Request('https://prizm.example/api/notifications', { headers: { Authorization: auth } }), env)).json();
+    const samNotes = await getNotes(author.auth);
+    assert.equal(samNotes.ok, true);
+    const samReply = samNotes.items.find((i: any) => i.kind === 'reply');
+    assert.equal(samReply.actor.username, 'ghostrider279');
+    assert.equal(samReply.commentId, reply.id);
+    assert.equal(samReply.postTitle, staffPost.title);
+    assert.equal(samReply.unread, true);
+    // Sam's comment on Sam's own post mentions the owner (the near-miss handle must not count twice)
+    assert.equal((await postReply({ body: 'cc @GhostRider279 and @ghostrider2790' }, author.auth, userPost.id)).status, 201);
+    const ownerNotes = await getNotes(owner.auth);
+    assert.ok(ownerNotes.items.some((i: any) => i.kind === 'reply' && i.commentId === nested.id));
+    const mentions = ownerNotes.items.filter((i: any) => i.kind === 'mention');
+    assert.equal(mentions.length, 1);
+    assert.equal(mentions[0].actor.username, 'palette_sam');
+    assert.ok(!samNotes.items.some((i: any) => i.actor.username === 'palette_sam'), 'own actions never notify');
+    const seenRes = await handleApiRequest(
+      new Request('https://prizm.example/api/notifications/seen', { method: 'POST', headers: { Authorization: author.auth } }),
+      env
+    );
+    assert.equal(seenRes.status, 200);
+    const samAfter = await getNotes(author.auth);
+    assert.equal(samAfter.unreadCount, 0);
+    assert.equal(samAfter.items.length, samNotes.items.length);
+    assert.equal(
+      (await handleApiRequest(new Request('https://prizm.example/api/notifications'), env)).status,
+      401
+    );
+
+    // Deleting the middle reply re-parents its child onto the top-level comment
+    const delMiddle = await handleApiRequest(
+      new Request(`https://prizm.example/api/comments/${reply.id}`, { method: 'DELETE', headers: { Authorization: owner.auth } }),
+      env
+    );
+    assert.equal(delMiddle.status, 200);
+    assert.equal(db._store.post_comments.find((c: any) => c.id === nested.id).parent_id, comment.id);
+    const listRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/posts/${staffPost.id}/comments`, { headers: { Authorization: author.auth } }),
+      env
+    );
+    const listed = (await listRes.json()).comments;
+    assert.equal(listed.find((c: any) => c.id === nested.id).parentId, comment.id);
 
     const likeRes1 = await handleApiRequest(
       new Request(`https://prizm.example/api/comments/${comment.id}/like`, {
@@ -8370,6 +8522,31 @@ export function register(test: any, assert: any): void {
       const reqSendBody = await reqSendRes.json();
       assert.equal(reqSendBody.isRequest, true);
       assert.equal(reqSendBody.requestStatus, 'pending');
+
+      // Offline delivery: the message is stored even though Bob was never online; his lightweight
+      // unread check (polled on every page) sees the pending request and who sent it.
+      const unreadRes = await handleApiRequest(
+        new Request('https://prizm.example/api/messages/unread', { headers: { Authorization: bob.auth } }),
+        env
+      );
+      assert.equal(unreadRes.status, 200);
+      const unreadBody = await unreadRes.json();
+      assert.equal(unreadBody.ok, true);
+      assert.equal(unreadBody.pendingMessageRequestsCount, 1);
+      assert.equal(unreadBody.unreadMessagesCount, 0, 'requests are counted separately from accepted messages');
+      assert.equal(unreadBody.latest.username, 'alice_dm');
+      assert.equal(unreadBody.latest.isRequest, true);
+      // The sender has nothing unread.
+      const aliceUnread = await (
+        await handleApiRequest(
+          new Request('https://prizm.example/api/messages/unread', { headers: { Authorization: alice.auth } }),
+          env
+        )
+      ).json();
+      assert.equal(aliceUnread.latest, null);
+      // Signed-out callers can't read anyone's counts.
+      const anonUnread = await handleApiRequest(new Request('https://prizm.example/api/messages/unread'), env);
+      assert.equal(anonUnread.status, 401);
 
       // Server DB never stores plaintext
       const storedRow = db._store.direct_messages[0];

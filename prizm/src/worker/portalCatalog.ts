@@ -15,6 +15,8 @@ export interface PortalCatalogItemDefinition {
   priceDisplay: string;
   freeWithPro: boolean;
   runnableInIde: boolean;
+  /** Semver shown on the card; defaults to the bundle's package.json version or 1.0.0. */
+  version?: string;
   techStack: string[];
   tags: string[];
   previewColors: string[];
@@ -1248,7 +1250,6 @@ render();`,
     techStack: ['React 19', 'TypeScript', 'CSS Variables'],
     tags: ['react', 'hooks', 'state', 'typescript'],
     previewColors: ['#8B75C9', '#5B9BF8', '#181A20'],
-    installCommand: 'npx @prizm-color/cli add react-hooks-pack',
     files: {
       'package.json': `{
   "name": "@prizm-color/react-hooks",
@@ -1342,6 +1343,10 @@ export { useThemeTokens } from './useThemeTokens.js';`,
       'README.md': `# @prizm-color/react-hooks
 
 Zero-dependency React 19 hooks for undoable color palettes and live CSS custom property binding.
+
+## Install
+This bundle is not published to npm. Copy the src/ folder into your project
+(for example src/lib/prizm-hooks/) and import from its index.ts. React 19 is the only peer dependency.
 
 ## Quick Example
 
@@ -1889,7 +1894,538 @@ document.getElementById('reset-chips').addEventListener('click', () => {
 renderChips();`,
     },
   },
+  {
+    id: 'prizm-theme-toggle',
+    title: 'Light / Dark / System Theme Toggle',
+    category: 'snippet',
+    description:
+      'Accessible three-way theme switch that remembers the choice, follows the OS setting live in System mode, and applies the saved theme before first paint so reloads never flash.',
+    tagline: 'Drop-in theme switching without the white flash on reload.',
+    badge: 'Snippet · HTML/CSS/JS',
+    priceCents: 500,
+    priceDisplay: '$5',
+    freeWithPro: true,
+    runnableInIde: true,
+    version: '1.0.0',
+    techStack: ['prefers-color-scheme', 'CSS Custom Properties', 'Vanilla JS', 'ARIA radiogroup'],
+    tags: ['dark-mode', 'theme', 'a11y', 'localStorage'],
+    previewColors: ['#F6F7F9', '#FFFFFF', '#6B4FBB', '#171B24', '#0E1117'],
+    files: {
+      'index.html': `<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Theme Toggle</title>
+  <!-- Keep this tiny script in <head>, before your stylesheet, so the saved theme applies before first paint. -->
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) {}
+      var mode = saved === 'light' || saved === 'dark' ? saved : 'system';
+      var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.dataset.themeMode = mode;
+    })();
+  </script>
+</head>
+<body>
+  <main class="page">
+    <header class="bar">
+      <strong class="brand">Acme UI</strong>
+      <div class="theme-toggle" role="radiogroup" aria-label="Color theme">
+        <button type="button" role="radio" data-mode="light" aria-checked="false">Light</button>
+        <button type="button" role="radio" data-mode="dark" aria-checked="false">Dark</button>
+        <button type="button" role="radio" data-mode="system" aria-checked="false">System</button>
+      </div>
+    </header>
+    <section class="card">
+      <h1>Light, dark, or follow the system</h1>
+      <p>Your choice is saved in localStorage. System mode tracks the OS setting live, and the head script applies the saved theme before the page paints, so reloads never flash.</p>
+      <p class="status" aria-live="polite"></p>
+    </section>
+  </main>
+</body>
+</html>`,
+      'styles.css': `:root,
+[data-theme="light"] {
+  --bg: #F6F7F9;
+  --surface: #FFFFFF;
+  --ink: #181A20;
+  --muted: #535A68;
+  --border: #DDE1E8;
+  --accent: #6B4FBB;
+  --on-accent: #FFFFFF;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #0E1117;
+  --surface: #171B24;
+  --ink: #E8EAF0;
+  --muted: #A3AAB8;
+  --border: #2A3140;
+  --accent: #A996E6;
+  --on-accent: #12141A;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body { transition: none; }
+}
+
+.page { max-width: 720px; margin: 0 auto; padding: 24px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.brand { font-size: 15px; }
+
+.theme-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.theme-toggle button {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.theme-toggle button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
+.theme-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.card h1 { font-size: 20px; margin: 0 0 8px; }
+.card p { color: var(--muted); line-height: 1.6; margin: 0 0 8px; }
+.status { font-size: 13px; }`,
+      'app.js': `const STORAGE_KEY = 'theme';
+const media = window.matchMedia('(prefers-color-scheme: dark)');
+const root = document.documentElement;
+const buttons = Array.from(document.querySelectorAll('.theme-toggle [data-mode]'));
+const status = document.querySelector('.status');
+
+function readMode() {
+  try {
+    const value = localStorage.getItem(STORAGE_KEY);
+    return value === 'light' || value === 'dark' ? value : 'system';
+  } catch (e) {
+    return 'system';
+  }
+}
+
+function saveMode(mode) {
+  try {
+    if (mode === 'system') localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, mode);
+  } catch (e) {
+    // Storage blocked (private mode or a sandboxed preview): the theme still applies for this visit.
+  }
+}
+
+function apply(mode) {
+  const dark = mode === 'dark' || (mode === 'system' && media.matches);
+  root.dataset.theme = dark ? 'dark' : 'light';
+  root.dataset.themeMode = mode;
+  buttons.forEach((button) => {
+    const on = button.dataset.mode === mode;
+    button.setAttribute('aria-checked', String(on));
+    button.tabIndex = on ? 0 : -1;
+  });
+  status.textContent = 'Theme: ' + mode + (mode === 'system' ? ' (currently ' + (dark ? 'dark' : 'light') + ')' : '');
+}
+
+let mode = readMode();
+apply(mode);
+
+buttons.forEach((button, index) => {
+  button.addEventListener('click', () => {
+    mode = button.dataset.mode;
+    saveMode(mode);
+    apply(mode);
+    console.log('[theme] ' + mode);
+  });
+  // Arrow keys move between options, as expected for a radiogroup.
+  button.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const step = event.key === 'ArrowRight' ? 1 : buttons.length - 1;
+    const next = buttons[(index + step) % buttons.length];
+    next.focus();
+    next.click();
+  });
+});
+
+// System mode follows OS changes live; other tabs stay in sync through the storage event.
+media.addEventListener('change', () => {
+  if (mode === 'system') apply('system');
+});
+window.addEventListener('storage', (event) => {
+  if (event.key === STORAGE_KEY) {
+    mode = readMode();
+    apply(mode);
+  }
+});`,
+      'README.md': `# Light / Dark / System Theme Toggle
+
+## Install
+1. Copy the inline script from index.html into your page <head>, before your stylesheet.
+2. Add the [data-theme] token blocks from styles.css (rename the tokens to match your system).
+3. Add the toggle markup and app.js.
+
+## How it works
+- The choice is stored under localStorage key "theme" ("light" or "dark"; System removes the key).
+- System mode listens to prefers-color-scheme changes and updates live.
+- The head script runs before first paint, so a saved dark theme never flashes white on reload.
+- The toggle is an ARIA radiogroup: Tab focuses the active option, Left/Right arrows switch.
+- Transitions are disabled under prefers-reduced-motion.
+
+## Notes
+The Prizm IDE preview is sandboxed without storage access, so the choice resets on reload there.
+It persists normally on a real site.`,
+    },
+  },
+  {
+    id: 'prizm-image-palette-extractor',
+    title: 'Image Palette Extractor (OKLab k-means)',
+    category: 'component',
+    description:
+      'Pull a dominant-color palette from any image in the browser. Clusters pixels in OKLab for perceptually even results, is deterministic for the same image, and outputs ready-to-paste CSS variables.',
+    tagline: 'Turn a photo or screenshot into a usable palette, entirely client-side.',
+    badge: 'Component · Canvas/JS',
+    priceCents: 800,
+    priceDisplay: '$8',
+    freeWithPro: true,
+    runnableInIde: true,
+    version: '1.0.0',
+    techStack: ['Canvas 2D', 'OKLab', 'k-means++', 'Vanilla JS'],
+    tags: ['palette', 'image', 'extraction', 'oklab', 'css-variables'],
+    previewColors: ['#F2A65A', '#E05A47', '#3B2C5E', '#6C8CBF', '#F6E3B4'],
+    files: {
+      'index.html': `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Palette Extractor</title>
+</head>
+<body>
+  <main class="extractor">
+    <header class="head">
+      <div>
+        <h1>Image Palette Extractor</h1>
+        <p>Drop an image or pick a file. Everything runs locally in your browser.</p>
+      </div>
+      <div class="count" role="group" aria-label="Number of colors">
+        <button type="button" class="step" data-step="-1" aria-label="Fewer colors">-</button>
+        <span class="count-value" aria-live="polite">6</span>
+        <button type="button" class="step" data-step="1" aria-label="More colors">+</button>
+      </div>
+    </header>
+
+    <label class="drop" tabindex="0">
+      <input type="file" accept="image/*" class="file" />
+      <canvas class="preview" width="480" height="270" aria-label="Image being analyzed"></canvas>
+      <span class="drop-hint">Drop an image here or click to choose one</span>
+    </label>
+
+    <ol class="swatches" aria-label="Extracted palette"></ol>
+
+    <section class="output">
+      <div class="output-head">
+        <h2>CSS variables</h2>
+        <button type="button" class="copy">Copy</button>
+      </div>
+      <textarea class="css" rows="8" readonly spellcheck="false" aria-label="Generated CSS variables"></textarea>
+    </section>
+  </main>
+</body>
+</html>`,
+      'styles.css': `:root {
+  --bg: #F6F7F9;
+  --surface: #FFFFFF;
+  --ink: #181A20;
+  --muted: #5B6270;
+  --border: #DDE1E8;
+  --accent: #6B4FBB;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.extractor { max-width: 760px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.head h1 { margin: 0; font-size: 20px; }
+.head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+.count { display: inline-flex; align-items: center; gap: 6px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.count-value { min-width: 20px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.step { width: 28px; height: 28px; border: 0; border-radius: 7px; background: var(--bg); color: var(--ink); font-size: 16px; cursor: pointer; }
+.step:focus-visible, .copy:focus-visible, .drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.drop { position: relative; display: block; border: 1.5px dashed var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; cursor: pointer; }
+.drop.is-over { border-color: var(--accent); }
+.file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.preview { display: block; width: 100%; height: auto; }
+.drop-hint { position: absolute; left: 12px; bottom: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(24, 26, 32, 0.72); color: #FFFFFF; font-size: 12px; pointer-events: none; }
+
+.swatches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.swatch { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.swatch-chip { height: 64px; }
+.swatch-meta { padding: 8px 10px; font-size: 12px; display: flex; justify-content: space-between; gap: 6px; }
+.swatch-hex { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+.swatch-share { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.output { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: 12px; }
+.output-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.output-head h2 { margin: 0; font-size: 14px; }
+.copy { border: 1px solid var(--border); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+.css { width: 100%; resize: vertical; border: 0; background: var(--bg); border-radius: 8px; padding: 10px; font: 12px/1.6 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); }`,
+      'app.js': `// ---- Color math: sRGB <-> OKLab (Bjorn Ottosson's published matrices) ----
+function toLinear(c) {
+  const v = c / 255;
+  return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+}
+
+function rgbToOklab(r, g, b) {
+  const lr = toLinear(r), lg = toLinear(g), lb = toLinear(b);
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function toHex(r, g, b) {
+  return '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+// Small seeded PRNG so the same image always yields the same palette.
+function mulberry32(seed) {
+  return function () {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function distance2(a, b) {
+  const dl = a[0] - b[0], da = a[1] - b[1], db = a[2] - b[2];
+  return dl * dl + da * da + db * db;
+}
+
+/**
+ * Extracts up to k dominant colors from RGBA pixel data.
+ * Returns [{ hex, share }] sorted by how much of the image each color covers.
+ */
+function extractPalette(data, k) {
+  const samples = [];
+  const rgb = [];
+  const pixelCount = data.length / 4;
+  const stride = Math.max(1, Math.floor(pixelCount / 12000));
+  for (let i = 0; i < pixelCount; i += stride) {
+    const o = i * 4;
+    if (data[o + 3] < 128) continue; // skip transparent pixels
+    samples.push(rgbToOklab(data[o], data[o + 1], data[o + 2]));
+    rgb.push([data[o], data[o + 1], data[o + 2]]);
+  }
+  if (samples.length === 0) return [];
+  k = Math.min(k, samples.length);
+
+  // k-means++ seeding
+  const random = mulberry32(samples.length * 2654435761);
+  const centers = [samples[Math.floor(random() * samples.length)].slice()];
+  const nearest = samples.map((p) => distance2(p, centers[0]));
+  while (centers.length < k) {
+    const total = nearest.reduce((sum, d) => sum + d, 0);
+    let pick = random() * total;
+    let index = 0;
+    for (; index < nearest.length - 1; index++) {
+      pick -= nearest[index];
+      if (pick <= 0) break;
+    }
+    centers.push(samples[index].slice());
+    for (let i = 0; i < samples.length; i++) {
+      nearest[i] = Math.min(nearest[i], distance2(samples[i], centers[centers.length - 1]));
+    }
+  }
+
+  // Lloyd iterations
+  const assignment = new Int32Array(samples.length);
+  for (let iter = 0; iter < 12; iter++) {
+    let moved = 0;
+    for (let i = 0; i < samples.length; i++) {
+      let best = 0, bestD = Infinity;
+      for (let c = 0; c < centers.length; c++) {
+        const d = distance2(samples[i], centers[c]);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      if (assignment[i] !== best) { assignment[i] = best; moved++; }
+    }
+    const sums = centers.map(() => [0, 0, 0, 0]);
+    for (let i = 0; i < samples.length; i++) {
+      const s = sums[assignment[i]];
+      s[0] += samples[i][0]; s[1] += samples[i][1]; s[2] += samples[i][2]; s[3]++;
+    }
+    sums.forEach((s, c) => { if (s[3]) centers[c] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
+    if (iter > 0 && moved === 0) break;
+  }
+
+  // Report each cluster as the average sRGB of its members.
+  const groups = centers.map(() => [0, 0, 0, 0]);
+  for (let i = 0; i < samples.length; i++) {
+    const g = groups[assignment[i]];
+    g[0] += rgb[i][0]; g[1] += rgb[i][1]; g[2] += rgb[i][2]; g[3]++;
+  }
+  return groups
+    .filter((g) => g[3] > 0)
+    .map((g) => ({ hex: toHex(g[0] / g[3], g[1] / g[3], g[2] / g[3]), share: g[3] / samples.length }))
+    .sort((a, b) => b.share - a.share);
+}
+
+// ---- UI ----
+const canvas = document.querySelector('.preview');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+const fileInput = document.querySelector('.file');
+const drop = document.querySelector('.drop');
+const list = document.querySelector('.swatches');
+const cssOut = document.querySelector('.css');
+const countValue = document.querySelector('.count-value');
+let colorCount = 6;
+
+function drawSample() {
+  const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  sky.addColorStop(0, '#3B2C5E');
+  sky.addColorStop(0.55, '#E05A47');
+  sky.addColorStop(1, '#F2A65A');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#F6E3B4';
+  ctx.beginPath();
+  ctx.arc(330, 170, 46, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#6C8CBF';
+  ctx.fillRect(0, 210, canvas.width, 60);
+}
+
+function render() {
+  const palette = extractPalette(ctx.getImageData(0, 0, canvas.width, canvas.height).data, colorCount);
+  list.innerHTML = '';
+  palette.forEach((color, index) => {
+    const item = document.createElement('li');
+    item.className = 'swatch';
+    item.innerHTML =
+      '<div class="swatch-chip" style="background:' + color.hex + '"></div>' +
+      '<div class="swatch-meta"><span class="swatch-hex">' + color.hex + '</span>' +
+      '<span class="swatch-share">' + Math.round(color.share * 100) + '%</span></div>';
+    item.title = 'Color ' + (index + 1);
+    list.appendChild(item);
+  });
+  const NL = String.fromCharCode(10);
+  cssOut.value = ':root {' + NL + palette.map((c, i) => '  --palette-' + (i + 1) + ': ' + c.hex + ';').join(NL) + NL + '}';
+  console.log('[palette] ' + palette.map((c) => c.hex).join(' '));
+}
+
+function loadFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 960 / Math.max(img.width, img.height));
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    render();
+  };
+  img.onerror = () => console.error('Could not read that image.');
+  img.src = url;
+}
+
+fileInput.addEventListener('change', () => loadFile(fileInput.files[0]));
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
+drop.addEventListener('drop', (e) => {
+  e.preventDefault();
+  drop.classList.remove('is-over');
+  loadFile(e.dataTransfer.files[0]);
+});
+
+document.querySelectorAll('.step').forEach((button) => {
+  button.addEventListener('click', () => {
+    colorCount = Math.min(12, Math.max(2, colorCount + Number(button.dataset.step)));
+    countValue.textContent = String(colorCount);
+    render();
+  });
+});
+
+document.querySelector('.copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(cssOut.value);
+    console.log('[palette] CSS copied');
+  } catch (e) {
+    // Clipboard can be blocked (e.g. sandboxed previews): select the text so Ctrl/Cmd+C works.
+    cssOut.focus();
+    cssOut.select();
+    console.warn('Clipboard blocked here: the CSS is selected, press Ctrl/Cmd+C.');
+  }
+});
+
+drawSample();
+render();`,
+      'README.md': `# Image Palette Extractor
+
+Extracts the dominant colors of an image in the browser and prints them as CSS variables.
+
+## Use it
+- Drop an image on the preview or click it to choose a file (nothing is uploaded).
+- Use - / + to pick 2 to 12 colors.
+- Copy the generated :root block into your stylesheet.
+
+## Reuse the function
+extractPalette(rgbaData, k) takes ImageData.data and returns [{ hex, share }] sorted by coverage.
+
+## How it works
+- Samples about 12,000 pixels (transparent pixels are skipped).
+- Clusters in OKLab, so the groups match how different colors look, not raw RGB distance.
+- k-means++ seeding with a fixed-seed PRNG: the same image always gives the same palette.
+- Each swatch is the average sRGB color of its cluster, so the hex values come from real pixels.`,
+    },
+  },
 ];
+
+/** Version shown in the marketplace: explicit, else the bundle's package.json version, else 1.0.0. */
+export function resolveCatalogItemVersion(item: PortalCatalogItemDefinition): string {
+  if (item.version) return item.version;
+  const pkg = item.files['package.json'];
+  if (pkg) {
+    try {
+      const parsed = JSON.parse(pkg);
+      if (parsed && typeof parsed.version === 'string') return parsed.version;
+    } catch {
+      // fall through
+    }
+  }
+  return '1.0.0';
+}
 
 export function getPortalCatalogItem(itemId: string): PortalCatalogItemDefinition | null {
   const needle = String(itemId || '').trim();
@@ -1912,6 +2448,8 @@ export function toPublicCatalogSummary(
     priceDisplay: item.priceDisplay,
     freeWithPro: item.freeWithPro,
     runnableInIde: item.runnableInIde,
+    version: resolveCatalogItemVersion(item),
+    hasDocs: Object.keys(item.files).some((name) => /(^|\/)readme\.md$/i.test(name)),
     techStack: [...item.techStack],
     tags: [...item.tags],
     previewColors: [...item.previewColors],

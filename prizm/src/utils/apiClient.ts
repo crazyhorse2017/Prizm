@@ -152,10 +152,10 @@ export const apiClient = {
   deletePost: (id: string) => requestJson(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   getPostComments: (postId: string) =>
     requestJson(`/api/posts/${encodeURIComponent(postId)}/comments`, { method: 'GET' }),
-  createComment: (postId: string, bodyText: string) =>
+  createComment: (postId: string, bodyText: string, parentId?: string | null) =>
     requestJson(`/api/posts/${encodeURIComponent(postId)}/comments`, {
       method: 'POST',
-      body: JSON.stringify({ body: bodyText }),
+      body: JSON.stringify(parentId ? { body: bodyText, parentId } : { body: bodyText }),
     }),
   updateComment: (commentId: string, bodyText: string) =>
     requestJson(`/api/comments/${encodeURIComponent(commentId)}`, {
@@ -199,6 +199,10 @@ export const apiClient = {
       method: 'GET',
     }),
   getMessageThreads: () => requestJson('/api/messages/threads', { method: 'GET' }),
+  /** Unread DM + request counts and the newest unread sender (polled on every page). */
+  getUnreadMessages: () => requestJson('/api/messages/unread', { method: 'GET' }),
+  getNotifications: () => requestJson('/api/notifications', { method: 'GET' }),
+  markNotificationsSeen: () => requestJson('/api/notifications/seen', { method: 'POST' }),
   getMessageThread: (username: string) =>
     requestJson(`/api/messages/thread/${encodeURIComponent(username.replace(/^@/, ''))}`, {
       method: 'GET',

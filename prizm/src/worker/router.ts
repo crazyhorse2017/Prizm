@@ -1247,6 +1247,7 @@ function mapCommentRow(
   return {
     id: r.id,
     postId: r.post_id,
+    parentId: r.parent_id || null,
     body: r.body,
     mentionedUsernames,
     createdAt: r.created_at,
@@ -4531,12 +4532,25 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       return json({ ok: false, error: 'Comment text is required.' }, 400);
     }
 
+    // Threaded replies: parentId must be a comment on the same post.
+    const rawParentId = typeof body?.parentId === 'string' ? body.parentId.trim() : '';
+    let parentId: string | null = null;
+    if (rawParentId) {
+      const parentRow = await env.DB.prepare(`SELECT id, post_id FROM post_comments WHERE id = ? LIMIT 1`)
+        .bind(rawParentId)
+        .first();
+      if (!parentRow || parentRow.post_id !== postId) {
+        return json({ ok: false, error: 'The comment you replied to no longer exists.' }, 404);
+      }
+      parentId = String(parentRow.id);
+    }
+
     const commentId = `cmt_${crypto.randomUUID()}`;
     const commentNow = getNowIso(env);
     await env.DB.prepare(
-      `INSERT INTO post_comments (id, post_id, author_id, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO post_comments (id, post_id, author_id, body, parent_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(commentId, postId, currentUser.id, commentText, commentNow, commentNow)
+      .bind(commentId, postId, currentUser.id, commentText, parentId, commentNow, commentNow)
       .run();
 
     if (currentUser.watchlisted_at) {
@@ -4565,6 +4579,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         post_id: postId,
         author_id: currentUser.id,
         body: commentText,
+        parent_id: parentId,
         created_at: commentNow,
         updated_at: commentNow,
         like_count: 0,
@@ -4703,6 +4718,10 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         return json({ ok: false, code: 'FORBIDDEN', error: 'You cannot delete this comment.' }, 403);
       }
 
+      // Replies to the deleted comment move up to its parent, so the rest of the thread survives.
+      await env.DB.prepare(`UPDATE post_comments SET parent_id = ? WHERE parent_id = ?`)
+        .bind(existing.parent_id || null, commentId)
+        .run();
       await Promise.all([
         env.DB.prepare(`DELETE FROM comment_likes WHERE comment_id = ?`).bind(commentId).run(),
         env.DB.prepare(`DELETE FROM post_comments WHERE id = ?`).bind(commentId).run(),
@@ -4816,6 +4835,139 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       isFollowing: Boolean(followingRow),
       pendingFriendRequest,
       hasAcceptedDmHistory: Boolean(acceptedDmRow),
+    });
+  }
+
+  // Lightweight unread check, polled by every page (not just Messages) so new messages show up
+  // in the top bar within seconds without reloading. Messages are always stored in D1 first, so
+  // this is what makes offline delivery visible when the recipient comes back.
+  // Community notifications are derived from existing rows (replies, comments on my posts, @mentions,
+  // likes) over the last 30 days; users.notifications_seen_at splits them into read and unread.
+  if (path === '/api/notifications' && method === 'GET') {
+    const me = currentUser.id;
+    const nowMs = Date.parse(getNowIso(env));
+    const since = new Date((Number.isFinite(nowMs) ? nowMs : Date.now()) - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const handle = String(currentUser.username || '').toLowerCase();
+    const mentionLike = handle ? `%@${handle}%` : '%@\u0000%';
+    const [eventsRes, seenRow] = await Promise.all([
+      env.DB.prepare(
+        `SELECT n.kind, n.event_id, n.created_at, n.actor_id, n.post_id, n.comment_id, n.snippet,
+           u.username AS actor_username, u.display_name AS actor_display_name, u.avatar_data_url AS actor_avatar,
+           po.title AS post_title
+         FROM (
+           SELECT 'reply' AS kind, c.id AS event_id, c.created_at AS created_at, c.author_id AS actor_id, c.post_id AS post_id, c.id AS comment_id, c.body AS snippet
+             FROM post_comments c JOIN post_comments pc ON pc.id = c.parent_id
+             WHERE pc.author_id = ? AND c.author_id != ? AND c.created_at >= ?
+           UNION ALL
+           SELECT 'comment', c.id, c.created_at, c.author_id, c.post_id, c.id, c.body
+             FROM post_comments c JOIN posts mp ON mp.id = c.post_id
+             WHERE mp.author_id = ? AND c.author_id != ? AND c.parent_id IS NULL AND c.created_at >= ?
+           UNION ALL
+           SELECT 'mention', c.id, c.created_at, c.author_id, c.post_id, c.id, c.body
+             FROM post_comments c
+             WHERE c.author_id != ? AND c.created_at >= ? AND lower(c.body) LIKE ?
+           UNION ALL
+           SELECT 'comment_like', cl.comment_id || ':' || cl.user_id, cl.created_at, cl.user_id, c.post_id, c.id, c.body
+             FROM comment_likes cl JOIN post_comments c ON c.id = cl.comment_id
+             WHERE c.author_id = ? AND cl.user_id != ? AND cl.created_at >= ?
+           UNION ALL
+           SELECT 'post_like', pl.post_id || ':' || pl.user_id, pl.created_at, pl.user_id, pl.post_id, NULL, NULL
+             FROM post_likes pl JOIN posts lp ON lp.id = pl.post_id
+             WHERE lp.author_id = ? AND pl.user_id != ? AND pl.created_at >= ?
+         ) n
+         JOIN users u ON u.id = n.actor_id
+         LEFT JOIN posts po ON po.id = n.post_id
+         ORDER BY n.created_at DESC
+         LIMIT 80`
+      )
+        .bind(me, me, since, me, me, since, me, since, mentionLike, me, me, since, me, me, since)
+        .all(),
+      env.DB.prepare(`SELECT notifications_seen_at FROM users WHERE id = ? LIMIT 1`).bind(me).first(),
+    ]);
+
+    const seenAt = typeof seenRow?.notifications_seen_at === 'string' ? seenRow.notifications_seen_at : null;
+    const mentionRe = handle
+      ? new RegExp(`(^|[^a-z0-9_])@${handle.replace(/[^a-z0-9_]/g, '')}(?![a-z0-9_])`, 'i')
+      : null;
+    // A reply or comment that also mentions me is shown once, as the reply/comment.
+    const directCommentIds = new Set<string>();
+    for (const r of eventsRes?.results || []) {
+      if (r.kind === 'reply' || r.kind === 'comment') directCommentIds.add(String(r.comment_id));
+    }
+    const seenKeys = new Set<string>();
+    const items: any[] = [];
+    for (const r of eventsRes?.results || []) {
+      const kind = String(r.kind);
+      if (kind === 'mention') {
+        if (directCommentIds.has(String(r.comment_id))) continue;
+        if (!mentionRe || !mentionRe.test(String(r.snippet || ''))) continue;
+      }
+      const key = `${kind}:${r.event_id}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      const snippet = typeof r.snippet === 'string' ? r.snippet.replace(/\s+/g, ' ').trim() : '';
+      items.push({
+        id: key,
+        kind,
+        createdAt: r.created_at,
+        unread: !seenAt || String(r.created_at) > seenAt,
+        postId: r.post_id || null,
+        postTitle: r.post_title || null,
+        commentId: r.comment_id || null,
+        snippet: snippet.length > 140 ? `${snippet.slice(0, 137)}...` : snippet,
+        actor: {
+          username: r.actor_username,
+          displayName: r.actor_display_name || r.actor_username,
+          avatarDataUrl: avatarUrlFor(r.actor_id, r.actor_avatar),
+        },
+      });
+      if (items.length >= 50) break;
+    }
+    return json({
+      ok: true,
+      items,
+      unreadCount: items.filter((i) => i.unread).length,
+      seenAt,
+    });
+  }
+
+  if (path === '/api/notifications/seen' && method === 'POST') {
+    const seenNow = getNowIso(env);
+    await env.DB.prepare(`UPDATE users SET notifications_seen_at = ? WHERE id = ?`).bind(seenNow, currentUser.id).run();
+    return json({ ok: true, seenAt: seenNow });
+  }
+
+  if (path === '/api/messages/unread' && method === 'GET') {
+    const [unreadRow, pendingRow, latestRow] = await Promise.all([
+      env.DB.prepare(
+        `SELECT COUNT(*) AS cnt FROM direct_messages WHERE recipient_id = ? AND request_status = 'accepted' AND read_at IS NULL`
+      )
+        .bind(currentUser.id)
+        .first(),
+      env.DB.prepare(
+        `SELECT COUNT(DISTINCT sender_id) AS cnt FROM direct_messages WHERE recipient_id = ? AND request_status = 'pending'`
+      )
+        .bind(currentUser.id)
+        .first(),
+      env.DB.prepare(
+        `SELECT dm.id, dm.created_at, dm.request_status, u.username, u.display_name FROM direct_messages dm JOIN users u ON u.id = dm.sender_id WHERE dm.recipient_id = ? AND dm.read_at IS NULL ORDER BY dm.created_at DESC LIMIT 1`
+      )
+        .bind(currentUser.id)
+        .first(),
+    ]);
+    return json({
+      ok: true,
+      unreadMessagesCount: Number(unreadRow?.cnt || 0),
+      pendingMessageRequestsCount: Number(pendingRow?.cnt || 0),
+      latest: latestRow
+        ? {
+            id: String(latestRow.id),
+            createdAt: latestRow.created_at,
+            isRequest: latestRow.request_status === 'pending',
+            username: latestRow.username,
+            displayName: latestRow.display_name || latestRow.username,
+          }
+        : null,
     });
   }
 

@@ -107,9 +107,22 @@ V8_TOKENS = (
 )
 
 
-def _is_v8_stmt(stmt: str) -> bool:
+# Tokens introduced by migrations/0009_comment_threads.sql (validated by _assert_v9).
+V9_TOKENS = (
+    "parent_id",
+    "notifications_seen_at",
+)
+
+
+def _is_v9_stmt(stmt: str) -> bool:
     lowered = stmt.lower()
-    return any(tok in lowered for tok in V8_TOKENS)
+    return any(tok in lowered for tok in V9_TOKENS)
+
+
+def _is_v8_stmt(stmt: str) -> bool:
+    """True for statements needing 0008 or later (pre-V8 checks skip them)."""
+    lowered = stmt.lower()
+    return any(tok in lowered for tok in V8_TOKENS) or _is_v9_stmt(stmt)
 
 
 def _is_v6_stmt(stmt: str) -> bool:
@@ -641,6 +654,28 @@ def _assert_v8_reactions_and_attachments(db: sqlite3.Connection, label: str, v8_
         assert needle in schema_ts, f"src/worker/schema.ts must mirror 0008 ({needle})"
 
     for idx, stmt in enumerate(sql_matches, 1):
+        if _is_v9_stmt(stmt):
+            continue
+        try:
+            db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
+        except Exception as exc:
+            raise AssertionError(f"[{label}] SQL statement #{idx} failed SQLite compile: {stmt}\nError: {exc}")
+
+
+def _assert_v9_comment_threads(db: sqlite3.Connection, label: str, v9_sql: str, sql_matches: list[str]):
+    """0009 adds post_comments.parent_id (threaded replies); every Worker query must compile after it."""
+    db.executescript(v9_sql)
+    tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+    assert len(tables) == 31, f"[{label}] 0009 must not add tables: {tables}"
+    cols = [r[1] for r in db.execute("PRAGMA table_info(post_comments)").fetchall()]
+    assert "parent_id" in cols, f"[{label}] post_comments.parent_id missing"
+    user_cols = [r[1] for r in db.execute("PRAGMA table_info(users)").fetchall()]
+    assert "notifications_seen_at" in user_cols, f"[{label}] users.notifications_seen_at missing"
+    assert db.execute("SELECT COUNT(*) FROM post_comments").fetchone()[0] == 0, f"[{label}] post_comments must start empty"
+    schema_ts = (ROOT / "src" / "worker" / "schema.ts").read_text(encoding="utf-8")
+    assert "'parent_id'" in schema_ts, "src/worker/schema.ts must mirror 0009 (post_comments.parent_id)"
+    assert "'notifications_seen_at'" in schema_ts, "src/worker/schema.ts must mirror 0009 (users.notifications_seen_at)"
+    for idx, stmt in enumerate(sql_matches, 1):
         try:
             db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
         except Exception as exc:
@@ -684,6 +719,9 @@ def verify_sqlite_schema_and_worker_queries():
     v8_migration_file = ROOT / "migrations" / "0008_reactions_and_post_attachments.sql"
     assert v8_migration_file.exists(), "Missing migrations/0008_reactions_and_post_attachments.sql"
     v8_sql = v8_migration_file.read_text(encoding="utf-8")
+    v9_migration_file = ROOT / "migrations" / "0009_comment_threads.sql"
+    assert v9_migration_file.exists(), "Missing migrations/0009_comment_threads.sql"
+    v9_sql = v9_migration_file.read_text(encoding="utf-8")
 
     router_path = ROOT / "src" / "worker" / "router.ts"
     schema_path = ROOT / "src" / "worker" / "schema.ts"
@@ -734,6 +772,7 @@ def verify_sqlite_schema_and_worker_queries():
         )
         _assert_v7_co_owner_upgrade(fresh_db, "0001..0007_co_owner_role.sql", v7_sql, all_sql_matches)
         _assert_v8_reactions_and_attachments(fresh_db, "0001..0008", v8_sql, all_sql_matches)
+        _assert_v9_comment_threads(fresh_db, "0001..0009", v9_sql, all_sql_matches)
     finally:
         fresh_db.close()
 
@@ -877,6 +916,7 @@ CREATE TABLE IF NOT EXISTS post_saves (
         )
         _assert_v7_co_owner_upgrade(upgraded_db, "V1..0007_co_owner_role.sql", v7_sql, all_sql_matches)
         _assert_v8_reactions_and_attachments(upgraded_db, "V1..0008", v8_sql, all_sql_matches)
+        _assert_v9_comment_threads(upgraded_db, "V1..0009", v9_sql, all_sql_matches)
     finally:
         upgraded_db.close()
 
@@ -925,7 +965,7 @@ CREATE TABLE IF NOT EXISTS post_saves (
         legacy_friends_db.close()
 
     print(
-        f"PASS: migrations/0001..0008 (31 empty tables, V5/V6 columns, co_owner role rebuild, reactions + post attachments, legacy friends normalization) + {len(all_sql_matches)} Worker SQL queries verified against SQLite"
+        f"PASS: migrations/0001..0009 (31 empty tables, V5/V6 columns, co_owner role rebuild, reactions + post attachments, comment threads, legacy friends normalization) + {len(all_sql_matches)} Worker SQL queries verified against SQLite"
     )
 
 

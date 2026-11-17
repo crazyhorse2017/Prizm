@@ -974,6 +974,61 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   // No background badge polling: badge data refreshes only when an admin saves a badge change
   // (notifyBadgesChanged) or the page is loaded/refreshed. Polling every 10s caused visible reloads.
 
+  // Unread messages, on every page: a tiny counts-only request every 20s while the tab is visible
+  // (and right away when the tab regains focus). It only touches two numbers, and React skips the
+  // update when they haven't changed, so nothing re-renders or jumps. A toast announces messages
+  // that arrive while the user is somewhere other than Messages.
+  const lastUnreadIdRef = useRef<string | null | undefined>(undefined);
+  const currentPageRef = useRef(currentPage);
+  currentPageRef.current = currentPage;
+  useEffect(() => {
+    if (!user?.id) {
+      lastUnreadIdRef.current = undefined;
+      return;
+    }
+    let cancelled = false;
+    let inFlight = false;
+    const check = async () => {
+      if (cancelled || inFlight || document.visibilityState === 'hidden') return;
+      inFlight = true;
+      try {
+        const res = await apiClient.getUnreadMessages();
+        if (cancelled || !res.ok) return;
+        setUnreadMessagesCount(Number(res.data?.unreadMessagesCount || 0));
+        setPendingMessageRequestsCount(Number(res.data?.pendingMessageRequestsCount || 0));
+        const latest = res.data?.latest || null;
+        const latestId: string | null = latest?.id || null;
+        const isFirstCheck = lastUnreadIdRef.current === undefined;
+        if (!isFirstCheck && latestId && latestId !== lastUnreadIdRef.current && currentPageRef.current !== 'messages') {
+          showToast(
+            latest.isRequest
+              ? `New message request from @${latest.username}`
+              : `New message from @${latest.username}`,
+            'info'
+          );
+        }
+        lastUnreadIdRef.current = latestId;
+      } catch {
+        // Offline: try again on the next tick
+      } finally {
+        inFlight = false;
+      }
+    };
+    void check();
+    const timer = window.setInterval(check, 20000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void check();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [user?.id, showToast]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || '');
 

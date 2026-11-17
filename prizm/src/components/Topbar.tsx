@@ -38,6 +38,7 @@ import type { LucideIcon } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { PrizmLogo } from './ui/PrizmLogo.tsx';
 import { CrownBadge } from './ui/CrownBadge.tsx';
+import { NotificationBell } from './ui/NotificationBell.tsx';
 import { BugReportButton } from './ui/BugReportButton.tsx';
 import { isPaidTier, hasProAccess } from '../utils/plans.ts';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
@@ -772,6 +773,8 @@ export function Topbar() {
               <CrownBadge label="Pro" size={12} />
             </button>
           ) : null}
+
+          <NotificationBell />
 
           <button
             type="button"

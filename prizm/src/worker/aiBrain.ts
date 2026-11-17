@@ -1,5 +1,5 @@
 /**
- * Prizm Hybrid Cloud AI Brain (Gemini 3.8 Flash + Cloudflare Workers AI + Prizm Core)
+ * Prizm AI Brain (Gemini, optional Cloudflare Workers AI, with Prizm Core as the always-available fallback)
  *
  * Grounds generative LLM responses with deterministic Prizm color science truth
  * (OKLCH perceptual math, WCAG 2.1 + APCA Lc contrast, CVD simulation, and Pro tier gating).
@@ -101,6 +101,103 @@ function extractTextFromGeminiPayload(data: any): string {
   return '';
 }
 
+/** Default Gemini model (override with the GEMINI_MODEL Worker variable). */
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+
+/** How much of the conversation the model sees. */
+const HISTORY_TURNS = 12;
+const HISTORY_CHARS_PER_TURN = 2000;
+
+/**
+ * Modes where Prizm Core computed exact numbers (conversions, ramps, contrast, Delta-E, tokens…).
+ * Only these results are offered to the model, and only as reference data it may use.
+ */
+const CALCULATED_MODES = new Set([
+  'conversion',
+  'oklch-scale',
+  'delta-e',
+  'contrast',
+  'cvd-repair',
+  'pigment',
+  'tokens',
+  'manipulation',
+  'gradient',
+]);
+
+/**
+ * Prizm AI's instructions. The aim: answer the actual question at the length it deserves.
+ * (The previous version forced "2 to 5 paragraphs" on every reply and treated a keyword-matched
+ * template answer as ground truth, which is why replies wandered off topic.)
+ */
+export function buildPrizmAiSystemInstruction(): string {
+  return [
+    'You are Prizm AI, the assistant inside Prizm Studios, a color studio for web, UX, and UI designers and developers.',
+    'You are especially good at color theory, HEX/RGB/HSL/HSV/OKLCH, harmonies, palettes, WCAG contrast, color vision deficiency, CSS color, design tokens, Tailwind CSS, UI design, and frontend development. You can also help with general questions; do not force every conversation into a color topic.',
+    '',
+    'How to answer:',
+    '- Answer exactly what the user asked. Do not add extra topics, unrequested tips, or follow-up questions they did not ask for.',
+    '- Match the length to the request. A conversion or a yes/no question gets one or two lines. A critique gets a focused critique. Code requests get the code with at most a one-line note. Only write long explanations when the user asks for detail.',
+    '- Use the conversation so far. Follow-up messages like "make it darker" refer to what you said before.',
+    '- Use the studio context (active color, palette, image colors, Prizm calculations) only when it is relevant to the question. Ignore it otherwise.',
+    '- When Prizm calculations are provided and relevant, use their exact numbers instead of estimating.',
+    '- If you are unsure or do not know, say so briefly. Do not invent facts or numbers.',
+    '- When you recommend something, make clear it is a recommendation.',
+    '- Write HEX colors as #RRGGBB. Put code in fenced code blocks with a language tag. Use short Markdown (bold, lists) only when it helps readability. No greetings or sign-offs.',
+  ].join('\n');
+}
+
+type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
+type GeminiContent = { role: 'user' | 'model'; parts: GeminiPart[] };
+
+/**
+ * Real multi-turn conversation for the model: earlier turns as user/model messages (not squashed
+ * into one string), then the new message with a clearly-labelled, optional context block.
+ */
+export function buildGeminiContents(params: {
+  message: string;
+  history: Array<{ role: string; text?: string }>;
+  contextText: string;
+  image: { mimeType: string; base64Data: string } | null;
+}): GeminiContent[] {
+  const turns = (Array.isArray(params.history) ? params.history : [])
+    .filter((h) => (h?.role === 'user' || h?.role === 'assistant') && String(h?.text || '').trim())
+    .map((h) => ({
+      role: (h.role === 'assistant' ? 'model' : 'user') as 'user' | 'model',
+      text: String(h.text).trim().slice(0, HISTORY_CHARS_PER_TURN),
+    }));
+  // The client's history already ends with the current message; don't send it twice.
+  const last = turns[turns.length - 1];
+  if (last && last.role === 'user' && last.text === String(params.message || '').trim().slice(0, HISTORY_CHARS_PER_TURN)) {
+    turns.pop();
+  }
+  const recent = turns.slice(-HISTORY_TURNS);
+  // The API expects the conversation to start with a user turn and alternate; merge repeats.
+  while (recent.length && recent[0].role !== 'user') recent.shift();
+  const contents: GeminiContent[] = [];
+  for (const t of recent) {
+    const prev = contents[contents.length - 1];
+    if (prev && prev.role === t.role) {
+      (prev.parts[0] as { text: string }).text += `\n\n${t.text}`;
+    } else {
+      contents.push({ role: t.role, parts: [{ text: t.text }] });
+    }
+  }
+  const parts: GeminiPart[] = [];
+  if (params.contextText) {
+    parts.push({ text: `[Studio context. Use only if relevant to my question.]\n${params.contextText}` });
+  }
+  if (params.image) {
+    parts.push({ inline_data: { mime_type: params.image.mimeType, data: params.image.base64Data } });
+  }
+  parts.push({ text: String(params.message || '').trim() || 'Analyze this image and its colors.' });
+  if (contents.length && contents[contents.length - 1].role === 'user') {
+    contents[contents.length - 1].parts.push(...parts);
+  } else {
+    contents.push({ role: 'user', parts });
+  }
+  return contents;
+}
+
 export async function enhanceAssistantReplyWithCloudAi(
   input: EnhanceCloudAiInput
 ): Promise<EnhancedCloudAiResult> {
@@ -126,132 +223,78 @@ export async function enhanceAssistantReplyWithCloudAi(
     ...(cleanExtracted.length > 0 ? { extractedImageColors: cleanExtracted } : {}),
   };
 
-  // 1. Never bypass Pro tier gating or slow down concise 1-line color format conversions
+  // Plan gating for locked token formats always stays with Prizm Core.
   if (baseResult.proLockedFormat) {
     return fallbackResult;
   }
-  if (!imageDataUrl && baseResult.mode === 'conversion') {
+  // A short, plain conversion ("#8B75C9 to rgb") is answered instantly and exactly by Prizm Core.
+  if (!imageDataUrl && baseResult.mode === 'conversion' && String(message || '').trim().length <= 80) {
     return fallbackResult;
   }
 
-  const systemInstruction = [
-    'You are Prizm AI, an elite color scientist, UI/UX design director, and accessibility architect.',
-    'You are grounded with verified deterministic color science measurements from the Prizm Color Core (OKLCH perceptual lightness/chroma/hue, WCAG 2.1 contrast ratios, APCA Lc perceptual readability, and Machado CVD colorblind simulation).',
-    'Rules:',
-    '1. Always preserve the exact verified hex codes, WCAG ratios, and APCA Lc numbers from the Prizm Color Core Ground Truth.',
-    '2. Keep your response concise, actionable, and richly structured for designers and engineers (2 to 5 short paragraphs or bullet points).',
-    '3. If an image or screenshot is attached, critique its visual hierarchy, color harmony, mood, and contrast alongside the extracted dominant hex palette.',
-  ].join('\n');
-
-  const recentHistoryText = (Array.isArray(history) ? history.slice(-4) : [])
-    .map((h) => `${h.role === 'assistant' ? 'Prizm AI' : 'User'}: ${String(h.text || '').slice(0, 240)}`)
-    .join('\n');
-
-  const groundingContext = [
-    `Active Studio Color: ${activeColor}`,
-    `Active Studio Palette: ${(activePalette || []).join(', ') || 'None'}`,
-    cleanExtracted.length > 0 ? `Extracted Image Dominant Hexes: ${cleanExtracted.join(', ')}` : '',
-    `Detected Intent Mode: ${baseResult.mode}`,
-    `Verified Swatches: ${(baseResult.swatches || []).join(', ')}`,
-    `Prizm Color Core Ground Truth Analysis:\n${baseResult.reply}`,
-    baseResult.cssSnippet ? `Verified Code / Token Snippet:\n${baseResult.cssSnippet}` : '',
-    recentHistoryText ? `Recent Conversation:\n${recentHistoryText}` : '',
-    `User Prompt: ${message || 'Analyze this palette and design.'}`,
+  const calculated = CALCULATED_MODES.has(baseResult.mode);
+  const contextText = [
+    `Active color: ${activeColor}`,
+    `Active palette: ${(activePalette || []).join(', ') || 'none'}`,
+    cleanExtracted.length > 0 ? `Colors extracted from the attached image: ${cleanExtracted.join(', ')}` : '',
+    calculated ? `Prizm calculations for this request (exact values):\n${baseResult.reply}` : '',
+    calculated && baseResult.cssSnippet ? `Prizm-generated code for this request:\n${baseResult.cssSnippet}` : '',
   ]
     .filter(Boolean)
-    .join('\n\n');
+    .join('\n');
 
-  // 2. Option 2: Google Gemini API (GEMINI_API_KEY)
+  const systemInstruction = buildPrizmAiSystemInstruction();
+  const parsedImage = parseDataUrlImage(imageDataUrl);
+
+  /** Swatches shown under a model reply: only colors the reply itself mentions. */
+  const finishModelReply = (text: string, engine: 'gemini' | 'workers-ai'): EnhancedCloudAiResult => ({
+    ...baseResult,
+    reply: text,
+    swatches: extractHexesFromText(text).slice(0, 8),
+    // Code stays inside the reply (rendered as a code block) instead of being duplicated below it.
+    cssSnippet: null,
+    aiEngine: engine,
+    ...(cleanExtracted.length > 0 ? { extractedImageColors: cleanExtracted } : {}),
+  });
+
+  // 1. Google Gemini (GEMINI_API_KEY secret; optional GEMINI_MODEL variable)
   const geminiKey = typeof env?.GEMINI_API_KEY === 'string' ? env.GEMINI_API_KEY.trim() : '';
   if (geminiKey && geminiKey !== 'placeholder') {
     try {
-      const parsedImage = parseDataUrlImage(imageDataUrl);
-      const interactionInputs: any[] = [{ type: 'text', text: groundingContext }];
-      if (parsedImage) {
-        interactionInputs.push({
-          type: 'image',
-          mime_type: parsedImage.mimeType,
-          data: parsedImage.base64Data,
-        });
-      }
-
-      let geminiText = '';
-      const interactionsRes = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': geminiKey,
-        },
-        body: JSON.stringify({
-          model: 'models/gemini-3.8-flash',
-          store: false,
-          system_instruction: systemInstruction,
-          input: interactionInputs,
-        }),
-      });
-
-      if (interactionsRes.ok) {
-        const data = await interactionsRes.json();
-        geminiText = extractTextFromGeminiPayload(data);
-      } else if (interactionsRes.status === 404 || interactionsRes.status === 400) {
-        const parts: any[] = [{ text: groundingContext }];
-        if (parsedImage) {
-          parts.push({
-            inline_data: {
-              mime_type: parsedImage.mimeType,
-              data: parsedImage.base64Data,
-            },
-          });
+      const model =
+        typeof (env as any)?.GEMINI_MODEL === 'string' && /^[a-z0-9.\-]+$/i.test((env as any).GEMINI_MODEL.trim())
+          ? (env as any).GEMINI_MODEL.trim()
+          : DEFAULT_GEMINI_MODEL;
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: buildGeminiContents({ message, history, contextText, image: parsedImage }),
+            generationConfig: { temperature: 0.5, maxOutputTokens: 2048 },
+          }),
         }
-        const fallbackRes = await fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': geminiKey,
-            },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemInstruction }] },
-              contents: [{ role: 'user', parts }],
-            }),
-          }
-        );
-        if (fallbackRes.ok) {
-          const fallbackData = await fallbackRes.json();
-          geminiText = extractTextFromGeminiPayload(fallbackData);
-        }
-      }
-
-      if (geminiText) {
-        const llmHexes = extractHexesFromText(geminiText);
-        const mergedSwatches =
-          baseResult.swatches && baseResult.swatches.length > 0
-            ? baseResult.swatches
-            : llmHexes.slice(0, 6);
-        const extractedBlock = extractFencedCodeBlock(geminiText);
-        return {
-          ...baseResult,
-          reply: geminiText,
-          swatches: mergedSwatches,
-          cssSnippet: baseResult.cssSnippet || extractedBlock || null,
-          aiEngine: 'gemini',
-          ...(cleanExtracted.length > 0 ? { extractedImageColors: cleanExtracted } : {}),
-        };
+      );
+      if (res.ok) {
+        const geminiText = extractTextFromGeminiPayload(await res.json());
+        if (geminiText) return finishModelReply(geminiText, 'gemini');
       }
     } catch {
-      // Safe fallback to Workers AI or deterministic Prizm Core
+      // Fall through to Workers AI or Prizm Core
     }
   }
 
-  // 3. Option 3: Cloudflare Workers AI Binding (env.AI)
+  // 2. Cloudflare Workers AI binding (env.AI), if one is configured
   if (env?.AI && typeof env.AI.run === 'function') {
     try {
+      const turns = buildGeminiContents({ message, history, contextText, image: null }).map((c) => ({
+        role: c.role === 'model' ? 'assistant' : 'user',
+        content: c.parts.map((p) => ('text' in p ? p.text : '')).join('\n\n'),
+      }));
       const workersAiRes = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
-        messages: [
-          { role: 'system', content: systemInstruction },
-          { role: 'user', content: groundingContext },
-        ],
+        messages: [{ role: 'system', content: systemInstruction }, ...turns],
       });
       const rawText =
         typeof workersAiRes?.response === 'string'
@@ -259,16 +302,9 @@ export async function enhanceAssistantReplyWithCloudAi(
           : typeof workersAiRes?.result?.response === 'string'
             ? workersAiRes.result.response.trim()
             : '';
-      if (rawText) {
-        return {
-          ...baseResult,
-          reply: rawText,
-          aiEngine: 'workers-ai',
-          ...(cleanExtracted.length > 0 ? { extractedImageColors: cleanExtracted } : {}),
-        };
-      }
+      if (rawText) return finishModelReply(rawText, 'workers-ai');
     } catch {
-      // Safe fallback to deterministic Prizm Core
+      // Fall back to Prizm Core
     }
   }
 

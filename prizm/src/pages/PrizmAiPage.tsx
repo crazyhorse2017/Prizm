@@ -1,24 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowUp,
   Bookmark,
   Bot,
-  Check,
   Coins,
-  Compass,
-  Copy,
-  ExternalLink,
   ImagePlus,
   Layers,
   Lock,
+  PanelRight,
   Pipette,
-  RotateCcw,
-  Send,
   Sliders,
   Sparkles,
-  Wand2,
+  SquarePen,
   X,
 } from 'lucide-react';
+import { AiMarkdown } from '../components/ai/AiMarkdown.tsx';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import {
@@ -46,6 +43,9 @@ const MOOD_CHIPS = [
   'Editorial Noir & Brass',
   'Terracotta Sunset',
 ];
+
+/** Built-in (Prizm Core) replies only show generated code when the request was about code. */
+const CODE_REPLY_MODES = new Set(['tokens', 'component', 'gradient', 'oklch-scale']);
 
 const PRO_FORMAT_LABELS: Record<string, string> = {
   scss: 'SCSS Variables',
@@ -77,6 +77,7 @@ interface ChatMessageItem {
   isQuotaNotice?: boolean;
   isErrorNotice?: boolean;
   needsSignIn?: boolean;
+  mode?: string;
 }
 
 function extractDominantColorsFromDataUrl(dataUrl: string, count = 5): Promise<string[]> {
@@ -193,25 +194,18 @@ export function PrizmAiPage() {
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const [chatQuotaError, setChatQuotaError] = useState('');
-  const [copiedMsgIdx, setCopiedMsgIdx] = useState<number | null>(null);
-  const [copiedSwatchKey, setCopiedSwatchKey] = useState<string | null>(null);
   const [attachedImageDataUrl, setAttachedImageDataUrl] = useState<string | null>(null);
   const [extractedImageColors, setExtractedImageColors] = useState<string[]>([]);
   const [attachingImage, setAttachingImage] = useState(false);
   const chatImageInputRef = useRef<HTMLInputElement | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
-  const [messages, setMessages] = useState<ChatMessageItem[]>(() => [
-    {
-      role: 'assistant',
-      text: `Studio Assistant ready — synced with active color ${activeColor}. Ask for OKLCH 11-step ramps, perceptual Delta-E, CVD collision repair, nearest catalog pigments, WCAG + APCA Lc remediation, Palette Doctor critique, or UI component snippets.`,
-      swatches: activePalette,
-      cssSnippet: null,
-      proLockedFormat: null,
-      creditCost: null,
-      aiEngine: 'prizm-core',
-    },
-  ]);
+  // The conversation starts empty: no canned greeting and no suggestion buttons until the user asks.
+  const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  // Harmonies and mood palettes live in a side panel the user opens from the header.
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [toolsTab, setToolsTab] = useState<'harmonies' | 'moods'>('harmonies');
 
   // Secondary Module 1: Base-Color Suggestions (Free · 0 credits)
   const [baseResult, setBaseResult] = useState<BaseSuggestionResult>(() =>
@@ -236,79 +230,6 @@ export function PrizmAiPage() {
       chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
     }
   }, [messages.length, chatBusy]);
-
-  useEffect(() => {
-    if (copiedMsgIdx === null) return undefined;
-    const timer = setTimeout(() => setCopiedMsgIdx(null), 1500);
-    return () => clearTimeout(timer);
-  }, [copiedMsgIdx]);
-
-  useEffect(() => {
-    if (copiedSwatchKey === null) return undefined;
-    const timer = setTimeout(() => setCopiedSwatchKey(null), 1500);
-    return () => clearTimeout(timer);
-  }, [copiedSwatchKey]);
-
-  const engineeringQuickPrompts = useMemo(
-    () => [
-      {
-        id: 'oklch-ramp',
-        label: 'OKLCH 11-step ramp',
-        prompt: `Build an OKLCH 11-step ramp for ${activeColor}`,
-        proTag: false,
-      },
-      {
-        id: 'delta-e',
-        label: 'Delta-E',
-        prompt: `Compute Delta-E between ${activeColor} and #65BFA5`,
-        proTag: false,
-      },
-      {
-        id: 'cvd-audit',
-        label: 'CVD Audit & Repair',
-        prompt: 'Audit CVD safety and repair collisions in my palette',
-        proTag: false,
-      },
-      {
-        id: 'nearest-pigment',
-        label: 'Nearest Pigment',
-        prompt: `Find the nearest catalog pigment to ${activeColor}`,
-        proTag: false,
-      },
-      {
-        id: 'contrast-fix',
-        label: 'Contrast Matrix Fix',
-        prompt: `Audit WCAG contrast and remediate ${activeColor} on #0B0F19`,
-        proTag: false,
-      },
-      {
-        id: 'free-css',
-        label: 'Light+Dark CSS',
-        badge: 'Free',
-        prompt: 'Generate Light and Dark CSS custom properties',
-        proTag: false,
-      },
-      {
-        id: 'tailwind-theme',
-        label: 'Tailwind v4 @theme',
-        prompt: 'Export Tailwind v4 @theme tokens for my palette',
-        proTag: !canUseExport('tailwind'),
-      },
-      {
-        id: 'palette-doctor',
-        label: 'Palette Doctor',
-        prompt: 'Critique and balance my palette for hierarchy and contrast',
-        proTag: false,
-      },
-      {
-        id: 'glass-card-css',
-        label: 'Glass Card CSS',
-        prompt: 'Build CSS for a glassmorphic card using my palette',
-        proTag: false,
-      },
-    ],
-    [activeColor, canUseExport]
-  );
 
   const handleChatImageUpload = async (file: File | null | undefined) => {
     if (!file) return;
@@ -461,6 +382,7 @@ export function PrizmAiPage() {
       }
 
       if (!textOverride) {
+        if (composerRef.current) composerRef.current.style.height = 'auto';
         setChatInput('');
         setAttachedImageDataUrl(null);
         setExtractedImageColors([]);
@@ -526,6 +448,7 @@ export function PrizmAiPage() {
             proLockedFormat: replyObj.proLockedFormat || null,
             creditCost: actualCost,
             aiEngine: replyObj.aiEngine || 'prizm-core',
+            mode: replyObj.mode,
           },
         ]);
       } finally {
@@ -535,6 +458,7 @@ export function PrizmAiPage() {
     }
 
     if (!textOverride) {
+      if (composerRef.current) composerRef.current.style.height = 'auto';
       setChatInput('');
       setAttachedImageDataUrl(null);
       setExtractedImageColors([]);
@@ -640,6 +564,7 @@ export function PrizmAiPage() {
           proLockedFormat: replyObj.proLockedFormat || null,
           creditCost: replyObj.creditCost ?? estimatedCost,
           aiEngine: replyObj.aiEngine || 'prizm-core',
+          mode: replyObj.mode,
         },
       ]);
     } catch {
@@ -675,1013 +600,626 @@ export function PrizmAiPage() {
     setChatQuotaError('');
     setAttachedImageDataUrl(null);
     setExtractedImageColors([]);
-    setMessages([
-      {
-        role: 'assistant',
-        text: `Studio Assistant reset — synced with active color ${activeColor}. Ask for OKLCH ramps, Delta-E, CVD repair, nearest pigments, WCAG + APCA Lc remediation, Palette Doctor critique, or design tokens.`,
-        swatches: activePalette,
-        cssSnippet: null,
-        proLockedFormat: null,
-        creditCost: null,
-        aiEngine: 'prizm-core',
-      },
-    ]);
+    setMessages([]);
+    setChatInput('');
+    if (composerRef.current) composerRef.current.style.height = 'auto';
+    composerRef.current?.focus();
   };
 
+  const latestAssistantIdx = (() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'assistant' && !messages[i].isQuotaNotice && !messages[i].isErrorNotice) return i;
+    }
+    return -1;
+  })();
+  const followUps =
+    latestAssistantIdx >= 0 && latestAssistantIdx === messages.length - 1 && !chatBusy
+      ? buildFollowUpSuggestions(messages[latestAssistantIdx])
+      : [];
+
+  const copyHex = async (hex: string) => {
+    await copyTextToClipboard(hex);
+    showToast(`Copied ${hex}`);
+  };
+
+  const creditsLabel = isUnlimitedCredits
+    ? 'Unlimited credits'
+    : `${creditsRemainingDisplay} / ${dailyLimitDisplay} credits today`;
+
   return (
-    <div className="prizm-page-enter space-y-6 pb-12 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">
-            <Bot className="text-[var(--accent)]" size={28} /> Prizm AI Color Intelligence
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Intelligent studio assistant for OKLCH ramps, contrast fixes, palette critiques, and design tokens.
-          </p>
-        </div>
-      </div>
-
-      {/* Top Studio Quota & Tier Bar */}
-      <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 prizm-ui-noselect">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
-            {user ? user.effectivePlanLabel || entitlements.label || 'Free Tier' : 'Guest Preview'}
-          </span>
-
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
-            <Coins size={13} className="text-[var(--accent)]" />
-            <span>
-              {isUnlimitedCredits
-                ? '∞ / ∞ credits · Unlimited'
-                : `${creditsRemainingDisplay} / ${dailyLimitDisplay} credits`}
-            </span>
-          </span>
-
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
-            <Wand2 size={13} className="text-[var(--accent)]" />
-            <span>
-              {isUnlimitedMoods
-                ? 'Moods: Unlimited'
-                : `Moods: ${freeMoodRemaining} / ${dailyFreeMoodLimit} free`}
-            </span>
-          </span>
-
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-[var(--panel)] text-[var(--text-secondary)] prizm-ui-noselect">
-            Resets daily UTC &middot; Zero rollover
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {!user && (
-            <button
-              type="button"
-              onClick={() =>
-                requireAuth('Sign in for cloud daily AI credit persistence and synced mood limits.')
-              }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-            >
-              <Lock size={13} className="text-[var(--accent)]" />
-              Sign in for cloud daily persistence
-            </button>
-          )}
-
-          {!isProOrOwner && !isUnlimitedCredits && (
-            <button
-              type="button"
-              onClick={() =>
-                openCheckoutModal(
-                  'Unlock 3,000 daily AI credits and unlimited Mood & Theme generation with Prizm Pro.'
-                )
-              }
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] hover:border-[var(--crown-gold)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-            >
-              <CrownBadge label="Pro" size={12} />
-              <span>Upgrade to Pro</span>
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* Chat-First Grid: Hero Assistant (8 cols) + Secondary Tools (4 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Main Column (lg:col-span-8): Hero Studio Assistant Chatbox */}
-        <section className="lg:col-span-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-[var(--text)] flex items-center gap-2">
-                <Sparkles size={18} className="text-[var(--accent)]" /> Studio Assistant Chat
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Context-aware across Active Color (<code className="font-mono select-text">{activeColor}</code>) and your {activePalette.length}-swatch workspace palette.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={resetChatThread}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-            >
-              <RotateCcw size={13} /> Clear Thread
-            </button>
-          </div>
-
-          {/* Engineering Quick-Prompt Chips */}
-          <div className="flex flex-wrap gap-1.5 prizm-ui-noselect">
-            {engineeringQuickPrompts.map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                disabled={chatBusy}
-                onClick={() => sendAssistantMessage(chip.prompt)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-[11px] font-medium text-[var(--text)] cursor-pointer disabled:opacity-50 prizm-ui-noselect"
-              >
-                <span>{chip.label}</span>
-                {chip.badge && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--accent-soft)] text-[var(--accent)]">
-                    {chip.badge}
-                  </span>
-                )}
-                {chip.proTag && <CrownBadge label="Plus" size={11} />}
-              </button>
-            ))}
-          </div>
-
-          {/* Inline 402 / Guest Quota Exhausted Alert */}
-          {chatQuotaError && (
-            <div className="p-3.5 rounded-2xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] flex flex-wrap items-center justify-between gap-3 prizm-ui-noselect">
-              <div className="flex items-start gap-2 text-xs text-[var(--text)] flex-1 min-w-[200px]">
-                <AlertCircle size={16} className="shrink-0 text-[var(--crown-gold)] mt-0.5" />
-                <span>{chatQuotaError}</span>
+    <div className="prizm-page-enter pb-6">
+      <div className="flex flex-col xl:flex-row gap-5 items-stretch">
+        {/* ---------- Conversation ---------- */}
+        <section
+          aria-label="Prizm AI conversation"
+          className="flex-1 min-w-0 flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden h-[calc(100dvh-11rem)] min-h-[34rem]"
+        >
+          {/* Slim header */}
+          <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-[var(--border)] prizm-ui-noselect">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                <Bot size={17} />
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-base font-bold text-[var(--text)] leading-tight">Prizm AI</h1>
+                <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                  Color, design, and frontend help · uses your active color{' '}
+                  <span className="font-mono">{activeColor}</span> when relevant
+                </p>
               </div>
-              <div className="flex items-center gap-2">
-                {!user && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      requireAuth('Sign in for cloud daily AI credits and synced preferences.')
-                    }
-                    className="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                  >
-                    Sign In
-                  </button>
-                )}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)]"
+                title={user ? 'Credits reset daily at 00:00 UTC' : 'Guest preview credits (sign in to keep them)'}
+              >
+                <Coins size={12} className="text-[var(--accent)]" /> {creditsLabel}
+              </span>
+              {!isProOrOwner && !isUnlimitedCredits ? (
                 <button
                   type="button"
                   onClick={() =>
-                    openCheckoutModal(
-                      'Daily AI credit quota exceeded. Upgrade to Prizm Pro for 3,000 daily credits and unlimited moods.'
-                    )
+                    openCheckoutModal('Unlock 3,000 daily AI credits and unlimited Mood & Theme generation with Prizm Pro.')
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/50 text-xs font-semibold text-[var(--text)] hover:border-[var(--crown-gold)] cursor-pointer prizm-ui-noselect"
+                  className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
                 >
-                  <CrownBadge label="Pro" size={12} />
-                  <span>Upgrade to Pro</span>
+                  <CrownBadge label="Pro" size={10} /> More credits
                 </button>
-              </div>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setToolsOpen((v) => !v)}
+                aria-pressed={toolsOpen}
+                title="Harmony and mood tools"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  toolsOpen
+                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'border-[var(--border)] bg-[var(--panel)] text-[var(--text)] hover:border-[var(--accent)]'
+                }`}
+              >
+                <PanelRight size={14} /> Tools
+              </button>
+              {messages.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={resetChatThread}
+                  title="Start a new conversation"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                >
+                  <SquarePen size={14} /> New chat
+                </button>
+              ) : null}
             </div>
-          )}
+          </header>
 
-          {/* Generous Chat Message History Area */}
+          {/* Messages */}
           <div
             ref={chatScrollRef}
             role="log"
             aria-live="polite"
-            aria-label="Studio Assistant conversation"
-            className="space-y-3.5 min-h-[400px] max-h-[520px] overflow-y-auto p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)]"
+            aria-label="Prizm AI messages"
+            className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-6"
           >
-            {messages.map((m, idx) => (
-              <div
-                key={idx}
-                className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
-              >
-                <div
-                  className={`max-w-3xl rounded-2xl px-4 py-3 text-xs leading-relaxed space-y-3 ${
-                    m.role === 'user'
-                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-medium'
-                      : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--text)]'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 prizm-ui-noselect">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                        {m.role === 'user' ? 'You' : 'Prizm Studio Assistant'}
-                      </span>
-                      {m.role === 'assistant' && (
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)]">
-                          {m.aiEngine === 'gemini'
-                            ? 'Gemini AI'
-                            : m.aiEngine === 'workers-ai'
-                              ? 'Workers AI'
-                              : 'Prizm Core'}
-                        </span>
-                      )}
-                    </div>
-                    {m.creditCost != null && m.role === 'assistant' && (
-                      <span className="text-[10px] font-mono opacity-70">
-                        {m.creditCost} credits
-                      </span>
-                    )}
-                  </div>
-
-                  {m.imageDataUrl && (
-                    <div className="rounded-xl overflow-hidden border border-black/15 bg-black/10 p-2 space-y-2">
-                      <img
-                        src={m.imageDataUrl}
-                        alt="Attached reference"
-                        className="max-h-48 w-auto rounded-lg object-contain"
-                      />
-                      {Array.isArray(m.extractedImageColors) && m.extractedImageColors.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[10px] font-semibold opacity-80 prizm-ui-noselect">
-                            Extracted:
-                          </span>
-                          {m.extractedImageColors.map((hex, cIdx) => (
-                            <span
-                              key={`${hex}_${cIdx}`}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/25 text-[10px] font-mono"
-                            >
-                              <span
-                                className="w-2.5 h-2.5 rounded-sm border border-white/25"
-                                style={{ backgroundColor: hex }}
-                              />
-                              {hex}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <p className="select-text whitespace-pre-wrap">{m.text}</p>
-
-                  {/* Pro-Locked Notice Card when proLockedFormat triggers */}
-                  {m.proLockedFormat && (
-                    <div className="p-3.5 rounded-xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] space-y-2.5 prizm-ui-noselect">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <CrownBadge
-                            label={m.proLockedFormat === 'scss' || m.proLockedFormat === 'tailwind' ? 'Plus' : 'Pro'}
-                            size={12}
+            {messages.length === 0 && !chatBusy ? (
+              <div className="h-full flex flex-col items-center justify-center text-center px-4 prizm-ui-noselect">
+                <span className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center mb-4">
+                  <Sparkles size={22} />
+                </span>
+                <h2 className="text-xl font-bold text-[var(--text)]">What are you working on?</h2>
+                <p className="mt-1.5 text-sm text-[var(--text-secondary)] max-w-md">
+                  Ask about colors, palettes, contrast, CSS, or design. You can also attach a screenshot.
+                </p>
+              </div>
+            ) : (
+              <div className="max-w-3xl mx-auto space-y-6">
+                {messages.map((m, idx) =>
+                  m.role === 'user' ? (
+                    <div key={idx} className="flex justify-end">
+                      <div className="max-w-[85%] space-y-2">
+                        {m.imageDataUrl ? (
+                          <img
+                            src={m.imageDataUrl}
+                            alt="Attached reference"
+                            className="max-h-48 w-auto rounded-2xl border border-[var(--border)] ml-auto object-contain"
                           />
-                          <span className="text-xs font-bold text-[var(--text)]">
-                            {PRO_FORMAT_LABELS[m.proLockedFormat] || 'Pro Token Format'} Locked
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openCheckoutModal(
-                              'Unlock SCSS, Tailwind v4 @theme, and W3C JSON token exports in Prizm AI.'
-                            )
-                          }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/60 hover:border-[var(--crown-gold)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                        >
-                          <CrownBadge
-                            label={m.proLockedFormat === 'scss' || m.proLockedFormat === 'tailwind' ? 'Plus' : 'Pro'}
-                            size={11}
-                          />
-                          <span>Unlock Exports</span>
-                        </button>
-                      </div>
-                      <p className="text-[11px] text-[var(--text-secondary)]">
-                        Upgrade to Prizm Plus (SCSS &amp; Tailwind v4 <code className="font-mono">@theme</code>) or Prizm Pro (W3C DTCG JSON &amp; full multi-format bundles). Free Light &amp; Dark CSS custom properties remain unlocked below.
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Quota Exceeded CTA inside assistant bubble */}
-                  {m.isQuotaNotice && (
-                    <div className="flex flex-wrap gap-2 pt-1 prizm-ui-noselect">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openCheckoutModal(
-                            'Daily AI credit quota exceeded. Upgrade to Prizm Pro for 3,000 daily credits and unlimited moods.'
-                          )
-                        }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--crown-gold-soft)] border border-[var(--crown-gold)]/50 text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                      >
-                        <CrownBadge label="Pro" size={12} />
-                        <span>Upgrade to Pro (3,000 credits/day)</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Session / Server Error CTA inside assistant bubble */}
-                  {m.isErrorNotice && m.needsSignIn && (
-                    <div className="flex flex-wrap gap-2 pt-1 prizm-ui-noselect">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          requireAuth('Sign in again to continue chatting with Studio Assistant.')
-                        }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                      >
-                        <Lock size={12} className="text-[var(--accent)]" />
-                        <span>Sign In</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Copyable Code Snippet Block */}
-                  {m.cssSnippet && (
-                    <div className="rounded-xl bg-[var(--background)] border border-[var(--border)] overflow-hidden">
-                      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--border)] bg-[var(--panel)] prizm-ui-noselect">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                          {m.proLockedFormat ? 'Free Light + Dark CSS Preview' : 'Generated Snippet'}
-                        </span>
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await copyTextToClipboard(m.cssSnippet || '');
-                              setCopiedMsgIdx(idx);
-                              showToast('Copied code snippet');
-                            }}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent)] cursor-pointer prizm-ui-noselect"
-                          >
-                            {copiedMsgIdx === idx ? <Check size={12} /> : <Copy size={12} />}
-                            <span>{copiedMsgIdx === idx ? 'Copied' : 'Copy Code'}</span>
-                          </button>
-                          <a
-                            href="/developer-portal"
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--accent)] prizm-ui-noselect"
-                          >
-                            <span>Developer Portal IDE</span>
-                            <ExternalLink size={11} />
-                          </a>
+                        ) : null}
+                        <div className="rounded-2xl rounded-br-md px-4 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap select-text bg-[var(--accent)] text-[var(--accent-contrast)]">
+                          {m.text}
                         </div>
                       </div>
-                      <pre className="p-3 font-mono text-[11px] text-[var(--text)] overflow-x-auto leading-relaxed select-text whitespace-pre-wrap">
-                        {m.cssSnippet}
-                      </pre>
                     </div>
-                  )}
-
-                  {/* Interactive Swatch Chips (single-swatch card vs multi-swatch palette actions) */}
-                  {Array.isArray(m.swatches) && m.swatches.length === 1 && (
-                    <div className="pt-1">
-                      {m.swatches.map((hex) => {
-                        const swatchKey = `${idx}_0`;
-                        const isCopied = copiedSwatchKey === swatchKey;
-                        return (
+                  ) : (
+                    <div key={idx} className="flex gap-3">
+                      <span className="w-7 h-7 mt-0.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0 prizm-ui-noselect">
+                        <Bot size={15} />
+                      </span>
+                      <div className="flex-1 min-w-0 space-y-3">
+                        {m.isQuotaNotice || m.isErrorNotice ? (
                           <div
-                            key={`${hex}_single`}
-                            role="group"
-                            aria-label={`Color swatch ${hex}`}
-                            className="inline-flex flex-wrap items-center gap-2.5 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]"
+                            className={`p-3.5 rounded-2xl border text-sm ${
+                              m.isQuotaNotice
+                                ? 'border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)]'
+                                : 'border-[var(--danger)]/40 bg-[var(--danger)]/10'
+                            }`}
                           >
+                            <div className="flex items-start gap-2 text-[var(--text)]">
+                              <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                              <span>{m.text}</span>
+                            </div>
+                            <div className="flex flex-wrap gap-2 mt-3 prizm-ui-noselect">
+                              {m.isQuotaNotice ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openCheckoutModal('Daily AI credit quota exceeded. Upgrade to Prizm Pro for 3,000 daily credits.')
+                                  }
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/50 text-xs font-semibold text-[var(--text)] cursor-pointer"
+                                >
+                                  <CrownBadge label="Pro" size={11} /> Upgrade to Pro
+                                </button>
+                              ) : null}
+                              {m.needsSignIn || (m.isQuotaNotice && !user) ? (
+                                <button
+                                  type="button"
+                                  onClick={() => requireAuth('Sign in to keep chatting with Prizm AI.')}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                                >
+                                  <Lock size={12} /> Sign in
+                                </button>
+                              ) : null}
+                            </div>
+                          </div>
+                        ) : (
+                          <AiMarkdown text={m.text} onColorClick={copyHex} />
+                        )}
+
+                        {m.proLockedFormat ? (
+                          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] prizm-ui-noselect">
+                            <span className="text-xs text-[var(--text)]">
+                              <strong>{PRO_FORMAT_LABELS[m.proLockedFormat] || 'This export format'}</strong> needs{' '}
+                              {m.proLockedFormat === 'scss' || m.proLockedFormat === 'tailwind' ? 'Plus' : 'Pro'}. Plain CSS
+                              variables are always free.
+                            </span>
                             <button
                               type="button"
-                              onClick={() => {
-                                setActiveColor(hex);
-                                showToast(`Active color -> ${hex}`);
-                              }}
-                              title={`Set ${hex} as active color`}
-                              aria-label={`Apply swatch ${hex} as active color`}
-                              className="w-8 h-8 rounded-lg border border-[var(--border)] cursor-pointer shrink-0 prizm-ui-noselect"
-                              style={{ backgroundColor: hex }}
-                            />
-                            <code className="font-mono text-xs font-semibold text-[var(--text)] select-text">
-                              {hex}
-                            </code>
-                            <div className="flex flex-wrap items-center gap-1 prizm-ui-noselect">
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await copyTextToClipboard(hex);
-                                  setCopiedSwatchKey(swatchKey);
-                                  showToast(`Copied ${hex}`);
-                                }}
-                                title={`Copy ${hex}`}
-                                aria-label={`Copy ${hex}`}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] hover:border-[var(--accent)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                              >
-                                {isCopied ? <Check size={12} className="text-[var(--accent)]" /> : <Copy size={12} />}
-                                <span>{isCopied ? 'Copied' : 'Copy'}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveColor(hex);
-                                  showToast(`Active color -> ${hex}`);
-                                }}
-                                title={`Set ${hex} as active studio color`}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] hover:border-[var(--accent)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                              >
-                                <Pipette size={12} />
-                                <span>Set Active</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveColor(hex);
-                                  navigate('explorer');
-                                }}
-                                title={`Inspect ${hex} in Color Explorer`}
-                                aria-label={`Inspect ${hex}`}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] hover:border-[var(--accent)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                              >
-                                <Compass size={12} />
-                                <span>Inspect</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveColor(hex);
-                                  navigate('contrast');
-                                }}
-                                title={`Check contrast for ${hex}`}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] hover:border-[var(--accent)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                              >
-                                <Sliders size={12} />
-                                <span>Contrast Checker</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => saveColorToAccount(hex, hex)}
-                                title={`Save ${hex}`}
-                                aria-label={`Save ${hex}`}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] hover:border-[var(--accent)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                              >
-                                <Bookmark size={12} />
-                                <span>Save</span>
-                              </button>
-                            </div>
+                              onClick={() =>
+                                openCheckoutModal('Unlock SCSS, Tailwind v4 @theme, and W3C JSON token exports in Prizm AI.')
+                              }
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/60 text-xs font-semibold text-[var(--text)] cursor-pointer"
+                            >
+                              <CrownBadge label="Plus" size={11} /> Unlock
+                            </button>
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                        ) : null}
 
-                  {Array.isArray(m.swatches) && m.swatches.length >= 2 && (
-                    <div className="space-y-2.5 pt-1">
-                      <div
-                        role="group"
-                        aria-label="Assistant suggested color swatches"
-                        className="flex flex-wrap items-center gap-2"
-                      >
-                        {m.swatches.map((hex, sIdx) => {
-                          const swatchKey = `${idx}_${sIdx}`;
-                          const isCopied = copiedSwatchKey === swatchKey;
-                          return (
-                            <div
-                              key={`${hex}_${sIdx}`}
-                              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveColor(hex);
-                                  showToast(`Active color -> ${hex}`);
-                                }}
-                                title={`Set ${hex} as active color`}
-                                aria-label={`Apply swatch ${hex} as active color`}
-                                className="w-6 h-6 rounded-md border border-[var(--border)] cursor-pointer shrink-0 prizm-ui-noselect"
-                                style={{ backgroundColor: hex }}
-                              />
-                              <code className="font-mono text-[11px] text-[var(--text)] select-text">
-                                {hex}
-                              </code>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await copyTextToClipboard(hex);
-                                  setCopiedSwatchKey(swatchKey);
-                                  showToast(`Copied ${hex}`);
-                                }}
-                                title={`Copy ${hex}`}
-                                aria-label={`Copy ${hex}`}
-                                className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer prizm-ui-noselect"
-                              >
-                                {isCopied ? <Check size={12} className="text-[var(--accent)]" /> : <Copy size={12} />}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveColor(hex);
-                                  navigate('explorer');
-                                }}
-                                title={`Explore ${hex}`}
-                                aria-label={`Explore ${hex}`}
-                                className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer prizm-ui-noselect"
-                              >
-                                <Compass size={12} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => saveColorToAccount(hex, hex)}
-                                title={`Save ${hex}`}
-                                aria-label={`Save ${hex}`}
-                                className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer prizm-ui-noselect"
-                              >
-                                <Bookmark size={12} />
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
+                        {m.cssSnippet && CODE_REPLY_MODES.has(m.mode || '') ? (
+                          <AiMarkdown text={'```css\n' + m.cssSnippet + '\n```'} />
+                        ) : null}
 
-                      {/* Live UI Mini-Preview Bar */}
-                      {(() => {
-                        const bgHex = m.swatches[0] || '#0B0F19';
-                        const surfaceHex = m.swatches[1] || m.swatches[0] || '#181F2E';
-                        const accentHex = m.swatches[2] || m.swatches[1] || '#8B75C9';
-                        const textHex = m.swatches[m.swatches.length - 1] || '#F8FAFC';
-                        return (
-                          <div
-                            className="p-3 rounded-xl border border-[var(--border)] flex flex-wrap items-center justify-between gap-3 prizm-ui-noselect"
-                            style={{ backgroundColor: bgHex }}
-                          >
-                            <div
-                              className="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-white/15 flex-1 min-w-[180px]"
-                              style={{ backgroundColor: surfaceHex, color: textHex }}
-                            >
-                              <span
-                                className="w-3 h-3 rounded-full shrink-0"
-                                style={{ backgroundColor: accentHex }}
-                              />
-                              <div className="min-w-0">
-                                <div className="text-[11px] font-bold truncate">Live UI Mini-Preview</div>
-                                <div className="text-[10px] opacity-80 font-mono truncate">
-                                  {bgHex} &middot; {surfaceHex} &middot; {accentHex}
+                        {Array.isArray(m.swatches) && m.swatches.length > 0 ? (
+                          <div className="space-y-2 prizm-ui-noselect">
+                            <div role="group" aria-label="Colors in this answer" className="flex flex-wrap gap-1.5">
+                              {m.swatches.map((hex, sIdx) => (
+                                <div
+                                  key={`${hex}_${sIdx}`}
+                                  className="group inline-flex items-center gap-1.5 pl-1 pr-1.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)]"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => copyHex(hex)}
+                                    title={`Copy ${hex}`}
+                                    aria-label={`Copy ${hex}`}
+                                    className="w-6 h-6 rounded-lg border border-white/15 cursor-pointer"
+                                    style={{ backgroundColor: hex }}
+                                  />
+                                  <code className="font-mono text-[11px] text-[var(--text)] select-text">{hex}</code>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveColor(hex);
+                                      showToast(`Active color set to ${hex}`);
+                                    }}
+                                    title={`Use ${hex} as the active color`}
+                                    aria-label={`Use ${hex} as the active color`}
+                                    className="p-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+                                  >
+                                    <Pipette size={12} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => saveColorToAccount(hex, hex)}
+                                    title={`Save ${hex}`}
+                                    aria-label={`Save ${hex}`}
+                                    className="p-0.5 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+                                  >
+                                    <Bookmark size={12} />
+                                  </button>
                                 </div>
-                              </div>
+                              ))}
                             </div>
-                            <span
-                              className="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0"
-                              style={{ backgroundColor: accentHex, color: bgHex }}
-                            >
-                              Primary CTA
-                            </span>
+                            {m.swatches.length >= 2 ? (
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setActivePalette((m.swatches || []).slice(0, 5));
+                                    navigate('palette-maker');
+                                  }}
+                                  className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline cursor-pointer"
+                                >
+                                  <Sliders size={12} /> Open in Palette Maker
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => savePaletteToAccount((m.swatches || []).slice(0, 5), 'Prizm AI palette')}
+                                  className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                                >
+                                  <Bookmark size={12} /> Save palette
+                                </button>
+                              </div>
+                            ) : null}
                           </div>
-                        );
-                      })()}
+                        ) : null}
 
-                      <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActivePalette((m.swatches || []).slice(0, 5));
-                            navigate('palette-maker');
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
-                        >
-                          Load in Palette Maker &rarr;
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (m.swatches?.[0]) setActiveColor(m.swatches[0]);
-                            navigate('contrast');
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
-                        >
-                          <Sliders size={11} /> Contrast Checker
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActivePalette((m.swatches || []).slice(0, 5));
-                            navigate('gradient-generator');
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
-                        >
-                          <Layers size={11} /> Gradient Generator
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            savePaletteToAccount((m.swatches || []).slice(0, 5), 'AI Assistant Palette')
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] font-semibold text-[11px] cursor-pointer prizm-ui-noselect"
-                        >
-                          <Bookmark size={11} /> Save Palette
-                        </button>
+                        {/* Follow-up suggestions: only after an answer, and only for the latest one */}
+                        {idx === latestAssistantIdx && followUps.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5 pt-1 prizm-ui-noselect">
+                            {followUps.map((f) => (
+                              <button
+                                key={f}
+                                type="button"
+                                onClick={() => sendAssistantMessage(f)}
+                                className="px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] hover:text-[var(--text)] text-xs text-[var(--text-secondary)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                              >
+                                {f}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
                     </div>
-                  )}
-                </div>
-              </div>
-            ))}
+                  )
+                )}
 
-            {chatBusy && (
-              <div
-                role="status"
-                aria-live="polite"
-                aria-label="Prizm Studio Assistant is thinking"
-                className="flex flex-col items-start prizm-modal-enter"
-              >
-                <div className="max-w-md rounded-2xl px-4 py-3 text-xs bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] space-y-2 shadow-sm prizm-ui-noselect">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                      Prizm Studio Assistant
+                {chatBusy ? (
+                  <div role="status" aria-label="Prizm AI is thinking" className="flex gap-3 items-center prizm-ui-noselect">
+                    <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                      <Bot size={15} />
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)]">
-                      Thinking
+                    <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-1" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-2" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-3" />
                     </span>
                   </div>
-                  <div className="flex items-center gap-3 py-0.5">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-                      <span
-                        className="w-2 h-2 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-1"
-                      />
-                      <span
-                        className="w-2 h-2 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-2"
-                      />
-                      <span
-                        className="w-2 h-2 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-3"
-                      />
-                    </div>
-                    <span className="text-[11px] text-[var(--text-secondary)]">
-                      Computing perceptual color math &amp; synthesizing response...
-                    </span>
-                  </div>
-                </div>
+                ) : null}
               </div>
             )}
           </div>
 
-          {/* Chat Input Form + Image Upload + Live Credit Cost Preview */}
+          {/* Composer */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               sendAssistantMessage();
             }}
-            className="space-y-2.5"
+            className="shrink-0 border-t border-[var(--border)] px-4 sm:px-6 py-3"
           >
-            {attachedImageDataUrl && (
-              <div className="p-2.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3 prizm-ui-noselect">
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={attachedImageDataUrl}
-                    alt="Attached chat preview"
-                    className="w-12 h-12 rounded-xl object-cover border border-[var(--border)] shrink-0"
-                  />
-                  <div className="space-y-1 min-w-0">
-                    <div className="text-[11px] font-semibold text-[var(--text)]">
-                      Attached Screenshot / Reference Image
-                    </div>
-                    {extractedImageColors.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {extractedImageColors.map((hex, cIdx) => (
-                          <button
-                            key={`${hex}_${cIdx}`}
-                            type="button"
-                            onClick={() => {
-                              setActiveColor(hex);
-                              showToast(`Active color -> ${hex}`);
-                            }}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] text-[10px] font-mono text-[var(--text)] cursor-pointer"
-                          >
-                            <span
-                              className="w-2.5 h-2.5 rounded-sm border border-[var(--border)]"
-                              style={{ backgroundColor: hex }}
-                            />
-                            {hex}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+            <div className="max-w-3xl mx-auto space-y-2">
+              {chatQuotaError ? (
+                <div className="flex items-start gap-2 text-xs text-[var(--text)] p-2.5 rounded-xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)]">
+                  <AlertCircle size={14} className="shrink-0 mt-0.5 text-[var(--crown-gold)]" />
+                  <span>{chatQuotaError}</span>
                 </div>
+              ) : null}
+              {attachedImageDataUrl ? (
+                <div className="inline-flex items-center gap-2.5 p-1.5 pr-2 rounded-xl bg-[var(--background)] border border-[var(--border)] prizm-ui-noselect">
+                  <img src={attachedImageDataUrl} alt="Attached" className="w-10 h-10 rounded-lg object-cover" />
+                  <div className="flex gap-1">
+                    {extractedImageColors.slice(0, 5).map((hex, cIdx) => (
+                      <span
+                        key={`${hex}_${cIdx}`}
+                        title={hex}
+                        className="w-4 h-4 rounded border border-white/15"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttachedImageDataUrl(null);
+                      setExtractedImageColors([]);
+                    }}
+                    aria-label="Remove attached image"
+                    className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ) : null}
+              <div className="flex items-end gap-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] focus-within:border-[var(--accent)] p-1.5 pl-2">
+                <input
+                  ref={chatImageInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  onChange={(e) => handleChatImageUpload(e.target.files?.[0])}
+                />
                 <button
                   type="button"
-                  onClick={() => {
-                    setAttachedImageDataUrl(null);
-                    setExtractedImageColors([]);
-                  }}
-                  aria-label="Remove attached image"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                  disabled={chatBusy || attachingImage}
+                  onClick={() => chatImageInputRef.current?.click()}
+                  title="Attach a screenshot or image"
+                  aria-label="Attach an image"
+                  className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--panel)] cursor-pointer disabled:opacity-50 shrink-0"
                 >
-                  <X size={13} /> Remove
+                  <ImagePlus size={18} />
+                </button>
+                <textarea
+                  ref={composerRef}
+                  value={chatInput}
+                  rows={1}
+                  onChange={(e) => {
+                    setChatInput(e.target.value);
+                    const el = e.currentTarget;
+                    el.style.height = 'auto';
+                    el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      sendAssistantMessage();
+                    }
+                  }}
+                  aria-label="Message Prizm AI"
+                  placeholder="Message Prizm AI…"
+                  className="flex-1 min-w-0 resize-none bg-transparent py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:outline-none max-h-[180px] select-text"
+                />
+                <button
+                  type="submit"
+                  disabled={chatBusy || (!chatInput.trim() && !attachedImageDataUrl)}
+                  aria-label="Send message"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                >
+                  <ArrowUp size={17} />
                 </button>
               </div>
-            )}
-
-            <div className="flex flex-wrap sm:flex-nowrap gap-2">
-              <input
-                ref={chatImageInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                className="hidden"
-                onChange={(e) => handleChatImageUpload(e.target.files?.[0])}
-              />
-              <button
-                type="button"
-                disabled={chatBusy || attachingImage}
-                onClick={() => chatImageInputRef.current?.click()}
-                title="Attach screenshot or image for palette extraction & critique"
-                aria-label="Upload image to chat"
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-50 prizm-ui-noselect"
-              >
-                <ImagePlus size={15} className="text-[var(--accent)]" />
-                <span className="hidden sm:inline">{attachingImage ? 'Reading...' : 'Image'}</span>
-              </button>
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                aria-label="Ask Prizm AI Assistant"
-                placeholder="Ask for OKLCH ramps, APCA Lc, Palette Doctor critique, named colors, or UI snippets..."
-                className="flex-1 min-w-0 px-4 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"
-              />
-              <button
-                type="submit"
-                disabled={chatBusy || (!chatInput.trim() && !attachedImageDataUrl)}
-                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-              >
-                <Send size={14} /> {chatBusy ? 'Thinking...' : 'Send'}
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] prizm-ui-noselect">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--panel)] border border-[var(--border)] font-mono">
-                <Coins size={12} className="text-[var(--accent)]" />
-                {isUnlimitedCredits ? '0 credits (Unlimited)' : `~${livePromptCost} credits`}
-              </span>
-              <span>
-                Prompts scale 40–125 credits by complexity · Free CSS tokens never require Pro
-              </span>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] prizm-ui-noselect">
+                <span>Enter to send · Shift + Enter for a new line</span>
+                <span className="font-mono">
+                  {isUnlimitedCredits ? 'Unlimited' : chatInput.trim() ? `~${livePromptCost} credits` : ''}
+                </span>
+              </div>
             </div>
           </form>
         </section>
 
-        {/* Secondary Column (lg:col-span-4): Base-Color Suggestions + Mood Synthesizer */}
-        <aside className="lg:col-span-4 space-y-6">
-          {/* Card 1: Base-Color Suggestions (Free · 0 credits) */}
-          <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold text-[var(--text)] flex items-center gap-2 prizm-ui-noselect">
-                  <Sparkles size={16} className="text-[var(--accent)]" /> Base-Color Suggestions
-                </h2>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5 select-text">
-                  Harmonies &amp; WCAG spread from <code className="font-mono">{baseResult.baseHex}</code>.
-                </p>
-              </div>
-              <span className="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[var(--accent-soft)] text-[var(--accent)] prizm-ui-noselect">
-                Free &middot; 0 credits
-              </span>
-            </div>
-
-            <div className="flex gap-2 prizm-ui-noselect">
-              <button
-                type="button"
-                onClick={() =>
-                  openColorPicker(activeColor, (chosen) => {
-                    setActiveColor(chosen);
-                    runBaseSuggest(chosen);
-                  })
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--text)] cursor-pointer prizm-ui-noselect"
-              >
-                <Pipette size={13} /> {activeColor}
-              </button>
-              <button
-                type="button"
-                disabled={baseLoading}
-                onClick={() => runBaseSuggest(activeColor)}
-                className="flex-1 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-              >
-                {baseLoading ? 'Analyzing...' : 'Analyze Base'}
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              {baseResult.suggestions.map((sug) => (
-                <div
-                  key={sug.title}
-                  className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[var(--text)] prizm-ui-noselect">
-                      {sug.title}
-                    </span>
-                    <div className="flex gap-1.5 prizm-ui-noselect">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActivePalette(sug.colors);
-                          navigate('palette-maker');
-                        }}
-                        className="px-2 py-1 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                      >
-                        Use
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => savePaletteToAccount(sug.colors, sug.title)}
-                        className="px-2 py-1 rounded-lg bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent)] cursor-pointer prizm-ui-noselect"
-                      >
-                        Save
-                      </button>
-                    </div>
-                  </div>
-
-                  <div
-                    role="group"
-                    aria-label={`Color swatches for ${sug.title}`}
-                    className="flex h-8 rounded-xl overflow-hidden border border-[var(--border)]"
+        {/* ---------- Tools panel (harmonies + moods), opened from the header ---------- */}
+        {toolsOpen ? (
+          <aside
+            aria-label="Prizm AI tools"
+            className="xl:w-[22rem] shrink-0 rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col overflow-hidden xl:h-[calc(100dvh-11rem)] xl:min-h-[34rem]"
+          >
+            <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)] prizm-ui-noselect">
+              <div role="tablist" aria-label="Tools" className="flex gap-1">
+                {(['harmonies', 'moods'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="tab"
+                    aria-selected={toolsTab === t}
+                    onClick={() => setToolsTab(t)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+                      toolsTab === t
+                        ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
+                    }`}
                   >
-                    {sug.colors.map((c, idx) => (
-                      <button
-                        key={`${c}_${idx}`}
-                        type="button"
-                        title={`Set active color to ${c}`}
-                        aria-label={`Set ${c} from ${sug.title} as active color`}
-                        onClick={() => {
-                          setActiveColor(c);
-                          showToast(`Active color -> ${c}`);
-                        }}
-                        className="flex-1 cursor-pointer prizm-ui-noselect"
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                  </div>
+                    {t === 'harmonies' ? 'Harmonies' : 'Mood palettes'}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setToolsOpen(false)}
+                aria-label="Close tools"
+                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            </div>
 
-                  <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed select-text">
-                    {sug.rationale} <span className="font-mono text-[var(--text)]">{sug.wcagNote}</span>
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
+              {toolsTab === 'harmonies' ? (
+                <>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Harmony palettes built from a base color. Free, no credits.
                   </p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Card 2: Mood & Theme Synthesizer */}
-          <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold text-[var(--text)] flex items-center gap-2 prizm-ui-noselect">
-                  <Wand2 size={16} className="text-[var(--accent)]" /> Mood &amp; Theme Synthesizer
-                </h2>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  OKLCH-balanced UI palettes synthesized from atmosphere cues.
-                </p>
-              </div>
-              {isUnlimitedMoods ? (
-                <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/30 prizm-ui-noselect">
-                  Unlimited Free
-                </span>
-              ) : (
-                <span className="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
-                  {freeMoodRemaining} / {dailyFreeMoodLimit} free runs today
-                </span>
-              )}
-            </div>
-
-            {!isUnlimitedMoods && (
-              <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] prizm-ui-noselect">
-                <span className="text-[var(--text-secondary)]">
-                  40 credits/run after {dailyFreeMoodLimit} free
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    openCheckoutModal(
-                      'Unlock unlimited Mood & Theme palette generation and 3,000 daily AI credits with Prizm Pro.'
-                    )
-                  }
-                  className="inline-flex items-center gap-1 font-semibold text-[var(--crown-gold)] hover:underline cursor-pointer prizm-ui-noselect"
-                >
-                  <CrownBadge label="Pro" size={11} />
-                  <span>Unlimited w/ Pro</span>
-                </button>
-              </div>
-            )}
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                runMoodSynth(moodPrompt);
-              }}
-              className="flex gap-2"
-            >
-              <input
-                type="text"
-                value={moodPrompt}
-                onChange={(e) => setMoodPrompt(e.target.value)}
-                aria-label="Describe mood or design theme"
-                placeholder="e.g. calm Nordic ocean cabin..."
-                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"
-              />
-              <button
-                type="submit"
-                disabled={moodBusy}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-              >
-                {moodBusy ? '...' : 'Synthesize'}
-              </button>
-            </form>
-
-            {moodQuotaError && (
-              <div className="p-3 rounded-xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] space-y-2 text-xs prizm-ui-noselect">
-                <div className="flex items-start gap-2 text-[var(--text)]">
-                  <AlertCircle size={14} className="shrink-0 text-[var(--crown-gold)] mt-0.5" />
-                  <span>{moodQuotaError}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    openCheckoutModal(
-                      'Daily mood quota exceeded. Upgrade to Prizm Pro for unlimited Mood & Theme generation.'
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[var(--surface)] border border-[var(--crown-gold)]/50 text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                >
-                  <CrownBadge label="Pro" size={11} />
-                  <span>Unlock Unlimited Moods</span>
-                </button>
-              </div>
-            )}
-
-            <div className="flex flex-wrap gap-1.5 prizm-ui-noselect">
-              {MOOD_CHIPS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  disabled={moodBusy}
-                  onClick={() => runMoodSynth(chip)}
-                  className="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-50 prizm-ui-noselect"
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold text-[var(--text)] truncate select-text">
-                  {moodResult.themeName}
-                </div>
-                <div className="flex gap-1.5 shrink-0 prizm-ui-noselect">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActivePalette(moodResult.colors);
-                      navigate('design-preview');
-                    }}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-                  >
-                    <Layers size={11} /> Preview
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => savePaletteToAccount(moodResult.colors, moodResult.themeName)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent)] cursor-pointer prizm-ui-noselect"
-                  >
-                    <Bookmark size={11} /> Save
-                  </button>
-                </div>
-              </div>
-
-              <div
-                role="group"
-                aria-label={`Mood palette swatches for ${moodResult.themeName}`}
-                className="grid grid-cols-5 gap-1.5"
-              >
-                {moodResult.colors.map((hex, i) => {
-                  const roleLabel = moodResult.roles?.[i] || `Role ${i + 1}`;
-                  return (
-                    <div
-                      key={`${hex}_${i}`}
-                      className="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--surface)]"
+                  <div className="flex gap-2 prizm-ui-noselect">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openColorPicker(activeColor, (chosen) => {
+                          setActiveColor(chosen);
+                          runBaseSuggest(chosen);
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--text)] cursor-pointer"
                     >
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await copyTextToClipboard(hex);
-                          setActiveColor(hex);
-                          showToast(`Copied ${hex} & set active`);
-                        }}
-                        title={`Copy & apply ${hex}`}
-                        aria-label={`Copy and apply ${hex} for ${roleLabel}`}
-                        className="h-11 w-full block cursor-pointer prizm-ui-noselect"
-                        style={{ backgroundColor: hex }}
-                      />
-                      <div className="p-1">
-                        <code className="block font-mono text-[9px] font-bold text-[var(--text)] truncate select-text">
-                          {hex}
-                        </code>
-                        <div className="text-[8px] text-[var(--text-secondary)] truncate prizm-ui-noselect">
-                          {roleLabel}
+                      <span className="w-3.5 h-3.5 rounded" style={{ backgroundColor: activeColor }} /> {activeColor}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={baseLoading}
+                      onClick={() => runBaseSuggest(activeColor)}
+                      className="flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    >
+                      {baseLoading ? 'Building…' : 'Build harmonies'}
+                    </button>
+                  </div>
+                  {baseResult.suggestions.map((sug) => (
+                    <div key={sug.title} className="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+                      <div className="flex items-center justify-between gap-2 prizm-ui-noselect">
+                        <span className="text-xs font-bold text-[var(--text)]">{sug.title}</span>
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActivePalette(sug.colors);
+                              navigate('palette-maker');
+                            }}
+                            className="px-2 py-0.5 rounded-lg bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                          >
+                            Use
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => savePaletteToAccount(sug.colors, sug.title)}
+                            className="px-2 py-0.5 rounded-lg bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent)] cursor-pointer"
+                          >
+                            Save
+                          </button>
                         </div>
                       </div>
+                      <div className="flex h-7 rounded-lg overflow-hidden border border-[var(--border)]">
+                        {sug.colors.map((c, i) => (
+                          <button
+                            key={`${c}_${i}`}
+                            type="button"
+                            title={`Copy ${c}`}
+                            aria-label={`Copy ${c}`}
+                            onClick={() => copyHex(c)}
+                            className="flex-1 cursor-pointer"
+                            style={{ backgroundColor: c }}
+                          />
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed select-text">{sug.rationale}</p>
                     </div>
-                  );
-                })}
-              </div>
-
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed select-text">
-                {moodResult.rationale}
-              </p>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Describe a mood and get a balanced UI palette.{' '}
+                    {isUnlimitedMoods
+                      ? 'Unlimited.'
+                      : `${freeMoodRemaining} of ${dailyFreeMoodLimit} free runs left today, then 40 credits each.`}
+                  </p>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      runMoodSynth(moodPrompt);
+                    }}
+                    className="flex gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={moodPrompt}
+                      onChange={(e) => setMoodPrompt(e.target.value)}
+                      aria-label="Describe a mood"
+                      placeholder="e.g. calm Nordic cabin"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"
+                    />
+                    <button
+                      type="submit"
+                      disabled={moodBusy}
+                      className="px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
+                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    >
+                      {moodBusy ? '…' : 'Create'}
+                    </button>
+                  </form>
+                  {moodQuotaError ? (
+                    <div className="p-2.5 rounded-xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] text-xs text-[var(--text)]">
+                      {moodQuotaError}
+                    </div>
+                  ) : null}
+                  <div className="flex flex-wrap gap-1.5 prizm-ui-noselect">
+                    {MOOD_CHIPS.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        disabled={moodBusy}
+                        onClick={() => runMoodSynth(chip)}
+                        className="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-50"
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--text)] truncate select-text">{moodResult.themeName}</span>
+                      <div className="flex gap-1 shrink-0 prizm-ui-noselect">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActivePalette(moodResult.colors);
+                            navigate('design-preview');
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                        >
+                          <Layers size={11} /> Preview
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => savePaletteToAccount(moodResult.colors, moodResult.themeName)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent)] cursor-pointer"
+                        >
+                          <Bookmark size={11} /> Save
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {moodResult.colors.map((hex, i) => (
+                        <button
+                          key={`${hex}_${i}`}
+                          type="button"
+                          onClick={() => copyHex(hex)}
+                          title={`${moodResult.roles?.[i] || 'Color'}: copy ${hex}`}
+                          aria-label={`Copy ${hex}`}
+                          className="rounded-lg overflow-hidden border border-[var(--border)] cursor-pointer text-left"
+                        >
+                          <span className="block h-9" style={{ backgroundColor: hex }} />
+                          <span className="block px-1 py-0.5 font-mono text-[9px] text-[var(--text)] truncate">{hex}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed select-text">{moodResult.rationale}</p>
+                  </div>
+                </>
+              )}
             </div>
-          </section>
-        </aside>
+          </aside>
+        ) : null}
       </div>
     </div>
   );
+}
+
+/**
+ * 2–3 follow-up suggestions that relate to the answer just given (shown only after the user has
+ * asked something, under the latest answer).
+ */
+function buildFollowUpSuggestions(m: ChatMessageItem): string[] {
+  const swatches = Array.isArray(m.swatches) ? m.swatches : [];
+  const hasCode = /```/.test(m.text || '') || (Boolean(m.cssSnippet) && CODE_REPLY_MODES.has(m.mode || ''));
+  if (swatches.length >= 2) {
+    return ['Check the contrast between these colors', 'Give me these as CSS variables', 'Make this palette more accessible'];
+  }
+  if (swatches.length === 1) {
+    const hex = swatches[0];
+    return [`What colors pair well with ${hex}?`, `Is ${hex} readable on white and on black?`, `Show me a lighter and darker ${hex}`];
+  }
+  if (hasCode) {
+    return ['Explain this code briefly', 'Add a dark mode version'];
+  }
+  if ((m.text || '').length > 600) {
+    return ['Summarize that in two sentences', 'Give me an example'];
+  }
+  return [];
 }

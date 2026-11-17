@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   Check,
+  CheckCheck,
   Clock,
   Copy,
   CornerUpLeft,
@@ -17,6 +18,7 @@ import {
   Layers,
   Lock,
   MessageSquare,
+  MoreHorizontal,
   Palette,
   Paperclip,
   Pencil,
@@ -112,6 +114,47 @@ function editWindowRemainingMs(createdAt: string, nowMs: number): number {
 interface DecryptedMessageView {
   record: DirectMessageRecord;
   payload: DecryptedDmPayload;
+}
+
+/** Compact time for the inbox list: "now", "5m", "3:41 PM" today, "Mon" this week, else "Nov 3". */
+function formatThreadTime(iso: string | null | undefined, nowMs: number): string {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return '';
+  const diffMin = Math.floor((nowMs - t) / 60000);
+  if (diffMin < 1) return 'now';
+  if (diffMin < 60) return `${diffMin}m`;
+  const d = new Date(t);
+  const now = new Date(nowMs);
+  if (d.toDateString() === now.toDateString()) {
+    return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  if (nowMs - t < 6 * 24 * 60 * 60 * 1000) return d.toLocaleDateString([], { weekday: 'short' });
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+/** Read receipt text: "Seen just now", "Seen 5m ago", "Seen 3:41 PM", "Seen Mon". */
+function formatSeenLabel(iso: string, nowMs: number): string {
+  const short = formatThreadTime(iso, nowMs);
+  if (short === 'now') return 'Seen just now';
+  if (/^\d+m$/.test(short)) return `Seen ${short} ago`;
+  return `Seen ${short}`;
+}
+
+/** Day separator label inside a conversation: "Today", "Yesterday", or a full date. */
+function formatDayLabel(iso: string, nowMs: number): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const today = new Date(nowMs);
+  const yesterday = new Date(nowMs - 24 * 60 * 60 * 1000);
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString([], {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}),
+  });
 }
 
 function AvatarBox({
@@ -451,6 +494,23 @@ export function MessagesPage() {
   const [threads, setThreads] = useState<DirectMessageThreadSummary[]>([]);
   const [threadPreviews, setThreadPreviews] = useState<Record<string, string>>({});
   const [threadTab, setThreadTab] = useState<'all' | 'friends' | 'requests'>('all');
+  const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  const chatMenuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!chatMenuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (chatMenuRef.current && !chatMenuRef.current.contains(e.target as Node)) setChatMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setChatMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [chatMenuOpen]);
   const [loadingThreads, setLoadingThreads] = useState<boolean>(false);
 
   const [usernameSearch, setUsernameSearch] = useState<string>('');
@@ -733,19 +793,50 @@ export function MessagesPage() {
   // Live refresh: new messages, edits/deletes, peer key changes, and badge/ranking updates.
   const activePeerRef = useRef<string | null>(null);
   activePeerRef.current = activePeerUsername;
+  useEffect(() => {
+    setChatMenuOpen(false);
+  }, [activePeerUsername]);
   const editingRef = useRef<string | null>(null);
   editingRef.current = editingMessageId;
+  // Cadence: every 4s while a conversation is open (so replies and "Seen" show up quickly),
+  // every 12s when only the inbox is visible, never while the tab is hidden, and immediately
+  // when the user comes back to the tab.
   useEffect(() => {
     if (!user?.id) return;
-    const tick = () => {
+    let timer: number | null = null;
+    let inFlight = false;
+    const tick = async () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      void loadThreads();
-      if (activePeerRef.current && !editingRef.current) {
-        void openThreadByUsername(activePeerRef.current, { silent: true });
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        await Promise.all([
+          loadThreads(),
+          activePeerRef.current && !editingRef.current
+            ? openThreadByUsername(activePeerRef.current, { silent: true })
+            : Promise.resolve(),
+        ]);
+      } finally {
+        inFlight = false;
       }
     };
-    const timer = window.setInterval(tick, 8000);
-    return () => window.clearInterval(timer);
+    const schedule = () => {
+      timer = window.setTimeout(async () => {
+        await tick();
+        schedule();
+      }, activePeerRef.current ? 4000 : 12000);
+    };
+    const onReturn = () => {
+      if (document.visibilityState === 'visible') void tick();
+    };
+    schedule();
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('focus', onReturn);
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('focus', onReturn);
+    };
   }, [user?.id, loadThreads, openThreadByUsername]);
 
   useEffect(() => {
@@ -790,11 +881,21 @@ export function MessagesPage() {
     }
   }, [myPrivateJwk, user?.id]);
 
+  // Scroll only the message list (scrollIntoView would also scroll the page). Opening a thread jumps
+  // to the newest message; afterwards new messages / receipts follow only if you're near the bottom,
+  // so reading older history is never interrupted by the live refresh.
+  const lastScrolledPeerRef = useRef<string | null>(null);
   useEffect(() => {
-    if (threadBottomRef.current) {
-      threadBottomRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages.length, activePeerUsername]);
+    const el = threadScrollRef.current;
+    if (!el) return;
+    const peerChanged = lastScrolledPeerRef.current !== activePeerUsername;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+    if (!peerChanged && !nearBottom) return;
+    // Only mark this conversation as "positioned" once its messages are actually on screen.
+    if (!loadingThread && messages.length > 0) lastScrolledPeerRef.current = activePeerUsername;
+    // The DOM is already committed here; no rAF (it never fires in background tabs).
+    el.scrollTo({ top: el.scrollHeight, behavior: peerChanged ? 'auto' : 'smooth' });
+  }, [messages, activePeerUsername, loadingThread]);
 
   const handleUsernameSearch = async (q: string) => {
     setUsernameSearch(q);
@@ -1488,6 +1589,15 @@ export function MessagesPage() {
     );
   }
 
+  // Index of my most recent message in the open thread (its read receipt is shown under it).
+  let lastOutgoingIndex = -1;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].record.senderId === user.id) {
+      lastOutgoingIndex = i;
+      break;
+    }
+  }
+
   const activeThreadIsPendingIncoming = Boolean(
     activePeerInfo &&
       messages.some(
@@ -1497,17 +1607,18 @@ export function MessagesPage() {
   );
 
   return (
-    <div className="space-y-4 pb-16">
+    <div className="space-y-3 pb-6">
       {/* Header */}
-      <div className="rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-bold text-emerald-300 mb-1.5">
-            <ShieldCheck size={13} />
-            <span>End-to-End Encrypted (ECDH P-256 + AES-GCM)</span>
-          </div>
-          <h1 className="text-2xl font-extrabold text-[var(--text)] tracking-tight">
-            Messages
-          </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-2xl font-extrabold text-[var(--text)] tracking-tight">Messages</h1>
+          <span
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-[11px] font-semibold text-emerald-300 prizm-ui-noselect"
+            title="End-to-end encrypted with ECDH P-256 + AES-GCM. Prizm stores only ciphertext."
+          >
+            <ShieldCheck size={12} />
+            <span>End-to-end encrypted</span>
+          </span>
         </div>
 
         <form onSubmit={handleLookupOrOpenHandle} className="relative w-full sm:w-80">
@@ -1637,9 +1748,9 @@ export function MessagesPage() {
       ) : null}
 
       {/* Main Split Inbox */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[540px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:h-[calc(100dvh-11.5rem)] lg:min-h-[34rem]">
         {/* Left Thread Sidebar */}
-        <aside className="lg:col-span-4 rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-4 flex flex-col gap-3">
+        <aside className="lg:col-span-4 xl:col-span-3 rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-3 flex flex-col gap-3 min-h-0 max-h-[70dvh] lg:max-h-none">
           <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
             <button
               type="button"
@@ -1706,7 +1817,7 @@ export function MessagesPage() {
             </div>
           ) : null}
 
-          <div className="flex-1 space-y-1.5 overflow-y-auto max-h-[430px] pr-0.5">
+          <div className="flex-1 min-h-0 overflow-y-auto -mx-1 px-1 space-y-0.5">
             {loadingThreads && threads.length === 0 ? (
               <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
                 Loading encrypted threads...
@@ -1724,45 +1835,66 @@ export function MessagesPage() {
               filteredThreads.map((t) => {
                 const isSelected =
                   activePeerUsername?.toLowerCase() === t.peer.username.toLowerCase();
+                const latest = t.latestMessage;
+                const lastIsMine = Boolean(latest && latest.senderId === user.id);
+                const unread = t.unreadCount > 0;
+                const preview = threadPreviews[t.peer.username] || 'Encrypted message';
                 return (
                   <button
                     key={t.peer.id}
                     type="button"
                     onClick={() => void openThreadByUsername(t.peer.username)}
-                    className={`w-full p-3 rounded-2xl border text-left transition-colors cursor-pointer flex items-start gap-2.5 ${
-                      isSelected
-                        ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
-                        : 'bg-[var(--panel)]/65 border-[var(--border)] hover:border-[var(--accent)]/40'
+                    aria-current={isSelected ? 'true' : undefined}
+                    className={`w-full px-2.5 py-2.5 rounded-2xl text-left transition-colors cursor-pointer flex items-center gap-3 ${
+                      isSelected ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--panel)]'
                     }`}
                   >
                     <AvatarBox
                       src={t.peer.avatarDataUrl}
                       name={t.peer.displayName || t.peer.username}
-                      sizeClass="w-10 h-10"
+                      sizeClass="w-11 h-11"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-baseline justify-between gap-2">
                         <div className="flex items-center gap-1 min-w-0">
-                          <span className="text-xs font-bold text-[var(--text)] truncate">
-                            {t.peer.displayName}
+                          <span
+                            className={`text-[13px] truncate text-[var(--text)] ${unread ? 'font-bold' : 'font-semibold'}`}
+                          >
+                            {t.peer.displayName || t.peer.username}
                           </span>
                           <UserIdentityBadges user={t.peer} size={12} showCrown={false} />
                         </div>
-                        {t.unreadCount > 0 ? (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-[10px] font-bold">
-                            {t.unreadCount}
+                        <span
+                          className={`shrink-0 text-[10px] tabular-nums ${
+                            unread ? 'text-[var(--accent)] font-semibold' : 'text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {formatThreadTime(latest?.createdAt, nowMs)}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 flex items-center justify-between gap-2">
+                        <span
+                          className={`text-[12px] truncate ${
+                            unread ? 'text-[var(--text)] font-medium' : 'text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {lastIsMine ? <span className="text-[var(--text-secondary)]">You: </span> : null}
+                          {preview}
+                        </span>
+                        {unread ? (
+                          <span
+                            className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+                            aria-label={`${t.unreadCount} unread`}
+                          >
+                            {t.unreadCount > 99 ? '99+' : t.unreadCount}
                           </span>
                         ) : t.isIncomingRequest ? (
-                          <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[9px] font-bold uppercase">
+                          <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[9px] font-bold uppercase">
                             Request
                           </span>
+                        ) : lastIsMine && latest?.readAt ? (
+                          <span className="shrink-0 text-[10px] text-[var(--text-secondary)]">Seen</span>
                         ) : null}
-                      </div>
-                      <div className="text-[11px] font-mono text-[var(--text-secondary)]">
-                        @{t.peer.username}
-                      </div>
-                      <div className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">
-                        {threadPreviews[t.peer.username] || 'Encrypted message'}
                       </div>
                     </div>
                   </button>
@@ -1773,7 +1905,7 @@ export function MessagesPage() {
         </aside>
 
         {/* Right Conversation Workspace */}
-        <section className="lg:col-span-8 rounded-3xl bg-[var(--surface)] border border-[var(--border)] flex flex-col overflow-hidden min-h-[540px]">
+        <section className="lg:col-span-8 xl:col-span-9 rounded-3xl bg-[var(--surface)] border border-[var(--border)] flex flex-col overflow-hidden min-h-0 h-[75dvh] lg:h-auto">
           {!activePeerInfo ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
               <div className="w-14 h-14 rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] flex items-center justify-center">
@@ -1839,36 +1971,76 @@ export function MessagesPage() {
                   </button>
                 ) : null}
 
-                <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-                  <div className="w-40" title="When messages in this chat are cleared for you">
-                    <CustomSelect
-                      value={threadRetention}
-                      onChange={(v) => void handleRetentionChange(v)}
-                      options={[
-                        { value: 'never', label: 'Keep history' },
-                        { value: '24h', label: 'Clear after 24 hrs' },
-                        { value: 'after_viewing', label: 'Clear after viewing' },
-                      ]}
-                    />
-                  </div>
+                <div ref={chatMenuRef} className="relative ml-auto">
                   <button
                     type="button"
-                    onClick={() => void handleClearChat()}
-                    title="Clear chat history (your copy)"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    onClick={() => setChatMenuOpen((v) => !v)}
+                    aria-haspopup="menu"
+                    aria-expanded={chatMenuOpen}
+                    aria-label="Chat settings"
+                    title="Chat settings"
+                    className={`p-2 rounded-xl transition-colors cursor-pointer ${
+                      chatMenuOpen
+                        ? 'bg-[var(--panel)] text-[var(--text)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
+                    }`}
                   >
-                    <Eraser size={12} />
-                    <span>Clear</span>
+                    <MoreHorizontal size={17} />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteChat()}
-                    title="Delete chat from your inbox"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--danger)] cursor-pointer"
-                  >
-                    <Trash2 size={12} />
-                    <span>Delete</span>
-                  </button>
+                  {chatMenuOpen ? (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full mt-1.5 z-30 w-60 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-1.5"
+                    >
+                      <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                        Message history (your copy)
+                      </div>
+                      {(
+                        [
+                          { value: 'never', label: 'Keep history' },
+                          { value: '24h', label: 'Clear after 24 hours' },
+                          { value: 'after_viewing', label: 'Clear after viewing' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={threadRetention === opt.value}
+                          onClick={() => void handleRetentionChange(opt.value)}
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                        >
+                          <span>{opt.label}</span>
+                          {threadRetention === opt.value ? <Check size={13} className="text-[var(--accent)]" /> : null}
+                        </button>
+                      ))}
+                      <div className="my-1.5 border-t border-[var(--border)]" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setChatMenuOpen(false);
+                          void handleClearChat();
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                      >
+                        <Eraser size={13} className="text-[var(--text-secondary)]" />
+                        <span>Clear chat history</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setChatMenuOpen(false);
+                          void handleDeleteChat();
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[var(--danger)] hover:bg-red-500/10 cursor-pointer"
+                      >
+                        <Trash2 size={13} />
+                        <span>Delete chat</span>
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
@@ -1901,7 +2073,7 @@ export function MessagesPage() {
               {/* Message Feed */}
               <div
                 ref={threadScrollRef}
-                className="flex-1 overflow-y-auto px-5 pt-6 pb-5 space-y-5 max-h-[460px]"
+                className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-5 pb-4 space-y-4"
               >
                 {loadingThread ? (
                   <div className="py-10 text-center text-xs text-[var(--text-secondary)]">
@@ -1920,12 +2092,26 @@ export function MessagesPage() {
                     ) : null}
                   </div>
                 ) : (
-                  messages.map((view) => {
+                  messages.map((view, index) => {
                     const { record } = view;
                     const isMine = record.senderId === user.id;
                     const remainingMs = isMine ? editWindowRemainingMs(record.createdAt, nowMs) : 0;
                     const isEditing = editingMessageId === record.id;
+                    const prev = index > 0 ? messages[index - 1].record : null;
+                    const showDay =
+                      !prev || new Date(prev.createdAt).toDateString() !== new Date(record.createdAt).toDateString();
+                    const isLastOutgoing = isMine && index === lastOutgoingIndex;
                     return (
+                      <div key={record.id} className="space-y-1">
+                      {showDay ? (
+                        <div className="flex items-center gap-3 py-1 prizm-ui-noselect" role="separator">
+                          <span className="flex-1 h-px bg-[var(--border)]" />
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                            {formatDayLabel(record.createdAt, nowMs)}
+                          </span>
+                          <span className="flex-1 h-px bg-[var(--border)]" />
+                        </div>
+                      ) : null}
                       <DmMessageBubble
                         key={record.id}
                         view={view}
@@ -1997,6 +2183,27 @@ export function MessagesPage() {
                           />
                         )}
                       />
+                      {isLastOutgoing && !record.deletedAt ? (
+                        <div
+                          className="flex justify-end pr-1 text-[10px] text-[var(--text-secondary)] prizm-ui-noselect"
+                          aria-live="polite"
+                        >
+                          {record.requestStatus === 'pending' ? (
+                            <span>Sent as a message request</span>
+                          ) : record.readAt ? (
+                            <span className="inline-flex items-center gap-1">
+                              <CheckCheck size={12} className="text-[var(--accent)]" />
+                              {formatSeenLabel(record.readAt, nowMs)}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1" title="Stored encrypted on Prizm; delivered when they open Messages">
+                              <Check size={12} />
+                              Sent
+                            </span>
+                          )}
+                        </div>
+                      ) : null}
+                      </div>
                     );
                   })
                 )}

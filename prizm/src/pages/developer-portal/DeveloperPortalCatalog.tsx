@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
+  BookOpen,
   Check,
   Code2,
   Copy,
@@ -33,6 +34,8 @@ export interface DeveloperPortalCatalogProps {
   refreshTrigger?: number;
   onLoadInIde: (asset: LoadedPortalAsset) => void;
   onOpenProUpgrade: () => void;
+  /** Reports how many items the catalog has once it loads (for nav counts). */
+  onItemsCountChange?: (count: number) => void;
   showToast: (message: string, type?: string) => void;
 }
 
@@ -72,8 +75,11 @@ export function DeveloperPortalCatalog({
   refreshTrigger = 0,
   onLoadInIde,
   onOpenProUpgrade,
+  onItemsCountChange,
   showToast,
 }: DeveloperPortalCatalogProps) {
+  const onItemsCountRef = useRef(onItemsCountChange);
+  onItemsCountRef.current = onItemsCountChange;
   const [items, setItems] = useState<PortalCatalogItemSummary[]>([]);
   const [hasProAccess, setHasProAccess] = useState<boolean>(false);
   const [effectivePlanLabel, setEffectivePlanLabel] = useState<string>('Free');
@@ -118,6 +124,7 @@ export function DeveloperPortalCatalog({
       }
       const nextItems = Array.isArray(res.data.items) ? res.data.items : [];
       setItems(nextItems);
+      onItemsCountRef.current?.(nextItems.length);
       setHasProAccess(Boolean(res.data.hasProAccess || res.data.entitlements?.hasProAccess));
       setEffectivePlanLabel(res.data.effectivePlanLabel || 'Free');
       setUnlockedCount(
@@ -294,48 +301,42 @@ export function DeveloperPortalCatalog({
 
   return (
     <section className="space-y-5">
-      {/* Daylight Marketplace Hero Banner */}
-      <div className="portal-hero-shimmer rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white border border-[var(--portal-border)] text-[11px] font-bold text-[var(--portal-accent)]">
-              <Sparkles size={12} />
-              <span>Prizm Developer Marketplace · {items.length || 14} Curated Tools</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--portal-ink)]">
-              Production Components, Templates, CSS Engines &amp; CLIs
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--portal-muted)] leading-relaxed">
-              Unlock tools individually for a one-time payment ($5–$10) or unlock all 14 tools instantly with Prizm Pro. Runnable widgets load straight into the Live Sandbox IDE.
+      {/* Marketplace header: title, access, filters and search in one block */}
+      <div className="portal-hero-shimmer rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm">
+        <div className="px-5 sm:px-6 pt-5 pb-4 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div className="max-w-2xl">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--portal-ink)]">
+              Developer Marketplace
+            </h1>
+            <p className="mt-1 text-xs sm:text-sm text-[var(--portal-muted)] leading-relaxed">
+              Documented components, templates, snippets and CLIs for color-driven interfaces. Items marked
+              {' '}<span className="font-semibold text-[var(--portal-ink)]">Runs in IDE</span>{' '}open in the Sandbox;
+              everything downloads as plain source you own.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <div className="px-3.5 py-2.5 rounded-xl bg-white border border-[var(--portal-border)] text-left">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--portal-muted)]">
-                Access Level ({effectivePlanLabel})
-              </div>
-              <div className="text-sm font-extrabold text-[var(--portal-ink)] tabular-nums">
-                {unlockedCount} / {items.length || 14} Unlocked
-              </div>
-            </div>
-
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {!loading && items.length > 0 && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[var(--portal-border)] text-xs font-semibold text-[var(--portal-ink)] tabular-nums">
+                <Unlock size={13} className="text-[var(--portal-emerald)]" />
+                {unlockedCount} of {items.length} unlocked
+                <span className="text-[var(--portal-muted)] font-medium">· {effectivePlanLabel}</span>
+              </span>
+            )}
             {!hasProAccess && (
               <button
                 type="button"
                 onClick={onOpenProUpgrade}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--portal-accent)] text-white text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer shadow-sm"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--portal-accent)] text-white text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer shadow-sm"
               >
                 <Crown size={14} />
-                <span>Upgrade to Prizm Pro ($10/mo) — Unlock All 14</span>
+                <span>Get everything with Pro · $10/mo</span>
               </button>
             )}
           </div>
         </div>
-      </div>
 
-      {/* Category Filter Pills & Search Bar */}
-      <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-3.5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="px-5 sm:px-6 py-3 border-t border-[var(--portal-border)] flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter catalog by category">
           {CATEGORY_FILTERS.map((f) => {
             const active = category === f.id;
@@ -384,6 +385,7 @@ export function DeveloperPortalCatalog({
           />
         </div>
       </div>
+      </div>
 
       {/* Loading / Error / Grid States */}
       {loading ? (
@@ -426,140 +428,132 @@ export function DeveloperPortalCatalog({
             const formattedPrice = formatDollarsFromCents(item.priceCents);
             const staggerStyle = { '--portal-stagger': Math.min(idx, 12) } as CSSProperties;
 
+            const runLabel = item.runnableInIde
+              ? 'Runs in IDE'
+              : item.category === 'cli'
+                ? 'Node CLI · run locally'
+                : 'Library · use in your build';
+            const swatches = (item.previewColors || []).slice(0, 5);
+
             return (
               <article
                 key={item.id}
                 style={staggerStyle}
-                className="portal-card-hover portal-stagger-in rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-5 flex flex-col justify-between gap-4 shadow-xs"
+                className="portal-card-hover portal-stagger-in rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] flex flex-col overflow-hidden shadow-xs"
               >
-                <div className="space-y-3">
-                  {/* Swatch Ribbon + Unlock Status */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--portal-surface-muted)] text-[var(--portal-ink)] border border-[var(--portal-border)]">
-                        {item.category === 'cli' ? (
-                          <Terminal size={11} className="text-[var(--portal-accent)]" />
-                        ) : (
-                          <Code2 size={11} className="text-[var(--portal-accent)]" />
-                        )}
-                        <span>{CATEGORY_LABELS[item.category]}</span>
-                      </span>
-                      {item.runnableInIde && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
-                          IDE Runnable
-                        </span>
+                {/* Palette ribbon */}
+                <div className="flex h-1.5" aria-hidden="true">
+                  {swatches.map((hex, cIdx) => (
+                    <span key={`${item.id}-color-${cIdx}`} className="flex-1" style={{ backgroundColor: hex }} />
+                  ))}
+                </div>
+
+                <div className="p-5 flex-1 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[var(--portal-muted)]">
+                    <span className="inline-flex items-center gap-1.5 uppercase tracking-wider">
+                      {item.category === 'cli' ? (
+                        <Terminal size={12} className="text-[var(--portal-accent)]" />
+                      ) : (
+                        <Code2 size={12} className="text-[var(--portal-accent)]" />
                       )}
-                    </div>
-
-                    {item.unlocked ? (
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${
-                          hasProAccess
-                            ? 'bg-violet-50 text-violet-800 border-violet-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        }`}
-                      >
-                        <Unlock size={11} />
-                        <span>{hasProAccess ? 'Included with Pro' : 'Unlocked'}</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0 tabular-nums">
-                        <Lock size={11} />
-                        <span>{formattedPrice}</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Preview Color Strip */}
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    {(item.previewColors || []).slice(0, 5).map((hex, cIdx) => (
-                      <span
-                        key={`${item.id}-color-${cIdx}`}
-                        className="h-2 flex-1 rounded-full border border-slate-900/10"
-                        style={{ backgroundColor: hex }}
-                      />
-                    ))}
+                      {CATEGORY_LABELS[item.category]}
+                    </span>
+                    {item.version && <span className="font-mono normal-case">v{item.version}</span>}
                   </div>
 
                   <div>
-                    <h3 className="text-base font-bold text-[var(--portal-ink)] leading-snug">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs font-medium text-[var(--portal-accent)] mt-0.5">
-                      {item.tagline}
+                    <h3 className="text-[15px] font-bold text-[var(--portal-ink)] leading-snug">{item.title}</h3>
+                    <p className="mt-1 text-xs text-[var(--portal-muted)] leading-relaxed line-clamp-3" title={item.description}>
+                      {item.tagline} {item.description}
                     </p>
                   </div>
 
-                  <p className="text-xs text-[var(--portal-muted)] leading-relaxed">
-                    {item.description}
-                  </p>
-
-                  {/* Tech Stack & File Manifest Metadata */}
-                  <div className="space-y-2 pt-1">
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.techStack.map((tech) => (
-                        <span
-                          key={tech}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border border-[var(--portal-border)]"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[var(--portal-muted)]">
-                      <FileCode2 size={12} className="shrink-0" />
-                      <span>{item.fileList.length} files:</span>
-                      <span className="truncate">{item.fileList.join(', ')}</span>
-                    </div>
+                  <div className="mt-auto flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
+                        item.runnableInIde
+                          ? 'bg-sky-50 text-sky-800 border-sky-200'
+                          : 'bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border-[var(--portal-border)]'
+                      }`}
+                    >
+                      {item.runnableInIde ? <Play size={10} /> : <Download size={10} />}
+                      {runLabel}
+                    </span>
+                    {item.hasDocs && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border-[var(--portal-border)]">
+                        <BookOpen size={10} />
+                        README
+                      </span>
+                    )}
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border-[var(--portal-border)]"
+                      title={item.fileList.join(', ')}
+                    >
+                      <FileCode2 size={10} />
+                      {item.fileList.length} files
+                    </span>
+                    {item.techStack.slice(0, 2).map((tech) => (
+                      <span
+                        key={tech}
+                        className="px-2 py-0.5 rounded-md border bg-white text-[var(--portal-muted)] border-[var(--portal-border)]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
                   </div>
                 </div>
 
-                {/* Card Actions */}
-                <div className="pt-3 border-t border-[var(--portal-border)] space-y-2">
+                {/* Price / access + actions */}
+                <div className="px-5 py-3.5 border-t border-[var(--portal-border)] bg-[var(--portal-surface-muted)]/60 flex items-center justify-between gap-3">
                   {item.unlocked ? (
-                    <div className="flex flex-wrap gap-2">
-                      {item.runnableInIde && (
+                    <>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--portal-emerald)]">
+                        <Check size={12} />
+                        {hasProAccess ? 'Included with Pro' : 'Unlocked'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => handleFetchSourceAndAct(item, 'ide')}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--portal-accent)] text-white text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-50"
+                          onClick={() => handleFetchSourceAndAct(item, 'inspect')}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--portal-border)] bg-white hover:border-[var(--portal-accent)] text-xs font-semibold text-[var(--portal-ink)] transition-colors cursor-pointer disabled:opacity-50"
                         >
-                          <Play size={13} />
-                          <span>{isBusy ? 'Loading...' : 'Load in IDE'}</span>
+                          <FileCode2 size={13} />
+                          <span>Source</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleFetchSourceAndAct(item, 'inspect')}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] hover:border-[var(--portal-accent)] text-xs font-bold text-[var(--portal-ink)] transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        <FileCode2 size={13} />
-                        <span>{isBusy ? 'Loading...' : 'Inspect & Download Files'}</span>
-                      </button>
-                    </div>
+                        {item.runnableInIde && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleFetchSourceAndAct(item, 'ide')}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--portal-accent)] text-white text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-50"
+                          >
+                            <Play size={13} />
+                            <span>{isBusy ? 'Opening...' : 'Open in IDE'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </>
                   ) : (
                     <>
+                      <div className="leading-tight">
+                        <div className="text-sm font-extrabold text-[var(--portal-ink)] tabular-nums">{formattedPrice}</div>
+                        <button
+                          type="button"
+                          onClick={onOpenProUpgrade}
+                          className="text-[10px] font-semibold text-[var(--portal-accent)] hover:underline cursor-pointer"
+                        >
+                          one-time · or included with Pro
+                        </button>
+                      </div>
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => handlePurchaseItem(item)}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--portal-ink)] text-white text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--portal-ink)] text-white text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
                       >
-                        <Lock size={13} />
-                        <span>
-                          {isBusy ? 'Starting Checkout...' : `Unlock for ${formattedPrice}`}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={onOpenProUpgrade}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 text-[11px] font-bold text-violet-900 transition-colors cursor-pointer"
-                      >
-                        <Crown size={12} />
-                        <span>Upgrade to Prizm Pro ($10/mo) — Unlocks all 14 Developer Tools</span>
+                        <Lock size={12} />
+                        <span>{isBusy ? 'Starting checkout...' : 'Unlock'}</span>
                       </button>
                     </>
                   )}

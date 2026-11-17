@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Code2,
@@ -25,12 +25,23 @@ import {
   isSiteFreezeLocked,
 } from '../../utils/siteStateHelpers.ts';
 import { openBugReportEmail } from '../../components/ui/BugReportButton.tsx';
-import { DeveloperPortalIde } from './DeveloperPortalIde.tsx';
 import type { LoadedPortalAsset } from './DeveloperPortalIde.tsx';
 import { DeveloperPortalCatalog } from './DeveloperPortalCatalog.tsx';
+import { IdeWorkspaceSkeleton } from './IdeEditorSkeleton.tsx';
 import '../../styles/developerPortal.css';
 
+// The IDE (and Monaco, which it loads) is its own async chunk: nothing editor-related is fetched
+// until the visitor actually opens the IDE tab. The Marketplace is the portal's landing view.
+const DeveloperPortalIde = lazy(() =>
+  import('./DeveloperPortalIde.tsx').then((m) => ({ default: m.DeveloperPortalIde }))
+);
+
 type PortalViewTab = 'ide' | 'catalog';
+
+function readInitialPortalView(): PortalViewTab {
+  if (typeof window === 'undefined') return 'catalog';
+  return new URLSearchParams(window.location.search || '').get('tab') === 'ide' ? 'ide' : 'catalog';
+}
 
 export function DeveloperPortalPage() {
   const {
@@ -47,9 +58,16 @@ export function DeveloperPortalPage() {
     constructionBypassedPages,
   } = usePrizm();
 
-  const [activeView, setActiveView] = useState<PortalViewTab>('ide');
+  const [activeView, setActiveView] = useState<PortalViewTab>(readInitialPortalView);
+  // Once opened, the IDE stays mounted (hidden) so switching tabs never re-initializes Monaco.
+  const [ideOpened, setIdeOpened] = useState<boolean>(() => readInitialPortalView() === 'ide');
+  useEffect(() => {
+    if (activeView === 'ide') setIdeOpened(true);
+  }, [activeView]);
   const [loadedAsset, setLoadedAsset] = useState<LoadedPortalAsset | null>(null);
   const [catalogRefreshKey, setCatalogRefreshKey] = useState<number>(0);
+  /** Item count reported by the catalog once loaded (null until then; never hardcoded). */
+  const [catalogCount, setCatalogCount] = useState<number | null>(null);
   const handledReturnRef = useRef<boolean>(false);
   const previousUserIdRef = useRef<string | null>(null);
 
@@ -62,14 +80,11 @@ export function DeveloperPortalPage() {
     if (prevUserId !== nextUserId) {
       previousUserIdRef.current = nextUserId;
       setLoadedAsset(null);
+      // Marketplace is the landing view; only an explicit ?tab=ide deep link starts in the IDE.
       const initialTab = new URLSearchParams(window.location.search || '').get('tab');
-      const preserveCatalogTab =
-        Boolean(nextUserId) &&
-        prevUserId === null &&
-        (handledReturnRef.current || initialTab === 'catalog');
-      if (!preserveCatalogTab) {
-        setActiveView('ide');
-      }
+      const keepIdeTab =
+        Boolean(nextUserId) && prevUserId === null && !handledReturnRef.current && initialTab === 'ide';
+      setActiveView(keepIdeTab ? 'ide' : 'catalog');
     }
   }, [user?.id]);
 
@@ -131,7 +146,7 @@ export function DeveloperPortalPage() {
           setCatalogRefreshKey((prev) => prev + 1);
           if (res.ok) {
             showToast(
-              'Prizm Pro unlocked! All 14 Developer Portal assets are now available.',
+              'Prizm Pro unlocked! Every Developer Marketplace item is now available.',
               'success',
             );
           } else {
@@ -168,14 +183,14 @@ export function DeveloperPortalPage() {
   const handleOpenCreateAccount = useCallback(() => {
     setAuthModal({
       open: true,
-      reason: 'Create a free Prizm account to unlock starter Developer Portal assets and cloud drafts.',
+      reason: 'Create a free Prizm account to use the Sandbox IDE with cloud-synced drafts.',
       initialMode: 'register',
     });
   }, [setAuthModal]);
 
   const handleOpenProUpgrade = useCallback(() => {
     openCheckoutModal(
-      'Upgrade to Prizm Pro ($10/mo) to unlock all 14 Developer Portal components, templates, snippets, and CLI tools.',
+      'Upgrade to Prizm Pro ($10/mo) to unlock every Developer Marketplace component, template, snippet, and CLI tool.',
       {
         initialTier: 'pro_monthly',
         returnPath: '/developer-portal',
@@ -308,6 +323,24 @@ export function DeveloperPortalPage() {
             >
               <button
                 type="button"
+                onClick={() => setActiveView('catalog')}
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  activeView === 'catalog'
+                    ? 'bg-[#FFFFFF] text-[#0F172A] shadow-xs border border-[#E2E8F0]'
+                    : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                <Package size={14} className={activeView === 'catalog' ? 'text-[#4F46E5]' : ''} />
+                <span>Developer Marketplace</span>
+                {catalogCount !== null && (
+                  <span className="px-1.5 py-0.5 rounded bg-[#E2E8F0]/80 text-[#334155] text-[10px] font-bold tabular-nums">
+                    {catalogCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setActiveView('ide')}
                 className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   activeView === 'ide'
@@ -322,22 +355,6 @@ export function DeveloperPortalPage() {
                     {loadedAsset.title}
                   </span>
                 )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveView('catalog')}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  activeView === 'catalog'
-                    ? 'bg-[#FFFFFF] text-[#0F172A] shadow-xs border border-[#E2E8F0]'
-                    : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                <Package size={14} className={activeView === 'catalog' ? 'text-[#4F46E5]' : ''} />
-                <span>Developer Marketplace</span>
-                <span className="px-1.5 py-0.5 rounded bg-[#E2E8F0]/80 text-[#334155] text-[10px] font-bold tabular-nums">
-                  14
-                </span>
               </button>
             </nav>
           )}
@@ -371,7 +388,7 @@ export function DeveloperPortalPage() {
                 {isProUser ? (
                   <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] text-[11px] font-semibold">
                     <Crown size={13} />
-                    <span>Pro Active • All 14 Unlocked</span>
+                    <span>Pro Active • Everything Unlocked</span>
                   </span>
                 ) : (
                   <button
@@ -421,6 +438,18 @@ export function DeveloperPortalPage() {
           <div className="md:hidden border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 flex items-center gap-2">
             <button
               type="button"
+              onClick={() => setActiveView('catalog')}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeView === 'catalog'
+                  ? 'bg-[#FFFFFF] text-[#0F172A] border border-[#E2E8F0] shadow-xs'
+                  : 'text-[#475569]'
+              }`}
+            >
+              <Package size={14} />
+              <span>Marketplace{catalogCount !== null ? ` (${catalogCount})` : ''}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveView('ide')}
               className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeView === 'ide'
@@ -430,18 +459,6 @@ export function DeveloperPortalPage() {
             >
               <Code2 size={14} />
               <span>Live IDE</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('catalog')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeView === 'catalog'
-                  ? 'bg-[#FFFFFF] text-[#0F172A] border border-[#E2E8F0] shadow-xs'
-                  : 'text-[#475569]'
-              }`}
-            >
-              <Package size={14} />
-              <span>Marketplace (14)</span>
             </button>
           </div>
         )}
@@ -478,7 +495,7 @@ export function DeveloperPortalPage() {
                 </h1>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
                   Build and preview isolated HTML/CSS/JS interfaces and design-system tokens in the
-                  Daylight Sandbox IDE, sync drafts to the cloud, and explore 14 production UI
+                  Daylight Sandbox IDE, sync drafts to the cloud, and browse documented UI
                   components, templates, snippets, and CLI tools.
                 </p>
 
@@ -524,9 +541,9 @@ export function DeveloperPortalPage() {
                   <div className="w-8 h-8 rounded-lg bg-[#ECFDF5] text-[#059669] flex items-center justify-center mb-2.5">
                     <Layers size={16} />
                   </div>
-                  <h2 className="text-xs font-bold text-[#0F172A]">2 Free Starter Assets</h2>
+                  <h2 className="text-xs font-bold text-[#0F172A]">Free IDE for Every Account</h2>
                   <p className="mt-1 text-[11px] leading-relaxed text-[#64748B]">
-                    Every free Prizm account immediately unlocks starter components ready to inspect, copy, or run in the IDE.
+                    The Sandbox IDE (Monaco editor, live preview, console) is free with any Prizm account. Marketplace items are paid or included with Pro.
                   </p>
                 </div>
 
@@ -536,7 +553,7 @@ export function DeveloperPortalPage() {
                   </div>
                   <h2 className="text-xs font-bold text-[#0F172A]">Cloud Drafts & Pro Bundle</h2>
                   <p className="mt-1 text-[11px] leading-relaxed text-[#64748B]">
-                    Sync IDE workspaces automatically or unlock single items and the full 14-asset bundle with Prizm Pro.
+                    IDE workspaces sync automatically. Unlock single items ($5–$10 one-time) or the whole marketplace with Prizm Pro.
                   </p>
                 </div>
               </div>
@@ -545,43 +562,19 @@ export function DeveloperPortalPage() {
         ) : (
           /* Signed-in Standalone Daylight Workspace */
           <div className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
-            {activeView === 'catalog' && (
-              <div className="portal-hero-shimmer portal-stagger-in rounded-2xl border border-[#E2E8F0] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#4338CA]">
-                    <Package size={13} />
-                    <span>Prizm Developer Marketplace</span>
-                  </div>
-                  <h1 className="mt-1 text-lg sm:text-xl font-extrabold tracking-tight text-[#0F172A]">
-                    Production Color UI Components, Templates, Snippets & CLI Tools
-                  </h1>
-                  <p className="mt-0.5 text-xs text-[#475569]">
-                    Load runnable items directly into the Sandbox IDE, or inspect and download full multi-file source bundles.
-                  </p>
-                </div>
-
-                {!isProUser && (
-                  <button
-                    type="button"
-                    onClick={handleOpenProUpgrade}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-xs font-semibold text-[#FFFFFF] transition-colors shadow-xs shrink-0"
-                  >
-                    <Crown size={14} />
-                    <span>Unlock All 14 with Pro ($10/mo)</span>
-                  </button>
-                )}
+            {ideOpened && (
+              <div className={activeView === 'ide' ? 'block' : 'hidden'}>
+                <Suspense fallback={<IdeWorkspaceSkeleton />}>
+                  <DeveloperPortalIde
+                    key={user.id}
+                    user={user}
+                    loadedAsset={loadedAsset}
+                    onClearLoadedAsset={handleClearLoadedAsset}
+                    showToast={showToast}
+                  />
+                </Suspense>
               </div>
             )}
-
-            <div className={activeView === 'ide' ? 'block' : 'hidden'}>
-              <DeveloperPortalIde
-                key={user.id}
-                user={user}
-                loadedAsset={loadedAsset}
-                onClearLoadedAsset={handleClearLoadedAsset}
-                showToast={showToast}
-              />
-            </div>
 
             <div className={activeView === 'catalog' ? 'block' : 'hidden'}>
               <DeveloperPortalCatalog
@@ -590,6 +583,7 @@ export function DeveloperPortalPage() {
                 refreshTrigger={catalogRefreshKey}
                 onLoadInIde={handleLoadInIde}
                 onOpenProUpgrade={handleOpenProUpgrade}
+                onItemsCountChange={setCatalogCount}
                 showToast={showToast}
               />
             </div>

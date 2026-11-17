@@ -67,6 +67,15 @@ const POST_V8_COLUMNS: readonly TableColumnDef[] = [
   { name: 'file_json', definition: 'TEXT' },
 ];
 
+// V9: threaded comment replies (mirrors migrations/0009_comment_threads.sql)
+const COMMENT_V9_COLUMNS: readonly TableColumnDef[] = [
+  { name: 'parent_id', definition: 'TEXT' },
+];
+const USER_V9_COLUMNS: readonly TableColumnDef[] = [
+  { name: 'notifications_seen_at', definition: 'TEXT' },
+];
+const COMMENT_V9_INDEX ='CREATE INDEX IF NOT EXISTS idx_post_comments_parent ON post_comments(parent_id)';
+
 const DDL_STATEMENTS: readonly string[] = [
   'CREATE TABLE IF NOT EXISTS admin_users (\n' +
     '  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n' +
@@ -406,10 +415,11 @@ WHERE NOT EXISTS (
 }
 
 const COLUMN_UPGRADES: readonly { table: string; columns: readonly TableColumnDef[] }[] = [
-  { table: 'users', columns: [...USER_V3_COLUMNS, ...USER_V5_COLUMNS, ...USER_V6_COLUMNS] },
+  { table: 'users', columns: [...USER_V3_COLUMNS, ...USER_V5_COLUMNS, ...USER_V6_COLUMNS, ...USER_V9_COLUMNS] },
   { table: 'admin_users', columns: ADMIN_USER_V4_COLUMNS },
   { table: 'posts', columns: [...POST_V4_COLUMNS, ...POST_V5_COLUMNS, ...POST_V8_COLUMNS] },
   { table: 'direct_messages', columns: DM_V6_COLUMNS },
+  { table: 'post_comments', columns: COMMENT_V9_COLUMNS },
 ];
 
 /**
@@ -451,6 +461,11 @@ async function runBatchedSchemaInit(db: any): Promise<boolean> {
       // Another isolate may have added it concurrently
     }
   }
+  try {
+    await db.prepare(COMMENT_V9_INDEX).run();
+  } catch {
+    // Index is an optimization only
+  }
   return true;
 }
 
@@ -467,6 +482,7 @@ async function runSchemaInit(db: any, nowIso: string): Promise<void> {
   await ensureTableColumns(db, 'users', USER_V3_COLUMNS);
   await ensureTableColumns(db, 'users', USER_V5_COLUMNS);
   await ensureTableColumns(db, 'users', USER_V6_COLUMNS);
+  await ensureTableColumns(db, 'users', USER_V9_COLUMNS);
 
   // 2. Execute idempotent CREATE TABLE & CREATE INDEX statements (V3 + V4 + V5 + V6)
   for (const statement of DDL_STATEMENTS) {
@@ -483,6 +499,12 @@ async function runSchemaInit(db: any, nowIso: string): Promise<void> {
   await ensureTableColumns(db, 'posts', POST_V5_COLUMNS);
   await ensureTableColumns(db, 'posts', POST_V8_COLUMNS);
   await ensureTableColumns(db, 'direct_messages', DM_V6_COLUMNS);
+  await ensureTableColumns(db, 'post_comments', COMMENT_V9_COLUMNS);
+  try {
+    await db.prepare(COMMENT_V9_INDEX).run();
+  } catch {
+    // Index is an optimization only
+  }
 
   // 3b. V7: widen admin_users.role to allow 'co_owner' (after V4 columns exist so the copy is complete)
   await upgradeAdminRoleConstraint(db);

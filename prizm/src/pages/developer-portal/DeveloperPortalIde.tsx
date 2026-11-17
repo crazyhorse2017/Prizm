@@ -16,8 +16,11 @@ import {
   Tablet,
   Terminal,
   Trash2,
+  WandSparkles,
   X,
 } from 'lucide-react';
+import { MonacoCodeEditor, languageForFile } from './MonacoCodeEditor.tsx';
+import type { MonacoEditorApi } from './MonacoCodeEditor.tsx';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
 import { persistPortalIdeDraft, readPortalIdeDraft } from '../../utils/cookieConsent.ts';
@@ -65,6 +68,26 @@ const VIEWPORT_WIDTHS: Record<PreviewViewport, string> = {
   mobile: '390px',
 };
 
+const LANGUAGE_LABELS: Record<string, string> = {
+  html: 'HTML',
+  css: 'CSS',
+  scss: 'SCSS',
+  less: 'Less',
+  javascript: 'JavaScript',
+  typescript: 'TypeScript',
+  json: 'JSON',
+  markdown: 'Markdown',
+  yaml: 'YAML',
+  python: 'Python',
+  sql: 'SQL',
+  xml: 'XML',
+  plaintext: 'Plain text',
+};
+
+function languageLabel(filename: string): string {
+  return LANGUAGE_LABELS[languageForFile(filename)] || 'Plain text';
+}
+
 function getMimeForFile(filename: string): string {
   if (filename.endsWith('.html')) return 'text/html;charset=utf-8';
   if (filename.endsWith('.css') || filename.endsWith('.scss')) return 'text/css;charset=utf-8';
@@ -101,6 +124,10 @@ export function DeveloperPortalIde({
   const [debouncedSrcDoc, setDebouncedSrcDoc] = useState<string>(() =>
     buildSandboxSrcDoc(DEFAULT_WEB_FILES)
   );
+
+  const [editorReady, setEditorReady] = useState<boolean>(false);
+  const [cursor, setCursor] = useState<{ line: number; column: number }>({ line: 1, column: 1 });
+  const editorApiRef = useRef<MonacoEditorApi | null>(null);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const saveTimerRef = useRef<number | null>(null);
@@ -369,16 +396,17 @@ export function DeveloperPortalIde({
     scheduleDraftSave(nextMode, filesForMode);
   };
 
-  const handleCodeChange = (nextValue: string) => {
+  const handleCodeChange = (nextValue: string, fileName: string = resolvedActiveFile) => {
     if (hydrating) return;
+    if (!currentFileKeys.includes(fileName)) return;
     if (mode === 'web') {
-      const next = normalizeDraftFiles('web', { ...webFiles, [resolvedActiveFile]: nextValue });
+      const next = normalizeDraftFiles('web', { ...webFiles, [fileName]: nextValue });
       setWebFiles(next);
       scheduleDraftSave('web', next);
     } else {
       const next = normalizeDraftFiles('stylesheet', {
         ...sheetFiles,
-        [resolvedActiveFile]: nextValue,
+        [fileName]: nextValue,
       });
       setSheetFiles(next);
       scheduleDraftSave('stylesheet', next);
@@ -575,6 +603,17 @@ export function DeveloperPortalIde({
 
             {/* File Actions */}
             <div className="flex items-center gap-1.5">
+              {editorReady && (
+                <button
+                  type="button"
+                  onClick={() => editorApiRef.current?.format()}
+                  title="Format Document (Ctrl/Cmd+S or Shift+Alt+F)"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[11px] font-semibold text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer"
+                >
+                  <WandSparkles size={12} />
+                  <span>Format</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleCopyFile}
@@ -602,26 +641,46 @@ export function DeveloperPortalIde({
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col bg-[#FDFEFF]">
-            <label htmlFor="prizm-portal-code-editor" className="sr-only">
-              Editing {resolvedActiveFile}
-            </label>
-            <textarea
-              id="prizm-portal-code-editor"
-              spellCheck={false}
-              autoComplete="off"
-              autoCapitalize="off"
-              readOnly={hydrating}
-              value={currentCode}
-              onChange={(e) => handleCodeChange(e.target.value)}
-              className="prizm-portal-editor w-full flex-1 min-h-[450px] p-4 bg-transparent text-xs sm:text-[13px] text-[var(--portal-ink)] resize-none focus:outline-none"
-              placeholder={`Write ${resolvedActiveFile} here...`}
-            />
-          </div>
+          <MonacoCodeEditor
+            namespace={mode}
+            files={currentFiles}
+            activeFile={resolvedActiveFile}
+            readOnly={hydrating}
+            onChange={(fileName, value) => handleCodeChange(value, fileName)}
+            onReady={(api) => {
+              editorApiRef.current = api;
+              setEditorReady(Boolean(api));
+            }}
+            onCursorChange={setCursor}
+            className="flex-1 min-h-[450px] bg-[#FDFEFF]"
+            fallback={
+              <div className="flex-1 flex flex-col bg-[#FDFEFF] min-h-[450px]">
+                <label htmlFor="prizm-portal-code-editor" className="sr-only">
+                  Editing {resolvedActiveFile}
+                </label>
+                <textarea
+                  id="prizm-portal-code-editor"
+                  spellCheck={false}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  readOnly={hydrating}
+                  value={currentCode}
+                  onChange={(e) => handleCodeChange(e.target.value)}
+                  className="prizm-portal-editor w-full flex-1 min-h-[450px] p-4 bg-transparent text-xs sm:text-[13px] text-[var(--portal-ink)] resize-none focus:outline-none"
+                  placeholder={`Write ${resolvedActiveFile} here...`}
+                />
+              </div>
+            }
+          />
 
-          <div className="px-4 py-2 border-t border-[var(--portal-border)] bg-[var(--portal-surface-muted)] flex items-center justify-between text-[11px] text-[var(--portal-muted)] font-mono">
-            <span>{resolvedActiveFile}</span>
-            <span>{currentCode.length.toLocaleString()} chars</span>
+          <div className="px-4 py-2 border-t border-[var(--portal-border)] bg-[var(--portal-surface-muted)] flex items-center justify-between gap-3 text-[11px] text-[var(--portal-muted)] font-mono">
+            <span className="truncate">
+              {resolvedActiveFile} · {languageLabel(resolvedActiveFile)}
+            </span>
+            <span className="shrink-0 tabular-nums">
+              {editorReady ? `Ln ${cursor.line}, Col ${cursor.column} · ` : ''}
+              {currentCode.split('\n').length.toLocaleString()} lines
+            </span>
           </div>
         </div>
 
