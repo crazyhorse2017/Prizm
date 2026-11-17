@@ -15,6 +15,7 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { RippleBannerCanvas } from '../components/ui/RippleBannerCanvas.tsx';
 import { ScreenshotGallery } from '../components/home/ScreenshotGallery.tsx';
+import { FeaturedBadgesStrip } from '../components/home/FeaturedBadgesStrip.tsx';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 
 const COLOR_SYSTEMS = ['HEX', 'RGB', 'HSL', 'HSV', 'HWB', 'CMYK', 'OKLCH', 'WCAG'];
@@ -39,7 +40,7 @@ const FEATURE_CARDS: {
   {
     id: 'palette-maker',
     title: 'Palette Maker',
-    description: 'Craft 2–5 swatch systems with live UI visualization and pair-wise grading.',
+    description: 'Craft 2–10 swatch systems with live UI visualization and pair-wise grading.',
     icon: Sliders,
     accent: '#65BFA5',
     glow: 'rgba(101, 191, 165, 0.25)',
@@ -94,10 +95,6 @@ const FEATURE_CARDS: {
   },
 ];
 
-// Product Hunt "Featured" badge link (same tracking link as the official embed on the launch page).
-const PRODUCT_HUNT_URL =
-  'https://www.producthunt.com/products/prizm-6?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-prizm-7';
-
 export function HomePage() {
   const { navigate, siteStatus } = usePrizm();
 
@@ -145,25 +142,6 @@ export function HomePage() {
               <Bookmark size={15} />
               <span>Create a Palette</span>
             </button>
-
-            {/* Product Hunt badge: same pill size as the two buttons beside it, in --accent-gold
-                (gold button + black text/border in dark mode, white button + gold text/border in light). */}
-            <a
-              href={PRODUCT_HUNT_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Prizm is featured on Product Hunt (opens in a new tab)"
-              className="prizm-ph-badge inline-flex items-center gap-2 px-6 py-[11px] rounded-full text-sm font-semibold border-2 shadow-lg transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--accent-gold)] prizm-ui-noselect"
-            >
-              <svg width="18" height="18" viewBox="0 0 40 40" aria-hidden="true" className="shrink-0">
-                <circle cx="20" cy="20" r="20" fill="currentColor" />
-                <path
-                  d="M22.667 20H17v-6h5.667a3 3 0 0 1 0 6m0-10H13v20h4v-6h5.667a7 7 0 1 0 0-14"
-                  fill="var(--ph-badge-bg)"
-                />
-              </svg>
-              <span>Featured on Product Hunt</span>
-            </a>
           </div>
 
           {/* COLOR SYSTEMS Strip */}
@@ -182,6 +160,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* "As featured on" launch badges: auto-scrolling, pauses on hover */}
+      <FeaturedBadgesStrip />
 
       {/* 8 Icon-Matched Feature Cards */}
       <section aria-labelledby="prizm-features-heading">

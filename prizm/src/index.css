@@ -478,24 +478,107 @@ code,
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease;
 }
 
-/* Product Hunt badge on the home page: gold button with black text/border in dark mode,
-   white button with gold text/border in light mode. --ph-badge-bg also colors the "P" cut-out. */
-.prizm-ph-badge {
-  --ph-badge-bg: var(--accent-gold);
-  background-color: var(--ph-badge-bg);
-  color: #000000;
-  border-color: #000000;
+/* "Featured on" badges on the home page (see FeaturedBadgesStrip.tsx): compact two-line pills,
+   smaller than the hero buttons. Dark mode = colored pill with near-black text/border; light mode =
+   white pill with a deep shade of the color for text/border. --badge-bg also fills the logo cut-outs. */
+.prizm-feature-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem 0.375rem 0.5rem;
+  border-radius: 9999px;
+  border-width: 1.5px;
+  border-style: solid;
+  background-color: var(--badge-bg);
+  color: var(--badge-fg);
+  border-color: var(--badge-fg);
+  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.45);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-html:not(.dark) .prizm-ph-badge {
-  --ph-badge-bg: #FFFFFF;
-  /* A deeper shade of --accent-gold: plain #D6A85F on white is only ~2.2:1, this is ~5:1 (WCAG AA). */
-  color: #8C6A1F;
-  border-color: #8C6A1F;
+.prizm-feature-badge:hover { transform: translateY(-2px); }
+.prizm-feature-badge:focus { outline: none; }
+.prizm-feature-badge:focus-visible { outline: 2px solid var(--badge-bg); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .prizm-feature-badge, .prizm-feature-badge:hover { transition: none; transform: none; }
 }
-/* High Contrast (light): plain gold text on white is too faint, so use a deep gold that passes AAA. */
-html:not(.dark)[data-high-contrast="true"] .prizm-ph-badge {
-  color: #6B4A10;
-  border-color: #6B4A10;
+
+/* Product Hunt: --accent-gold. */
+.prizm-ph-badge { --badge-bg: var(--accent-gold); --badge-fg: #000000; }
+/* Plain #D6A85F on white is only ~2.2:1; this deeper gold is ~5:1 (WCAG AA). */
+html:not(.dark) .prizm-ph-badge { --badge-bg: #FFFFFF; --badge-fg: #8C6A1F; }
+html:not(.dark) .prizm-ph-badge:focus-visible { outline-color: #8C6A1F; }
+/* High Contrast (light): deep gold that passes AAA. */
+html:not(.dark)[data-high-contrast="true"] .prizm-ph-badge { --badge-fg: #6B4A10; }
+
+/* Launch Orbit: Prizm orchid purple (#0B0F19 text on #8B75C9 is 5.0:1, AA). */
+.prizm-lo-badge { --badge-bg: #8B75C9; --badge-fg: #0B0F19; }
+/* Light: deep orchid on white is 9.1:1 (AAA); high contrast variant is 12.8:1. */
+html:not(.dark) .prizm-lo-badge { --badge-bg: #FFFFFF; --badge-fg: #4E3A8C; }
+html:not(.dark) .prizm-lo-badge:focus-visible { outline-color: #4E3A8C; }
+html:not(.dark)[data-high-contrast="true"] .prizm-lo-badge { --badge-fg: #36266B; }
+/* Submit Your Startup: Prizm coral from the hero gradient (#0B0F19 on #E58B72 is 7.5:1). */
+.prizm-sys-badge { --badge-bg: #E58B72; --badge-fg: #0B0F19; }
+/* Light: deep coral on white is 7.5:1 (AAA); high contrast variant is 10.5:1. */
+html:not(.dark) .prizm-sys-badge { --badge-bg: #FFFFFF; --badge-fg: #8F3A24; }
+html:not(.dark) .prizm-sys-badge:focus-visible { outline-color: #8F3A24; }
+html:not(.dark)[data-high-contrast="true"] .prizm-sys-badge { --badge-fg: #6E2A18; }
+
+/* Official badge images in the strip (original styling): only the shared hover lift + focus ring. */
+.prizm-image-badge {
+  display: block;
+  border-radius: 12px;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.prizm-image-badge:hover { transform: translateY(-2px); }
+.prizm-image-badge:focus { outline: none; }
+.prizm-image-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .prizm-image-badge, .prizm-image-badge:hover { transition: none; transform: none; }
+}
+
+/* "As featured on" strip: endlessly scrolling row of badges. The track holds two identical halves
+   and slides left by exactly one half, so the loop is seamless. Hover or keyboard focus pauses it
+   so badges are easy to click; edges fade out. */
+.prizm-badge-marquee {
+  overflow: hidden;
+  padding: 6px 0 10px; /* room for the badges' hover lift and shadow */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.prizm-badge-track {
+  display: flex;
+  width: max-content;
+  animation: prizm-badge-scroll var(--marquee-duration, 32s) linear infinite;
+}
+.prizm-badge-marquee:hover .prizm-badge-track,
+.prizm-badge-marquee:focus-within .prizm-badge-track {
+  animation-play-state: paused;
+}
+.prizm-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-right: 0.75rem; /* same as the gap, so the seam between halves is even */
+}
+@keyframes prizm-badge-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+/* Reduced motion: no scrolling; show each badge once, wrapped and centered. */
+@media (prefers-reduced-motion: reduce) {
+  .prizm-badge-marquee { -webkit-mask-image: none; mask-image: none; }
+  .prizm-badge-track { animation: none; width: auto; justify-content: center; }
+  .prizm-badge-group { flex-wrap: wrap; justify-content: center; padding-right: 0; }
+  .prizm-badge-group[aria-hidden="true"],
+  .prizm-badge-group > [aria-hidden="true"] { display: none; }
+}
+
+/* Official Launch Orbit logo glyph (extracted from their badge) used as a mask, so it takes the
+   badge's own colors instead of their dark-square artwork. */
+.prizm-lo-mark {
+  background-color: var(--badge-bg);
+  -webkit-mask: url('/badges/launch-orbit-mark.png') center / contain no-repeat;
+  mask: url('/badges/launch-orbit-mark.png') center / contain no-repeat;
 }
 
 /* Navigation item colors: each destination's icon tile gets its own soft hue (--nav-hue, set
