@@ -1,4 +1,4 @@
-import { normalizeHex } from './colorMath.ts';
+import { PALETTE_MAX_COLORS, normalizeHex } from './colorMath.ts';
 import type { CookieConsentState } from '../types/prizm.ts';
 
 export const COOKIE_CONSENT_KEY = 'prizm_cookie_consent';
@@ -9,6 +9,8 @@ export const E2EE_STORAGE_KEY_PREFIX = 'prizm_e2ee_';
 export interface GuestState {
   activeColor: string;
   activePalette: string[];
+  /** Custom Palette Maker swatch names by position ("" = default "Color N"). */
+  paletteColorNames?: string[];
   theme: string;
   accent: string;
   customAccentHex?: string;
@@ -267,14 +269,20 @@ export function readGuestStateIfAllowed(
 
     const cleanedPalette =
       Array.isArray(parsed?.activePalette)
-        ? parsed.activePalette.map((c: string) => normalizeHex(c)).filter(Boolean).slice(0, 5)
+        ? parsed.activePalette.map((c: string) => normalizeHex(c)).filter(Boolean).slice(0, PALETTE_MAX_COLORS)
         : [];
     const customAccentHex = normalizeHex(parsed?.customAccentHex) || undefined;
+    const cleanedNames = Array.isArray(parsed?.paletteColorNames)
+      ? parsed.paletteColorNames
+          .slice(0, PALETTE_MAX_COLORS)
+          .map((n: unknown) => (typeof n === 'string' ? n.slice(0, 32) : ''))
+      : [];
 
     return {
       activeColor: normalizeHex(parsed?.activeColor) || fallbackDefault.activeColor,
       activePalette:
         cleanedPalette.length >= 2 ? cleanedPalette : fallbackDefault.activePalette,
+      ...(cleanedNames.some((n: string) => n.trim()) ? { paletteColorNames: cleanedNames } : {}),
       theme: parsed?.theme === 'light' ? 'light' : 'dark',
       accent: validAccents.includes(parsed?.accent) ? parsed.accent : fallbackDefault.accent,
       ...(customAccentHex ? { customAccentHex } : {}),

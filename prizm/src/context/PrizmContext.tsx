@@ -42,6 +42,7 @@ import {
   hexToRgb,
   recommendedTextColor,
   adjustContrastColor,
+  PALETTE_MAX_COLORS,
 } from '../utils/colorMath.ts';
 import {
   clearGuestStateStorage,
@@ -269,6 +270,9 @@ export interface PrizmContextValue {
   setActiveColor: (hex: string) => void;
   activePalette: string[];
   setActivePalette: (colors: string[]) => void;
+  /** Custom swatch names by position ("" = default "Color N"). May be shorter than the palette. */
+  paletteColorNames: string[];
+  setPaletteColorNames: (names: string[]) => void;
   applyHarmonyToPalette: (mode: string) => void;
   settings: WorkspaceSettings;
   setSettings: (updater: Partial<WorkspaceSettings> | ((prev: WorkspaceSettings) => WorkspaceSettings)) => void;
@@ -410,6 +414,16 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   });
   const [activeColor, setActiveColorState] = useState<string>(initialGuest.activeColor);
   const [activePalette, setActivePaletteState] = useState<string[]>(initialGuest.activePalette);
+  const [paletteColorNames, setPaletteColorNamesState] = useState<string[]>(
+    initialGuest.paletteColorNames || []
+  );
+  const setPaletteColorNames = useCallback((names: string[]) => {
+    setPaletteColorNamesState(
+      (Array.isArray(names) ? names : [])
+        .slice(0, PALETTE_MAX_COLORS)
+        .map((n) => (typeof n === 'string' ? n.slice(0, 32) : ''))
+    );
+  }, []);
   const [settings, setSettingsState] = useState<WorkspaceSettings>(() =>
     resolveNextSessionPreferences(
       initialSessionHint ? (initialSessionHint.settings as any) : initialGuest
@@ -598,6 +612,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       persistGuestStateIfAllowed({
         activeColor,
         activePalette,
+        paletteColorNames,
         theme: settings.theme,
         accent: settings.accent,
         customAccentHex: settings.customAccentHex,
@@ -608,7 +623,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       });
     }
     return consent;
-  }, [user, activeColor, activePalette, settings]);
+  }, [user, activeColor, activePalette, paletteColorNames, settings]);
 
   const declineCookies = useCallback(() => {
     const consent = declineCookiesUtil();
@@ -626,6 +641,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
         persistGuestStateIfAllowed({
           activeColor,
           activePalette,
+          paletteColorNames,
           theme: settings.theme,
           accent: settings.accent,
           customAccentHex: settings.customAccentHex,
@@ -637,7 +653,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       }
       return consent;
     },
-    [user, activeColor, activePalette, settings]
+    [user, activeColor, activePalette, paletteColorNames, settings]
   );
 
   const reopenCookieBanner = useCallback(() => {
@@ -657,6 +673,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     persistGuestStateIfAllowed({
       activeColor,
       activePalette,
+      paletteColorNames,
       theme: settings.theme,
       accent: settings.accent,
       customAccentHex: settings.customAccentHex,
@@ -665,7 +682,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       cvdAssist: settings.cvdAssist,
       cvdSimulateScreen: settings.cvdSimulateScreen,
     });
-  }, [backendStatus.checked, user, activeColor, activePalette, settings]);
+  }, [backendStatus.checked, user, activeColor, activePalette, paletteColorNames, settings]);
 
   // Handle active accent dynamic CSS custom properties (with High Contrast AAA polarity enforcement)
   useEffect(() => {
@@ -1093,7 +1110,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     const clean = (Array.isArray(colors) ? colors : [])
       .map((c) => normalizeHex(c))
       .filter(Boolean)
-      .slice(0, 5) as string[];
+      .slice(0, PALETTE_MAX_COLORS) as string[];
     if (clean.length >= 2) setActivePaletteState(clean);
   }, []);
 
@@ -1228,7 +1245,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       const clean = (Array.isArray(colorsInput) ? colorsInput : activePalette)
         .map((c) => normalizeHex(c))
         .filter(Boolean)
-        .slice(0, 5) as string[];
+        .slice(0, PALETTE_MAX_COLORS) as string[];
       if (clean.length < 2) {
         showToast('Palettes need at least 2 colors.', 'error');
         return false;
@@ -1486,6 +1503,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     setActiveColor,
     activePalette,
     setActivePalette,
+    paletteColorNames,
+    setPaletteColorNames,
     applyHarmonyToPalette,
     settings,
     setSettings,

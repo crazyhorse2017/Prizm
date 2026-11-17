@@ -17,6 +17,10 @@ import type {
 const clamp = (val: number, min: number, max: number): number => Math.min(max, Math.max(min, val));
 const mod360 = (deg: number): number => ((deg % 360) + 360) % 360;
 
+/** Palette size limits (Palette Maker, saved palettes, active palette). Default palettes have 5. */
+export const PALETTE_MIN_COLORS = 2;
+export const PALETTE_MAX_COLORS = 10;
+
 export function normalizeHex(input: unknown): string | null {
   if (typeof input !== 'string') return null;
   let s = input.trim();
@@ -977,7 +981,7 @@ export function gradePalette(paletteHexes: unknown): { score: number; grade: str
       totalPairs: 0,
       cvdDistinctScore: 0,
       summary: 'Add at least 2 colors to grade contrast and accessibility.',
-      advice: ['Select 2–5 colors to evaluate WCAG pairs and CVD separation.'],
+      advice: [`Select ${PALETTE_MIN_COLORS}–${PALETTE_MAX_COLORS} colors to evaluate WCAG pairs and CVD separation.`],
     };
   }
 

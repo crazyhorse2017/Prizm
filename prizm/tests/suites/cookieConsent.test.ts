@@ -98,6 +98,16 @@ export function register(test: any, assert: any): void {
     assert.equal(readBack.activeColor, '#65BFA5');
     assert.equal(readBack.theme, 'light');
     assert.equal(readBack.accent, 'green');
+
+    // Palettes keep up to 10 colors (11th dropped) and custom swatch names round-trip
+    const eleven = Array.from({ length: 11 }, (_, i) => '#' + String(i).padStart(2, '0') + '8B75');
+    persistGuestStateIfAllowed(
+      { activeColor: '#65BFA5', activePalette: eleven, paletteColorNames: ['Primary', '', 'Background'] },
+      storage
+    );
+    const sized = readGuestStateIfAllowed(storage);
+    assert.equal(sized.activePalette.length, 10);
+    assert.deepEqual(sized.paletteColorNames, ['Primary', '', 'Background']);
   });
 
   test('declineCookies removes all non-essential prizm_* keys, hides banner, and blocks future writes and reads', () => {

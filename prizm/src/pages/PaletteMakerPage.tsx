@@ -16,12 +16,16 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import {
+  PALETTE_MAX_COLORS,
+  PALETTE_MIN_COLORS,
   assignPaletteRoles,
   generateQuickCreatePalette,
   gradePalette,
+  hexToRgb,
   hslToRgb,
   recommendedTextColor,
   rgbToHex,
+  rgbToHsl,
 } from '../utils/colorMath.ts';
 import { apiClient } from '../utils/apiClient.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
@@ -31,6 +35,8 @@ export function PaletteMakerPage() {
   const {
     activePalette,
     setActivePalette,
+    paletteColorNames,
+    setPaletteColorNames,
     activeColor,
     openColorPicker,
     savePaletteToAccount,
@@ -48,8 +54,18 @@ export function PaletteMakerPage() {
   const roles = useMemo(() => assignPaletteRoles(activePalette), [activePalette]);
   const grade = useMemo(() => gradePalette(activePalette), [activePalette]);
 
+  // Custom swatch names travel with their swatch; an empty name shows the default "Color N".
+  const nameAt = (idx: number) => paletteColorNames[idx] || '';
+  const namesFor = (length: number) => Array.from({ length }, (_, i) => nameAt(i));
+
   const updateSwatch = (idx: number, hex: string) => {
     setActivePalette(activePalette.map((c, i) => (i === idx ? hex : c)));
+  };
+
+  const renameSwatch = (idx: number, name: string) => {
+    const next = namesFor(activePalette.length);
+    next[idx] = name;
+    setPaletteColorNames(next);
   };
 
   const moveSwatch = (idx: number, dir: number) => {
@@ -57,23 +73,28 @@ export function PaletteMakerPage() {
     if (nextIdx < 0 || nextIdx >= activePalette.length) return;
     const copy = [...activePalette];
     [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+    const names = namesFor(activePalette.length);
+    [names[idx], names[nextIdx]] = [names[nextIdx], names[idx]];
     setActivePalette(copy);
+    setPaletteColorNames(names);
   };
 
   const addSwatch = () => {
-    if (activePalette.length >= 5) {
-      showToast('Palettes hold up to 5 colors.');
+    if (activePalette.length >= PALETTE_MAX_COLORS) {
+      showToast(`Palettes hold up to ${PALETTE_MAX_COLORS} colors.`);
       return;
     }
     setActivePalette([...activePalette, activeColor || '#E0AF68']);
+    setPaletteColorNames([...namesFor(activePalette.length), '']);
   };
 
   const removeSwatch = (idx: number) => {
-    if (activePalette.length <= 2) {
-      showToast('Keep at least 2 swatches in a palette.');
+    if (activePalette.length <= PALETTE_MIN_COLORS) {
+      showToast(`Keep at least ${PALETTE_MIN_COLORS} swatches in a palette.`);
       return;
     }
     setActivePalette(activePalette.filter((_, i) => i !== idx));
+    setPaletteColorNames(namesFor(activePalette.length).filter((_, i) => i !== idx));
   };
 
   const randomizePalette = () => {
@@ -82,7 +103,17 @@ export function PaletteMakerPage() {
     const modes: HarmonyType[] = ['analogous', 'complementary', 'triadic', 'split-complementary', 'tetradic'];
     const picked = modes[Math.floor(Math.random() * modes.length)];
     const generated = generateQuickCreatePalette(baseHex, picked);
-    setActivePalette(generated);
+    // Keep the user's current palette size: harmony generators return up to 5 colors, so extra
+    // slots get lighter/darker variations of the generated colors.
+    const target = Math.min(PALETTE_MAX_COLORS, Math.max(PALETTE_MIN_COLORS, activePalette.length));
+    const sized = generated.slice(0, target);
+    for (let i = sized.length; i < target && generated.length > 0; i++) {
+      const base = rgbToHsl(hexToRgb(generated[i % generated.length]));
+      const round = Math.floor(i / generated.length);
+      const shift = (round % 2 === 1 ? 1 : -1) * (14 + 6 * Math.floor((round - 1) / 2));
+      sized.push(rgbToHex(hslToRgb({ ...base, l: Math.min(92, Math.max(8, base.l + shift)) })));
+    }
+    setActivePalette(sized);
     showToast(`Generated ${picked} palette`);
   };
 
@@ -117,7 +148,7 @@ export function PaletteMakerPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Palette Maker</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Arrange 2–5 swatches, evaluate real-time accessibility grades, and preview semantic UI hierarchy.
+            Arrange {PALETTE_MIN_COLORS}–{PALETTE_MAX_COLORS} swatches, name them, evaluate real-time accessibility grades, and preview semantic UI hierarchy.
           </p>
         </div>
 
@@ -183,15 +214,19 @@ export function PaletteMakerPage() {
           maxLength={60}
           className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
         />
-        {activePalette.length < 5 && (
-          <button
-            type="button"
-            onClick={addSwatch}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer"
-          >
-            <Plus size={14} /> Add Swatch ({activePalette.length}/5)
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={addSwatch}
+          disabled={activePalette.length >= PALETTE_MAX_COLORS}
+          title={
+            activePalette.length >= PALETTE_MAX_COLORS
+              ? `Palettes hold up to ${PALETTE_MAX_COLORS} colors`
+              : 'Add a swatch (uses your active color)'
+          }
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[var(--border)]"
+        >
+          <Plus size={14} /> Add Swatch ({activePalette.length}/{PALETTE_MAX_COLORS})
+        </button>
       </div>
 
       {shareOpen && (
@@ -224,18 +259,34 @@ export function PaletteMakerPage() {
             key={`${idx}_${hex}`}
             className="rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--surface)] flex flex-col"
           >
-            <button
-              type="button"
-              onClick={() => openColorPicker(hex, (chosen) => updateSwatch(idx, chosen))}
-              className="h-32 p-4 flex flex-col justify-between text-left cursor-pointer"
+            <div
+              className="relative h-32"
               style={{ backgroundColor: hex, color: recommendedTextColor(hex) }}
-              title="Click to edit swatch"
             >
-              <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">
-                Color {idx + 1}
+              {/* Whole swatch opens the color picker; the name field sits above it. */}
+              <button
+                type="button"
+                onClick={() => openColorPicker(hex, (chosen) => updateSwatch(idx, chosen))}
+                className="absolute inset-0 cursor-pointer"
+                aria-label={`Edit ${nameAt(idx).trim() || `Color ${idx + 1}`} (${hex})`}
+                title="Click to edit swatch"
+              />
+              <input
+                type="text"
+                value={nameAt(idx)}
+                onChange={(e) => renameSwatch(idx, e.target.value)}
+                placeholder={`Color ${idx + 1}`}
+                maxLength={32}
+                spellCheck={false}
+                autoComplete="off"
+                aria-label={`Name for color ${idx + 1}`}
+                title="Name this color (e.g. Primary, Background)"
+                className="absolute left-3 right-3 top-3 z-10 px-1 py-0.5 -mx-1 rounded-md bg-transparent text-[10px] font-bold uppercase tracking-wider text-current opacity-80 placeholder:text-current placeholder:opacity-100 border border-transparent hover:border-current/30 focus:border-current/50 focus:opacity-100 focus:outline-none truncate"
+              />
+              <span className="absolute left-4 bottom-4 font-mono text-base font-bold pointer-events-none">
+                {hex}
               </span>
-              <span className="font-mono text-base font-bold">{hex}</span>
-            </button>
+            </div>
 
             <div className="p-2 flex items-center justify-between gap-1 bg-[var(--background)]">
               <div className="flex items-center gap-0.5">
@@ -270,7 +321,7 @@ export function PaletteMakerPage() {
                 >
                   <Copy size={13} />
                 </button>
-                {activePalette.length > 2 && (
+                {activePalette.length > PALETTE_MIN_COLORS && (
                   <button
                     type="button"
                     onClick={() => removeSwatch(idx)}

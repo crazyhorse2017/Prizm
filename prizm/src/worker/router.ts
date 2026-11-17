@@ -4168,8 +4168,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   // 11. Saved Palettes (with Storage Cap Enforcement)
   if (path === '/api/saved/palettes' && method === 'POST') {
     const body = await parseJson(request);
-    const colors = (Array.isArray(body?.colors) ? body.colors : []).map((c: any) => normalizeHex(c)).filter(Boolean).slice(0, 5);
-    if (colors.length < 2) return json({ ok: false, error: 'Palette requires 2–5 valid colors.' }, 400);
+    const colors = (Array.isArray(body?.colors) ? body.colors : []).map((c: any) => normalizeHex(c)).filter(Boolean).slice(0, 10);
+    if (colors.length < 2) return json({ ok: false, error: 'Palette requires 2–10 valid colors.' }, 400);
 
     const nowIso = getNowIso(env);
     const { effectiveTier: tier, entitlements } = resolveUserIdentitySummary(currentUser, env, nowIso, {
@@ -4213,9 +4213,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   if (path.startsWith('/api/saved/palettes/') && method === 'PUT') {
     const id = decodeURIComponent(path.slice('/api/saved/palettes/'.length));
     const body = await parseJson(request);
-    const colors = (Array.isArray(body?.colors) ? body.colors : []).map((c: any) => normalizeHex(c)).filter(Boolean).slice(0, 5);
+    const colors = (Array.isArray(body?.colors) ? body.colors : []).map((c: any) => normalizeHex(c)).filter(Boolean).slice(0, 10);
     const name = String(body?.name || 'Untitled Palette').trim().slice(0, 60) || 'Untitled Palette';
-    if (colors.length < 2) return json({ ok: false, error: 'Palette requires 2–5 valid colors.' }, 400);
+    if (colors.length < 2) return json({ ok: false, error: 'Palette requires 2–10 valid colors.' }, 400);
     await env.DB.prepare(
       `UPDATE saved_palettes SET name = ?, colors_json = ?, updated_at = ? WHERE id = ? AND user_id = ?`
     )
@@ -4247,7 +4247,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const colors = (Array.isArray(body?.colors) ? body.colors : [])
       .map((c: any) => normalizeHex(c))
       .filter((c: string | null): c is string => Boolean(c))
-      .slice(0, 8);
+      .slice(0, 10); // matches PALETTE_MAX_COLORS so a full palette survives sharing
 
     const rawTagsInput: string[] = Array.isArray(body?.tags)
       ? body.tags.map((t: any) => String(t || ''))
@@ -4495,7 +4495,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         await env.DB.prepare(
           `INSERT INTO saved_palettes (id, user_id, name, colors_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`
         )
-          .bind(`pal_${crypto.randomUUID()}`, currentUser.id, postRow.title || 'Community Palette', JSON.stringify(colors.slice(0, 5)), nowIso, nowIso)
+          .bind(`pal_${crypto.randomUUID()}`, currentUser.id, postRow.title || 'Community Palette', JSON.stringify(colors.slice(0, 10)), nowIso, nowIso)
           .run();
       } else if (colors.length === 1) {
         const hex = normalizeHex(colors[0]);
