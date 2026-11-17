@@ -21,11 +21,6 @@ import {
 } from './utils/siteStateHelpers.ts';
 import { ToastContainer } from './components/ui/ToastContainer.tsx';
 import { ConfirmModal } from './components/ui/ConfirmModal.tsx';
-import { AuthPromptModal } from './components/ui/AuthPromptModal.tsx';
-import { PremiumCheckoutModal } from './components/ui/PremiumCheckoutModal.tsx';
-import { KeyboardShortcutsModal } from './components/ui/KeyboardShortcutsModal.tsx';
-import { ColorPickerModal } from './components/ui/ColorPickerModal.tsx';
-import { ColorMixerModal } from './components/ui/ColorMixerModal.tsx';
 import { CookieConsentBanner } from './components/ui/CookieConsentBanner.tsx';
 import { CvdScreenFilterSvg } from './components/ui/CvdScreenFilterSvg.tsx';
 
@@ -92,11 +87,63 @@ const DeveloperPortalPage = lazy(() =>
   }))
 );
 
+// Pop-up windows also load the first time they open (they render nothing while closed), and are
+// prefetched in idle time with the pages so opening one is still instant.
+const MODAL_LOADERS = {
+  colorPicker: () => import('./components/ui/ColorPickerModal.tsx').then((m) => ({ default: m.ColorPickerModal })),
+  colorMixer: () => import('./components/ui/ColorMixerModal.tsx').then((m) => ({ default: m.ColorMixerModal })),
+  auth: () => import('./components/ui/AuthPromptModal.tsx').then((m) => ({ default: m.AuthPromptModal })),
+  checkout: () => import('./components/ui/PremiumCheckoutModal.tsx').then((m) => ({ default: m.PremiumCheckoutModal })),
+  shortcuts: () => import('./components/ui/KeyboardShortcutsModal.tsx').then((m) => ({ default: m.KeyboardShortcutsModal })),
+};
+const ColorPickerModal = lazy(MODAL_LOADERS.colorPicker);
+const ColorMixerModal = lazy(MODAL_LOADERS.colorMixer);
+const AuthPromptModal = lazy(MODAL_LOADERS.auth);
+const PremiumCheckoutModal = lazy(MODAL_LOADERS.checkout);
+const KeyboardShortcutsModal = lazy(MODAL_LOADERS.shortcuts);
+
+/**
+ * Mounts each pop-up only while it is open. Each has its own Suspense boundary, so loading one
+ * (e.g. the color picker opened from inside the mixer) never hides another that is already open.
+ */
+function LazyModals({ studio }: { studio: boolean }) {
+  const { pickerState, mixerState, authModal, checkoutModal, shortcutsOpen } = usePrizm();
+  return (
+    <>
+      {studio && mixerState?.open ? (
+        <Suspense fallback={null}>
+          <ColorMixerModal />
+        </Suspense>
+      ) : null}
+      {studio && pickerState ? (
+        <Suspense fallback={null}>
+          <ColorPickerModal />
+        </Suspense>
+      ) : null}
+      {authModal?.open ? (
+        <Suspense fallback={null}>
+          <AuthPromptModal />
+        </Suspense>
+      ) : null}
+      {checkoutModal?.open ? (
+        <Suspense fallback={null}>
+          <PremiumCheckoutModal />
+        </Suspense>
+      ) : null}
+      {studio && shortcutsOpen ? (
+        <Suspense fallback={null}>
+          <KeyboardShortcutsModal />
+        </Suspense>
+      ) : null}
+    </>
+  );
+}
+
 /** Warm up the other pages once the visit has settled (doesn't compete with the first load). */
 function usePrefetchPagesWhenIdle(skip: boolean) {
   useEffect(() => {
     if (skip || typeof window === 'undefined') return;
-    const loaders = Object.values(PAGE_LOADERS);
+    const loaders = [...Object.values(MODAL_LOADERS), ...Object.values(PAGE_LOADERS)];
     let cancelled = false;
     let timer = 0;
     const idle = (cb: () => void) => {
@@ -452,11 +499,7 @@ function AppShell() {
       )}
 
       {/* Global Overlays & Modals (OUTSIDE filtered container so position: fixed anchors strictly to viewport) */}
-      <ColorMixerModal />
-      <ColorPickerModal />
-      <AuthPromptModal />
-      <PremiumCheckoutModal />
-      <KeyboardShortcutsModal />
+      <LazyModals studio />
       <ConfirmModal />
       <FlaggedUsernameModal />
       <SuspendedLockOverlay />
@@ -472,8 +515,7 @@ function PortalShell() {
       <Suspense fallback={<PageLoading />}>
         <DeveloperPortalPage />
       </Suspense>
-      <AuthPromptModal />
-      <PremiumCheckoutModal />
+      <LazyModals studio={false} />
       <ConfirmModal />
       <FlaggedUsernameModal />
       <SuspendedLockOverlay />
