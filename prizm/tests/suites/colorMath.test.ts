@@ -129,8 +129,98 @@ export function register(test: any, assert: any): void {
     const script = buildLiveSheetScript('https://prizmstudios.app/api/live-sheet/v1/export');
     assert.ok(script.includes('const PRIZM_EXPORT_URL = "https://prizmstudios.app/api/live-sheet/v1/export";'));
     assert.ok(script.includes("getProperty('PRIZM_LIVE_SHEET_TOKEN')"));
-    assert.ok(script.includes('/^[=+\\-@\\t\\r]/'));
+    assert.ok(script.includes('/^[=+@-]/'), 'formula-looking text is neutralized');
+    assert.ok(!script.includes('\\'), 'no backslashes (the script lives in a template literal)');
+    assert.ok(!script.includes('${'), 'no unresolved template placeholders');
+    for (const fn of ['refreshPrizmData', 'writeTableTab_', 'writeAboutTab_', 'installHourlyRefresh', 'onOpen']) {
+      assert.ok(script.includes(`function ${fn}(`), `script defines ${fn}`);
+    }
+    assert.ok(script.includes('applyRowBanding') && script.includes('setTabColor'), 'script styles the sheet');
     assert.ok(!/pzls_[A-Za-z0-9]/.test(script), 'the script never contains a token');
+    // The generated script is valid JavaScript (Apps Script runs V8).
+    let parseError = '';
+    try {
+      new Function(script);
+    } catch (err: any) {
+      parseError = String(err?.message || err);
+    }
+    assert.equal(parseError, '', 'generated Apps Script parses');
+
+    // Dry run against a stand-in for Google's Apps Script services: every method is chainable and
+    // recorded, so typos and logic errors in the script surface here instead of in the Owner's sheet.
+    const calls: string[] = [];
+    const gsSheets: Record<string, any> = {};
+    const chain = (label: string): any =>
+      new Proxy(function () {}, {
+        get: (_t, prop: string) => {
+          if (prop === 'getBandings') return () => [];
+          if (prop === 'getFilter') return () => null;
+          if (prop === 'getLastRow') return () => 0;
+          if (prop === 'getColumnWidth') return () => 120;
+          if (prop === 'getSheetId') return () => 42;
+          if (prop === 'getValues') return () => [['#8B75C9'], ['not-a-color']];
+          return (...args: any[]) => {
+            calls.push(`${label}.${prop}`);
+            return chain(`${label}.${prop}`);
+          };
+        },
+      });
+    const makeSheet = (name: string) => {
+      const s = chain(`sheet:${name}`);
+      gsSheets[name] = s;
+      return s;
+    };
+    const fakeData = {
+      generatedAt: '2026-11-18T22:00:00.000Z',
+      rowLimit: 5000,
+      tables: [
+        {
+          name: 'badges',
+          columns: ['id', 'name', 'color_hex', 'created_at', 'rank'],
+          rows: [['b1', '=cmd', '#8B75C9', '2026-11-01T10:00:00.000Z', 3], ['b2', 'Ok', 'nope', null, 4]],
+          totalRows: 2,
+          truncated: false,
+        },
+        { name: 'users', columns: ['id', 'username'], rows: [], totalRows: 0, truncated: true },
+      ],
+    };
+    const gss = {
+      getSheetByName: (n: string) => gsSheets[n] || null,
+      insertSheet: (n: string) => makeSheet(n),
+      setActiveSheet: () => {},
+      moveActiveSheet: () => {},
+      getSheets: () => Object.values(gsSheets),
+      deleteSheet: () => {},
+    };
+    const globals = {
+      PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'pzls_test' }) },
+      UrlFetchApp: {
+        fetch: (_u: string, opts: any) => {
+          calls.push(`fetch:${opts.headers.Authorization}`);
+          return { getResponseCode: () => 200, getContentText: () => JSON.stringify(fakeData) };
+        },
+      },
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => gss,
+        WrapStrategy: { CLIP: 'CLIP' },
+        BandingTheme: { LIGHT_GREY: 'LIGHT_GREY' },
+        BorderStyle: { SOLID_THICK: 'SOLID_THICK' },
+        newRichTextValue: () => chain('rich'),
+      },
+    };
+    let runError = '';
+    try {
+      const run = new Function(...Object.keys(globals), `${script}\nrefreshPrizmData();`);
+      run(...Object.values(globals));
+    } catch (err: any) {
+      runError = String(err?.stack || err?.message || err);
+    }
+    assert.equal(runError, '', 'live sheet script runs end to end');
+    assert.ok(calls.includes('fetch:Bearer pzls_test'), 'token is sent only as a Bearer header');
+    assert.ok(gsSheets.About && gsSheets.badges && gsSheets.users, 'About + one tab per table');
+    assert.ok(calls.some((c) => c.startsWith('sheet:badges') && c.endsWith('.applyRowBanding')), 'rows are banded');
+    assert.ok(calls.some((c) => c.endsWith('.setBackgrounds')), 'hex columns get color swatches');
+    assert.ok(calls.some((c) => c === 'sheet:users.getRange'), 'empty tables still get a styled tab');
   });
 
   test('Bundle .zip: CRC-32 check values and archive parses back to the exact files', () => {
