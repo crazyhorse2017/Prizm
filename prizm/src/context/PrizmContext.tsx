@@ -1351,7 +1351,11 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     );
 
     const onKeyDown = (e: KeyboardEvent) => {
-      const cmd = resolveKeyboardShortcut(e, isAnyOverlayOpen);
+      // Component-owned modals (e.g. the topbar's quick Messages modal) mark themselves with
+      // data-prizm-blocks-shortcuts so single-key shortcuts don't navigate away underneath them.
+      const blockedByModal =
+        typeof document !== 'undefined' && Boolean(document.querySelector('[data-prizm-blocks-shortcuts]'));
+      const cmd = resolveKeyboardShortcut(e, isAnyOverlayOpen || blockedByModal);
       if (!cmd) return;
 
       if (isPortalRoute && cmd.action !== 'CLOSE_OVERLAY') {

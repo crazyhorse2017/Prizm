@@ -93,6 +93,7 @@ import {
   handleAdminRequest,
   listActivePublicAnnouncements,
 } from './admin.ts';
+import { LIVE_SHEET_EXPORT_PATH, handleLiveSheetExport } from './dataExport.ts';
 import {
   applyPortalWebhookChargeRefunded,
   applyPortalWebhookSessionCompleted,
@@ -1375,6 +1376,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       String((staffRow as any)?.latest ?? ''),
     ].join('|');
     return json({ ok: true, revision });
+  }
+
+  // Owner's live Google Sheet: read-only, token-authenticated (no session cookie), see dataExport.ts.
+  if (path === LIVE_SHEET_EXPORT_PATH) {
+    return handleLiveSheetExport(request, env, getNowIso(env));
   }
 
   // Pre-load session user if available so AI endpoints & guest fallbacks can meter accurately

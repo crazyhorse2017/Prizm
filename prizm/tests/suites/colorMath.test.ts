@@ -47,8 +47,92 @@ import {
   formatBatchLibraryFiles,
 } from '../../src/utils/exportHelpers.ts';
 import { createZip, crc32 } from '../../src/utils/zipWriter.ts';
+import { cleanSheetNames, columnLetter, createXlsx, escapeXml } from '../../src/utils/xlsxWriter.ts';
+import { buildLiveSheetScript, databaseExportToSheets } from '../../src/utils/databaseExportSheets.ts';
+import { sanitizeExportRow, sanitizeExportValue } from '../../src/worker/dataExport.ts';
 
 export function register(test: any, assert: any): void {
+  test('Owner database export: .xlsx parts, safe text cells, redaction and the live sheet script', () => {
+    assert.equal(columnLetter(0), 'A');
+    assert.equal(columnLetter(25), 'Z');
+    assert.equal(columnLetter(26), 'AA');
+    assert.equal(columnLetter(701), 'ZZ');
+    assert.equal(columnLetter(702), 'AAA');
+    assert.deepEqual(cleanSheetNames(['users', 'users', 'a/b:c', 'x'.repeat(40), '', 'History']), [
+      'users',
+      'users (2)',
+      'a b c',
+      'x'.repeat(31),
+      'Sheet5',
+      'Sheet6',
+    ]);
+    assert.equal(escapeXml('<a href="x">&\u0001</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
+
+    // Export rows: redaction + spreadsheet-safe values.
+    const userRow = sanitizeExportRow('users', ['username', 'password_hash', 'avatar_data_url', 'e2ee_public_key_json'], {
+      username: 'maggie',
+      password_hash: 'abc',
+      avatar_data_url: 'data:image/png;base64,' + 'A'.repeat(4000),
+      e2ee_public_key_json: '{"kty":"EC"}',
+    });
+    assert.deepEqual(userRow, ['maggie', '[REDACTED]', '[image data · 3 KB]', '[public key]']);
+    assert.deepEqual(
+      sanitizeExportRow('direct_messages', ['encrypted_payload_json', 'iv'], { encrypted_payload_json: 'xyz', iv: 'q' }),
+      ['[end-to-end encrypted]', '[REDACTED]']
+    );
+    assert.deepEqual(sanitizeExportRow('sessions', ['token_hash'], { token_hash: 'abcdef0123456789' }), ['[REDACTED]']);
+    assert.deepEqual(
+      sanitizeExportRow('site_settings', ['key', 'value_json'], { key: 'live_sheet_sync', value_json: '{"tokenHash":"x"}' }),
+      ['live_sheet_sync', '[REDACTED]']
+    );
+    const long = sanitizeExportValue('y'.repeat(5000)) as string;
+    assert.ok(long.length < 2100 && long.includes('5,000 chars, shortened'));
+    assert.equal(sanitizeExportValue('[{"dataUrl":"data:image/png;base64,QUJD"}]'), '[{"dataUrl":"[image data]"}]');
+    assert.equal(sanitizeExportValue(42), 42);
+    assert.equal(sanitizeExportValue(undefined), null);
+
+    // Workbook: About tab + one tab per table; formulas stay text.
+    const sheets = databaseExportToSheets({
+      generatedAt: '2026-11-18T14:30:00.000Z',
+      rowLimit: 5000,
+      tables: [
+        { name: 'users', columns: ['id', 'username'], rows: [['u1', '=HYPERLINK("http://evil")'], ['u2', 7]], totalRows: 2, truncated: false },
+      ],
+    });
+    assert.deepEqual(sheets.map((s) => s.name), ['About', 'users']);
+    const xlsx = createXlsx(sheets, new Date(2026, 10, 18, 14, 30, 0));
+    const view = new DataView(xlsx.buffer, xlsx.byteOffset, xlsx.byteLength);
+    const dec = new TextDecoder();
+    const eocd = xlsx.length - 22;
+    let cd = view.getUint32(eocd + 16, true);
+    const parts: Record<string, string> = {};
+    for (let i = 0; i < view.getUint16(eocd + 10, true); i++) {
+      const nameLen = view.getUint16(cd + 28, true);
+      const size = view.getUint32(cd + 24, true);
+      const local = view.getUint32(cd + 42, true);
+      const name = dec.decode(xlsx.subarray(cd + 46, cd + 46 + nameLen));
+      const start = local + 30 + view.getUint16(local + 26, true);
+      parts[name] = dec.decode(xlsx.subarray(start, start + size));
+      cd += 46 + nameLen;
+    }
+    for (const required of ['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet2.xml']) {
+      assert.ok(parts[required], `missing ${required}`);
+    }
+    assert.ok(parts['xl/workbook.xml'].includes('<sheet name="users" sheetId="2" r:id="rId2"/>'));
+    const usersXml = parts['xl/worksheets/sheet2.xml'];
+    assert.ok(usersXml.includes('t="inlineStr"><is><t xml:space="preserve">=HYPERLINK(&quot;http://evil&quot;)</t>'));
+    assert.ok(!usersXml.includes('<f>'), 'no formulas are ever written');
+    assert.ok(usersXml.includes('<c r="B3"><v>7</v></c>'));
+    assert.ok(usersXml.includes('state="frozen"') && usersXml.includes('<autoFilter ref="A1:B3"/>'));
+
+    // Live sheet script: token comes from script properties, formulas are neutralized.
+    const script = buildLiveSheetScript('https://prizmstudios.app/api/live-sheet/v1/export');
+    assert.ok(script.includes('const PRIZM_EXPORT_URL = "https://prizmstudios.app/api/live-sheet/v1/export";'));
+    assert.ok(script.includes("getProperty('PRIZM_LIVE_SHEET_TOKEN')"));
+    assert.ok(script.includes('/^[=+\\-@\\t\\r]/'));
+    assert.ok(!/pzls_[A-Za-z0-9]/.test(script), 'the script never contains a token');
+  });
+
   test('Bundle .zip: CRC-32 check values and archive parses back to the exact files', () => {
     const enc = new TextEncoder();
     assert.equal(crc32(enc.encode('123456789')), 0xcbf43926); // standard CRC-32 check value

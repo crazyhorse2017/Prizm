@@ -7,7 +7,6 @@ import {
   ConstructionContinueNotice,
   UnderConstructionView,
 } from './components/ui/UnderConstructionView.tsx';
-import { BugReportButton } from './components/ui/BugReportButton.tsx';
 import {
   ComingSoonInlineNotice,
   ComingSoonView,
@@ -277,9 +276,6 @@ function AppShell() {
     currentPage,
     viewedProfileUsername,
     navigate,
-    activeColor,
-    openColorPicker,
-    setActiveColor,
     settings,
     setSettings,
     siteStatus,
@@ -355,33 +351,12 @@ function AppShell() {
         {/* Same max width and side padding as the topbar so content lines up with the navigation. */}
         <main className="flex-1 min-w-0 w-full px-3 sm:px-5 pt-6 sm:pt-8">
           <div className="max-w-[1600px] mx-auto">
-            {/* Desktop Top Workspace Bar (Active Color Picker) */}
-            <div className="hidden lg:flex items-center justify-between gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
+            {/* Desktop page title (bug report + active color now live in the topbar) */}
+            <div className="hidden lg:flex items-center gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
               <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] truncate">
                 {currentPage === 'profile' && viewedProfileUsername
                   ? `Profile · @${viewedProfileUsername}`
                   : PAGE_TITLES[currentPage] || 'Prizm Studio'}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-              <BugReportButton />
-              <button
-                type="button"
-                onClick={() => openColorPicker(activeColor, (chosen) => setActiveColor(chosen))}
-                title="Change active workspace color"
-                aria-label={`Active color ${activeColor}. Click to change`}
-                className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] transition-colors cursor-pointer text-left shrink-0"
-              >
-                <span
-                  className="w-4 h-4 rounded-md border border-[var(--border)] shrink-0 shadow-sm"
-                  style={{ backgroundColor: activeColor }}
-                />
-                <span className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                  Active Color
-                </span>
-                <span className="text-xs font-mono font-semibold text-[var(--text)]">
-                  {activeColor}
-                </span>
-              </button>
               </div>
             </div>
 
