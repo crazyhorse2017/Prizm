@@ -47,11 +47,27 @@ import {
   formatBatchLibraryFiles,
 } from '../../src/utils/exportHelpers.ts';
 import { createZip, crc32 } from '../../src/utils/zipWriter.ts';
+import { imageSaveFileName } from '../../src/utils/attachmentFiles.ts';
 import { cleanSheetNames, columnLetter, createXlsx, escapeXml } from '../../src/utils/xlsxWriter.ts';
 import { buildLiveSheetScript, databaseExportToSheets } from '../../src/utils/databaseExportSheets.ts';
 import { sanitizeExportRow, sanitizeExportValue } from '../../src/worker/dataExport.ts';
 
 export function register(test: any, assert: any): void {
+  test('DM "Save image": sensible file names, raster images only', () => {
+    const sent = new Date(2026, 10, 18, 9, 5).toISOString();
+    assert.equal(imageSaveFileName('data:image/png;base64,AAAA', 'sunset.png', sent), 'sunset.png');
+    assert.equal(imageSaveFileName('data:image/jpeg;base64,AAAA', 'IMG_2041.HEIC', sent), 'IMG_2041.jpg');
+    assert.equal(imageSaveFileName('data:image/webp;base64,AAAA', '', sent), 'prizm-image-20261118-0905.webp');
+    assert.equal(imageSaveFileName('data:image/gif;base64,AAAA', undefined, sent, 1, 3), 'prizm-image-20261118-0905-2.gif');
+    assert.equal(imageSaveFileName('data:image/png;base64,AAAA', 'pic', sent, 0, 2), 'pic.png');
+    assert.equal(imageSaveFileName('data:image/png;base64,AAAA', 'pic', sent, 1, 2), 'pic-2.png');
+    // Never anything that isn't a base64 raster image.
+    assert.equal(imageSaveFileName('data:image/svg+xml;base64,AAAA', 'x', sent), null);
+    assert.equal(imageSaveFileName('javascript:alert(1)', 'x', sent), null);
+    assert.equal(imageSaveFileName('https://example.com/a.png', 'x', sent), null);
+    assert.equal(imageSaveFileName('data:text/html;base64,AAAA', 'x', sent), null);
+  });
+
   test('Owner database export: .xlsx parts, safe text cells, redaction and the live sheet script', () => {
     assert.equal(columnLetter(0), 'A');
     assert.equal(columnLetter(25), 'Z');

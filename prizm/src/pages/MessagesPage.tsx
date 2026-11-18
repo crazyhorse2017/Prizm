@@ -68,6 +68,7 @@ import {
   getPastedFiles,
   processIncomingFiles,
   downloadDataUrl,
+  imageSaveFileName,
 } from '../utils/attachmentFiles.ts';
 import type { PendingAttachment } from '../utils/attachmentFiles.ts';
 import { DEFAULT_REACTION_EMOJI } from '../utils/emoji.ts';
@@ -1448,6 +1449,25 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
         onSelect: () => void copyMessageText(view),
       },
     ];
+    // "Save image" for messages that carry images (each one downloads under a sensible name).
+    const images = (view.payload.attachments || []).filter(
+      (a): a is Extract<DmAttachment, { type: 'image' }> => a.type === 'image' && typeof a.dataUrl === 'string'
+    );
+    const savable = images
+      .map((img, i) => ({ dataUrl: img.dataUrl, name: imageSaveFileName(img.dataUrl, img.alt, view.record.createdAt, i, images.length) }))
+      .filter((img): img is { dataUrl: string; name: string } => Boolean(img.name));
+    if (savable.length > 0) {
+      items.push({
+        id: 'save-image',
+        label: savable.length > 1 ? `Save ${savable.length} images` : 'Save image',
+        icon: <Download size={14} />,
+        onSelect: () => {
+          // Small gaps so browsers don't drop back-to-back downloads.
+          savable.forEach((img, i) => window.setTimeout(() => downloadDataUrl(img.dataUrl, img.name), i * 250));
+          showToast(savable.length > 1 ? `Saving ${savable.length} images` : 'Image saved', 'success');
+        },
+      });
+    }
     if (canModify) {
       items.push(
         { id: 'edit', label: 'Edit', icon: <Pencil size={14} />, onSelect: () => startEditMessage(view) },

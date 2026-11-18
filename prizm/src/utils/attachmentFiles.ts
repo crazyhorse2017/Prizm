@@ -183,6 +183,41 @@ export async function fitAttachmentsToBudget(
   return totalAttachmentChars(out) <= budgetChars ? out : null;
 }
 
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+  'image/bmp': 'bmp',
+};
+
+/**
+ * File name for saving a message image: its own name when it has one (with the right extension),
+ * otherwise "prizm-image-YYYYMMDD-HHMM" (plus "-2", "-3"... when a message has several).
+ * Returns null unless the value is a base64 data URL of a raster image (never svg, scripts or links).
+ */
+export function imageSaveFileName(
+  dataUrl: string,
+  alt: string | undefined,
+  sentAt: string,
+  index: number = 0,
+  total: number = 1
+): string | null {
+  const m = /^data:(image\/[a-z0-9.+-]+);base64,/i.exec(String(dataUrl || ''));
+  const ext = m ? IMAGE_EXTENSIONS[m[1].toLowerCase()] : undefined;
+  if (!ext) return null;
+  const suffix = total > 1 ? `-${index + 1}` : '';
+  const named = String(alt || '').trim().replace(/\.[a-z0-9]{1,5}$/i, '');
+  if (named) return `${named}${total > 1 && index > 0 ? suffix : ''}.${ext}`;
+  const d = new Date(sentAt);
+  const t = Number.isFinite(d.getTime()) ? d : new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}-${pad(t.getHours())}${pad(t.getMinutes())}`;
+  return `prizm-image-${stamp}${suffix}.${ext}`;
+}
+
 /** Trigger a download of a data-URL attachment (files are never opened inline). */
 export function downloadDataUrl(dataUrl: string, fileName: string): void {
   if (typeof document === 'undefined') return;
