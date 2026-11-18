@@ -74,8 +74,17 @@
         align-items: center;
         justify-content: center;
         gap: 12px 14px;
+        margin-top: 24px;
         padding: 28px 16px 40px;
         font-family: Inter, system-ui, sans-serif;
+        /* Its own band: divider line on top + a background that sets the badges off from the page.
+           Dark mode uses a slightly lighter panel (darker would hide the near-black badges). */
+        background: #121826;
+        border-top: 1px solid #283244;
+      }
+      html:not(.dark) #prizm-launch-badges {
+        background: #E6E9F0;
+        border-top-color: #D3D8E2;
       }
       #prizm-launch-badges .plb-label {
         width: 100%;

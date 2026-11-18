@@ -523,6 +523,13 @@ html:not(.dark) .prizm-sys-badge { --badge-bg: #FFFFFF; --badge-fg: #8F3A24; }
 html:not(.dark) .prizm-sys-badge:focus-visible { outline-color: #8F3A24; }
 html:not(.dark)[data-high-contrast="true"] .prizm-sys-badge { --badge-fg: #6E2A18; }
 
+/* Launchpadly: cyan #05B5F0 (#0B0F19 text on it is 8.1:1). */
+.prizm-lp-badge { --badge-bg: #05B5F0; --badge-fg: #0B0F19; }
+/* Light: deep cyan on white is 7.7:1 (AAA); high contrast variant is 9.2:1. */
+html:not(.dark) .prizm-lp-badge { --badge-bg: #FFFFFF; --badge-fg: #025A78; }
+html:not(.dark) .prizm-lp-badge:focus-visible { outline-color: #025A78; }
+html:not(.dark)[data-high-contrast="true"] .prizm-lp-badge { --badge-fg: #024E68; }
+
 /* Official badge images in the strip (original styling): only the shared hover lift + focus ring. */
 .prizm-image-badge {
   display: block;

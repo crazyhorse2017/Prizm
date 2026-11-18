@@ -115,20 +115,33 @@ const FEATURED_BADGES: readonly FeaturedBadge[] = [
     ),
   },
   {
-    // Official Launchpadly badge, kept in its original styling (it also shows a live upvote count).
     id: 'launchpadly',
-    kind: 'image',
+    kind: 'pill',
     href: 'https://launchpadly.co/startup/prizm-studios?ref=badge',
     rel: 'noopener noreferrer',
+    kicker: 'Listed on',
+    name: 'Launchpadly',
     ariaLabel: 'Prizm Studios is listed on Launchpadly (opens in a new tab)',
+    themeClass: 'prizm-lp-badge',
     dataAttributes: {
       'data-launchpadly-badge': 'prizm-studios',
       'data-launchpadly-badge-variant': 'listed-on',
     },
-    src: 'https://launchpadly.co/embed/badges/startup/prizm-studios.svg?variant=listed-on',
-    alt: 'Launchpadly Startup Directory',
-    width: 260,
-    height: 48,
+    // Launchpadly's mark: an up arrow over a launch pad bar.
+    logo: (
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
+        <circle cx="10" cy="10" r="10" fill="currentColor" />
+        <path
+          d="M10 4.6v7.2M6.6 8 10 4.6 13.4 8"
+          fill="none"
+          stroke="var(--badge-bg)"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M6 14.6h8" stroke="var(--badge-bg)" strokeWidth="1.9" strokeLinecap="round" />
+      </svg>
+    ),
   },
 ];
 
