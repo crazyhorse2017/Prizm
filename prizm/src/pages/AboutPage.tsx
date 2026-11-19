@@ -333,17 +333,16 @@ export function AboutPage() {
                   hue: '#8B75C9',
                 },
                 {
-                  role: 'Design Input & Support',
-                  sub: 'My sister',
-                  tags: ['Design input', 'Feature ideas', 'Encouragement'],
+                  role: 'Design Input',
+                  tags: ['Design input', 'Feature ideas'],
                   icon: Heart,
                   hue: '#E58B72',
                 },
                 {
                   role: 'Learning & Troubleshooting',
                   sub: 'Claude Code by Anthropic · Claude Pro',
-                  tags: ['Troubleshooting', 'Learning new tools', 'Thank you, Anthropic'],
-                  icon: Sparkles,
+                  tags: ['Troubleshooting', 'Learning new tools'],
+                  icon: Terminal,
                   hue: '#C96442',
                 },
               ].map((p, i) => {
