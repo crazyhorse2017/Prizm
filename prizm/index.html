@@ -99,9 +99,9 @@
       #prizm-launch-badges a:hover { transform: translateY(-2px); }
       #prizm-launch-badges a:focus-visible { outline: 2px solid #8b75c9; outline-offset: 3px; }
       #prizm-launch-badges img { display: block; height: 44px; width: auto; border: 0; }
-      /* Hidden until the app has rendered above it (no flash at the top, no layout shift). It is
-         still in the HTML, which is all directory checkers read. */
-      #root:empty + #prizm-launch-badges { display: none; }
+      /* Never shown on the site. This copy stays in the HTML only because launch directories verify
+         their badge by reading the raw page (without running JavaScript). */
+      #prizm-launch-badges { display: none !important; }
       #prizm-launch-badges .plb-light { display: none; }
       html:not(.dark) #prizm-launch-badges .plb-dark { display: none; }
       html:not(.dark) #prizm-launch-badges .plb-light { display: block; }
@@ -133,7 +133,8 @@
       Launch directory badges, written into the static HTML on purpose: directory checkers download
       the page without running JavaScript, so badges rendered only by React (the "As featured on" strip)
       are invisible to them. These are each site's official snippet (link + image unchanged; images
-      lazy-load so they cost nothing until scrolled into view). Shown at the bottom of every page.
+      lazy-load so they cost nothing until scrolled into view). Hidden on the site itself; kept only so
+      the directories can keep verifying the listings.
     -->
     <footer id="prizm-launch-badges" aria-label="Launch directories">
       <span class="plb-label">Launched on</span>
