@@ -330,20 +330,20 @@ export function AboutPage() {
                   role: 'Founder & Lead Developer',
                   tags: ['Direction', 'Development', 'Interface design', 'Maintenance'],
                   icon: Code2,
-                  hue: '#8B75C9',
+                  hue: '#7373A4',
                 },
                 {
                   role: 'Design Input',
                   tags: ['Design input', 'Feature ideas'],
                   icon: Heart,
-                  hue: '#E58B72',
+                  hue: '#008996',
                 },
                 {
                   role: 'Learning & Troubleshooting',
                   sub: 'Claude Code by Anthropic · Claude Pro',
                   tags: ['Troubleshooting', 'Learning new tools'],
                   icon: Terminal,
-                  hue: '#C96442',
+                  hue: '#E0A45A',
                 },
               ].map((p, i) => {
                 const Icon = p.icon;
