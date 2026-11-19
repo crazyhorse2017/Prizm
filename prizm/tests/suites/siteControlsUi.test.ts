@@ -422,7 +422,7 @@ export function register(test: any, assert: any): void {
 
   test('DEFAULT_SITE_SETTINGS defaults to Orchid Purple (#8B75C9) and dark mode', () => {
     assert.equal(DEFAULT_ACTIVE_COLOR, '#8B75C9');
-    assert.deepEqual(DEFAULT_ACTIVE_PALETTE, ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68']);
+    assert.deepEqual(DEFAULT_ACTIVE_PALETTE, ['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB']);
     assert.deepEqual(DEFAULT_SITE_SETTINGS, {
       theme: 'dark',
       accent: 'purple',

@@ -1,4 +1,6 @@
 import {
+  PALETTE_MAX_COLORS,
+  PALETTE_MIN_COLORS,
   normalizeHex,
   isValidHex,
   parseRgbInput,
@@ -47,6 +49,7 @@ import {
   formatBatchLibraryFiles,
 } from '../../src/utils/exportHelpers.ts';
 import { createZip, crc32 } from '../../src/utils/zipWriter.ts';
+import { PALETTE_PRESETS, matchingPresetId } from '../../src/data/palettePresets.ts';
 import { firstUriFromList, imageNameFromUrl, looksLikeImageLink } from '../../src/utils/imageLinks.ts';
 import {
   IMAGE_PROXY_MAX_BYTES,
@@ -65,6 +68,22 @@ import { buildLiveSheetScript, databaseExportToSheets } from '../../src/utils/da
 import { sanitizeExportRow, sanitizeExportValue } from '../../src/worker/dataExport.ts';
 
 export function register(test: any, assert: any): void {
+  test('Palette presets: four valid palettes that all earn an A from the grader', () => {
+    assert.equal(PALETTE_PRESETS.length, 4);
+    const ids = new Set<string>();
+    for (const preset of PALETTE_PRESETS) {
+      assert.ok(!ids.has(preset.id), `unique id ${preset.id}`);
+      ids.add(preset.id);
+      assert.equal(preset.colors.length, preset.colorNames.length, `${preset.name}: one name per color`);
+      assert.ok(preset.colors.length >= PALETTE_MIN_COLORS && preset.colors.length <= PALETTE_MAX_COLORS);
+      for (const c of preset.colors) assert.equal(normalizeHex(c), c, `${preset.name}: ${c} is upper-case #RRGGBB`);
+      const g = gradePalette(preset.colors);
+      assert.equal(g.grade, 'A', `${preset.name} should grade A (got ${g.grade} ${g.score})`);
+      assert.equal(matchingPresetId(preset.colors.map((c) => c.toLowerCase())), preset.id);
+    }
+    assert.equal(matchingPresetId(['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB']), null);
+  });
+
   test('Eyedropper image links: names, paste detection and the locked-down image fetcher', async () => {
     assert.equal(imageNameFromUrl(new URL('https://cdn.example.com/a/b/Sunset%20Beach.jpg?w=800')), 'Sunset Beach.jpg');
     assert.equal(imageNameFromUrl(new URL('https://www.example.com/')), 'example.com');
@@ -863,5 +882,47 @@ export function register(test: any, assert: any): void {
     const grade = gradePalette(['#0B0F19', '#181F2E', '#8B75C9', '#E0AF68', '#E5E7EB']);
     assert.ok(grade.bestContrast >= 10);
     assert.ok(grade.score >= 70);
+  });
+
+  test('Accessibility grade: good palettes earn A/B, unreadable, duplicate and colorblind-unsafe ones do not', () => {
+    const g = (p: string[]) => gradePalette(p);
+    // Well-regarded UI palettes: A.
+    for (const [name, pal] of [
+      ['Prizm original default', ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68']],
+      ['Prizm teal default', ['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB']],
+      ['Nord', ['#2E3440', '#3B4252', '#88C0D0', '#81A1C1', '#ECEFF4']],
+      ['Dracula', ['#282A36', '#44475A', '#F8F8F2', '#BD93F9', '#FF79C6']],
+      ['Black & white', ['#000000', '#FFFFFF']],
+    ] as [string, string[]][]) {
+      assert.equal(g(pal).grade, 'A', `${name} should be an A (got ${g(pal).score})`);
+    }
+    // Harmonious palettes with an AA pair but no extreme anchor: at least a B (were D/F before).
+    for (const [name, pal] of [
+      ['Coolors classic', ['#264653', '#2A9D8F', '#E9C46A', '#F4A261', '#E76F51']],
+      ['Coolors ocean', ['#05668D', '#028090', '#00A896', '#02C39A', '#F0F3BD']],
+      ['Coolors forest', ['#DAD7CD', '#A3B18A', '#588157', '#3A5A40', '#344E41']],
+      ['GitHub light (white + off-white surface)', ['#FFFFFF', '#F6F8FA', '#24292F', '#0969DA', '#1A7F37']],
+    ] as [string, string[]][]) {
+      assert.ok(['A', 'B'].includes(g(pal).grade), `${name} should be A or B (got ${g(pal).grade} ${g(pal).score})`);
+    }
+    // No readable pair at all: still F.
+    assert.equal(g(['#F94144', '#F3722C', '#F8961E', '#F9C74F', '#90BE6D']).grade, 'F', 'sunset has no readable pair');
+    assert.equal(g(['#CDB4DB', '#FFC8DD', '#FFAFCC', '#BDE0FE', '#A2D2FF']).grade, 'F', 'pastels have no readable pair');
+    assert.equal(g(['#777777', '#888888', '#999999']).grade, 'F', 'muddy greys');
+    // Near-identical colors cap at D, even with perfect contrast elsewhere.
+    const dupes = g(['#3366CC', '#3468CB', '#3366CF', '#FFFFFF']);
+    assert.ok(dupes.score <= 57, `near-duplicates capped (got ${dupes.score})`);
+    assert.ok(dupes.advice.some((a) => a.includes('almost identical')));
+    // Red error + green success that collapse for colorblind users cap at C, and say why.
+    const redGreen = g(['#FFFFFF', '#111111', '#D32F2F', '#388E3C']);
+    assert.ok(redGreen.score <= 73, `CVD collapse capped (got ${redGreen.score})`);
+    assert.ok(redGreen.advice.some((a) => a.includes('#D32F2F') && a.includes('#388E3C') && /red-green/.test(a)));
+    // Stats.
+    const nord = g(['#2E3440', '#3B4252', '#88C0D0', '#81A1C1', '#ECEFF4']);
+    assert.equal(nord.colorCount, 5);
+    assert.ok(nord.readableCount >= 4);
+    assert.ok(nord.cvdDistinctScore >= 90);
+    // Contrast is capped at AAA: 7:1 and 21:1 earn the same readability.
+    assert.equal(g(['#000000', '#FFFFFF']).score, 100);
   });
 }

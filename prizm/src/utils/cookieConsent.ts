@@ -22,7 +22,7 @@ export interface GuestState {
 
 export const DEFAULT_GUEST_STATE: GuestState = Object.freeze({
   activeColor: '#8B75C9',
-  activePalette: Object.freeze(['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68']) as unknown as string[],
+  activePalette: Object.freeze(['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB']) as unknown as string[],
   theme: 'dark',
   accent: 'purple',
   highContrast: false,

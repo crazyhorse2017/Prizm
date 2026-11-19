@@ -953,7 +953,7 @@ export function assignPaletteRoles(paletteHexes: unknown): PaletteRoles {
   const clean = (Array.isArray(paletteHexes) ? paletteHexes : [])
     .map((c) => normalizeHex(c))
     .filter(Boolean) as string[];
-  const colors = clean.length >= 2 ? clean : ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'];
+  const colors = clean.length >= 2 ? clean : ['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB'];
 
   const byLum = [...colors].sort((a, b) => relativeLuminance(a) - relativeLuminance(b));
   const darkest = byLum[0];
@@ -991,7 +991,45 @@ export function assignPaletteRoles(paletteHexes: unknown): PaletteRoles {
   return { background, surface, primary, secondary, accent, text };
 }
 
-export function gradePalette(paletteHexes: unknown): { score: number; grade: string; bestContrast: number; aaCount: number; aaaCount: number; totalPairs: number; cvdDistinctScore: number; summary: string; advice: string[] } {
+export interface PaletteGrade {
+  score: number;
+  grade: string;
+  bestContrast: number;
+  aaCount: number;
+  aaaCount: number;
+  totalPairs: number;
+  /** Colors that have at least one partner they can be read on at 4.5:1 (AA text). */
+  readableCount: number;
+  colorCount: number;
+  /** 100 = no pair collapses under any simulated color vision deficiency. */
+  cvdDistinctScore: number;
+  summary: string;
+  advice: string[];
+}
+
+const GRADE_CVD_MODES: { mode: string; label: string }[] = [
+  { mode: 'deuteranopia', label: 'deuteranopia (red-green)' },
+  { mode: 'protanopia', label: 'protanopia (red-green)' },
+  { mode: 'tritanopia', label: 'tritanopia (blue-yellow)' },
+];
+
+/**
+ * Accessibility grade for a palette (0–100, A–F). It judges whether the palette can be used
+ * accessibly, not whether the colors look good together:
+ *
+ *  - Readability (40): the strongest pair. Full marks at 7:1 (WCAG AAA); 4.5:1 (AA) is solid;
+ *    below 3:1 scores very low.
+ *  - Coverage (30): how many colors have *some* partner they're readable on (4.5:1 counts fully,
+ *    3:1 — large text / UI — counts half). Accents don't need to contrast with each other.
+ *  - Separation (15): no two colors nearly identical (OKLab distance; ~0.02 is a just-noticeable
+ *    difference, so a deliberate background/surface pair is fine).
+ *  - Colorblind safety (15): pairs that look clearly different with normal vision but collapse
+ *    under deuteranopia, protanopia or tritanopia.
+ *
+ * Hard limits keep it strict: near-duplicate colors cap the grade at D, and a pair that
+ * collapses for colorblind users caps it at C.
+ */
+export function gradePalette(paletteHexes: unknown): PaletteGrade {
   const clean = (Array.isArray(paletteHexes) ? paletteHexes : [])
     .map((c) => normalizeHex(c))
     .filter(Boolean) as string[];
@@ -1003,53 +1041,128 @@ export function gradePalette(paletteHexes: unknown): { score: number; grade: str
       aaCount: 0,
       aaaCount: 0,
       totalPairs: 0,
+      readableCount: 0,
+      colorCount: clean.length,
       cvdDistinctScore: 0,
       summary: 'Add at least 2 colors to grade contrast and accessibility.',
       advice: [`Select ${PALETTE_MIN_COLORS}–${PALETTE_MAX_COLORS} colors to evaluate WCAG pairs and CVD separation.`],
     };
   }
 
+  const n = clean.length;
   let bestContrast = 1;
   let aaCount = 0;
   let aaaCount = 0;
   let totalPairs = 0;
-  for (let i = 0; i < clean.length; i++) {
-    for (let j = i + 1; j < clean.length; j++) {
+  /** Per color: 1 = has an AA (4.5:1) partner, 0.5 = only a 3:1 partner, 0 = none. */
+  const partner = new Array<number>(n).fill(0);
+  let closest = { d: Infinity, a: '', b: '' };
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
       const ratio = contrastRatio(clean[i], clean[j]);
       totalPairs += 1;
       if (ratio > bestContrast) bestContrast = ratio;
       if (ratio >= 4.5) aaCount += 1;
       if (ratio >= 7) aaaCount += 1;
+      const usable = ratio >= 4.5 ? 1 : ratio >= 3 ? 0.5 : 0;
+      partner[i] = Math.max(partner[i], usable);
+      partner[j] = Math.max(partner[j], usable);
+      const d = oklabDistance(clean[i], clean[j]);
+      if (d < closest.d) closest = { d, a: clean[i], b: clean[j] };
     }
   }
 
-  // Evaluate minimum OKLab separation under deuteranopia & protanopia
-  let minDeutanDist = 999;
-  const deutanSim = clean.map((c) => simulateColorblindness(c, 'deuteranopia'));
-  for (let i = 0; i < deutanSim.length; i++) {
-    for (let j = i + 1; j < deutanSim.length; j++) {
-      const d = oklabDistance(deutanSim[i], deutanSim[j]);
-      if (d < minDeutanDist) minDeutanDist = d;
+  // Colorblind safety: the worst "collapse" — a pair clearly distinct normally (≥ 0.06) whose
+  // simulated distance drops below half of that (or below 0.06) — across three CVD types.
+  let worstLoss = 0;
+  let cvdIssue: { a: string; b: string; label: string } | null = null;
+  for (const { mode, label } of GRADE_CVD_MODES) {
+    const sim = clean.map((c) => simulateColorblindness(c, mode));
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const normal = oklabDistance(clean[i], clean[j]);
+        if (normal < 0.06) continue;
+        const simulated = oklabDistance(sim[i], sim[j]);
+        const loss = 1 - Math.min(1, simulated / Math.max(0.06, normal * 0.5));
+        if (loss > worstLoss) {
+          worstLoss = loss;
+          cvdIssue = { a: clean[i], b: clean[j], label };
+        }
+      }
     }
   }
 
-  const contrastComponent = Math.min(45, (bestContrast / 12) * 45);
-  const pairRatioComponent = totalPairs > 0 ? Math.min(30, (aaCount / totalPairs) * 45) : 0;
-  const cvdComponent = Math.min(25, (minDeutanDist / 0.12) * 25);
-  const score = Math.round(clamp(contrastComponent + pairRatioComponent + cvdComponent, 0, 100));
+  const readability =
+    bestContrast < 3
+      ? (15 * (bestContrast - 1)) / 2
+      : bestContrast < 4.5
+        ? 15 + (10 * (bestContrast - 3)) / 1.5
+        : bestContrast < 7
+          ? 25 + (15 * (bestContrast - 4.5)) / 2.5
+          : 40;
+  const coverage = (30 * partner.reduce((sum, v) => sum + v, 0)) / n;
+  const separation = 15 * clamp((closest.d - 0.012) / 0.04, 0, 1);
+  const cvdSafety = 15 * (1 - worstLoss);
+
+  let score = readability + coverage + separation + cvdSafety;
+  const nearDuplicate = closest.d < 0.012;
+  const cvdCollapse = worstLoss >= 0.6;
+  if (nearDuplicate) score = Math.min(score, 57);
+  if (cvdCollapse) score = Math.min(score, 73);
+  score = Math.round(clamp(score, 0, 100));
 
   const grade = score >= 88 ? 'A' : score >= 74 ? 'B' : score >= 58 ? 'C' : score >= 42 ? 'D' : 'F';
+
   const advice: string[] = [];
-  if (bestContrast < 4.5) {
-    advice.push('Add one deep background dark or crisp light swatch so text meets WCAG AA (4.5:1).');
+  const ratioText = `${bestContrast.toFixed(2)}:1`;
+  if (bestContrast < 3) {
+    advice.push(
+      `No pair is readable (best is ${ratioText}). Add a deep dark or a crisp light color so text can reach 4.5:1 (WCAG AA).`
+    );
+  } else if (bestContrast < 4.5) {
+    advice.push(
+      `Your strongest pair is ${ratioText}: fine for large text and icons (3:1), but body text needs 4.5:1. Darken or lighten one of them.`
+    );
   } else {
-    advice.push(`Strongest pair reaches ${bestContrast.toFixed(2)}:1 (${wcagLevel(bestContrast)}).`);
+    advice.push(`Strongest pair reaches ${ratioText} (${wcagLevel(bestContrast)}).`);
   }
-  if (minDeutanDist < 0.04) {
-    advice.push('Two swatches converge closely under deuteranopia — adjust lightness between them.');
+  const stranded = clean.filter((_, i) => partner[i] === 0);
+  if (stranded.length > 0 && bestContrast >= 3) {
+    advice.push(
+      `${stranded.slice(0, 3).join(', ')}${stranded.length > 3 ? '…' : ''} ${
+        stranded.length === 1 ? "doesn't" : "don't"
+      } have a partner ${stranded.length === 1 ? 'it' : 'they'} can be read on (3:1). Use ${
+        stranded.length === 1 ? 'it' : 'them'
+      } for decoration, or adjust lightness.`
+    );
+  }
+  if (nearDuplicate) {
+    advice.push(`${closest.a} and ${closest.b} look almost identical. Remove one or shift its lightness.`);
+  } else if (closest.d < 0.035) {
+    advice.push(
+      `${closest.a} and ${closest.b} are very close: fine as a background and surface, but don't use them for different meanings.`
+    );
+  }
+  if (cvdIssue && worstLoss >= 0.3) {
+    advice.push(
+      `${cvdIssue.a} and ${cvdIssue.b} look ${cvdCollapse ? 'the same' : 'very similar'} to people with ${
+        cvdIssue.label
+      }. Don't rely on them alone to mean different things (like error vs. success); vary lightness or add icons.`
+    );
   } else {
-    advice.push('Swatches stay well separated under red-green color vision deficiency simulation.');
+    advice.push('No pairs blur together under red-green or blue-yellow color blindness.');
   }
+
+  const summary =
+    grade === 'A'
+      ? 'Accessible palette: strong text contrast, every color has a readable partner, and colors stay distinct for colorblind users.'
+      : grade === 'B'
+        ? 'Solid, usable palette with a few accessibility gaps to tidy up.'
+        : grade === 'C'
+          ? 'Usable with care: check the notes below before using it for text and status colors.'
+          : grade === 'D'
+            ? 'Hard to use accessibly as-is: text contrast or color separation needs work.'
+            : 'Not readable as a UI palette: no color pair is strong enough for text. Great for decoration; add a dark or light anchor for text.';
 
   return {
     score,
@@ -1058,11 +1171,10 @@ export function gradePalette(paletteHexes: unknown): { score: number; grade: str
     aaCount,
     aaaCount,
     totalPairs,
-    cvdDistinctScore: Math.round((cvdComponent / 25) * 100),
-    summary:
-      score >= 75
-        ? 'Well-balanced contrast range with reliable accessibility pairs.'
-        : 'Usable palette core — consider widening light/dark separation for clearer UI hierarchy.',
+    readableCount: partner.filter((v) => v === 1).length,
+    colorCount: n,
+    cvdDistinctScore: Math.round((1 - worstLoss) * 100),
+    summary,
     advice,
   };
 }
