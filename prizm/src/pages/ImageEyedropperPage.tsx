@@ -959,7 +959,7 @@ export function ImageEyedropperPage() {
             >
               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider prizm-ui-noselect">
                 <span>Selected Pixel</span>
-                <span className="px-2 py-0.5 rounded-full bg-black/20">{nearestCatalogMatch}</span>
+                <span className="px-2 py-0.5 rounded-full prizm-swatch-chip">{nearestCatalogMatch}</span>
               </div>
               <div className="text-2xl font-mono font-extrabold tracking-tight select-text">
                 {selectedHex}

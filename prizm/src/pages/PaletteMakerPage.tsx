@@ -356,7 +356,7 @@ export function PaletteMakerPage() {
                 autoComplete="off"
                 aria-label={`Name for color ${idx + 1}`}
                 title="Name this color (e.g. Primary, Background)"
-                className="absolute left-3 right-3 top-3 z-10 px-1 py-0.5 -mx-1 rounded-md bg-transparent text-[10px] font-bold uppercase tracking-wider text-current opacity-80 placeholder:text-current placeholder:opacity-100 border border-transparent hover:border-current/30 focus:border-current/50 focus:opacity-100 focus:outline-none truncate"
+                className="absolute left-3 right-3 top-3 z-10 px-1 py-0.5 -mx-1 rounded-md bg-transparent text-[10px] font-bold uppercase tracking-wider text-current placeholder:text-current placeholder:opacity-100 border border-transparent hover:border-current/30 focus:border-current/50 focus:outline-none truncate"
               />
               <span className="absolute left-4 bottom-4 font-mono text-base font-bold pointer-events-none">
                 {hex}

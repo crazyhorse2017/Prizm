@@ -327,17 +327,17 @@ export function ColorOfTheDayPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
-              <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-black/20 backdrop-blur-xs">
+              <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider prizm-swatch-chip">
                 {catalogMeta.family} Family
               </span>
-              <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-black/15 font-mono">
+              <span className="px-3 py-1 rounded-full text-[11px] font-semibold prizm-swatch-chip font-mono">
                 UTC {displayedPick?.pickDate}
               </span>
-              <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-black/15">
+              <span className="px-3 py-1 rounded-full text-[11px] font-semibold prizm-swatch-chip">
                 {isViewingArchive ? 'Archived Pick' : "Today's Draw"}
               </span>
               {hasResetOrOverride && (
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold bg-black/25 backdrop-blur-xs">
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold prizm-swatch-chip">
                   <Sparkles size={11} />
                   {dailyMeta.isManualOverride
                     ? 'Curated Override'
@@ -347,10 +347,10 @@ export function ColorOfTheDayPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold prizm-ui-noselect">
-              <span className="px-3 py-1 rounded-full bg-black/20">
+              <span className="px-3 py-1 rounded-full prizm-swatch-chip">
                 vs #FFFFFF: {vsWhite.toFixed(2)}:1 ({wcagLevel(vsWhite)})
               </span>
-              <span className="px-3 py-1 rounded-full bg-black/20">
+              <span className="px-3 py-1 rounded-full prizm-swatch-chip">
                 vs #0F172A: {vsSlate.toFixed(2)}:1 ({wcagLevel(vsSlate)})
               </span>
             </div>
@@ -371,7 +371,7 @@ export function ColorOfTheDayPage() {
               </div>
             </div>
 
-            <div className="px-3.5 py-2 rounded-2xl bg-black/20 backdrop-blur-xs text-xs font-medium prizm-ui-noselect">
+            <div className="px-3.5 py-2 rounded-2xl prizm-swatch-chip text-xs font-medium prizm-ui-noselect">
               {eligibleCount} / {totalCount} colors eligible &middot; {cooldownDays}-day non-repeat cooldown
             </div>
           </div>
@@ -576,7 +576,7 @@ export function ColorOfTheDayPage() {
                       className="h-16 p-2 flex items-end justify-between"
                       style={{ backgroundColor: norm, color: recommendedTextColor(norm) }}
                     >
-                      <span className="text-[10px] font-mono font-bold bg-black/20 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-mono font-bold prizm-swatch-chip px-1.5 py-0.5 rounded">
                         {itemDate}
                       </span>
                     </div>

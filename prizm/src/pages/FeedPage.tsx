@@ -582,15 +582,15 @@ export function FeedPage() {
                                 ? `${roleMeta.label}: ${hex} (click to copy)`
                                 : `Click to copy ${hex}`
                             }
-                            className="flex-1 h-full flex flex-col items-center justify-between py-2 font-mono text-[10px] font-bold opacity-95 hover:opacity-100 cursor-pointer"
+                            className="flex-1 h-full flex flex-col items-center justify-between py-2 font-mono text-[10px] font-bold cursor-pointer"
                             style={{
                               backgroundColor: hex,
-                              color: '#FFFFFF',
-                              textShadow: '0 1px 2px rgba(0,0,0,0.75)',
+                              // Black or white, whichever reads on this swatch (white on gold was 1.9:1).
+                              color: recommendedTextColor(hex),
                             }}
                           >
                             {roleMeta ? (
-                              <span className="px-1.5 py-0.5 rounded bg-black/35 text-[9px] uppercase tracking-wider">
+                              <span className="px-1.5 py-0.5 rounded bg-black/55 text-white text-[9px] uppercase tracking-wider">
                                 {roleMeta.shortLabel}
                               </span>
                             ) : (
@@ -809,7 +809,7 @@ export function FeedPage() {
                             <code>
                               {highlightedLines.map((tokens, lineIdx) => (
                                 <div key={lineIdx} className="table-row">
-                                  <span className="table-cell pr-3 text-right text-[10px] text-[var(--text-secondary)]/50 select-none prizm-ui-noselect">
+                                  <span className="table-cell pr-3 text-right text-[10px] text-[var(--text-secondary)]/75 select-none prizm-ui-noselect">
                                     {lineIdx + 1}
                                   </span>
                                   <span className="table-cell whitespace-pre">
@@ -839,13 +839,13 @@ export function FeedPage() {
                                         tok.type === 'comment'
                                           ? 'text-[var(--text-secondary)] italic opacity-75'
                                           : tok.type === 'string'
-                                            ? 'text-emerald-400'
+                                            ? 'text-[var(--code-string)]'
                                             : tok.type === 'keyword' || tok.type === 'tag'
                                               ? 'text-[var(--accent)] font-semibold'
                                               : tok.type === 'property'
-                                                ? 'text-sky-400'
+                                                ? 'text-[var(--code-property)]'
                                                 : tok.type === 'number'
-                                                  ? 'text-amber-400'
+                                                  ? 'text-[var(--code-number)]'
                                                   : 'text-[var(--text)]';
                                       return (
                                         <span key={tokIdx} className={colorClass}>

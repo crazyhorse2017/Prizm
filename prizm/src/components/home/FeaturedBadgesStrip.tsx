@@ -182,7 +182,7 @@ function BadgeLink({ badge, hidden }: { badge: FeaturedBadge; hidden: boolean })
     <a {...common} className={`prizm-feature-badge ${badge.themeClass} shrink-0`}>
       {badge.logo}
       <span className="flex flex-col leading-none">
-        <span className="text-[8.5px] font-bold uppercase tracking-[0.14em] opacity-80">{badge.kicker}</span>
+        <span className="text-[8.5px] font-bold uppercase tracking-[0.14em]">{badge.kicker}</span>
         <span className="mt-[3px] text-[13px] font-bold whitespace-nowrap">{badge.name}</span>
       </span>
     </a>
