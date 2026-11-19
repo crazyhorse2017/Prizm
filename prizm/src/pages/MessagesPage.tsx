@@ -68,7 +68,8 @@ import {
   getPastedFiles,
   processIncomingFiles,
   downloadDataUrl,
-  imageSaveFileName,
+  rasterDataUrlType,
+  saveMessageImage,
 } from '../utils/attachmentFiles.ts';
 import type { PendingAttachment } from '../utils/attachmentFiles.ts';
 import { DEFAULT_REACTION_EMOJI } from '../utils/emoji.ts';
@@ -1033,7 +1034,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
       if (fitted !== pendingFiles) setPendingFiles(fitted);
       const fileAttachments: DmAttachment[] = fitted.map((a) =>
         a.kind === 'image'
-          ? { type: 'image', dataUrl: a.dataUrl, alt: a.name }
+          ? { type: 'image', dataUrl: a.dataUrl, alt: a.name, originalType: a.originalMimeType || a.mimeType }
           : { type: 'file', name: a.name, mimeType: a.mimeType, size: a.size, dataUrl: a.dataUrl }
       );
       const replyRef = replyingTo
@@ -1449,22 +1450,27 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
         onSelect: () => void copyMessageText(view),
       },
     ];
-    // "Save image" for messages that carry images (each one downloads under a sensible name).
-    const images = (view.payload.attachments || []).filter(
-      (a): a is Extract<DmAttachment, { type: 'image' }> => a.type === 'image' && typeof a.dataUrl === 'string'
+    // "Save image" for messages that carry images: each one is saved as the type it was uploaded as.
+    const savable = (view.payload.attachments || []).filter(
+      (a): a is Extract<DmAttachment, { type: 'image' }> =>
+        a.type === 'image' && typeof a.dataUrl === 'string' && Boolean(rasterDataUrlType(a.dataUrl))
     );
-    const savable = images
-      .map((img, i) => ({ dataUrl: img.dataUrl, name: imageSaveFileName(img.dataUrl, img.alt, view.record.createdAt, i, images.length) }))
-      .filter((img): img is { dataUrl: string; name: string } => Boolean(img.name));
     if (savable.length > 0) {
       items.push({
         id: 'save-image',
         label: savable.length > 1 ? `Save ${savable.length} images` : 'Save image',
         icon: <Download size={14} />,
         onSelect: () => {
-          // Small gaps so browsers don't drop back-to-back downloads.
-          savable.forEach((img, i) => window.setTimeout(() => downloadDataUrl(img.dataUrl, img.name), i * 250));
-          showToast(savable.length > 1 ? `Saving ${savable.length} images` : 'Image saved', 'success');
+          void (async () => {
+            let saved = 0;
+            for (let i = 0; i < savable.length; i++) {
+              if (await saveMessageImage(savable[i], view.record.createdAt, i, savable.length)) saved += 1;
+              // Small gaps so browsers don't drop back-to-back downloads.
+              if (i < savable.length - 1) await new Promise((r) => window.setTimeout(r, 250));
+            }
+            if (saved) showToast(saved > 1 ? `Saved ${saved} images` : 'Image saved', 'success');
+            else showToast('This image could not be saved.', 'error');
+          })();
         },
       });
     }

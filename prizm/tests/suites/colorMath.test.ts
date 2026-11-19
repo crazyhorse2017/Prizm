@@ -47,7 +47,12 @@ import {
   formatBatchLibraryFiles,
 } from '../../src/utils/exportHelpers.ts';
 import { createZip, crc32 } from '../../src/utils/zipWriter.ts';
-import { imageSaveFileName } from '../../src/utils/attachmentFiles.ts';
+import {
+  convertImageDataUrl,
+  imageSaveFileName,
+  rasterDataUrlType,
+  resolveImageSaveType,
+} from '../../src/utils/attachmentFiles.ts';
 import { cleanSheetNames, columnLetter, createXlsx, escapeXml } from '../../src/utils/xlsxWriter.ts';
 import { buildLiveSheetScript, databaseExportToSheets } from '../../src/utils/databaseExportSheets.ts';
 import { sanitizeExportRow, sanitizeExportValue } from '../../src/worker/dataExport.ts';
@@ -66,6 +71,51 @@ export function register(test: any, assert: any): void {
     assert.equal(imageSaveFileName('javascript:alert(1)', 'x', sent), null);
     assert.equal(imageSaveFileName('https://example.com/a.png', 'x', sent), null);
     assert.equal(imageSaveFileName('data:text/html;base64,AAAA', 'x', sent), null);
+    // With a save type, the extension follows it.
+    assert.equal(imageSaveFileName('data:image/png;base64,AAAA', 'photo.webp', sent, 0, 1, 'image/png'), 'photo.png');
+  });
+
+  test('DM "Save image" keeps the uploaded file type (images are sent as WebP)', async () => {
+    // Newer messages say what they were uploaded as.
+    assert.equal(resolveImageSaveType('image/webp', 'image/png', 'shot.png'), 'image/png');
+    assert.equal(resolveImageSaveType('image/webp', 'image/jpeg', 'IMG_1.JPG'), 'image/jpeg');
+    assert.equal(resolveImageSaveType('image/webp', 'image/webp', 'a.webp'), 'image/webp');
+    // Older messages: the file name's extension decides.
+    assert.equal(resolveImageSaveType('image/webp', undefined, 'holiday.jpeg'), 'image/jpeg');
+    assert.equal(resolveImageSaveType('image/webp', undefined, 'logo.PNG'), 'image/png');
+    // Types a browser can't write: closest match.
+    assert.equal(resolveImageSaveType('image/webp', 'image/heic', 'IMG_9.HEIC'), 'image/jpeg');
+    assert.equal(resolveImageSaveType('image/webp', 'image/gif', 'cat.gif'), 'image/png');
+    assert.equal(resolveImageSaveType('image/gif', 'image/gif', 'cat.gif'), 'image/gif', 'animated GIFs sent as GIF stay GIF');
+    // No clue: save as sent.
+    assert.equal(resolveImageSaveType('image/webp', undefined, 'pasted image'), 'image/webp');
+    assert.equal(resolveImageSaveType('image/webp', undefined, undefined), 'image/webp');
+
+    assert.equal(rasterDataUrlType('data:image/jpg;base64,AA'), 'image/jpeg');
+    assert.equal(rasterDataUrlType('data:image/svg+xml;base64,AA'), null);
+
+    // Real conversion through the browser's canvas: a WebP becomes a PNG / JPEG.
+    const canvas = document.createElement('canvas');
+    canvas.width = 4;
+    canvas.height = 3;
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.fillStyle = '#8B75C9';
+    ctx.fillRect(0, 0, 4, 3);
+    const webp = canvas.toDataURL('image/webp', 0.9);
+    assert.ok(webp.startsWith('data:image/webp;base64,'), 'test browser can make WebP');
+    const png = await convertImageDataUrl(webp, 'image/png');
+    assert.ok(png.startsWith('data:image/png;base64,'));
+    const jpg = await convertImageDataUrl(webp, 'image/jpeg');
+    assert.ok(jpg.startsWith('data:image/jpeg;base64,'));
+    assert.equal(await convertImageDataUrl(webp, 'image/webp'), webp, 'same type is left untouched');
+    assert.equal(await convertImageDataUrl('javascript:alert(1)', 'image/png'), 'javascript:alert(1)', 'non-images are never processed');
+    // Converted image keeps its size.
+    const img = await new Promise<HTMLImageElement>((resolve) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.src = png;
+    });
+    assert.equal(`${img.naturalWidth}x${img.naturalHeight}`, '4x3');
   });
 
   test('Owner database export: .xlsx parts, safe text cells, redaction and the live sheet script', () => {

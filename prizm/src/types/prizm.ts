@@ -337,7 +337,13 @@ export type DmAttachment =
       gradientType?: GradientType | string;
       angle?: number;
     }
-  | { type: 'image'; dataUrl: string; alt?: string }
+  | {
+      type: 'image';
+      dataUrl: string;
+      alt?: string;
+      /** The type the image was uploaded as (it is sent compressed); "Save image" restores it. */
+      originalType?: string;
+    }
   | { type: 'file'; name: string; mimeType: string; size: number; dataUrl: string }
   | {
       type: 'post';
