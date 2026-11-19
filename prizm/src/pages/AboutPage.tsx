@@ -316,6 +316,10 @@ export function AboutPage() {
                 important, particularly during the more difficult stages of the project.
               </P>
               <P delay={240}>
+                I also owe a thank-you to Anthropic. Claude Code, through my Claude Pro plan, was a constant resource
+                for troubleshooting problems and for learning the many new technologies behind Prizm.
+              </P>
+              <P delay={320}>
                 Although I&apos;ve had help along the way, the original concept, overall direction, and majority of the
                 development have been my own.
               </P>
@@ -334,6 +338,13 @@ export function AboutPage() {
                   tags: ['Design input', 'Feature ideas', 'Encouragement'],
                   icon: Heart,
                   hue: '#E58B72',
+                },
+                {
+                  role: 'Learning & Troubleshooting',
+                  sub: 'Claude Code by Anthropic · Claude Pro',
+                  tags: ['Troubleshooting', 'Learning new tools', 'Thank you, Anthropic'],
+                  icon: Sparkles,
+                  hue: '#C96442',
                 },
               ].map((p, i) => {
                 const Icon = p.icon;
