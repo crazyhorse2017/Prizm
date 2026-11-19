@@ -1,5 +1,5 @@
 /**
- * Palette Maker presets: four ready-made palettes, each in a different style. All four earn an A
+ * Palette Maker presets: five ready-made palettes, each in a different style. All five earn an A
  * from the Palette Grader (checked in tests), so a preset is always a good starting point.
  */
 
@@ -15,6 +15,15 @@ export interface PalettePreset {
 }
 
 export const PALETTE_PRESETS: readonly PalettePreset[] = [
+  {
+    id: 'prismarine',
+    name: 'Prismarine',
+    vibe: 'Bright aqua into deep-sea teals, finished with a seafoam mist.',
+    bestFor: 'Fresh modern brands, wellness, travel and ocean-inspired interfaces.',
+    // Also Prizm's default palette.
+    colors: ['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB'],
+    colorNames: ['Aqua', 'Lagoon', 'Deep Sea', 'Abyss', 'Seafoam'],
+  },
   {
     id: 'nord',
     name: 'Nord',

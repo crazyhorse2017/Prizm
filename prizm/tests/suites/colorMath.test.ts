@@ -68,8 +68,8 @@ import { buildLiveSheetScript, databaseExportToSheets } from '../../src/utils/da
 import { sanitizeExportRow, sanitizeExportValue } from '../../src/worker/dataExport.ts';
 
 export function register(test: any, assert: any): void {
-  test('Palette presets: four valid palettes that all earn an A from the grader', () => {
-    assert.equal(PALETTE_PRESETS.length, 4);
+  test('Palette presets: five valid palettes that all earn an A from the grader', () => {
+    assert.equal(PALETTE_PRESETS.length, 5);
     const ids = new Set<string>();
     for (const preset of PALETTE_PRESETS) {
       assert.ok(!ids.has(preset.id), `unique id ${preset.id}`);
@@ -81,7 +81,9 @@ export function register(test: any, assert: any): void {
       assert.equal(g.grade, 'A', `${preset.name} should grade A (got ${g.grade} ${g.score})`);
       assert.equal(matchingPresetId(preset.colors.map((c) => c.toLowerCase())), preset.id);
     }
-    assert.equal(matchingPresetId(['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB']), null);
+    // Prizm's default palette is the Prismarine preset.
+    assert.equal(matchingPresetId(['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB']), 'prismarine');
+    assert.equal(matchingPresetId(['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22']), null);
   });
 
   test('Eyedropper image links: names, paste detection and the locked-down image fetcher', async () => {
