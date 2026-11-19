@@ -16,6 +16,7 @@ import {
   ExternalLink,
   History,
   Home,
+  Info,
   Keyboard,
   Layers,
   Layout,
@@ -156,6 +157,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
         items: [
           { id: 'updates', hue: '#8E9A4F', label: 'Updates', hint: "What's new", icon: History },
           { id: 'settings', hue: '#7D8BA6', label: 'Settings', hint: 'Theme & accessibility', icon: Settings },
+          { id: 'about', hue: '#5FA8C9', label: 'About Prizm', hint: 'Our story', icon: Info },
         ],
       },
     ],

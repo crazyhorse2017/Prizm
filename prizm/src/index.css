@@ -790,3 +790,110 @@ html[data-high-contrast="true"] button[role="switch"] {
 html.dark[data-high-contrast="true"] button[role="switch"][aria-checked="false"] {
   background-color: #334155 !important;
 }
+
+
+/* ===================== About page ===================== */
+
+/* Scroll reveal (components/about/Reveal.tsx). Hidden only until it scrolls into view. */
+.prizm-reveal {
+  opacity: 0;
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+.prizm-reveal-up { transform: translateY(22px); }
+.prizm-reveal-left { transform: translateX(-28px); }
+.prizm-reveal-right { transform: translateX(28px); }
+.prizm-reveal-zoom { transform: scale(0.96) translateY(12px); }
+.prizm-reveal.is-shown { opacity: 1; transform: none; }
+
+/* Spectrum wordmark text: a deeper gradient on light backgrounds so it stays readable. */
+.prizm-about-wordmark {
+  background-image: linear-gradient(90deg, #A594DB, #FF79C6 45%, #FFB86C 75%, #F1D36B);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html:not(.dark) .prizm-about-wordmark {
+  background-image: linear-gradient(90deg, #5E48A3, #B4235F 50%, #A04A0B);
+}
+
+/* Soft moving color glow behind the hero and closing card. */
+.prizm-about-aurora {
+  background:
+    radial-gradient(28% 32% at 25% 35%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(24% 28% at 72% 62%, rgba(46, 197, 255, 0.14), transparent 70%),
+    radial-gradient(22% 26% at 60% 20%, rgba(255, 138, 61, 0.12), transparent 70%);
+  animation: prizm-about-aurora 22s linear infinite;
+}
+@keyframes prizm-about-aurora { to { transform: rotate(360deg); } }
+
+/* Hero prism */
+.prizm-about-beam { stroke-dasharray: 240; stroke-dashoffset: 240; animation: prizm-about-draw 1.4s 0.2s ease-out forwards; }
+.prizm-about-spectrum { transform-origin: 300px 166px; animation: prizm-about-fan 1.6s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both, prizm-about-shimmer 5s 2.5s ease-in-out infinite; }
+.prizm-about-prism { transform-origin: 260px 150px; animation: prizm-about-bob 6s ease-in-out infinite; }
+.prizm-about-rings { transform-origin: 260px 170px; animation: prizm-about-breathe 7s ease-in-out infinite; }
+.prizm-about-twinkle { animation: prizm-about-twinkle 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes prizm-about-draw { to { stroke-dashoffset: 0; } }
+@keyframes prizm-about-fan { from { opacity: 0; transform: scaleY(0.05) scaleX(0.4); } to { opacity: 1; transform: none; } }
+@keyframes prizm-about-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.78; } }
+@keyframes prizm-about-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes prizm-about-breathe { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.03); opacity: 0.6; } }
+@keyframes prizm-about-twinkle { 0%, 100% { transform: scale(0.6); opacity: 0.35; } 50% { transform: scale(1.15); opacity: 1; } }
+
+/* Tool hub: icons orbit slowly and stay upright. */
+.prizm-about-orbit { animation: prizm-about-spin 48s linear infinite; }
+.prizm-about-counter-orbit { animation: prizm-about-spin 48s linear infinite reverse; }
+.prizm-about-pulse { animation: prizm-about-pulse 4s ease-in-out infinite; }
+@keyframes prizm-about-spin { to { transform: rotate(360deg); } }
+@keyframes prizm-about-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent); } 50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); } }
+
+/* Before/after pieces animate in when their section is revealed. */
+.prizm-reveal .prizm-about-tab,
+.prizm-reveal .prizm-about-tile,
+.prizm-reveal .prizm-about-codeline,
+.prizm-reveal .prizm-about-step,
+.prizm-reveal .prizm-about-milestone { opacity: 0; }
+.prizm-reveal.is-shown .prizm-about-tab { animation: prizm-about-pop 0.4s ease-out both; }
+.prizm-reveal.is-shown .prizm-about-tile { animation: prizm-about-pop 0.5s 0.5s ease-out both; }
+.prizm-reveal.is-shown .prizm-about-codeline { animation: prizm-about-type 0.5s ease-out both; }
+.prizm-reveal.is-shown .prizm-about-step { animation: prizm-about-pop 0.55s ease-out both; }
+.prizm-reveal.is-shown .prizm-about-milestone { animation: prizm-about-pop 0.5s 0.4s ease-out both; transform-box: fill-box; transform-origin: center; }
+.prizm-about-arrow { animation: prizm-about-nudge 1.8s ease-in-out infinite; }
+.prizm-about-float { animation: prizm-about-bob 5s ease-in-out infinite; }
+.prizm-reveal.is-shown .prizm-about-road { animation: prizm-about-march 1.6s linear infinite; }
+@keyframes prizm-about-pop { from { opacity: 0; transform: translateY(8px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes prizm-about-type { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes prizm-about-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@keyframes prizm-about-march { to { stroke-dashoffset: -44; } }
+
+/* Site footer */
+.prizm-footer-spectrum {
+  height: 3px;
+  background: linear-gradient(90deg, #FF4D6D, #FF8A3D, #FFD23F, #3DDC84, #2EC5FF, #4E6BFF, #9B5CFF);
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prizm-reveal,
+  .prizm-reveal-up,
+  .prizm-reveal-left,
+  .prizm-reveal-right,
+  .prizm-reveal-zoom { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .prizm-reveal .prizm-about-tab,
+  .prizm-reveal .prizm-about-tile,
+  .prizm-reveal .prizm-about-codeline,
+  .prizm-reveal .prizm-about-step,
+  .prizm-reveal .prizm-about-milestone { opacity: 1 !important; animation: none !important; }
+  .prizm-about-aurora,
+  .prizm-about-beam,
+  .prizm-about-spectrum,
+  .prizm-about-prism,
+  .prizm-about-rings,
+  .prizm-about-twinkle,
+  .prizm-about-orbit,
+  .prizm-about-counter-orbit,
+  .prizm-about-pulse,
+  .prizm-about-arrow,
+  .prizm-about-float,
+  .prizm-about-road { animation: none !important; stroke-dashoffset: 0 !important; }
+}

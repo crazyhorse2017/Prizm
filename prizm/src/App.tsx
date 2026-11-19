@@ -24,6 +24,7 @@ import { CookieConsentBanner } from './components/ui/CookieConsentBanner.tsx';
 import { CvdScreenFilterSvg } from './components/ui/CvdScreenFilterSvg.tsx';
 
 import { HomePage } from './pages/HomePage.tsx';
+import { SiteFooter } from './components/SiteFooter.tsx';
 import {
   FrozenAccountBanner,
   SuspendedLockOverlay,
@@ -56,6 +57,7 @@ const PAGE_LOADERS = {
   profile: () => import('./pages/ProfilePage.tsx').then((m) => ({ default: m.ProfilePage })),
   settings: () => import('./pages/SettingsPage.tsx').then((m) => ({ default: m.SettingsPage })),
   developer: () => import('./pages/DeveloperPage.tsx').then((m) => ({ default: m.DeveloperPage })),
+  about: () => import('./pages/AboutPage.tsx').then((m) => ({ default: m.AboutPage })),
 };
 
 const ColorExplorerPage = lazy(PAGE_LOADERS.explorer);
@@ -80,6 +82,7 @@ const PrizmAiPage = lazy(PAGE_LOADERS.ai);
 const ProfilePage = lazy(PAGE_LOADERS.profile);
 const SettingsPage = lazy(PAGE_LOADERS.settings);
 const DeveloperPage = lazy(PAGE_LOADERS.developer);
+const AboutPage = lazy(PAGE_LOADERS.about);
 const DeveloperPortalPage = lazy(() =>
   import('./pages/developer-portal/DeveloperPortalPage.tsx').then((m) => ({
     default: m.DeveloperPortalPage,
@@ -240,6 +243,8 @@ function PageSwitch({ currentPage }: { currentPage: string }) {
       return <SettingsPage />;
     case 'developer':
       return <DeveloperPage />;
+    case 'about':
+      return <AboutPage />;
     default:
       return <HomePage />;
   }
@@ -269,6 +274,7 @@ const PAGE_TITLES: Record<string, string> = {
   profile: 'Profile',
   settings: 'Settings',
   developer: 'Administrator Tools — Prizm',
+  about: 'About Us',
 };
 
 function AppShell() {
@@ -451,6 +457,7 @@ function AppShell() {
             )}
           </div>
         </main>
+        <SiteFooter />
       </div>
 
       {/* Floating Exit Pill for Screen-Wide CVD Simulation (OUTSIDE filtered container to prevent containing-block trap and keep sharp) */}

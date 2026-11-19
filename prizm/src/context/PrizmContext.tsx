@@ -131,6 +131,7 @@ const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
   'profile',
   'settings',
   'developer',
+  'about',
 ]);
 
 export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.freeze({
@@ -157,6 +158,7 @@ export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.free
   profile: '/profile',
   settings: '/settings',
   developer: '/administrator-tools',
+  about: '/about',
 });
 
 export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.freeze({
@@ -204,6 +206,8 @@ export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.free
   '/administrator-tools': 'developer',
   '/admin': 'developer',
   '/developer': 'developer',
+  '/about': 'about',
+  '/about-us': 'about',
 });
 
 export function resolveStudioTargetPage(pageId: string | null | undefined): string {
