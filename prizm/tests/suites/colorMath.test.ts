@@ -50,6 +50,11 @@ import {
 } from '../../src/utils/exportHelpers.ts';
 import { createZip, crc32 } from '../../src/utils/zipWriter.ts';
 import { PALETTE_PRESETS, matchingPresetId } from '../../src/data/palettePresets.ts';
+import {
+  DESIGN_PREVIEW_PRESETS,
+  DESIGN_ROLE_ORDER,
+  matchingDesignPresetId,
+} from '../../src/data/designPreviewPresets.ts';
 import { firstUriFromList, imageNameFromUrl, looksLikeImageLink } from '../../src/utils/imageLinks.ts';
 import {
   IMAGE_PROXY_MAX_BYTES,
@@ -68,6 +73,34 @@ import { buildLiveSheetScript, databaseExportToSheets } from '../../src/utils/da
 import { sanitizeExportRow, sanitizeExportValue } from '../../src/worker/dataExport.ts';
 
 export function register(test: any, assert: any): void {
+  test('Design Preview presets: each palette preset plus one color, readable in every role', () => {
+    assert.equal(DESIGN_PREVIEW_PRESETS.length, PALETTE_PRESETS.length);
+    for (const dp of DESIGN_PREVIEW_PRESETS) {
+      const base = PALETTE_PRESETS.find((p) => p.id === dp.id);
+      assert.ok(base, `${dp.name} matches a Palette Maker preset`);
+      const six = DESIGN_ROLE_ORDER.map((k) => dp.roles[k]);
+      assert.equal(new Set(six).size, 6, `${dp.name}: six different colors`);
+      for (const c of six) assert.equal(normalizeHex(c), c, `${dp.name}: ${c} is upper-case #RRGGBB`);
+      // All five palette colors kept; the one extra is the added role.
+      for (const c of (base as any).colors) assert.ok(six.includes(c), `${dp.name} keeps ${c}`);
+      const extra = six.filter((c) => !(base as any).colors.includes(c));
+      assert.deepEqual(extra, [dp.roles[dp.addedRole]], `${dp.name}: exactly one added color, in ${dp.addedRole}`);
+      // Readability where the mockup uses it.
+      assert.ok(contrastRatio(dp.roles.text, dp.roles.background) >= 7, `${dp.name}: text on background ≥ 7:1`);
+      assert.ok(contrastRatio(dp.roles.text, dp.roles.surface) >= 7, `${dp.name}: text on surface ≥ 7:1`);
+      assert.ok(contrastRatio(dp.roles.accent, dp.roles.surface) >= 4.5, `${dp.name}: accent on surface ≥ 4.5:1`);
+      for (const k of ['primary', 'secondary', 'accent'] as const) {
+        assert.ok(contrastRatio(dp.roles[k], recommendedTextColor(dp.roles[k])) >= 4.5, `${dp.name}: text on ${k} buttons ≥ 4.5:1`);
+      }
+      const g = gradePalette(six);
+      assert.equal(g.grade, 'A', `${dp.name} six-color set grades A (got ${g.grade} ${g.score})`);
+      // No colorblind warning (the grader warns at 70% or lower); Dracula, like the original, sits at 84%.
+      assert.ok(g.cvdDistinctScore >= 75, `${dp.name}: no colorblind warning (got ${g.cvdDistinctScore}%)`);
+      assert.ok(!g.advice.some((a) => /color blindness|protanopia|deuteranopia|tritanopia/.test(a) && a.includes(' look ')), `${dp.name}: no CVD advice`);
+      assert.equal(matchingDesignPresetId({ ...dp.roles, primary: dp.roles.primary.toLowerCase() }), dp.id);
+    }
+  });
+
   test('Palette presets: five valid palettes that all earn an A from the grader', () => {
     assert.equal(PALETTE_PRESETS.length, 5);
     const ids = new Set<string>();
