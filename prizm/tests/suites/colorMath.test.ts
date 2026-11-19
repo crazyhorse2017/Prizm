@@ -47,6 +47,13 @@ import {
   formatBatchLibraryFiles,
 } from '../../src/utils/exportHelpers.ts';
 import { createZip, crc32 } from '../../src/utils/zipWriter.ts';
+import { firstUriFromList, imageNameFromUrl, looksLikeImageLink } from '../../src/utils/imageLinks.ts';
+import {
+  IMAGE_PROXY_MAX_BYTES,
+  serveImageProxy,
+  imageProxyUrlProblem,
+  sniffImageType,
+} from '../../src/worker/imageProxy.ts';
 import {
   convertImageDataUrl,
   imageSaveFileName,
@@ -58,6 +65,89 @@ import { buildLiveSheetScript, databaseExportToSheets } from '../../src/utils/da
 import { sanitizeExportRow, sanitizeExportValue } from '../../src/worker/dataExport.ts';
 
 export function register(test: any, assert: any): void {
+  test('Eyedropper image links: names, paste detection and the locked-down image fetcher', async () => {
+    assert.equal(imageNameFromUrl(new URL('https://cdn.example.com/a/b/Sunset%20Beach.jpg?w=800')), 'Sunset Beach.jpg');
+    assert.equal(imageNameFromUrl(new URL('https://www.example.com/')), 'example.com');
+    assert.equal(looksLikeImageLink(' https://x.com/a.png '), true);
+    assert.equal(looksLikeImageLink('data:image/png;base64,AAA'), true);
+    assert.equal(looksLikeImageLink('hello https://x.com'), false);
+    assert.equal(looksLikeImageLink('javascript:alert(1)'), false);
+    assert.equal(firstUriFromList('# comment\r\nhttps://a.com/x.png\r\nhttps://b.com'), 'https://a.com/x.png');
+
+    // URL rules: public http(s) only.
+    assert.equal(imageProxyUrlProblem('https://images.example.com/cat.png', 'prizmstudios.app'), null);
+    for (const bad of [
+      'ftp://example.com/a.png',
+      'file:///etc/passwd',
+      'https://user:pw@example.com/a.png',
+      'https://example.com:8080/a.png',
+      'http://127.0.0.1/a.png',
+      'http://169.254.169.254/latest/meta-data',
+      'http://[::1]/a.png',
+      'http://localhost/a.png',
+      'http://intranet/a.png',
+      'https://printer.local/a.png',
+      'https://prizmstudios.app/api/auth/me',
+      'https://api.prizmstudios.app/x',
+      'not a url',
+    ]) {
+      assert.ok(imageProxyUrlProblem(bad, 'prizmstudios.app'), `refuses ${bad}`);
+    }
+
+    // Image sniffing: real image bytes only.
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    assert.equal(sniffImageType(png), 'image/png');
+    assert.equal(sniffImageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg');
+    assert.equal(sniffImageType(new TextEncoder().encode('RIFF\u0000\u0000\u0000\u0000WEBPVP8 ')), 'image/webp');
+    assert.equal(sniffImageType(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg">')), null);
+    assert.equal(sniffImageType(new TextEncoder().encode('<!doctype html><html>')), null);
+
+    // Handler, with the outside world stubbed.
+    const realFetch = globalThis.fetch;
+    const upstream: Record<string, () => Response> = {
+      'https://img.example.com/ok.png': () => new Response(png, { status: 200, headers: { 'Content-Type': 'image/png' } }),
+      'https://img.example.com/page.html': () => new Response('<html>hi</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+      'https://img.example.com/evil.svg': () => new Response('<svg onload="alert(1)"/>', { status: 200, headers: { 'Content-Type': 'image/svg+xml' } }),
+      'https://img.example.com/to-internal': () => new Response(null, { status: 302, headers: { Location: 'http://169.254.169.254/' } }),
+      'https://img.example.com/to-ok': () => new Response(null, { status: 301, headers: { Location: '/ok.png' } }),
+      'https://img.example.com/huge.png': () =>
+        new Response(new Uint8Array(IMAGE_PROXY_MAX_BYTES + 10), { status: 200, headers: { 'Content-Type': 'image/png' } }),
+    };
+    const seen: { url: string; headers: Record<string, string> }[] = [];
+    (globalThis as any).fetch = async (input: any, init: any) => {
+      const url = String(input);
+      seen.push({ url, headers: init?.headers || {} });
+      const make = upstream[url];
+      return make ? make() : new Response('nope', { status: 404 });
+    };
+    // (Browsers drop Sec-Fetch-Site from hand-built requests, so it is passed in directly.)
+    const ask = (url: string, site: string | null = 'same-origin') =>
+      serveImageProxy({
+        method: 'GET',
+        requestUrl: `https://prizmstudios.app/api/image-proxy?url=${encodeURIComponent(url)}`,
+        secFetchSite: site,
+      });
+    try {
+      const ok = await ask('https://img.example.com/ok.png');
+      assert.equal(ok.status, 200);
+      assert.equal(ok.headers.get('Content-Type'), 'image/png');
+      assert.equal(ok.headers.get('X-Content-Type-Options'), 'nosniff');
+      assert.ok(String(ok.headers.get('Content-Security-Policy')).includes('sandbox'));
+      assert.equal((await ask('https://img.example.com/ok.png', 'cross-site')).status, 403, 'other sites cannot use it');
+      assert.equal((await ask('https://img.example.com/ok.png', null)).status, 403, 'scripts without the browser header cannot use it');
+      assert.equal((await ask('https://img.example.com/page.html')).status, 415, 'HTML is refused');
+      assert.equal((await ask('https://img.example.com/evil.svg')).status, 415, 'SVG is refused');
+      assert.equal((await ask('https://img.example.com/to-internal')).status, 400, 'redirects to internal addresses are refused');
+      assert.ok(!seen.some((s) => s.url.includes('169.254')), 'the internal address is never contacted');
+      assert.equal((await ask('https://img.example.com/to-ok')).status, 200, 'normal redirects are followed');
+      assert.equal((await ask('https://img.example.com/huge.png')).status, 413, 'over 8 MB is refused');
+      assert.equal((await ask('http://localhost/x.png')).status, 400);
+      assert.ok(seen.every((s) => !('Cookie' in s.headers) && !('Authorization' in s.headers)), 'no credentials go upstream');
+    } finally {
+      (globalThis as any).fetch = realFetch;
+    }
+  });
+
   test('DM "Save image": sensible file names, raster images only', () => {
     const sent = new Date(2026, 10, 18, 9, 5).toISOString();
     assert.equal(imageSaveFileName('data:image/png;base64,AAAA', 'sunset.png', sent), 'sunset.png');

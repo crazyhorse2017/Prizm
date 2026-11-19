@@ -94,6 +94,7 @@ import {
   listActivePublicAnnouncements,
 } from './admin.ts';
 import { LIVE_SHEET_EXPORT_PATH, handleLiveSheetExport } from './dataExport.ts';
+import { IMAGE_PROXY_PATH, handleImageProxy } from './imageProxy.ts';
 import {
   applyPortalWebhookChargeRefunded,
   applyPortalWebhookSessionCompleted,
@@ -1381,6 +1382,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   // Owner's live Google Sheet: read-only, token-authenticated (no session cookie), see dataExport.ts.
   if (path === LIVE_SHEET_EXPORT_PATH) {
     return handleLiveSheetExport(request, env, getNowIso(env));
+  }
+
+  // Image Eyedropper: read pixels from image links whose site blocks cross-site reads (see imageProxy.ts).
+  if (path === IMAGE_PROXY_PATH) {
+    return handleImageProxy(request);
   }
 
   // Pre-load session user if available so AI endpoints & guest fallbacks can meter accurately
