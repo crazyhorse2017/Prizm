@@ -91,6 +91,7 @@ export function ImageViewer({
       role="dialog"
       aria-modal="true"
       aria-label={title ? `${title} — image viewer` : 'Image viewer'}
+      data-clarity-mask="true"
       className="fixed inset-0 z-[95] flex flex-col bg-black/95 text-white prizm-ui-noselect"
     >
       <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0">

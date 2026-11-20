@@ -165,6 +165,24 @@ const FEATURED_BADGES: readonly FeaturedBadge[] = [
     ),
   },
   {
+    id: 'microsoft-clarity',
+    kind: 'pill',
+    href: 'https://clarity.microsoft.com',
+    rel: 'noopener noreferrer',
+    // Clarity is the analytics Prizm uses, not a directory that featured it, hence "Insights by".
+    kicker: 'Insights by',
+    name: 'Microsoft Clarity',
+    ariaLabel: 'Insights by Microsoft Clarity (opens in a new tab)',
+    themeClass: 'prizm-clarity-badge',
+    // Three rising bars (analytics), in the pill's style rather than Microsoft's logo.
+    logo: (
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
+        <circle cx="10" cy="10" r="10" fill="currentColor" />
+        <path d="M6 14v-3M10 14V8M14 14V5.6" stroke="var(--badge-bg)" strokeWidth="2.1" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
     id: 'prodo-pulse',
     kind: 'pill',
     href: 'https://useprodo.com/b/?id=1772481a9e&v=pp-3f8fde21a2f9b4a59fb9',

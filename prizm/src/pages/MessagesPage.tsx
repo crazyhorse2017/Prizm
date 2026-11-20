@@ -1645,7 +1645,8 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
   );
 
   return (
-    <div className={compact ? 'h-full min-h-0 flex flex-col gap-2.5' : 'space-y-3 pb-6'}>
+    // data-clarity-mask: decrypted messages must never appear in Microsoft Clarity session recordings.
+    <div data-clarity-mask="true" className={compact ? 'h-full min-h-0 flex flex-col gap-2.5' : 'space-y-3 pb-6'}>
       {/* Header (the compact modal shows its own title, so only the search stays) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {compact ? null : (

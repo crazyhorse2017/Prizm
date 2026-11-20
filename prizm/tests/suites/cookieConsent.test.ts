@@ -82,6 +82,27 @@ export function register(test: any, assert: any): void {
     }
   });
 
+  test('Microsoft Clarity loads only after analytics consent and stops when it is withdrawn', () => {
+    const w = window as any;
+    const saved = { load: w.__prizmLoadClarity, clarity: w.clarity };
+    const events: string[] = [];
+    w.__prizmLoadClarity = () => events.push('load');
+    w.clarity = (cmd: string) => events.push(cmd);
+    try {
+      const storage = createMockStorage();
+      declineCookies(storage);
+      acceptAllCookies(storage);
+      saveCustomCookies({ preferences: true, analytics: false }, storage);
+      saveCustomCookies({ preferences: false, analytics: true }, storage);
+      assert.deepEqual(events, ['stop', 'load', 'stop', 'load']);
+    } finally {
+      if (saved.load) w.__prizmLoadClarity = saved.load;
+      else delete w.__prizmLoadClarity;
+      if (saved.clarity) w.clarity = saved.clarity;
+      else delete w.clarity;
+    }
+  });
+
   test('constants COOKIE_CONSENT_KEY and GUEST_STORAGE_KEY are defined correctly', () => {
     assert.equal(COOKIE_CONSENT_KEY, 'prizm_cookie_consent');
     assert.equal(GUEST_STORAGE_KEY, 'prizm_v1_guest_state');

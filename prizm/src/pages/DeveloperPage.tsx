@@ -1321,7 +1321,7 @@ export function DeveloperPage() {
   const urlIsValid = isSafeAnnouncementUrl(annDraft.ctaUrl);
 
   return (
-    <div className="space-y-6 pb-10">
+    <div data-clarity-mask="true" className="space-y-6 pb-10">
       {/* Console Header */}
       <header className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">

@@ -133,13 +133,24 @@ function removeAllGuestKeys(store: any): void {
 }
 
 /**
- * Tells Google Tag Manager (index.html) about the visitor's analytics choice via Google Consent
- * Mode. Ad storage is always denied: the banner never asks about advertising. Turning analytics
- * off also removes Google Analytics cookies that were set while it was on.
+ * Applies the visitor's analytics choice to the analytics tools in index.html: Google Tag Manager
+ * (via Google Consent Mode; ad storage is always denied) and Microsoft Clarity (loaded only with
+ * consent, stopped when it's withdrawn). Turning analytics off also removes their cookies.
  */
 export function syncGoogleConsent(consent: Pick<CookieConsentState, 'analytics'>): void {
   if (typeof window === 'undefined') return;
-  const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+  const w = window as unknown as {
+    gtag?: (...args: unknown[]) => void;
+    clarity?: (...args: unknown[]) => void;
+    __prizmLoadClarity?: () => void;
+  };
+  // Microsoft Clarity (index.html): start it once analytics is accepted; stop recording if withdrawn.
+  try {
+    if (consent.analytics) w.__prizmLoadClarity?.();
+    else w.clarity?.('stop');
+  } catch {
+    // Clarity not loaded or blocked: nothing to do.
+  }
   try {
     w.gtag?.('consent', 'update', {
       analytics_storage: consent.analytics ? 'granted' : 'denied',
@@ -157,7 +168,8 @@ export function syncGoogleConsent(consent: Pick<CookieConsentState, 'analytics'>
       const domains = ['', host, parts.length > 1 ? `.${parts.slice(-2).join('.')}` : ''];
       document.cookie.split(';').forEach((c) => {
         const name = c.split('=')[0].trim();
-        if (!/^(_ga|_gid|_gat)/.test(name)) return;
+        // Google Analytics (_ga, _gid, _gat) and Microsoft Clarity (_clck, _clsk) cookies.
+        if (!/^(_ga|_gid|_gat|_clck|_clsk)/.test(name)) return;
         for (const d of domains) {
           document.cookie = `${name}=; Max-Age=0; path=/${d ? `; domain=${d}` : ''}`;
         }
