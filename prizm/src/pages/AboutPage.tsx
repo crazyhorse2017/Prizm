@@ -325,44 +325,59 @@ export function AboutPage() {
               </P>
             </div>
             <div className="space-y-4 lg:pt-14">
-              {[
-                {
-                  role: 'Founder & Lead Developer',
-                  tags: ['Direction', 'Development', 'Interface design', 'Maintenance'],
-                  icon: Code2,
-                  hue: '#7373A4',
-                },
-                {
-                  role: 'Design Input',
-                  tags: ['Design input', 'Feature ideas'],
-                  icon: Heart,
-                  hue: '#008996',
-                },
-                {
-                  role: 'Learning & Troubleshooting',
-                  sub: 'Claude Code by Anthropic · Claude Pro',
-                  tags: ['Troubleshooting', 'Learning new tools'],
-                  icon: Terminal,
-                  hue: '#E0A45A',
-                  logo: '/about/claude-logo.webp',
+              {(
+                  [
+                  {
+                    role: 'Founder & Lead Developer',
+                    tags: ['Direction', 'Development', 'Interface design', 'Maintenance'],
+                    icon: Code2,
+                    hue: '#8B75C9',
+                  },
+                  {
+                    role: 'Design Input & Support',
+                    sub: 'My sister',
+                    tags: ['Design input', 'Feature ideas', 'Encouragement'],
+                    icon: Heart,
+                    hue: '#E58B72',
+                  },
+                  {
+                    role: 'Learning & Troubleshooting',
+                    sub: 'Claude Code by Anthropic · Claude Pro',
+                    tags: ['Troubleshooting', 'Learning new tools'],
+                    icon: Code2,
+                    hue: '#D97757',
+                    logo: '/about/claude-logo.webp',
                   },
                 ] as { role: string; sub?: string; tags: string[]; icon: LucideIcon; hue: string; logo?: string }[]
               ).map((p, i) => {
-                },
-              ].map((p, i) => {
                 const Icon = p.icon;
                 return (
                   <Reveal key={p.role} variant="right" delay={i * 140}>
                     <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 flex gap-4 items-start shadow-sm">
-                      <span
-                        className="w-14 h-14 rounded-[20%] flex items-center justify-center shrink-0 prizm-about-float"
-                        style={{
-                          background: `linear-gradient(135deg, ${p.hue}, ${p.hue}99)`,
-                          color: '#FFFFFF',
-                          animationDelay: `${i * 0.8}s`,
-                        }}
-                        aria-hidden="true"
-                      >
+                      {p.logo ? (
+                        <img
+                          src={p.logo}
+                          alt="Claude"
+                          width={56}
+                          height={56}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-14 h-14 rounded-[20%] shrink-0 object-cover prizm-about-float"
+                          style={{ animationDelay: `${i * 0.8}s` }}
+                        />
+                      ) : (
+                        <span
+                          className="w-14 h-14 rounded-[20%] flex items-center justify-center shrink-0 prizm-about-float"
+                          style={{
+                            background: `linear-gradient(135deg, ${p.hue}, ${p.hue}99)`,
+                            color: '#FFFFFF',
+                            animationDelay: `${i * 0.8}s`,
+                          }}
+                          aria-hidden="true"
+                        >
+                          <Icon size={24} />
+                        </span>
+                      )}
                         <Icon size={24} />
                       </span>
                       <div className="min-w-0">
