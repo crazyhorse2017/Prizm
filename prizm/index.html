@@ -3,21 +3,67 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Prizm — Color Studio</title>
-    <!-- Search & link previews (Google, social apps, messaging) -->
+    <title>Prizm — Free Color Palette Generator &amp; Color Tools</title>
+    <!-- Search & link previews (Google, social apps, messaging). These are the home page values; the
+         app swaps in each page's own title/description/canonical as you navigate (src/data/seoPages.ts). -->
     <meta
       name="description"
-      content="Prizm is a free color studio: explore any color, build palettes and gradients, check WCAG contrast, pick colors from images, edit photos, and share with the community."
+      content="Prizm is a free online color studio: generate color palettes and CSS gradients, explore color harmony, check WCAG contrast, and pick colors from images."
     />
+    <link rel="canonical" href="https://prizmstudios.app/" />
     <meta name="theme-color" content="#0B0F19" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Prizm" />
-    <meta property="og:title" content="Prizm — Color Studio" />
+    <meta property="og:site_name" content="Prizm Studios" />
+    <meta property="og:title" content="Prizm — Free Color Palette Generator &amp; Color Tools" />
     <meta
       property="og:description"
-      content="Explore colors, build palettes and gradients, check contrast, and edit photos — all in your browser."
+      content="Prizm is a free online color studio: generate color palettes and CSS gradients, explore color harmony, check WCAG contrast, and pick colors from images."
     />
     <meta property="og:url" content="https://prizmstudios.app/" />
+    <!-- Structured data: tells Google what Prizm is (a free web app by Prizm Studios) and its features. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://prizmstudios.app/#organization",
+            "name": "Prizm Studios",
+            "url": "https://prizmstudios.app/",
+            "logo": "https://prizmstudios.app/favicon.svg"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://prizmstudios.app/#website",
+            "name": "Prizm",
+            "alternateName": ["Prizm Studios", "Prizm Studio"],
+            "url": "https://prizmstudios.app/",
+            "publisher": { "@id": "https://prizmstudios.app/#organization" }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Prizm",
+            "url": "https://prizmstudios.app/",
+            "applicationCategory": "DesignApplication",
+            "operatingSystem": "Any (web browser)",
+            "description": "A free online color studio for designers and developers: color palette generator, CSS gradient generator, color harmony wheel, WCAG contrast checker, image color picker, AI color assistant and a developer portal.",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "featureList": [
+              "Color palette generator and palette maker",
+              "CSS gradient generator (linear, radial, conic)",
+              "Color harmony generator and interactive color wheel",
+              "HEX, RGB, HSL and OKLCH color converter",
+              "WCAG color contrast checker",
+              "Image color picker and palette extractor",
+              "CSS variables, Tailwind and design tokens export",
+              "AI color palette generator",
+              "Color of the Day and Palette of the Day"
+            ],
+            "publisher": { "@id": "https://prizmstudios.app/#organization" }
+          }
+        ]
+      }
+    </script>
     <!-- Preview picture shown when a link to the site is shared (public/og-image.png) -->
     <meta property="og:image" content="https://prizmstudios.app/og-image.png" />
     <meta property="og:image:type" content="image/png" />
@@ -155,7 +201,7 @@
       </a>
       <!-- Prodo Pulse benchmark badge (their snippet, unchanged) -->
       <a href="https://useprodo.com/b/?id=1772481a9e&v=pp-3f8fde21a2f9b4a59fb9"><img src="https://x4mu5f5dcw5ufhl3cyrkyoezfe0yfknc.lambda-url.us-east-1.on.aws/badge/1772481a9e.svg" alt="Prizm Studios benchmark score on Prodo Pulse" height="22"></a>
-      <!-- Google Tag Manager (GTM-MC8FWJFN). Respects the cookie banner through Google Consent Mode:
+      <!-- Google Tag Manager (GTM-N94WHZ3X). Respects the cookie banner through Google Consent Mode:
            analytics stays "denied" until the visitor accepts analytics cookies, and ad storage is
            always denied (the banner never asks about ads). The banner updates consent live; see
            syncGoogleConsent in src/utils/cookieConsent.ts. -->

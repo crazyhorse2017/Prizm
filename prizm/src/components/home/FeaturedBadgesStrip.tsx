@@ -143,6 +143,51 @@ const FEATURED_BADGES: readonly FeaturedBadge[] = [
       </svg>
     ),
   },
+  {
+    id: 'google',
+    kind: 'pill',
+    href: 'https://www.google.com/search?q=Prizm+Studios',
+    rel: 'noopener noreferrer',
+    kicker: 'Find us on',
+    name: 'Google',
+    ariaLabel: 'Find Prizm Studios on Google (opens a Google search in a new tab)',
+    themeClass: 'prizm-google-badge',
+    // A simple "G" in the pill's style (not Google's trademarked multicolor logo).
+    logo: (
+      <LogoCircle>
+        <span
+          className="text-[11px] font-black leading-none"
+          style={{ color: 'var(--badge-bg)', fontFamily: 'Arial, Helvetica, sans-serif' }}
+        >
+          G
+        </span>
+      </LogoCircle>
+    ),
+  },
+  {
+    id: 'prodo-pulse',
+    kind: 'pill',
+    href: 'https://useprodo.com/b/?id=1772481a9e&v=pp-3f8fde21a2f9b4a59fb9',
+    rel: 'noopener noreferrer',
+    kicker: 'Benchmarked on',
+    name: 'Prodo Pulse',
+    ariaLabel: 'Prizm Studios benchmark score on Prodo Pulse (opens in a new tab)',
+    themeClass: 'prizm-prodo-badge',
+    // A pulse (heartbeat) line, for "Pulse".
+    logo: (
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
+        <circle cx="10" cy="10" r="10" fill="currentColor" />
+        <path
+          d="M3.6 10.4h3l1.5-3.6 2.4 7 1.6-4.4 1 1h3.3"
+          fill="none"
+          stroke="var(--badge-bg)"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
 ];
 
 /** How many times the badge list repeats inside one half of the loop, so it fills wide screens. */

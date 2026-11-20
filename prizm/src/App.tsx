@@ -25,6 +25,8 @@ import { CvdScreenFilterSvg } from './components/ui/CvdScreenFilterSvg.tsx';
 
 import { HomePage } from './pages/HomePage.tsx';
 import { SiteFooter } from './components/SiteFooter.tsx';
+import { seoForPage } from './data/seoPages.ts';
+import { applySeoMeta } from './utils/seoMeta.ts';
 import {
   FrozenAccountBanner,
   SuspendedLockOverlay,
@@ -319,18 +321,18 @@ function AppShell() {
     comingSoonMarked &&
     siteStatus?.comingSoonLockAccess !== false;
 
+  // Search metadata per page (title, description, canonical, robots, social tags): src/data/seoPages.ts.
   useEffect(() => {
     if (currentPage === 'profile' && viewedProfileUsername) {
-      document.title = `@${viewedProfileUsername} — Prizm Profile`;
+      const handle = viewedProfileUsername;
+      applySeoMeta({
+        title: `@${handle} — Prizm Profile`,
+        description: `See @${handle}'s color palettes, gradients and posts on Prizm, the free color studio for designers and developers.`,
+        path: `/u/${encodeURIComponent(handle)}`,
+        index: true,
+      });
     } else {
-      // Branded titles (shown in browser tabs and Google results), e.g. "Color Explorer — Prizm".
-      const pageTitle = PAGE_TITLES[currentPage] || 'Prizm';
-      document.title =
-        currentPage === 'home'
-          ? 'Prizm — Color Studio'
-          : pageTitle.includes('Prizm')
-            ? pageTitle
-            : `${pageTitle} — Prizm`;
+      applySeoMeta(seoForPage(currentPage));
     }
   }, [currentPage, viewedProfileUsername]);
 

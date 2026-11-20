@@ -1,0 +1,171 @@
+/**
+ * Search metadata per Studio page: the title and description Google shows in results.
+ *
+ * Each page targets its own keyword cluster (see docs/seo/keyword-map.md). Rules, checked in tests:
+ *  - title: unique, at most 60 characters, primary keyword first, "Prizm" at the end;
+ *  - description: unique, 110–160 characters, written for people (Google may show it as the snippet);
+ *  - private/signed-in pages are noindex (they're also blocked in public/robots.txt).
+ * Google ignores <meta name="keywords">, so keywords live in these titles/descriptions and on the pages.
+ */
+
+export interface SeoPage {
+  title: string;
+  description: string;
+  /** Path used for the canonical URL. */
+  path: string;
+  /** false = ask search engines not to index (private or account pages). */
+  index: boolean;
+}
+
+export const SITE_ORIGIN = 'https://prizmstudios.app';
+
+export const SEO_PAGES: Record<string, SeoPage> = {
+  home: {
+    title: 'Prizm — Free Color Palette Generator & Color Tools',
+    description:
+      'Prizm is a free online color studio: generate color palettes and CSS gradients, explore color harmony, check WCAG contrast, and pick colors from images.',
+    path: '/',
+    index: true,
+  },
+  explorer: {
+    title: 'Color Explorer: HEX, RGB, HSL & OKLCH Converter — Prizm',
+    description:
+      'Inspect any color in HEX, RGB, HSL, HSV, CMYK and OKLCH, see its meaning, shades and matching colors, and copy color codes in one click. Free, no signup.',
+    path: '/explorer',
+    index: true,
+  },
+  harmony: {
+    title: 'Color Harmony Generator & Interactive Color Wheel — Prizm',
+    description:
+      'Find complementary, analogous, triadic, split-complementary, tetradic and monochromatic colors on an interactive color wheel. Free color harmony tool.',
+    path: '/harmony',
+    index: true,
+  },
+  pairing: {
+    title: 'Color Combination Finder: Colors That Go Together — Prizm',
+    description:
+      'Find colors that go together. Test color pairs on live headlines, body text and UI samples with WCAG contrast scores before you use them in a design.',
+    path: '/pairing',
+    index: true,
+  },
+  catalog: {
+    title: 'Color Names Catalog: 975 Named Colors with HEX Codes — Prizm',
+    description:
+      'Browse 975 named colors by family with HEX, RGB and HSL codes, color meaning and psychology, and similar shades. Search by name or code for free.',
+    path: '/catalog',
+    index: true,
+  },
+  'daily-color': {
+    title: 'Color of the Day: Daily Color Inspiration — Prizm',
+    description:
+      'A new color every day with its codes, meaning, matching palettes and design ideas. Daily color inspiration for designers, developers and artists.',
+    path: '/daily-color',
+    index: true,
+  },
+  'daily-palette': {
+    title: 'Palette of the Day: Daily Color Palette Inspiration — Prizm',
+    description:
+      'A fresh color palette every day with HEX codes and previews, ready to copy or open in the Palette Maker. Daily color palette inspiration for your designs.',
+    path: '/daily-palette',
+    index: true,
+  },
+  'quick-create': {
+    title: 'Random Color Palette Generator: Instant Palettes — Prizm',
+    description:
+      'Generate beautiful random color palettes in one click from any base color or harmony rule. Flip swatches, copy HEX codes and save your favorites.',
+    path: '/quick-create',
+    index: true,
+  },
+  'palette-maker': {
+    title: 'Color Palette Maker with Accessibility Grade — Prizm',
+    description:
+      'Build a custom color palette of 2–10 colors, name each swatch, start from curated presets, and get an instant accessibility grade. Free palette maker.',
+    path: '/palette-maker',
+    index: true,
+  },
+  'gradient-generator': {
+    title: 'CSS Gradient Generator: Linear, Radial & Conic — Prizm',
+    description:
+      'Create smooth multi-color CSS gradients: linear, radial and conic, in OKLCH, Lab or sRGB. Copy the CSS code or export a PNG background. Free and online.',
+    path: '/gradient-generator',
+    index: true,
+  },
+  eyedropper: {
+    title: 'Image Color Picker: Extract Colors from Images — Prizm',
+    description:
+      'Pick exact colors from any image with a pixel loupe and extract its dominant color palette. Upload, paste or drop an image, or load one from a link.',
+    path: '/eyedropper',
+    index: true,
+  },
+  'photo-editor': {
+    title: 'Free Online Photo Editor: Filters & Color Effects — Prizm',
+    description:
+      'Adjust exposure, contrast, saturation and hue, apply filters and color effects, and export a PNG, all in your browser. A free online photo editor.',
+    path: '/photo-editor',
+    index: true,
+  },
+  contrast: {
+    title: 'Color Contrast Checker: WCAG AA & AAA — Prizm',
+    description:
+      'Check text and background color contrast against WCAG 2.2 AA and AAA, preview it live, preview color blindness, and get accessible color fixes. Free tool.',
+    path: '/contrast',
+    index: true,
+  },
+  'design-preview': {
+    title: 'Website Color Scheme Preview: Test Palettes on a UI — Prizm',
+    description:
+      'Preview your color palette on a live website mockup: map colors to background, surface, buttons and text, try presets, and share your webpage palette.',
+    path: '/design-preview',
+    index: true,
+  },
+  'css-generator': {
+    title: 'CSS Color Variables & Design Tokens Generator — Prizm',
+    description:
+      'Turn a color palette into CSS custom properties, SCSS variables, Tailwind theme colors and design tokens JSON. Copy the code or download a bundle.',
+    path: '/css-generator',
+    index: true,
+  },
+  feed: {
+    title: 'Color Palette Community & Inspiration Feed — Prizm',
+    description:
+      'Discover color palettes, gradients, webpage themes and code snippets shared by designers and developers in the Prizm community. Like, save and reuse them.',
+    path: '/feed',
+    index: true,
+  },
+  ai: {
+    title: 'Prizm AI: AI Color Palette Generator & Color Assistant',
+    description:
+      'Describe a mood, brand or idea and Prizm AI suggests color palettes, explains color theory, and helps you choose website and UI colors. Try it free.',
+    path: '/prizm-ai',
+    index: true,
+  },
+  updates: {
+    title: 'Updates & Changelog — Prizm',
+    description:
+      'What’s new in Prizm: release notes, new color tools, design features, and improvements to the Prizm color studio and Developer Portal.',
+    path: '/updates',
+    index: true,
+  },
+  about: {
+    title: 'About Prizm Studios — Independent Color & Design Platform',
+    description:
+      'Prizm Studios is an independently developed creative and development platform bringing color tools, developer resources and a community into one place.',
+    path: '/about',
+    index: true,
+  },
+  // Account and private pages: not for search results.
+  messages: { title: 'Messages — Prizm', description: 'Your private messages on Prizm.', path: '/messages', index: false },
+  saved: { title: 'Saved Palettes — Prizm', description: 'Your saved colors and palettes on Prizm.', path: '/saved', index: false },
+  profile: { title: 'Profile — Prizm', description: 'Your Prizm profile.', path: '/profile', index: false },
+  settings: { title: 'Settings — Prizm', description: 'Your Prizm settings.', path: '/settings', index: false },
+  developer: {
+    title: 'Administrator Tools — Prizm',
+    description: 'Prizm administration.',
+    path: '/administrator-tools',
+    index: false,
+  },
+};
+
+export function seoForPage(pageId: string): SeoPage {
+  return SEO_PAGES[pageId] || SEO_PAGES.home;
+}
