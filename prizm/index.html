@@ -155,6 +155,31 @@
       </a>
       <!-- Prodo Pulse benchmark badge (their snippet, unchanged) -->
       <a href="https://useprodo.com/b/?id=1772481a9e&v=pp-3f8fde21a2f9b4a59fb9"><img src="https://x4mu5f5dcw5ufhl3cyrkyoezfe0yfknc.lambda-url.us-east-1.on.aws/badge/1772481a9e.svg" alt="Prizm Studios benchmark score on Prodo Pulse" height="22"></a>
+      <!-- Google Tag Manager (GTM-MC8FWJFN). Respects the cookie banner through Google Consent Mode:
+           analytics stays "denied" until the visitor accepts analytics cookies, and ad storage is
+           always denied (the banner never asks about ads). The banner updates consent live; see
+           syncGoogleConsent in src/utils/cookieConsent.ts. -->
+      <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-N94WHZ3X"></script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        (function () {
+          var analytics = false;
+          try {
+            var c = JSON.parse(window.localStorage.getItem('prizm_cookie_consent') || 'null');
+            analytics = Boolean(c && c.analytics === true);
+          } catch (e) {}
+          gtag('consent', 'default', {
+            analytics_storage: analytics ? 'granted' : 'denied',
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied'
+          });
+        })();
+        gtag('js', new Date());
+        // Standard GTM start event, so tags set to fire on page load ("All Pages") run.
+        dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      </script>
     </footer>
     <script type="module" src="/src/main.tsx"></script>
   </body>

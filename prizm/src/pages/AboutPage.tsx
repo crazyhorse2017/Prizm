@@ -6,9 +6,9 @@ import {
   Code2,
   Compass,
   Database,
-  Heart,
   Layers,
   Palette,
+  PenTool,
   Server,
   Sparkles,
   Terminal,
@@ -326,19 +326,20 @@ export function AboutPage() {
             </div>
             <div className="space-y-4 lg:pt-14">
               {(
-                  [
+                [
                   {
                     role: 'Founder & Lead Developer',
+                    sub: 'Ghost',
                     tags: ['Direction', 'Development', 'Interface design', 'Maintenance'],
                     icon: Code2,
-                    hue: '#8B75C9',
+                    hue: '#76769E',
                   },
                   {
-                    role: 'Design Input & Support',
-                    sub: 'My sister',
-                    tags: ['Design input', 'Feature ideas', 'Encouragement'],
-                    icon: Heart,
-                    hue: '#E58B72',
+                    role: 'Design Input',
+                    sub: 'Maggie',
+                    tags: ['Design input', 'Feature ideas'],
+                    icon: PenTool,
+                    hue: '#008996',
                   },
                   {
                     role: 'Learning & Troubleshooting',
@@ -378,8 +379,6 @@ export function AboutPage() {
                           <Icon size={24} />
                         </span>
                       )}
-                        <Icon size={24} />
-                      </span>
                       <div className="min-w-0">
                         <div className="text-base font-bold text-[var(--text)]">{p.role}</div>
                         {p.sub ? <div className="text-xs text-[var(--text-secondary)]">{p.sub}</div> : null}

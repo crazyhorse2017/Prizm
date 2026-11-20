@@ -132,6 +132,42 @@ function removeAllGuestKeys(store: any): void {
   }
 }
 
+/**
+ * Tells Google Tag Manager (index.html) about the visitor's analytics choice via Google Consent
+ * Mode. Ad storage is always denied: the banner never asks about advertising. Turning analytics
+ * off also removes Google Analytics cookies that were set while it was on.
+ */
+export function syncGoogleConsent(consent: Pick<CookieConsentState, 'analytics'>): void {
+  if (typeof window === 'undefined') return;
+  const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+  try {
+    w.gtag?.('consent', 'update', {
+      analytics_storage: consent.analytics ? 'granted' : 'denied',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+    });
+  } catch {
+    // Tag manager not loaded (e.g. blocked by an extension): nothing to update.
+  }
+  if (!consent.analytics && typeof document !== 'undefined') {
+    try {
+      const host = window.location.hostname;
+      const parts = host.split('.');
+      const domains = ['', host, parts.length > 1 ? `.${parts.slice(-2).join('.')}` : ''];
+      document.cookie.split(';').forEach((c) => {
+        const name = c.split('=')[0].trim();
+        if (!/^(_ga|_gid|_gat)/.test(name)) return;
+        for (const d of domains) {
+          document.cookie = `${name}=; Max-Age=0; path=/${d ? `; domain=${d}` : ''}`;
+        }
+      });
+    } catch {
+      // ignore
+    }
+  }
+}
+
 export function getCookieConsent(customStorage: any = null): CookieConsentState {
   const store = getStorage(customStorage);
   if (!store) {
@@ -168,6 +204,7 @@ export function acceptAllCookies(customStorage: any = null): CookieConsentState 
       // ignore quota errors
     }
   }
+  syncGoogleConsent(consent);
   return consent;
 }
 
@@ -182,6 +219,7 @@ export function declineCookies(customStorage: any = null): CookieConsentState {
       // ignore
     }
   }
+  syncGoogleConsent(consent);
   return consent;
 }
 
@@ -205,6 +243,7 @@ export function saveCustomCookies(
       // ignore
     }
   }
+  syncGoogleConsent(consent);
   return consent;
 }
 
@@ -217,6 +256,8 @@ export function resetCookieBanner(customStorage: any = null): CookieConsentState
       // ignore
     }
   }
+  // Back to "not decided": analytics off until the visitor chooses again.
+  syncGoogleConsent({ analytics: false });
   return { decided: false, preferences: false, analytics: false };
 }
 
