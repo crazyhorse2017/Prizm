@@ -29,11 +29,11 @@ Long-tail = phrases the page content should mention naturally.
 
 | Page | Primary | Secondary | Long-tail (content) |
 |---|---|---|---|
-| `/` | **free color palette generator**, **color tools** | free online color tools, online color studio, all in one color tool, color toolkit, color tools without signup | color website for designers, color website for developers, browser based color tools, no download color tools, free color tools for designers and developers |
+| `/` | **free color palette generator**, **color tools** | free online color tools, online color studio, color website, all in one color tool, color toolkit, color tools without signup | color tools for designers, color tools for developers, color tools for creatives, color tools for creative projects, color website for designers, color website for developers, browser based color tools, no download color tools, free color tools for designers and developers |
 | `/palette-maker` | **color palette maker** | color palette creator, custom color palette generator, color palette builder, color palette editor | how to make a color palette, how to create a color palette, how many colors should a website have, color palette generator with hex codes, accessible color palette generator |
 | `/quick-create` | **random color palette generator** | color scheme generator, color combination generator, color palette generator from one color | aesthetic color palette generator, generate color palette from scratch, color scheme generator from a single color |
 | `/harmony` | **color harmony generator**, **color wheel** | complementary / analogous / triadic / tetradic / split complementary / monochromatic color generator, interactive color wheel, online color wheel | what is color harmony, what is a complementary color scheme, how to find complementary colors, color harmony explained |
-| `/pairing` | **colors that go together** | color combination finder, matching colors generator, color matching tool | what colors go together, colors that complement each other, how to combine colors, colors that clash, color compatibility checker |
+| `/pairing` | **colors that go together** | color combination finder, matching colors generator, color matching tool | what colors go together, colors that complement each other, how to combine colors, colors that clash, colors that should not be combined, color compatibility checker |
 | `/gradient-generator` | **CSS gradient generator** | linear / radial / conic gradient generator, gradient background generator, multi color gradient generator | how to make a CSS gradient, gradient CSS code, OKLCH gradient generator, smooth color gradients, gradient background maker |
 | `/explorer` | **HEX to RGB / HSL / OKLCH converter** | color code converter, color picker with HEX RGB HSL, color format converter | what is the difference between RGB and HSL, how to convert HEX to RGB, OKLCH color picker |
 | `/catalog` | **color names** (975 named colors) | color name finder, color codes list, HTML color names | color meaning, color psychology, find color by name |
@@ -65,9 +65,9 @@ guide before it can rank. Highest value first:
 
 ## 5. Removed from your list (and why)
 
-- **Duplicates**: `UI/UX color palette generator`, `monochromatic color palette generator`, `color palette ideas`, `color inspiration`, `color palette for illustrations` appeared twice.
+- **Duplicates**: `UI/UX color palette generator`, `monochromatic color palette generator`, `color palette ideas`, `color palette inspiration`, `color inspiration`, `color palette for illustrations`, `color tools for developers`, `aesthetic gradient generator` and `how to find complementary colors` each appear twice (kept once).
 - **Too vague to win or convert**: `color utilities`, `color workspace`, `color ecosystem`, `next generation color tools`, `design tool ecosystem`, `intelligent color combinations`, `adaptive color palettes`, `modern creative web applications`. Nobody searches these, so they waste title space.
-- **Unrelated to what Prizm offers**: `productivity tools for developers`, `useful websites for developers`, `indie maker tools`, `tools for indie hackers`. Broad lists dominated by "top 50 tools" articles. Better earned by getting Prizm *listed in* those articles (backlinks).
+- **Unrelated to what Prizm offers**: `productivity tools for developers`, `useful websites for developers`, `indie maker tools`, `tools for indie hackers`, `online tools for independent creators`. Broad lists dominated by "top 50 tools" articles. Better earned by getting Prizm *listed in* those articles (backlinks).
 - **Off-intent**: `bad color combinations`, `colors that don't go together`. Low value alone; covered by `/pairing` content (`colors that clash`).
 
 ## 6. Added (missing from your list, and Prizm already does them)
@@ -77,9 +77,46 @@ guide before it can rank. Highest value first:
 `extract colors from image`, `image to color palette`, `Tailwind color palette generator`,
 `design tokens generator`, `AI palette from text description`, `free online photo editor`.
 
-## 7. Outside the code (needed to actually rank)
+## 7. Your steps (outside the code; needed to actually rank)
 
-1. **Google Search Console**: verify `prizmstudios.app`, submit `https://prizmstudios.app/sitemap.xml`, and use *URL Inspection → Request indexing* on the main tool pages.
-2. **Bing Webmaster Tools**: import from Search Console (Bing also powers DuckDuckGo and many AI search tools).
-3. **Links from other sites**: launch directories (done), design/dev communities, "best color tools" articles and newsletters. Links are the biggest ranking factor a new site lacks.
-4. **Watch Search Console → Performance** monthly: it shows which searches already show Prizm. Strengthen pages for phrases where Prizm sits at positions 8–20.
+Do these after the current version is deployed, so Google sees the new titles, descriptions and
+structured data.
+
+**Step 1: Add Prizm to Google Search Console** (once, about 10 minutes)
+1. Go to search.google.com/search-console and sign in with the Google account you want to own it.
+2. Choose **Add property → Domain**, enter `prizmstudios.app`.
+3. Google shows a **TXT record** (`google-site-verification=…`). In the Cloudflare dashboard open
+   **prizmstudios.app → DNS → Records → Add record**: Type `TXT`, Name `@`, Content = that value. Save.
+4. Back in Search Console, press **Verify** (DNS can take a few minutes; retry if needed).
+
+**Step 2: Submit the sitemap**
+1. In Search Console: **Sitemaps** (left menu) → enter `sitemap.xml` → **Submit**.
+2. It should say *Success* with about 20 pages discovered.
+
+**Step 3: Ask Google to index the main pages now**
+Paste each into the **URL Inspection** bar at the top, then press **Request indexing**:
+`https://prizmstudios.app/`, `/palette-maker`, `/gradient-generator`, `/harmony`, `/contrast`,
+`/eyedropper`, `/explorer`, `/prizm-ai`, `/about`. (Google limits this to roughly 10 a day.)
+
+**Step 4: Check the structured data**
+Open search.google.com/test/rich-results, enter `https://prizmstudios.app/`. It should find
+*Organization*, *WebSite* and *Software App / WebApplication* with no errors.
+
+**Step 5: Bing (covers Bing, DuckDuckGo, Yahoo and many AI search tools)**
+Go to bing.com/webmasters → **Import from Google Search Console** → pick `prizmstudios.app`.
+
+**Step 6: Get links from other sites** (ongoing; the biggest factor a new site lacks)
+- Launch directories: done (Product Hunt, Launch Orbit, Submit Your Startup, Launchpadly, Prodo).
+- Post Prizm where designers/developers share tools (design and web-dev subreddits' "show off"
+  threads, Designer News, dev.to, Hacker News "Show HN", Indie Hackers), with a genuine post, not spam.
+- Ask writers of "best free color tools" articles and newsletters to include Prizm.
+- Link to prizmstudios.app from your own profiles (GitHub, LinkedIn, social bios).
+
+**Step 7: Check progress monthly**
+In Search Console → **Performance**, look at *Queries*: these are searches Prizm already appears
+for. Phrases at average position **8–20** are the best to improve: strengthen that page's content
+and title around the phrase. Expect brand searches (Prizm Studios) within weeks; specific tool
+phrases over a few months.
+
+**Later (bigger wins): new content pages**, see section 4: per-color palette pages, how-to guides,
+and fair comparison pages.
