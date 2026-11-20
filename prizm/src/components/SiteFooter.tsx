@@ -110,11 +110,8 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--text-secondary)]">
+        <div className="max-w-[1600px] mx-auto px-5 sm:px-8 py-4 text-[12px] text-[var(--text-secondary)]">
           <span>© {new Date().getFullYear()} Prizm Studios. Independently developed.</span>
-          <a href={STUDIO_PAGE_TO_PATH.about} onClick={go('about')} className={linkClass}>
-            Our story →
-          </a>
         </div>
       </div>
     </footer>

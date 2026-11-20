@@ -344,6 +344,10 @@ export function AboutPage() {
                   tags: ['Troubleshooting', 'Learning new tools'],
                   icon: Terminal,
                   hue: '#E0A45A',
+                  logo: '/about/claude-logo.webp',
+                  },
+                ] as { role: string; sub?: string; tags: string[]; icon: LucideIcon; hue: string; logo?: string }[]
+              ).map((p, i) => {
                 },
               ].map((p, i) => {
                 const Icon = p.icon;
