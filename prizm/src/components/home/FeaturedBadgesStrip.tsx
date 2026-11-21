@@ -144,6 +144,30 @@ const FEATURED_BADGES: readonly FeaturedBadge[] = [
     ),
   },
   {
+    id: 'nxgn-tools',
+    kind: 'pill',
+    href: 'https://www.nxgntools.com/tools/prizm-studios?utm_source=prizm-studios',
+    rel: 'noopener',
+    kicker: 'Featured on',
+    name: 'NxGn Tools',
+    ariaLabel: 'Prizm Studios is featured on NxGn Tools (opens in a new tab)',
+    themeClass: 'prizm-nxgn-badge',
+    // A forward chevron ("next gen"), in the pill's style.
+    logo: (
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
+        <circle cx="10" cy="10" r="10" fill="currentColor" />
+        <path
+          d="M6 6.2 9.6 10 6 13.8M10.6 6.2 14.2 10l-3.6 3.8"
+          fill="none"
+          stroke="var(--badge-bg)"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
+  {
     id: 'google',
     kind: 'pill',
     href: 'https://www.google.com/search?q=Prizm+Studios',

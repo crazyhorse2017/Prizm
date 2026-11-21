@@ -623,6 +623,12 @@ html:not(.dark) .prizm-google-badge { --badge-bg: #FFFFFF; --badge-fg: #1A56B8; 
 html:not(.dark) .prizm-google-badge:focus-visible { outline-color: #1A56B8; }
 html:not(.dark)[data-high-contrast="true"] .prizm-google-badge { --badge-fg: #123F8A; }
 
+/* NxGn Tools: amber. Dark: ink on amber. Light: deep amber on white (AAA). */
+.prizm-nxgn-badge { --badge-bg: #FBBF24; --badge-fg: #0B0F19; }
+html:not(.dark) .prizm-nxgn-badge { --badge-bg: #FFFFFF; --badge-fg: #7A4206; }
+html:not(.dark) .prizm-nxgn-badge:focus-visible { outline-color: #7A4206; }
+html:not(.dark)[data-high-contrast="true"] .prizm-nxgn-badge { --badge-fg: #6B3A06; }
+
 /* Microsoft Clarity: rose. Dark: ink on rose is 7.4:1. Light: deep rose on white is 8.4:1 (AAA). */
 .prizm-clarity-badge { --badge-bg: #F472B6; --badge-fg: #0B0F19; }
 html:not(.dark) .prizm-clarity-badge { --badge-bg: #FFFFFF; --badge-fg: #9D174D; }
