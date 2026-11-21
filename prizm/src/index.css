@@ -623,6 +623,11 @@ html:not(.dark) .prizm-google-badge { --badge-bg: #FFFFFF; --badge-fg: #1A56B8; 
 html:not(.dark) .prizm-google-badge:focus-visible { outline-color: #1A56B8; }
 html:not(.dark)[data-high-contrast="true"] .prizm-google-badge { --badge-fg: #123F8A; }
 
+/* Buy Me a Coffee: their signature yellow in both themes, black text (15.6:1), like their button. */
+.prizm-bmc-badge,
+html:not(.dark) .prizm-bmc-badge { --badge-bg: #FFDD00; --badge-fg: #000000; }
+html:not(.dark) .prizm-bmc-badge:focus-visible { outline-color: #000000; }
+
 /* NxGn Tools: amber. Dark: ink on amber. Light: deep amber on white (AAA). */
 .prizm-nxgn-badge { --badge-bg: #FBBF24; --badge-fg: #0B0F19; }
 html:not(.dark) .prizm-nxgn-badge { --badge-bg: #FFFFFF; --badge-fg: #7A4206; }
