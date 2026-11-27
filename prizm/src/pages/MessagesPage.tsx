@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
+  ArrowUpRight,
   Check,
   CheckCheck,
   Clock,
@@ -67,6 +68,8 @@ import {
   getPastedFiles,
   processIncomingFiles,
   downloadDataUrl,
+  rasterDataUrlType,
+  saveMessageImage,
 } from '../utils/attachmentFiles.ts';
 import type { PendingAttachment } from '../utils/attachmentFiles.ts';
 import { DEFAULT_REACTION_EMOJI } from '../utils/emoji.ts';
@@ -428,7 +431,18 @@ function AttachmentCard({
   return null;
 }
 
-export function MessagesPage() {
+export interface MessagesPageProps {
+  /**
+   * 'page' is the full Messages route. 'compact' is the same inbox (same encryption, polling and
+   * sending) laid out to fill the topbar's quick Messages modal.
+   */
+  variant?: 'page' | 'compact';
+  /** Compact only: "Open Messages" footer button; receives the open conversation's @username. */
+  onOpenFullPage?: (peerUsername: string | null) => void;
+}
+
+export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageProps = {}) {
+  const compact = variant === 'compact';
   const {
     user,
     setUser,
@@ -1020,7 +1034,7 @@ export function MessagesPage() {
       if (fitted !== pendingFiles) setPendingFiles(fitted);
       const fileAttachments: DmAttachment[] = fitted.map((a) =>
         a.kind === 'image'
-          ? { type: 'image', dataUrl: a.dataUrl, alt: a.name }
+          ? { type: 'image', dataUrl: a.dataUrl, alt: a.name, originalType: a.originalMimeType || a.mimeType }
           : { type: 'file', name: a.name, mimeType: a.mimeType, size: a.size, dataUrl: a.dataUrl }
       );
       const replyRef = replyingTo
@@ -1436,6 +1450,30 @@ export function MessagesPage() {
         onSelect: () => void copyMessageText(view),
       },
     ];
+    // "Save image" for messages that carry images: each one is saved as the type it was uploaded as.
+    const savable = (view.payload.attachments || []).filter(
+      (a): a is Extract<DmAttachment, { type: 'image' }> =>
+        a.type === 'image' && typeof a.dataUrl === 'string' && Boolean(rasterDataUrlType(a.dataUrl))
+    );
+    if (savable.length > 0) {
+      items.push({
+        id: 'save-image',
+        label: savable.length > 1 ? `Save ${savable.length} images` : 'Save image',
+        icon: <Download size={14} />,
+        onSelect: () => {
+          void (async () => {
+            let saved = 0;
+            for (let i = 0; i < savable.length; i++) {
+              if (await saveMessageImage(savable[i], view.record.createdAt, i, savable.length)) saved += 1;
+              // Small gaps so browsers don't drop back-to-back downloads.
+              if (i < savable.length - 1) await new Promise((r) => window.setTimeout(r, 250));
+            }
+            if (saved) showToast(saved > 1 ? `Saved ${saved} images` : 'Image saved', 'success');
+            else showToast('This image could not be saved.', 'error');
+          })();
+        },
+      });
+    }
     if (canModify) {
       items.push(
         { id: 'edit', label: 'Edit', icon: <Pencil size={14} />, onSelect: () => startEditMessage(view) },
@@ -1607,21 +1645,24 @@ export function MessagesPage() {
   );
 
   return (
-    <div className="space-y-3 pb-6">
-      {/* Header */}
+    // data-clarity-mask: decrypted messages must never appear in Microsoft Clarity session recordings.
+    <div data-clarity-mask="true" className={compact ? 'h-full min-h-0 flex flex-col gap-2.5' : 'space-y-3 pb-6'}>
+      {/* Header (the compact modal shows its own title, so only the search stays) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-2xl font-extrabold text-[var(--text)] tracking-tight">Messages</h1>
-          <span
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-[11px] font-semibold text-emerald-300 prizm-ui-noselect"
-            title="End-to-end encrypted with ECDH P-256 + AES-GCM. Prizm stores only ciphertext."
-          >
-            <ShieldCheck size={12} />
-            <span>End-to-end encrypted</span>
-          </span>
-        </div>
+        {compact ? null : (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-extrabold text-[var(--text)] tracking-tight">Messages</h1>
+            <span
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-[11px] font-semibold text-emerald-300 prizm-ui-noselect"
+              title="End-to-end encrypted with ECDH P-256 + AES-GCM. Prizm stores only ciphertext."
+            >
+              <ShieldCheck size={12} />
+              <span>End-to-end encrypted</span>
+            </span>
+          </div>
+        )}
 
-        <form onSubmit={handleLookupOrOpenHandle} className="relative w-full sm:w-80">
+        <form onSubmit={handleLookupOrOpenHandle} className={`relative w-full ${compact ? '' : 'sm:w-80'}`}>
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search
@@ -1748,9 +1789,21 @@ export function MessagesPage() {
       ) : null}
 
       {/* Main Split Inbox */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:h-[calc(100dvh-11.5rem)] lg:min-h-[34rem]">
+      <div
+        className={
+          compact
+            ? 'flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-2.5'
+            : 'grid grid-cols-1 lg:grid-cols-12 gap-3 lg:h-[calc(100dvh-11.5rem)] lg:min-h-[34rem]'
+        }
+      >
         {/* Left Thread Sidebar */}
-        <aside className="lg:col-span-4 xl:col-span-3 rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-3 flex flex-col gap-3 min-h-0 max-h-[70dvh] lg:max-h-none">
+        <aside
+          className={
+            compact
+              ? 'md:col-span-5 lg:col-span-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] p-2.5 flex flex-col gap-2.5 min-h-0 max-h-[40%] md:max-h-none shrink-0'
+              : 'lg:col-span-4 xl:col-span-3 rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-3 flex flex-col gap-3 min-h-0 max-h-[70dvh] lg:max-h-none'
+          }
+        >
           <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
             <button
               type="button"
@@ -1788,7 +1841,7 @@ export function MessagesPage() {
           </div>
 
           {/* Friends Quick Strip when starting new DM */}
-          {friends.length > 0 ? (
+          {friends.length > 0 && !compact ? (
             <div className="space-y-1.5">
               <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] px-1">
                 Friends Quick Pick
@@ -1852,7 +1905,7 @@ export function MessagesPage() {
                     <AvatarBox
                       src={t.peer.avatarDataUrl}
                       name={t.peer.displayName || t.peer.username}
-                      sizeClass="w-11 h-11"
+                      sizeClass={compact ? 'w-9 h-9' : 'w-11 h-11'}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
@@ -1905,7 +1958,13 @@ export function MessagesPage() {
         </aside>
 
         {/* Right Conversation Workspace */}
-        <section className="lg:col-span-8 xl:col-span-9 rounded-3xl bg-[var(--surface)] border border-[var(--border)] flex flex-col overflow-hidden min-h-0 h-[75dvh] lg:h-auto">
+        <section
+          className={
+            compact
+              ? 'md:col-span-7 lg:col-span-8 flex-1 md:flex-none rounded-2xl bg-[var(--background)] border border-[var(--border)] flex flex-col overflow-hidden min-h-0'
+              : 'lg:col-span-8 xl:col-span-9 rounded-3xl bg-[var(--surface)] border border-[var(--border)] flex flex-col overflow-hidden min-h-0 h-[75dvh] lg:h-auto'
+          }
+        >
           {!activePeerInfo ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
               <div className="w-14 h-14 rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] flex items-center justify-center">
@@ -2783,6 +2842,19 @@ export function MessagesPage() {
           )}
         </section>
       </div>
+
+      {compact && onOpenFullPage ? (
+        <div className="flex justify-center shrink-0 prizm-ui-noselect">
+          <button
+            type="button"
+            onClick={() => onOpenFullPage(activePeerUsername)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:border-[var(--accent)]/50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          >
+            <span>Open Messages page</span>
+            <ArrowUpRight size={13} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
 
       {/* Message interaction overlays (portaled, never clipped by the chat container) */}
       {contextMenu ? (

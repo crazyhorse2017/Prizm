@@ -245,13 +245,13 @@ export function QuickCreatePage() {
                   className="prizm-flip-face rounded-2xl border border-[var(--border)] p-5 flex flex-col justify-between text-left shadow-md cursor-pointer prizm-ui-noselect"
                   style={{ backgroundColor: hex, color: fg }}
                 >
-                  <div className="flex items-center justify-between w-full text-[11px] font-bold uppercase tracking-wider opacity-80">
+                  <div className="flex items-center justify-between w-full text-[11px] font-bold uppercase tracking-wider">
                     <span>Swatch {idx + 1}</span>
                     <span>Tap to Flip</span>
                   </div>
                   <div>
                     <div className="text-2xl font-mono font-bold tracking-tight">{hex}</div>
-                    <div className="text-[11px] font-mono opacity-80 mt-0.5">
+                    <div className="text-[11px] font-mono mt-0.5">
                       {formatRgb(hexToRgb(hex))}
                     </div>
                   </div>

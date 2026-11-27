@@ -4,9 +4,12 @@ import {
   AlertCircle,
   Bookmark,
   Check,
+  ClipboardPaste,
   Compass,
   Copy,
   Image,
+  Link2,
+  Loader2,
   Palette,
   Pipette,
   RotateCcw,
@@ -27,6 +30,7 @@ import {
 import { COLOR_CATALOG, findSimilarColors } from '../data/colorCatalog.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
+import { firstUriFromList, imageNameFromUrl, looksLikeImageLink } from '../utils/imageLinks.ts';
 
 const MAX_CANVAS_SIDE = 1200;
 const LOUPE_GRID_SIZE = 9;
@@ -133,6 +137,23 @@ function drawProceduralSampleArtwork(canvas: HTMLCanvasElement) {
   });
 }
 
+const IS_MAC =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+/** The paste shortcut, as people on this device know it. */
+const PASTE_SHORTCUT = IS_MAC ? '⌘V' : 'Ctrl+V';
+
+/** Decodes an image (cors: ask the image's site for permission to read its pixels). */
+function loadImageElement(src: string, cors: boolean): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    if (cors) img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Image could not be loaded.'));
+    img.src = src;
+  });
+}
+
 function readLoupePatch(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -188,6 +209,8 @@ export function ImageEyedropperPage() {
     isSample: true,
   });
   const [dragActive, setDragActive] = useState(false);
+  const [urlDraft, setUrlDraft] = useState('');
+  const [urlLoading, setUrlLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [selectedHex, setSelectedHex] = useState('#8B75C9');
   const [recentSamples, setRecentSamples] = useState<string[]>([
@@ -263,12 +286,54 @@ export function ImageEyedropperPage() {
     loadSampleArtwork();
   }, [loadSampleArtwork]);
 
+  /**
+   * Draws a decoded image onto the sampling canvas (scaled to ≤ MAX_CANVAS_SIDE). Returns false when
+   * the browser won't let the page read the pixels (a cross-site image without CORS), so the caller
+   * can try another route.
+   */
+  const showImageOnCanvas = useCallback(
+    (img: HTMLImageElement, name: string): boolean => {
+      const canvas = canvasRef.current;
+      if (!canvas) return false;
+      const naturalW = Math.max(1, img.naturalWidth || img.width || 800);
+      const naturalH = Math.max(1, img.naturalHeight || img.height || 600);
+      const scale = Math.min(1, MAX_CANVAS_SIDE / Math.max(naturalW, naturalH));
+      const targetW = Math.max(1, Math.round(naturalW * scale));
+      const targetH = Math.max(1, Math.round(naturalH * scale));
+      // Check readability on a throwaway canvas first: once a canvas has held an unreadable
+      // (cross-site) image it stays locked for good, and the eyedropper would stop working.
+      const probe = document.createElement('canvas');
+      probe.width = 1;
+      probe.height = 1;
+      const probeCtx = probe.getContext('2d');
+      if (!probeCtx) return false;
+      try {
+        probeCtx.drawImage(img, 0, 0, 1, 1);
+        probeCtx.getImageData(0, 0, 1, 1);
+      } catch {
+        return false;
+      }
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return false;
+      canvas.width = targetW;
+      canvas.height = targetH;
+      ctx.clearRect(0, 0, targetW, targetH);
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      const baseName = String(name || 'Image').replace(/\.[^.]+$/, '');
+      setImageMeta({ name: name || 'Image', width: targetW, height: targetH, isSample: false });
+      setPaletteTitle(`${baseName} Palette`.slice(0, 56));
+      runKMeansExtraction();
+      return true;
+    },
+    [runKMeansExtraction]
+  );
+
   const processImageFile = useCallback(
-    (file: File | null | undefined) => {
+    async (file: Blob | null | undefined, displayName?: string, successMessage?: string) => {
       if (!file) return;
+      const name = displayName || (file as File).name || 'Pasted image';
       const looksLikeImage =
-        file.type?.startsWith('image/') ||
-        /\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i.test(file.name || '');
+        file.type?.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i.test(name);
       if (!looksLikeImage) {
         setLoadError('Please choose a valid image file (PNG, JPG, WebP, SVG, or GIF).');
         showToast('Unsupported file type', 'error');
@@ -279,53 +344,211 @@ export function ImageEyedropperPage() {
       setLoadError('');
       setStorageLimitError('');
       const objectUrl = URL.createObjectURL(file);
-      const img = new window.Image();
-
-      img.onload = () => {
-        try {
-          if (seq !== loadSeqRef.current) return;
-          const canvas = canvasRef.current;
-          if (!canvas) return;
-          const naturalW = Math.max(1, img.naturalWidth || img.width || 800);
-          const naturalH = Math.max(1, img.naturalHeight || img.height || 600);
-          const scale = Math.min(1, MAX_CANVAS_SIDE / Math.max(naturalW, naturalH));
-          const targetW = Math.max(1, Math.round(naturalW * scale));
-          const targetH = Math.max(1, Math.round(naturalH * scale));
-
-          canvas.width = targetW;
-          canvas.height = targetH;
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          if (ctx) {
-            ctx.clearRect(0, 0, targetW, targetH);
-            ctx.drawImage(img, 0, 0, targetW, targetH);
-          }
-
-          const baseName = String(file.name || 'Image').replace(/\.[^.]+$/, '');
-          setImageMeta({
-            name: file.name || 'Uploaded Image',
-            width: targetW,
-            height: targetH,
-            isSample: false,
-          });
-          setPaletteTitle(`${baseName} Palette`.slice(0, 56));
-          runKMeansExtraction();
-          showToast(`Loaded "${file.name}" locally (0 bytes uploaded)`, 'success');
-        } finally {
-          URL.revokeObjectURL(objectUrl);
-        }
-      };
-
-      img.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
+      try {
+        const img = await loadImageElement(objectUrl, false);
+        if (seq !== loadSeqRef.current) return;
+        if (!showImageOnCanvas(img, name)) throw new Error('unreadable');
+        showToast(successMessage || `Loaded "${name}" locally (0 bytes uploaded)`, 'success');
+      } catch {
         if (seq !== loadSeqRef.current) return;
         setLoadError('Could not decode this image in the browser.');
         showToast('Failed to read image file', 'error');
-      };
-
-      img.src = objectUrl;
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
     },
-    [runKMeansExtraction, showToast]
+    [showImageOnCanvas, showToast]
   );
+
+  /**
+   * Loads an image from a link. Tries the image's own site first (works when it allows cross-site
+   * reads); otherwise fetches it through Prizm's image fetcher (/api/image-proxy), which only
+   * returns verified raster images and stores nothing.
+   */
+  const loadImageFromUrl = useCallback(
+    async (raw: string) => {
+      const link = String(raw || '').trim();
+      if (!link) return;
+      // A pasted data: image link is decoded locally.
+      if (/^data:image\/(png|jpe?g|webp|gif|bmp|avif);base64,/i.test(link)) {
+        try {
+          const blob = await (await fetch(link)).blob();
+          await processImageFile(blob, 'Pasted image', 'Loaded pasted image');
+        } catch {
+          setLoadError('That image data could not be read.');
+        }
+        return;
+      }
+      let parsed: URL;
+      try {
+        parsed = new URL(link);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error('protocol');
+      } catch {
+        setLoadError('Paste a full image link that starts with https://');
+        return;
+      }
+
+      const seq = ++loadSeqRef.current;
+      setLoadError('');
+      setStorageLimitError('');
+      setUrlLoading(true);
+      const name = imageNameFromUrl(parsed);
+      try {
+        // 1. Straight from the image's site (only works when it allows cross-site reads).
+        try {
+          const img = await loadImageElement(parsed.toString(), true);
+          if (seq !== loadSeqRef.current) return;
+          if (showImageOnCanvas(img, name)) {
+            showToast(`Loaded "${name}" from link`, 'success');
+            setUrlDraft('');
+            return;
+          }
+        } catch {
+          // Fall through to Prizm's image fetcher.
+        }
+        if (seq !== loadSeqRef.current) return;
+        // 2. Through Prizm's image fetcher.
+        const res = await fetch(`/api/image-proxy?url=${encodeURIComponent(parsed.toString())}`, {
+          credentials: 'omit',
+        });
+        if (seq !== loadSeqRef.current) return;
+        if (!res.ok) {
+          let message = 'Could not load an image from that link.';
+          try {
+            message = ((await res.json()) as { error?: string })?.error || message;
+          } catch {
+            // keep default
+          }
+          setLoadError(message);
+          showToast(message, 'error');
+          return;
+        }
+        const blob = await res.blob();
+        loadSeqRef.current -= 1; // processImageFile takes the next sequence number itself
+        await processImageFile(blob, name, `Loaded "${name}" from link`);
+        setUrlDraft('');
+      } catch {
+        if (seq === loadSeqRef.current) {
+          setLoadError('Could not load an image from that link.');
+          showToast('Could not load an image from that link.', 'error');
+        }
+      } finally {
+        setUrlLoading(false);
+      }
+    },
+    [processImageFile, showImageOnCanvas, showToast]
+  );
+
+  /** "Paste" button: reads an image (or an image link) from the clipboard. */
+  const pasteFromClipboard = useCallback(async () => {
+    const clip = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+    try {
+      if (clip && typeof clip.read === 'function') {
+        const items = await clip.read();
+        for (const item of items) {
+          const type = item.types.find((t) => t.startsWith('image/'));
+          if (type) {
+            await processImageFile(await item.getType(type), 'Pasted image', 'Loaded image from clipboard');
+            return;
+          }
+        }
+      }
+      if (clip && typeof clip.readText === 'function') {
+        const text = (await clip.readText()).trim();
+        if (looksLikeImageLink(text)) {
+          await loadImageFromUrl(text);
+          return;
+        }
+      }
+      showToast('No image on the clipboard. Copy an image or an image link first.', 'warning');
+    } catch {
+      // Clipboard access blocked or unsupported (e.g. Firefox): the keyboard shortcut always works.
+      showToast(`Press ${PASTE_SHORTCUT} to paste your image`, 'warning');
+    }
+  }, [loadImageFromUrl, processImageFile, showToast]);
+
+  // Ctrl/⌘+V anywhere on the page pastes an image (or an image link). Typing in a text field is
+  // left alone, except that pasting an image file there still loads it.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const data = e.clipboardData;
+      if (!data) return;
+      const file = Array.from(data.files || []).find((f) => f.type.startsWith('image/'));
+      if (file) {
+        e.preventDefault();
+        void processImageFile(file, file.name && file.name !== 'image.png' ? file.name : 'Pasted image', 'Loaded image from clipboard');
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const typing = Boolean(
+        target && (target.closest('input, textarea, select') || target.isContentEditable)
+      );
+      if (typing) return;
+      const text = (data.getData('text/plain') || '').trim();
+      if (looksLikeImageLink(text)) {
+        e.preventDefault();
+        void loadImageFromUrl(text);
+      }
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadImageFromUrl, processImageFile]);
+
+  // Drag and drop anywhere on the page. The drop overlay appears only while something droppable
+  // (files, or an image dragged from another tab) is being dragged over the window.
+  useEffect(() => {
+    let depth = 0;
+    const droppable = (e: DragEvent) => {
+      const types = Array.from(e.dataTransfer?.types || []);
+      return types.includes('Files') || types.includes('text/uri-list');
+    };
+    const onEnter = (e: DragEvent) => {
+      if (!droppable(e)) return;
+      e.preventDefault();
+      depth += 1;
+      setDragActive(true);
+    };
+    const onOver = (e: DragEvent) => {
+      if (!droppable(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    };
+    const onLeave = (e: DragEvent) => {
+      if (!droppable(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragActive(false);
+    };
+    const onDrop = (e: DragEvent) => {
+      if (!droppable(e)) return;
+      e.preventDefault();
+      depth = 0;
+      setDragActive(false);
+      const file = Array.from(e.dataTransfer?.files || [])[0];
+      if (file) {
+        void processImageFile(file);
+        return;
+      }
+      const uri = firstUriFromList(e.dataTransfer?.getData('text/uri-list') || '');
+      if (uri) void loadImageFromUrl(uri);
+    };
+    // Dragging stopped without a drop (Esc, or released outside the window).
+    const onEnd = () => {
+      depth = 0;
+      setDragActive(false);
+    };
+    window.addEventListener('dragenter', onEnter);
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('dragleave', onLeave);
+    window.addEventListener('drop', onDrop);
+    window.addEventListener('dragend', onEnd);
+    return () => {
+      window.removeEventListener('dragenter', onEnter);
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('drop', onDrop);
+      window.removeEventListener('dragend', onEnd);
+    };
+  }, [loadImageFromUrl, processImageFile]);
 
   const inspectCanvasPointer = useCallback((clientX: number, clientY: number): LoupeState | null => {
     const canvas = canvasRef.current;
@@ -453,7 +676,8 @@ export function ImageEyedropperPage() {
             <Pipette className="text-[var(--accent)]" size={26} /> Image Color Eyedropper
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            100% local zero-upload canvas pixel loupe with K-Means (<code className="font-mono">k = 5</code>) dominant palette quantization.
+            Pixel loupe and K-Means (<code className="font-mono">k = 5</code>) dominant palette. Your images are read on
+            your device and never uploaded; links some sites block are fetched through Prizm and not stored.
           </p>
         </div>
 
@@ -509,50 +733,93 @@ export function ImageEyedropperPage() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* Left: Drop Zone + Interactive Canvas & 9x9 Loupe */}
         <div className="xl:col-span-8 space-y-5">
-          {/* Drag-and-Drop Bar */}
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragActive(true);
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                setDragActive(false);
-              }
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragActive(false);
-              const file = e.dataTransfer?.files?.[0];
-              if (file) processImageFile(file);
-            }}
-            className={`rounded-3xl border-2 border-dashed p-5 transition-colors flex flex-wrap items-center justify-between gap-4 ${
-              dragActive
-                ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                : 'border-[var(--border)] bg-[var(--surface)]'
-            }`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
-                <Upload size={20} />
+          {/* Image sources: link, paste, file. (Drag and drop works anywhere on the page.) */}
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void loadImageFromUrl(urlDraft);
+              }}
+            >
+              <div className="relative flex-1 min-w-[200px]">
+                <Link2
+                  size={14}
+                  aria-hidden="true"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
+                />
+                <input
+                  type="url"
+                  inputMode="url"
+                  value={urlDraft}
+                  onChange={(e) => setUrlDraft(e.target.value)}
+                  placeholder="Paste an image link (https://…)"
+                  aria-label="Image link"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                />
               </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-[var(--text)] truncate">
-                  Drop an image here or click Browse File to inspect pixels
+              <button
+                type="submit"
+                disabled={!urlDraft.trim() || urlLoading}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              >
+                {urlLoading ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" /> : <Image size={14} />}
+                {urlLoading ? 'Loading…' : 'Load Link'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void pasteFromClipboard()}
+                title={`Paste an image or image link (${PASTE_SHORTCUT})`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+              >
+                <ClipboardPaste size={14} /> Paste
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+              >
+                <Upload size={14} /> Browse File
+              </button>
+            </form>
+
+            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              <span className="font-semibold text-[var(--text)]">No need to save the image first:</span> press{' '}
+              <kbd className="px-1.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] font-mono text-[10px] text-[var(--text)]">
+                {PASTE_SHORTCUT}
+              </kbd>{' '}
+              to paste a copied image, paste an image link above, or drag an image (or a picture from another tab) anywhere
+              onto this page.
+            </p>
+
+            <div className="text-xs text-[var(--text-secondary)] truncate border-t border-[var(--border)]/70 pt-2.5">
+              Active canvas: <span className="font-semibold text-[var(--text)]">{imageMeta.name}</span> ({imageMeta.width}&times;{imageMeta.height}px, capped &le; {MAX_CANVAS_SIDE}px)
+            </div>
+          </div>
+
+          {/* Drop overlay: only shown while an image is being dragged over the page. */}
+          {dragActive ? (
+            <div
+              aria-hidden="true"
+              className="fixed inset-0 z-[65] pointer-events-none flex items-center justify-center p-6 bg-black/55 backdrop-blur-sm prizm-ui-noselect"
+            >
+              <div className="w-full max-w-xl rounded-3xl border-2 border-dashed border-[var(--accent)] bg-[var(--surface)]/95 shadow-2xl px-8 py-12 text-center space-y-3">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
+                  <Upload size={26} />
                 </div>
-                <div className="text-xs text-[var(--text-secondary)] truncate">
-                  Active canvas: <span className="font-semibold text-[var(--text)]">{imageMeta.name}</span> ({imageMeta.width}&times;{imageMeta.height}px, capped &le; {MAX_CANVAS_SIDE}px)
+                <div className="text-lg font-bold text-[var(--text)]">Drop to inspect this image</div>
+                <div className="text-xs text-[var(--text-secondary)]">
+                  PNG, JPG, WebP, GIF, SVG, or a picture dragged from another tab. Files never leave your device.
                 </div>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
-            >
-              Browse File
-            </button>
+          ) : null}
+          {/* Screen readers hear when dragging starts. */}
+          <div className="sr-only" aria-live="polite">
+            {dragActive ? 'Drop the image anywhere to load it.' : ''}
           </div>
 
           {loadError && (
@@ -692,7 +959,7 @@ export function ImageEyedropperPage() {
             >
               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider prizm-ui-noselect">
                 <span>Selected Pixel</span>
-                <span className="px-2 py-0.5 rounded-full bg-black/20">{nearestCatalogMatch}</span>
+                <span className="px-2 py-0.5 rounded-full prizm-swatch-chip">{nearestCatalogMatch}</span>
               </div>
               <div className="text-2xl font-mono font-extrabold tracking-tight select-text">
                 {selectedHex}

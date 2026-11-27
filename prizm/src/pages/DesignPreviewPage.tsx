@@ -1,9 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Code2, RotateCcw, Share2, Sliders } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Code2, RotateCcw, Share2, Sliders, Undo2 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { assignPaletteRoles, recommendedTextColor } from '../utils/colorMath.ts';
 import type { PaletteRoles } from '../utils/colorMath.ts';
 import { CustomSelect } from '../components/ui/CustomSelect.tsx';
+import {
+  DESIGN_PREVIEW_PRESETS,
+  DESIGN_ROLE_ORDER,
+  matchingDesignPresetId,
+} from '../data/designPreviewPresets.ts';
+import type { DesignPreviewPreset } from '../data/designPreviewPresets.ts';
 
 const ROLE_KEYS: { key: keyof PaletteRoles; label: string }[] = [
   { key: 'background', label: 'Page Background' },
@@ -13,6 +19,7 @@ const ROLE_KEYS: { key: keyof PaletteRoles; label: string }[] = [
   { key: 'accent', label: 'Accent Highlight' },
   { key: 'text', label: 'Body Text' },
 ];
+const ROLE_LABELS = Object.fromEntries(ROLE_KEYS.map((r) => [r.key, r.label])) as Record<keyof PaletteRoles, string>;
 
 export function DesignPreviewPage() {
   const {
@@ -23,6 +30,7 @@ export function DesignPreviewPage() {
     designPreviewRoles,
     setDesignPreviewRoles,
     shareWebpagePaletteToFeed,
+    showToast,
   } = usePrizm();
 
   const [roles, setRoles] = useState<PaletteRoles>(() =>
@@ -38,6 +46,30 @@ export function DesignPreviewPage() {
     setRoles(assignPaletteRoles(activePalette));
   }, [activePalette, designPreviewRoles, setDesignPreviewRoles]);
 
+  // Presets set all six roles at once; the previous roles can be restored once with Undo.
+  const [undoRoles, setUndoRoles] = useState<PaletteRoles | null>(null);
+  const activePresetId = useMemo(() => matchingDesignPresetId(roles), [roles]);
+  const activePreset = DESIGN_PREVIEW_PRESETS.find((p) => p.id === activePresetId) || null;
+
+  const applyPreset = (preset: DesignPreviewPreset) => {
+    if (activePresetId === preset.id) return;
+    setUndoRoles({ ...roles });
+    setRoles({ ...preset.roles });
+    showToast(`Previewing the ${preset.name} preset`);
+  };
+
+  const undoPreset = () => {
+    if (!undoRoles) return;
+    setRoles(undoRoles);
+    setUndoRoles(null);
+  };
+
+  // Preset colors get their names in the role pickers ("Prismarine · Aqua").
+  const presetNames = new Map<string, string>();
+  if (activePreset) {
+    DESIGN_ROLE_ORDER.forEach((k) => presetNames.set(activePreset.roles[k], `${activePreset.name} · ${activePreset.roleNames[k]}`));
+  }
+
   const roleValues = Object.values(roles);
   const allSwatches = [...new Set([...activePalette, '#FFFFFF', '#0B0F19', ...roleValues])];
   const swatchOptions = allSwatches.map((hex, i) => ({
@@ -45,9 +77,11 @@ export function DesignPreviewPage() {
     label:
       i < activePalette.length
         ? `Palette #${i + 1} (${hex})`
-        : hex === '#FFFFFF' || hex === '#0B0F19'
-          ? `Utility (${hex})`
-          : `Custom (${hex})`,
+        : presetNames.has(hex)
+          ? `${presetNames.get(hex)} (${hex})`
+          : hex === '#FFFFFF' || hex === '#0B0F19'
+            ? `Utility (${hex})`
+            : `Custom (${hex})`,
   }));
 
   return (
@@ -97,6 +131,56 @@ export function DesignPreviewPage() {
           </button>
         </div>
       </div>
+
+      {/* Presets: six colors, one per webpage role */}
+      <section aria-labelledby="design-presets-title" className="space-y-2.5">
+        <div className="flex items-center justify-between gap-3 prizm-ui-noselect">
+          <h2 id="design-presets-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+            Presets <span className="normal-case tracking-normal font-medium">· 6 colors, one per role</span>
+          </h2>
+          {undoRoles ? (
+            <button
+              type="button"
+              onClick={undoPreset}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+            >
+              <Undo2 size={12} /> Undo
+            </button>
+          ) : null}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+          {DESIGN_PREVIEW_PRESETS.map((preset) => {
+            const active = activePresetId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPreset(preset)}
+                aria-pressed={active}
+                title={DESIGN_ROLE_ORDER.map((k) => `${ROLE_LABELS[k]}: ${preset.roleNames[k]} ${preset.roles[k]}`).join('\n')}
+                className={`text-left rounded-2xl border bg-[var(--surface)] p-3 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect ${
+                  active ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : 'border-[var(--border)] hover:border-[var(--accent)]/60'
+                }`}
+              >
+                <div className="flex h-9 rounded-lg overflow-hidden border border-[var(--border)]">
+                  {DESIGN_ROLE_ORDER.map((k) => (
+                    <span key={k} className="flex-1" style={{ backgroundColor: preset.roles[k] }} />
+                  ))}
+                </div>
+                <div className="mt-2.5 flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-[var(--text)] truncate">{preset.name}</span>
+                  {active ? (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-[var(--accent)]">
+                      <Check size={11} /> In use
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)] leading-snug line-clamp-2">{preset.vibe}</p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Manual Role Swapper Controls */}
       <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

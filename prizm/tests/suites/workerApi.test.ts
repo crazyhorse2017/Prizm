@@ -1855,6 +1855,10 @@ export function createMockD1() {
             store.site_settings.push({ key, value_json, updated_by, updated_at });
           }
           return { meta: { changes: 1 }, changes: 1 };
+        } else if (q.startsWith('DELETE FROM site_settings WHERE key = ?')) {
+          const before = store.site_settings.length;
+          store.site_settings = store.site_settings.filter((s: any) => s.key !== params[0]);
+          return { meta: { changes: before - store.site_settings.length } };
         } else if (q.startsWith('DELETE FROM posts WHERE author_id = ?')) {
           store.posts = store.posts.filter((p) => p.author_id !== params[0]);
         } else if (q.startsWith('DELETE FROM posts WHERE id = ?')) {
@@ -4239,6 +4243,106 @@ export function register(test: any, assert: any): void {
       env
     );
     assert.equal(notFoundTable.status, 404);
+
+    // 3b. Owner database export (Excel) + live Google Sheet token
+    const modExportRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/export/database', { headers: { Authorization: modAuthHeader } }),
+      env
+    );
+    assert.equal(modExportRes.status, 403, 'Only the Owner can export the database');
+    const modTokenRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/live-sheet/token', {
+        method: 'POST',
+        headers: { Authorization: modAuthHeader },
+      }),
+      env
+    );
+    assert.equal(modTokenRes.status, 403, 'Only the Owner can create a live sheet token');
+
+    const ownerExportRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/export/database', { headers: { Authorization: ownerAuthHeader } }),
+      env
+    );
+    assert.equal(ownerExportRes.status, 200);
+    const ownerExport = await ownerExportRes.json();
+    const exportedUsers = ownerExport.tables.find((t: any) => t.name === 'users');
+    assert.ok(exportedUsers && exportedUsers.rows.length >= 3, 'users table is exported');
+    const pwIdx = exportedUsers.columns.indexOf('password_hash');
+    assert.ok(pwIdx >= 0);
+    for (const row of exportedUsers.rows) assert.equal(row[pwIdx], '[REDACTED]');
+    const exportedSessions = ownerExport.tables.find((t: any) => t.name === 'sessions');
+    const thIdx = exportedSessions.columns.indexOf('token_hash');
+    for (const row of exportedSessions.rows) {
+      assert.equal(row[thIdx], '[REDACTED]', 'exports never include session token fragments');
+    }
+
+    // No token yet -> the live endpoint refuses.
+    const noTokenRes = await handleApiRequest(
+      new Request('https://prizm.example/api/live-sheet/v1/export'),
+      env
+    );
+    assert.equal(noTokenRes.status, 401);
+
+    const createTokenRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/live-sheet/token', {
+        method: 'POST',
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(createTokenRes.status, 200);
+    const created = await createTokenRes.json();
+    assert.match(created.token, /^pzls_[A-Za-z0-9_-]{40,}$/);
+    assert.equal(created.status.active, true);
+    const storedSetting = db._store.site_settings.find((s: any) => s.key === 'live_sheet_sync');
+    assert.ok(storedSetting, 'token fingerprint stored');
+    assert.ok(!String(storedSetting.value_json).includes(created.token), 'the plain token is never stored');
+
+    // A session cookie / wrong token is not enough; the right Bearer token is.
+    const wrongTokenRes = await handleApiRequest(
+      new Request('https://prizm.example/api/live-sheet/v1/export', {
+        headers: { Authorization: 'Bearer pzls_' + 'A'.repeat(43) },
+      }),
+      env
+    );
+    assert.equal(wrongTokenRes.status, 401);
+    const sessionOnlyRes = await handleApiRequest(
+      new Request('https://prizm.example/api/live-sheet/v1/export', { headers: { Authorization: ownerAuthHeader } }),
+      env
+    );
+    assert.equal(sessionOnlyRes.status, 401, 'the live endpoint only accepts the live sheet token');
+    const liveRes = await handleApiRequest(
+      new Request('https://prizm.example/api/live-sheet/v1/export', {
+        headers: { Authorization: `Bearer ${created.token}` },
+      }),
+      env
+    );
+    assert.equal(liveRes.status, 200);
+    assert.equal(liveRes.headers.get('Cache-Control'), 'no-store');
+    const live = await liveRes.json();
+    assert.ok(Array.isArray(live.tables) && live.tables.length > 0);
+    // The token's own fingerprint is redacted from the exported site_settings tab.
+    const liveSettings = live.tables.find((t: any) => t.name === 'site_settings');
+    const vIdx = liveSettings.columns.indexOf('value_json');
+    const kIdx = liveSettings.columns.indexOf('key');
+    const tokenRow = liveSettings.rows.find((r: any) => r[kIdx] === 'live_sheet_sync');
+    assert.ok(tokenRow && tokenRow[vIdx] === '[REDACTED]', 'live sheet token hash is redacted');
+
+    const revokeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/live-sheet/token', {
+        method: 'DELETE',
+        headers: { Authorization: ownerAuthHeader },
+      }),
+      env
+    );
+    assert.equal(revokeRes.status, 200);
+    const afterRevokeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/live-sheet/v1/export', {
+        headers: { Authorization: `Bearer ${created.token}` },
+      }),
+      env
+    );
+    assert.equal(afterRevokeRes.status, 401, 'a revoked token stops working immediately');
 
     // 4. Post moderation (as moderator)
     // Create a post as normal user

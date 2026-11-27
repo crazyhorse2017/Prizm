@@ -16,6 +16,7 @@ import { usePrizm } from '../context/PrizmContext.tsx';
 import { RippleBannerCanvas } from '../components/ui/RippleBannerCanvas.tsx';
 import { ScreenshotGallery } from '../components/home/ScreenshotGallery.tsx';
 import { FeaturedBadgesStrip } from '../components/home/FeaturedBadgesStrip.tsx';
+import { SupportPrizm } from '../components/home/SupportPrizm.tsx';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 
 const COLOR_SYSTEMS = ['HEX', 'RGB', 'HSL', 'HSV', 'HWB', 'CMYK', 'OKLCH', 'WCAG'];
@@ -232,6 +233,9 @@ export function HomePage() {
 
       {/* Screenshot gallery ("Inside Prizm") */}
       <ScreenshotGallery />
+
+      {/* Buy Me a Coffee, on its own (not part of the "As featured on" strip) */}
+      <SupportPrizm />
     </div>
   );
 }

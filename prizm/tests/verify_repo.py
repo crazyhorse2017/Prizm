@@ -1099,7 +1099,20 @@ def verify_source_modules():
     app_src = (src_dir / "App.tsx").read_text(encoding="utf-8")
     app_routes = set(re.findall(r"case\s+'([a-z-]+)'\s*:", app_src))
     assert "theory" not in app_routes, "Legacy 'theory' route must be removed from App.tsx"
-    assert len(app_routes) == 23, f"Expected 23 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
+    assert len(app_routes) == 24, f"Expected 24 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
+
+    # Every page needs Google title/description metadata (src/data/seoPages.ts), with the same path
+    # as the router (PrizmContext STUDIO_PAGE_TO_PATH).
+    seo_src = (src_dir / "data" / "seoPages.ts").read_text(encoding="utf-8")
+    ctx_src = (src_dir / "context" / "PrizmContext.tsx").read_text(encoding="utf-8")
+    path_block = ctx_src.split("STUDIO_PAGE_TO_PATH", 1)[1].split("});", 1)[0]
+    route_paths = dict(re.findall(r"'?([a-z-]+)'?:\s*'(/[^']*)'", path_block))
+    for route in app_routes:
+        m = re.search(rf"(?:'{re.escape(route)}'|\b{re.escape(route)}):\s*\{{[^}}]*?path:\s*'([^']+)'", seo_src, re.S)
+        assert m, f"src/data/seoPages.ts has no entry for page '{route}'"
+        assert route_paths.get(route) == m.group(1), (
+            f"seoPages.ts path for '{route}' is {m.group(1)}, router uses {route_paths.get(route)}"
+        )
 
     for f in files:
         text = f.read_text(encoding="utf-8")
@@ -1141,7 +1154,7 @@ def verify_source_modules():
                     continue
                 assert tag in known_components, f"Unresolved JSX component <{tag}> in {rel_path}"
 
-    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 23 routes)")
+    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 24 routes)")
 
 
 if __name__ == "__main__":

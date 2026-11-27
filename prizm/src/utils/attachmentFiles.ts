@@ -23,6 +23,8 @@ export interface PendingAttachment {
   /** Size of the encoded data (images) or the original file (files), in bytes. */
   size: number;
   dataUrl: string;
+  /** Images: the type the file was picked/pasted as (it is sent compressed, usually as WebP). */
+  originalMimeType?: string;
   /** Original image blob, kept so images can be re-compressed to fit the send budget. */
   source?: Blob;
   /** Where it came from (paste vs. picker) — both are treated identically. */
@@ -113,11 +115,14 @@ export async function processIncomingFiles(params: {
     try {
       const dataUrl = await compressPostImageFileToDataUrl(file, 1600, params.imageBudget);
       const mimeType = dataUrl.slice(5, dataUrl.indexOf(';'));
+      const originalMimeType = isImageMimeType(file.type) ? file.type.toLowerCase() : mimeType;
+      const originalExt = IMAGE_EXTENSIONS[originalMimeType] || IMAGE_EXTENSIONS[mimeType] || 'png';
       added.push({
         id: nextId(),
         kind: 'image',
-        name: sanitizeFileName(file.name || `pasted-image.${mimeType.split('/')[1] || 'png'}`),
+        name: sanitizeFileName(file.name || `pasted-image.${originalExt}`),
         mimeType,
+        originalMimeType,
         size: Math.floor(((dataUrl.length - dataUrl.indexOf(',') - 1) * 3) / 4),
         dataUrl,
         source: file,
@@ -181,6 +186,148 @@ export async function fitAttachmentsToBudget(
     }
   }
   return totalAttachmentChars(out) <= budgetChars ? out : null;
+}
+
+/** File extension per raster image type that Prizm sends or saves. */
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+  'image/bmp': 'bmp',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+};
+
+const EXTENSION_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  jfif: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
+  bmp: 'image/bmp',
+  heic: 'image/heic',
+  heif: 'image/heif',
+};
+
+/** Types a browser canvas can reliably write (so a saved image can be turned back into them). */
+const CANVAS_WRITABLE = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+/** The raster image type of a base64 data URL, or null (svg, scripts, links and other data refused). */
+export function rasterDataUrlType(dataUrl: string): string | null {
+  const m = /^data:(image\/[a-z0-9.+-]+);base64,/i.exec(String(dataUrl || ''));
+  if (!m) return null;
+  const type = m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase();
+  return IMAGE_EXTENSIONS[type] && !type.startsWith('image/hei') ? type : null;
+}
+
+/**
+ * The type a DM image should be saved as: the type it was uploaded as. Images are sent compressed
+ * (usually WebP) to fit the encrypted message, so the original type comes from `originalType`
+ * (newer messages) or the file name's extension (older ones). Types a browser can't write fall back
+ * to the closest one: GIF, BMP and AVIF save as PNG (lossless), HEIC/HEIF as JPEG.
+ * With no clue about the original, the image is saved as it was sent.
+ */
+export function resolveImageSaveType(
+  sentType: string,
+  originalType: string | undefined,
+  fileName: string | undefined
+): string {
+  let original = String(originalType || '').toLowerCase();
+  if (original === 'image/jpg') original = 'image/jpeg';
+  if (!IMAGE_EXTENSIONS[original]) {
+    const ext = /\.([a-z0-9]{2,5})$/i.exec(String(fileName || '').trim())?.[1]?.toLowerCase() || '';
+    original = EXTENSION_TYPES[ext] || '';
+  }
+  if (!original || original === sentType) return sentType;
+  if (CANVAS_WRITABLE.has(original)) return original;
+  if (original === 'image/heic' || original === 'image/heif') return 'image/jpeg';
+  // GIF / BMP / AVIF: keep the sent file when it already is that type, else lossless PNG.
+  return 'image/png';
+}
+
+/**
+ * File name for saving a message image: its own name when it has one (with the extension of the
+ * type it is saved as), otherwise "prizm-image-YYYYMMDD-HHMM" (plus "-2", "-3"... when a message
+ * has several). Returns null unless the value is a base64 data URL of a raster image.
+ */
+export function imageSaveFileName(
+  dataUrl: string,
+  alt: string | undefined,
+  sentAt: string,
+  index: number = 0,
+  total: number = 1,
+  saveType?: string
+): string | null {
+  const sentType = rasterDataUrlType(dataUrl);
+  if (!sentType) return null;
+  const ext = IMAGE_EXTENSIONS[saveType && IMAGE_EXTENSIONS[saveType] ? saveType : sentType];
+  const suffix = total > 1 ? `-${index + 1}` : '';
+  const named = String(alt || '').trim().replace(/\.[a-z0-9]{1,5}$/i, '');
+  if (named) return `${named}${total > 1 && index > 0 ? suffix : ''}.${ext}`;
+  const d = new Date(sentAt);
+  const t = Number.isFinite(d.getTime()) ? d : new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}-${pad(t.getHours())}${pad(t.getMinutes())}`;
+  return `prizm-image-${stamp}${suffix}.${ext}`;
+}
+
+/**
+ * Re-encodes an image data URL as `targetType` with a canvas (JPEG gets a white background, since
+ * it has no transparency). Returns the original when it already is that type, or when the browser
+ * can't produce the requested type.
+ */
+export async function convertImageDataUrl(dataUrl: string, targetType: string): Promise<string> {
+  const sentType = rasterDataUrlType(dataUrl);
+  if (!sentType || sentType === targetType || !CANVAS_WRITABLE.has(targetType)) return dataUrl;
+  if (typeof document === 'undefined') return dataUrl;
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('decode failed'));
+      el.src = dataUrl;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, img.naturalWidth || img.width);
+    canvas.height = Math.max(1, img.naturalHeight || img.height);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return dataUrl;
+    if (targetType === 'image/jpeg') {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    ctx.drawImage(img, 0, 0);
+    const out = canvas.toDataURL(targetType, 0.95);
+    return out.startsWith(`data:${targetType};base64,`) ? out : dataUrl;
+  } catch {
+    return dataUrl;
+  }
+}
+
+/**
+ * Saves a DM image as the type it was uploaded as (see resolveImageSaveType). Returns the file name
+ * used, or null when the attachment isn't a raster image.
+ */
+export async function saveMessageImage(
+  image: { dataUrl: string; alt?: string; originalType?: string },
+  sentAt: string,
+  index: number = 0,
+  total: number = 1
+): Promise<string | null> {
+  const sentType = rasterDataUrlType(image.dataUrl);
+  if (!sentType) return null;
+  const wanted = resolveImageSaveType(sentType, image.originalType, image.alt);
+  const converted = await convertImageDataUrl(image.dataUrl, wanted);
+  const finalType = rasterDataUrlType(converted) || sentType;
+  const name = imageSaveFileName(converted, image.alt, sentAt, index, total, finalType);
+  if (!name) return null;
+  downloadDataUrl(converted, name);
+  return name;
 }
 
 /** Trigger a download of a data-URL attachment (files are never opened inline). */

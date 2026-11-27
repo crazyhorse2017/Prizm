@@ -42,6 +42,7 @@ import { MaggieSharkBadge } from '../components/ui/MaggieSharkBadge.tsx';
 import { UserIdentityBadges } from '../components/ui/UserIdentityBadges.tsx';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch.tsx';
 import { AdminBadgesTab } from '../components/admin/AdminBadgesTab.tsx';
+import { OwnerDataExportPanel } from '../components/admin/OwnerDataExportPanel.tsx';
 import {
   AdminSafetyAlertsPanel,
   UserDossierModerationPanel,
@@ -1320,7 +1321,7 @@ export function DeveloperPage() {
   const urlIsValid = isSafeAnnouncementUrl(annDraft.ctaUrl);
 
   return (
-    <div className="space-y-6 pb-10">
+    <div data-clarity-mask="true" className="space-y-6 pb-10">
       {/* Console Header */}
       <header className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1543,12 +1544,17 @@ export function DeveloperPage() {
         </section>
       )}
 
+      {/* Owner-only: Excel download + live Google Sheet (above the table viewer) */}
+      {activeTab === 'tables' && isTrueConsoleOwner ? <OwnerDataExportPanel /> : null}
+
       {/* TAB 2: DATABASE TABLES */}
       {activeTab === 'tables' && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Table list: exactly 14 rows tall (34px rows + 6px gaps), then it scrolls. On desktop
+              its height sets the row height, and the data panel beside it matches it. */}
           <div className="lg:col-span-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2.5">
             <h2 className="text-sm font-semibold text-[var(--text)]">Database Tables</h2>
-            <div className="space-y-1.5">
+            <div className="h-[554px] max-h-[554px] overflow-y-auto overscroll-contain space-y-1.5 -mr-2 pr-2">
               {tablesList.map((t: any) => (
                 <button
                   key={t.name}
@@ -1560,10 +1566,10 @@ export function DeveloperPage() {
                     tableSearchRef.current = '';
                     setTableSearch('');
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
+                  className={`w-full h-[34px] shrink-0 flex items-center justify-between px-3 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                     selectedTable === t.name
-                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                      : 'bg-[var(--panel)] text-[var(--text)] hover:bg-[var(--panel-hover)] border border-[var(--border)]'
+                      ? 'bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-contrast)]'
+                      : 'bg-[var(--panel)] text-[var(--text)] hover:bg-[var(--panel-hover)] border-[var(--border)]'
                   }`}
                 >
                   <span className="font-mono truncate">{t.name}</span>
@@ -1573,8 +1579,11 @@ export function DeveloperPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-9 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-end gap-3">
+          {/* Data panel: on desktop it fills exactly the table list's height (absolute inner layer, so
+              its own content never makes the row taller); the rows scroll inside it. */}
+          <div className="lg:col-span-9 relative rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+           <div className="flex flex-col gap-4 p-4 sm:p-5 lg:absolute lg:inset-0">
+            <div className="flex flex-wrap items-end gap-3 shrink-0">
               <div className="flex-1 min-w-[180px]">
                 <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
                   Search rows in {selectedTable}
@@ -1676,12 +1685,15 @@ export function DeveloperPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
+            <div className="flex-1 min-h-0 max-h-[554px] lg:max-h-none overflow-auto overscroll-contain rounded-xl border border-[var(--border)]">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[var(--panel)] border-b border-[var(--border)]">
+                  <tr>
                     {tableColumns.map((col: any) => (
-                      <th key={col.name} className="px-3 py-2.5 font-mono font-semibold text-[var(--text)] whitespace-nowrap">
+                      <th
+                        key={col.name}
+                        className="sticky top-0 z-[1] bg-[var(--panel)] shadow-[inset_0_-1px_0_var(--border)] px-3 py-2.5 font-mono font-semibold text-[var(--text)] whitespace-nowrap"
+                      >
                         <button
                           type="button"
                           onClick={() => {
@@ -1741,7 +1753,7 @@ export function DeveloperPage() {
               </table>
             </div>
 
-            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] shrink-0">
               <span>{tableTotal} matching row(s)</span>
               <div className="flex items-center gap-2">
                 <button
@@ -1767,6 +1779,7 @@ export function DeveloperPage() {
                 </button>
               </div>
             </div>
+           </div>
           </div>
         </section>
       )}

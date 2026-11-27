@@ -234,7 +234,7 @@ export function PaletteOfTheDayPage() {
           <button
             type="button"
             onClick={handleReroll}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer shadow-md"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer shadow-md"
           >
             <Shuffle size={14} />
             Randomize 5 Colors
@@ -324,7 +324,7 @@ export function PaletteOfTheDayPage() {
                   <div className="text-lg font-bold tracking-tight leading-snug">
                     {entry.name}
                   </div>
-                  <div className="text-sm font-mono font-semibold opacity-90 mt-0.5">
+                  <div className="text-sm font-mono font-semibold mt-0.5">
                     {entry.hex}
                   </div>
                 </div>
@@ -371,9 +371,9 @@ export function PaletteOfTheDayPage() {
                 >
                   <div>
                     <div className="text-xs font-bold leading-tight">{entry.name}</div>
-                    <div className="text-[11px] font-mono opacity-90">{entry.hex}</div>
+                    <div className="text-[11px] font-mono">{entry.hex}</div>
                   </div>
-                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-black/25 text-white">
+                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-black/55 text-white">
                     {entry.family || 'Color'}
                   </span>
                 </div>

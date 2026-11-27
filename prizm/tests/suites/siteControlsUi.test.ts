@@ -60,6 +60,8 @@ import {
   wrapE2EEKeypairWithPassword,
 } from '../../src/utils/e2ee.ts';
 import { normalizeHex } from '../../src/utils/colorMath.ts';
+import { SEO_PAGES, seoForPage } from '../../src/data/seoPages.ts';
+import { applySeoMeta } from '../../src/utils/seoMeta.ts';
 import type { AnnouncementRecord, SiteControlsState, UserProfile } from '../../src/types/prizm.ts';
 
 function createMockStorage(initial: Record<string, string> = {}) {
@@ -190,6 +192,45 @@ function makeAnnouncement(overrides: Partial<AnnouncementRecord> = {}): Announce
 }
 
 export function register(test: any, assert: any): void {
+  test('SEO: every page has a unique Google title/description, private pages are noindex, head tags update', () => {
+    // (verify_repo.py checks that every App.tsx route has an entry here.)
+    const routes = Object.keys(SEO_PAGES);
+    assert.equal(routes.length, 24, 'one entry per Studio page');
+    const titles = new Set<string>();
+    const descriptions = new Set<string>();
+    for (const route of routes) {
+      const seo = SEO_PAGES[route];
+      assert.ok(seo.path.startsWith('/'), `${route}: canonical path is site-relative`);
+      assert.ok(seo.title.length <= 60, `${route}: title is ${seo.title.length} chars (max 60)`);
+      assert.ok(!titles.has(seo.title), `${route}: title is unique`);
+      titles.add(seo.title);
+      if (seo.index) {
+        assert.ok(
+          seo.description.length >= 110 && seo.description.length <= 160,
+          `${route}: description is ${seo.description.length} chars (110–160)`
+        );
+        assert.ok(!descriptions.has(seo.description), `${route}: description is unique`);
+        descriptions.add(seo.description);
+      }
+    }
+    for (const priv of ['messages', 'saved', 'settings', 'developer', 'profile']) {
+      assert.equal(SEO_PAGES[priv].index, false, `${priv} is noindex`);
+    }
+    assert.equal(seoForPage('no-such-page'), SEO_PAGES.home);
+
+    const before = document.title;
+    applySeoMeta(SEO_PAGES['gradient-generator']);
+    const meta = (sel: string) => document.head.querySelector(sel)?.getAttribute('content');
+    assert.equal(document.title, SEO_PAGES['gradient-generator'].title);
+    assert.equal(meta('meta[name="description"]'), SEO_PAGES['gradient-generator'].description);
+    assert.equal(meta('meta[name="robots"]'), 'index, follow');
+    assert.equal(meta('meta[property="og:url"]'), 'https://prizmstudios.app/gradient-generator');
+    assert.equal(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'), 'https://prizmstudios.app/gradient-generator');
+    applySeoMeta(SEO_PAGES.settings);
+    assert.equal(meta('meta[name="robots"]'), 'noindex, follow');
+    document.title = before;
+  });
+
   test('ROUTE_ALIASES and normalizeRouteId map sidebar/app aliases to canonical RouteIds', () => {
     assert.equal(ROUTE_ALIASES['saved'], 'saved-palettes');
     assert.equal(ROUTE_ALIASES['gradient-generator'], 'gradients');
@@ -422,7 +463,7 @@ export function register(test: any, assert: any): void {
 
   test('DEFAULT_SITE_SETTINGS defaults to Orchid Purple (#8B75C9) and dark mode', () => {
     assert.equal(DEFAULT_ACTIVE_COLOR, '#8B75C9');
-    assert.deepEqual(DEFAULT_ACTIVE_PALETTE, ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68']);
+    assert.deepEqual(DEFAULT_ACTIVE_PALETTE, ['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB']);
     assert.deepEqual(DEFAULT_SITE_SETTINGS, {
       theme: 'dark',
       accent: 'purple',

@@ -52,6 +52,57 @@ function createMockStorage(initial = {}) {
 }
 
 export function register(test: any, assert: any): void {
+  test('Google Tag Manager consent follows the cookie banner (analytics only when accepted, never ads)', () => {
+    const w = window as any;
+    const realGtag = w.gtag;
+    const calls: any[] = [];
+    w.gtag = (...args: any[]) => calls.push(args);
+    try {
+      const storage = createMockStorage();
+      acceptAllCookies(storage);
+      declineCookies(storage);
+      saveCustomCookies({ preferences: true, analytics: true }, storage);
+      saveCustomCookies({ preferences: true, analytics: false }, storage);
+      resetCookieBanner(storage);
+      const states = calls
+        .filter((c) => c[0] === 'consent' && c[1] === 'update')
+        .map((c) => c[2].analytics_storage);
+      assert.deepEqual(states, ['granted', 'denied', 'granted', 'denied', 'denied']);
+      for (const c of calls) {
+        assert.equal(c[2].ad_storage, 'denied');
+        assert.equal(c[2].ad_user_data, 'denied');
+        assert.equal(c[2].ad_personalization, 'denied');
+      }
+      // No tag manager on the page: still safe.
+      delete w.gtag;
+      acceptAllCookies(storage);
+    } finally {
+      if (realGtag) w.gtag = realGtag;
+      else delete w.gtag;
+    }
+  });
+
+  test('Microsoft Clarity loads only after analytics consent and stops when it is withdrawn', () => {
+    const w = window as any;
+    const saved = { load: w.__prizmLoadClarity, clarity: w.clarity };
+    const events: string[] = [];
+    w.__prizmLoadClarity = () => events.push('load');
+    w.clarity = (cmd: string) => events.push(cmd);
+    try {
+      const storage = createMockStorage();
+      declineCookies(storage);
+      acceptAllCookies(storage);
+      saveCustomCookies({ preferences: true, analytics: false }, storage);
+      saveCustomCookies({ preferences: false, analytics: true }, storage);
+      assert.deepEqual(events, ['stop', 'load', 'stop', 'load']);
+    } finally {
+      if (saved.load) w.__prizmLoadClarity = saved.load;
+      else delete w.__prizmLoadClarity;
+      if (saved.clarity) w.clarity = saved.clarity;
+      else delete w.clarity;
+    }
+  });
+
   test('constants COOKIE_CONSENT_KEY and GUEST_STORAGE_KEY are defined correctly', () => {
     assert.equal(COOKIE_CONSENT_KEY, 'prizm_cookie_consent');
     assert.equal(GUEST_STORAGE_KEY, 'prizm_v1_guest_state');

@@ -52,6 +52,7 @@ export function ForwardMessageModal({
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div
+      data-clarity-mask="true"
       className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"

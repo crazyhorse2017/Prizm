@@ -19,11 +19,11 @@
 
     --success: #22C55E;
     --warning: #F59E0B;
-    --danger: #EF4444;
+    --danger: #F87171;
 
     --status-success: #22C55E;
     --status-warning: #F59E0B;
-    --status-danger: #EF4444;
+    --status-danger: #F87171;
 
     /* Orchid Purple is default accent in Dark mode */
     --accent: #8B75C9;
@@ -43,6 +43,24 @@
     --moderator-badge: #34D399;
     --moderator-badge-soft: rgba(52, 211, 153, 0.14);
 
+    /* Accent used as a fill (buttons, badges) and as text; see the overrides after the base layer.
+       Generic: fills use the accent, text is a lighter tint of it so it reads on accent tints. */
+    --accent-fill: var(--accent);
+    --accent-text: color-mix(in srgb, var(--accent) 78%, #FFFFFF);
+    --crown-gold-text: #E0AF68;
+
+    /* Status-tint text (Tailwind *-300/400 shades are used for small colored labels). */
+    --tone-emerald-text: #34D399;
+    --tone-amber-text: #FBBF24;
+    --tone-sky-text: #38BDF8;
+    --tone-red-text: #F87171;
+    --tone-pink-text: #F472B6;
+
+    /* Code highlighting */
+    --code-string: #34D399;
+    --code-property: #38BDF8;
+    --code-number: #FBBF24;
+
     color-scheme: dark;
   }
 
@@ -56,13 +74,19 @@
     --text: #0F172A;
     --text-secondary: #475569;
 
-    --success: #16A34A;
-    --warning: #D97706;
-    --danger: #DC2626;
+    /* Deep enough to read as text on light surfaces and on their own 10–15% tints (≥ 4.5:1). */
+    --success: #166534;
+    --warning: #92400E;
+    --danger: #B91C1C;
 
-    --status-success: #16A34A;
-    --status-warning: #D97706;
-    --status-danger: #DC2626;
+    --status-success: #166534;
+    --status-warning: #92400E;
+    --status-danger: #B91C1C;
+
+    --accent-fill: var(--accent);
+    --accent-text: color-mix(in srgb, var(--accent) 80%, #000000);
+    /* Gold text needs a deeper shade on white; the crown icon itself stays --crown-gold. */
+    --crown-gold-text: #7C5A12;
 
     /* Orchid Purple is default accent in Light mode */
     --accent: #725BB8;
@@ -75,6 +99,17 @@
     --admin-badge-soft: rgba(220, 38, 38, 0.10);
     --moderator-badge: #059669;
     --moderator-badge-soft: rgba(5, 150, 105, 0.12);
+
+    /* Darker shades so small colored labels stay readable (≥ 4.5:1) on light surfaces. */
+    --tone-emerald-text: #047857;
+    --tone-amber-text: #92400E;
+    --tone-sky-text: #0369A1;
+    --tone-red-text: #B91C1C;
+    --tone-pink-text: #BE185D;
+
+    --code-string: #047857;
+    --code-property: #0369A1;
+    --code-number: #B45309;
 
     color-scheme: light;
   }
@@ -92,16 +127,26 @@
     --accent-soft: rgba(114, 91, 184, 0.16);
   }
 
+  /* Dark Orchid Purple: the accent stays #8B75C9, but filled buttons/badges use a slightly deeper
+     purple so their white text reaches 5.1:1 (it was 3.8:1), and purple text uses a lighter tint
+     that reads on purple chips. */
+  html.dark[data-accent="purple"]:not([data-high-contrast="true"]),
+  html.dark:not([data-accent]):not([data-high-contrast="true"]) {
+    --accent-fill: #7560B8;
+    --accent-text: #A594DB;
+  }
+
   html[data-accent="coral"] {
     --accent: #E58B72;
     --accent-contrast: #0B0F19;
     --accent-soft: rgba(229, 139, 114, 0.16);
   }
 
+  /* Light-mode accents are deep enough for white button text and for text on white (≥ 4.9:1). */
   html:not(.dark)[data-accent="coral"] {
-    --accent: #D8684A;
+    --accent: #B8502F;
     --accent-contrast: #FFFFFF;
-    --accent-soft: rgba(216, 104, 74, 0.16);
+    --accent-soft: rgba(184, 80, 47, 0.14);
   }
 
   html[data-accent="green"] {
@@ -111,9 +156,9 @@
   }
 
   html:not(.dark)[data-accent="green"] {
-    --accent: #2E9E7E;
+    --accent: #1F7A60;
     --accent-contrast: #FFFFFF;
-    --accent-soft: rgba(46, 158, 126, 0.16);
+    --accent-soft: rgba(31, 122, 96, 0.14);
   }
 
   html[data-accent="blue"] {
@@ -123,9 +168,9 @@
   }
 
   html:not(.dark)[data-accent="blue"] {
-    --accent: #3A81C2;
+    --accent: #2B6CA8;
     --accent-contrast: #FFFFFF;
-    --accent-soft: rgba(58, 129, 194, 0.16);
+    --accent-soft: rgba(43, 108, 168, 0.14);
   }
 
   html[data-accent="gold"] {
@@ -135,9 +180,15 @@
   }
 
   html:not(.dark)[data-accent="gold"] {
-    --accent: #C48B36;
+    --accent: #94641A;
     --accent-contrast: #FFFFFF;
-    --accent-soft: rgba(196, 139, 54, 0.14);
+    --accent-soft: rgba(148, 100, 26, 0.14);
+  }
+
+  /* High Contrast already tunes the accent itself to AAA, so use it as-is for fills and text. */
+  html[data-high-contrast="true"] {
+    --accent-fill: var(--accent);
+    --accent-text: var(--accent);
   }
 
   /* High Contrast Mode Base Tokens */
@@ -274,6 +325,42 @@
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+/* Pale status-tint text classes (tuned for dark backgrounds) follow the theme: light mode uses the
+   darker --tone-*-text values. A dark staff-styled post card resets the tones for its contents. */
+.text-emerald-300, .text-emerald-400 { color: var(--tone-emerald-text); }
+.text-amber-300, .text-amber-400 { color: var(--tone-amber-text); }
+.text-sky-300, .text-sky-400 { color: var(--tone-sky-text); }
+.text-red-300, .text-red-400 { color: var(--tone-red-text); }
+.text-pink-400 { color: var(--tone-pink-text); }
+
+/* Accent as text and as a fill: route through --accent-text / --accent-fill (see :root). Covers the
+   utility classes and the inline style={{ backgroundColor/color: 'var(--accent)' }} used across pages. */
+.text-\[var\(--accent\)\] { color: var(--accent-text); }
+.bg-\[var\(--accent\)\] { background-color: var(--accent-fill); }
+[style*="background-color: var(--accent)"] { background-color: var(--accent-fill) !important; }
+[style^="color: var(--accent)"],
+[style*="; color: var(--accent)"] { color: var(--accent-text) !important; }
+
+/* Chips drawn on top of a user's color swatch. The swatch already picks black or white text for
+   itself, so a dark tint behind dark text would only cut contrast: outline the chip instead. */
+.prizm-swatch-chip {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent);
+}
+
+/* Placeholders: readable hint text (was ~3.3:1 on light panels). In the base layer so a
+   component's own placeholder:* utilities (e.g. on color swatches) still win. */
+@layer base {
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.9;
+  }
+}
+
+/* Gold text (Plus / Pro labels, "Gold Crown") reads on light surfaces; the crown icon stays gold. */
+.text-\[var\(--crown-gold\)\]:not(.lucide-crown) { color: var(--crown-gold-text); }
 
 /* Custom utility tokens */
 .bg-prizm-bg { background-color: var(--background); }
@@ -530,6 +617,41 @@ html:not(.dark) .prizm-lp-badge { --badge-bg: #FFFFFF; --badge-fg: #025A78; }
 html:not(.dark) .prizm-lp-badge:focus-visible { outline-color: #025A78; }
 html:not(.dark)[data-high-contrast="true"] .prizm-lp-badge { --badge-fg: #024E68; }
 
+/* Google: search blue. Dark: ink on blue is 5.3:1. Light: deep blue on white is 6.7:1. */
+.prizm-google-badge { --badge-bg: #4285F4; --badge-fg: #0B0F19; }
+html:not(.dark) .prizm-google-badge { --badge-bg: #FFFFFF; --badge-fg: #1A56B8; }
+html:not(.dark) .prizm-google-badge:focus-visible { outline-color: #1A56B8; }
+html:not(.dark)[data-high-contrast="true"] .prizm-google-badge { --badge-fg: #123F8A; }
+
+/* Buy Me a Coffee: their signature yellow in both themes, black text (15.6:1), like their button. */
+.prizm-bmc-badge,
+html:not(.dark) .prizm-bmc-badge { --badge-bg: #FFDD00; --badge-fg: #000000; }
+html:not(.dark) .prizm-bmc-badge:focus-visible { outline-color: #000000; }
+
+/* NxGn Tools: amber. Dark: ink on amber. Light: deep amber on white (AAA). */
+.prizm-nxgn-badge { --badge-bg: #FBBF24; --badge-fg: #0B0F19; }
+html:not(.dark) .prizm-nxgn-badge { --badge-bg: #FFFFFF; --badge-fg: #7A4206; }
+html:not(.dark) .prizm-nxgn-badge:focus-visible { outline-color: #7A4206; }
+html:not(.dark)[data-high-contrast="true"] .prizm-nxgn-badge { --badge-fg: #6B3A06; }
+
+/* FrogDR: frog lime. Dark: ink on lime. Light: deep green on white (AAA). */
+.prizm-frogdr-badge { --badge-bg: #A3E635; --badge-fg: #0B0F19; }
+html:not(.dark) .prizm-frogdr-badge { --badge-bg: #FFFFFF; --badge-fg: #3F6212; }
+html:not(.dark) .prizm-frogdr-badge:focus-visible { outline-color: #3F6212; }
+html:not(.dark)[data-high-contrast="true"] .prizm-frogdr-badge { --badge-fg: #2D4A0C; }
+
+/* Microsoft Clarity: rose. Dark: ink on rose is 7.4:1. Light: deep rose on white is 8.4:1 (AAA). */
+.prizm-clarity-badge { --badge-bg: #F472B6; --badge-fg: #0B0F19; }
+html:not(.dark) .prizm-clarity-badge { --badge-bg: #FFFFFF; --badge-fg: #9D174D; }
+html:not(.dark) .prizm-clarity-badge:focus-visible { outline-color: #9D174D; }
+html:not(.dark)[data-high-contrast="true"] .prizm-clarity-badge { --badge-fg: #831843; }
+
+/* Prodo Pulse: signal green. Dark: ink on green is 10.7:1. Light: deep green on white is 7.1:1 (AAA). */
+.prizm-prodo-badge { --badge-bg: #3DDC84; --badge-fg: #0B0F19; }
+html:not(.dark) .prizm-prodo-badge { --badge-bg: #FFFFFF; --badge-fg: #166534; }
+html:not(.dark) .prizm-prodo-badge:focus-visible { outline-color: #166534; }
+html:not(.dark)[data-high-contrast="true"] .prizm-prodo-badge { --badge-fg: #0F4D27; }
+
 /* Official badge images in the strip (original styling): only the shared hover lift + focus ring. */
 .prizm-image-badge {
   display: block;
@@ -702,4 +824,111 @@ html[data-high-contrast="true"] button[role="switch"] {
 
 html.dark[data-high-contrast="true"] button[role="switch"][aria-checked="false"] {
   background-color: #334155 !important;
+}
+
+
+/* ===================== About page ===================== */
+
+/* Scroll reveal (components/about/Reveal.tsx). Hidden only until it scrolls into view. */
+.prizm-reveal {
+  opacity: 0;
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+.prizm-reveal-up { transform: translateY(22px); }
+.prizm-reveal-left { transform: translateX(-28px); }
+.prizm-reveal-right { transform: translateX(28px); }
+.prizm-reveal-zoom { transform: scale(0.96) translateY(12px); }
+.prizm-reveal.is-shown { opacity: 1; transform: none; }
+
+/* Spectrum wordmark text: a deeper gradient on light backgrounds so it stays readable. */
+.prizm-about-wordmark {
+  background-image: linear-gradient(90deg, #A594DB, #FF79C6 45%, #FFB86C 75%, #F1D36B);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html:not(.dark) .prizm-about-wordmark {
+  background-image: linear-gradient(90deg, #5E48A3, #B4235F 50%, #A04A0B);
+}
+
+/* Soft moving color glow behind the hero and closing card. */
+.prizm-about-aurora {
+  background:
+    radial-gradient(28% 32% at 25% 35%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(24% 28% at 72% 62%, rgba(46, 197, 255, 0.14), transparent 70%),
+    radial-gradient(22% 26% at 60% 20%, rgba(255, 138, 61, 0.12), transparent 70%);
+  animation: prizm-about-aurora 22s linear infinite;
+}
+@keyframes prizm-about-aurora { to { transform: rotate(360deg); } }
+
+/* Hero prism */
+.prizm-about-beam { stroke-dasharray: 240; stroke-dashoffset: 240; animation: prizm-about-draw 1.4s 0.2s ease-out forwards; }
+.prizm-about-spectrum { transform-origin: 300px 166px; animation: prizm-about-fan 1.6s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both, prizm-about-shimmer 5s 2.5s ease-in-out infinite; }
+.prizm-about-prism { transform-origin: 260px 150px; animation: prizm-about-bob 6s ease-in-out infinite; }
+.prizm-about-rings { transform-origin: 260px 170px; animation: prizm-about-breathe 7s ease-in-out infinite; }
+.prizm-about-twinkle { animation: prizm-about-twinkle 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes prizm-about-draw { to { stroke-dashoffset: 0; } }
+@keyframes prizm-about-fan { from { opacity: 0; transform: scaleY(0.05) scaleX(0.4); } to { opacity: 1; transform: none; } }
+@keyframes prizm-about-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.78; } }
+@keyframes prizm-about-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes prizm-about-breathe { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.03); opacity: 0.6; } }
+@keyframes prizm-about-twinkle { 0%, 100% { transform: scale(0.6); opacity: 0.35; } 50% { transform: scale(1.15); opacity: 1; } }
+
+/* Tool hub: icons orbit slowly and stay upright. */
+.prizm-about-orbit { animation: prizm-about-spin 48s linear infinite; }
+.prizm-about-counter-orbit { animation: prizm-about-spin 48s linear infinite reverse; }
+.prizm-about-pulse { animation: prizm-about-pulse 4s ease-in-out infinite; }
+@keyframes prizm-about-spin { to { transform: rotate(360deg); } }
+@keyframes prizm-about-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent); } 50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); } }
+
+/* Before/after pieces animate in when their section is revealed. */
+.prizm-reveal .prizm-about-tab,
+.prizm-reveal .prizm-about-tile,
+.prizm-reveal .prizm-about-codeline,
+.prizm-reveal .prizm-about-step,
+.prizm-reveal .prizm-about-milestone { opacity: 0; }
+.prizm-reveal.is-shown .prizm-about-tab { animation: prizm-about-pop 0.4s ease-out both; }
+.prizm-reveal.is-shown .prizm-about-tile { animation: prizm-about-pop 0.5s 0.5s ease-out both; }
+.prizm-reveal.is-shown .prizm-about-codeline { animation: prizm-about-type 0.5s ease-out both; }
+.prizm-reveal.is-shown .prizm-about-step { animation: prizm-about-pop 0.55s ease-out both; }
+.prizm-reveal.is-shown .prizm-about-milestone { animation: prizm-about-pop 0.5s 0.4s ease-out both; transform-box: fill-box; transform-origin: center; }
+.prizm-about-arrow { animation: prizm-about-nudge 1.8s ease-in-out infinite; }
+.prizm-about-float { animation: prizm-about-bob 5s ease-in-out infinite; }
+.prizm-reveal.is-shown .prizm-about-road { animation: prizm-about-march 1.6s linear infinite; }
+@keyframes prizm-about-pop { from { opacity: 0; transform: translateY(8px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes prizm-about-type { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes prizm-about-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@keyframes prizm-about-march { to { stroke-dashoffset: -44; } }
+
+/* Site footer */
+.prizm-footer-spectrum {
+  height: 3px;
+  background: linear-gradient(90deg, #FF4D6D, #FF8A3D, #FFD23F, #3DDC84, #2EC5FF, #4E6BFF, #9B5CFF);
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prizm-reveal,
+  .prizm-reveal-up,
+  .prizm-reveal-left,
+  .prizm-reveal-right,
+  .prizm-reveal-zoom { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .prizm-reveal .prizm-about-tab,
+  .prizm-reveal .prizm-about-tile,
+  .prizm-reveal .prizm-about-codeline,
+  .prizm-reveal .prizm-about-step,
+  .prizm-reveal .prizm-about-milestone { opacity: 1 !important; animation: none !important; }
+  .prizm-about-aurora,
+  .prizm-about-beam,
+  .prizm-about-spectrum,
+  .prizm-about-prism,
+  .prizm-about-rings,
+  .prizm-about-twinkle,
+  .prizm-about-orbit,
+  .prizm-about-counter-orbit,
+  .prizm-about-pulse,
+  .prizm-about-arrow,
+  .prizm-about-float,
+  .prizm-about-road { animation: none !important; stroke-dashoffset: 0 !important; }
 }

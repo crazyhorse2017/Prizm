@@ -143,6 +143,114 @@ const FEATURED_BADGES: readonly FeaturedBadge[] = [
       </svg>
     ),
   },
+  {
+    id: 'nxgn-tools',
+    kind: 'pill',
+    href: 'https://www.nxgntools.com/tools/prizm-studios?utm_source=prizm-studios',
+    rel: 'noopener',
+    kicker: 'Featured on',
+    name: 'NxGn Tools',
+    ariaLabel: 'Prizm Studios is featured on NxGn Tools (opens in a new tab)',
+    themeClass: 'prizm-nxgn-badge',
+    // A forward chevron ("next gen"), in the pill's style.
+    logo: (
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
+        <circle cx="10" cy="10" r="10" fill="currentColor" />
+        <path
+          d="M6 6.2 9.6 10 6 13.8M10.6 6.2 14.2 10l-3.6 3.8"
+          fill="none"
+          stroke="var(--badge-bg)"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
+  {
+    id: 'google',
+    kind: 'pill',
+    href: 'https://www.google.com/search?q=Prizm+Studios',
+    rel: 'noopener noreferrer',
+    kicker: 'Find us on',
+    name: 'Google',
+    ariaLabel: 'Find Prizm Studios on Google (opens a Google search in a new tab)',
+    themeClass: 'prizm-google-badge',
+    // A simple "G" in the pill's style (not Google's trademarked multicolor logo).
+    logo: (
+      <LogoCircle>
+        <span
+          className="text-[11px] font-black leading-none"
+          style={{ color: 'var(--badge-bg)', fontFamily: 'Arial, Helvetica, sans-serif' }}
+        >
+          G
+        </span>
+      </LogoCircle>
+    ),
+  },
+  {
+    id: 'frogdr',
+    kind: 'pill',
+    href: 'https://frogdr.com/prizmstudios.app?utm_source=prizmstudios.app',
+    rel: 'noopener noreferrer',
+    kicker: 'Monitor DR on',
+    name: 'FrogDR',
+    ariaLabel: 'Monitor your Domain Rating with FrogDR (opens in a new tab)',
+    themeClass: 'prizm-frogdr-badge',
+    // A frog face (two eyes and a smile), in the pill's style.
+    logo: (
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
+        <circle cx="10" cy="10" r="10" fill="currentColor" />
+        <circle cx="6.6" cy="7.4" r="2.4" fill="var(--badge-bg)" />
+        <circle cx="13.4" cy="7.4" r="2.4" fill="var(--badge-bg)" />
+        <circle cx="6.6" cy="7.4" r="1" fill="currentColor" />
+        <circle cx="13.4" cy="7.4" r="1" fill="currentColor" />
+        <path d="M5.8 12.2q4.2 3.4 8.4 0" fill="none" stroke="var(--badge-bg)" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    id: 'microsoft-clarity',
+    kind: 'pill',
+    href: 'https://clarity.microsoft.com',
+    rel: 'noopener noreferrer',
+    // Clarity is the analytics Prizm uses, not a directory that featured it, hence "Insights by".
+    kicker: 'Insights by',
+    name: 'Microsoft Clarity',
+    ariaLabel: 'Insights by Microsoft Clarity (opens in a new tab)',
+    themeClass: 'prizm-clarity-badge',
+    // Three rising bars (analytics), in the pill's style rather than Microsoft's logo.
+    logo: (
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
+        <circle cx="10" cy="10" r="10" fill="currentColor" />
+        <path d="M6 14v-3M10 14V8M14 14V5.6" stroke="var(--badge-bg)" strokeWidth="2.1" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    id: 'prodo-pulse',
+    kind: 'pill',
+    href: 'https://useprodo.com/b/?id=1772481a9e&v=pp-3f8fde21a2f9b4a59fb9',
+    rel: 'noopener noreferrer',
+    kicker: 'Benchmarked on',
+    name: 'Prodo Pulse',
+    ariaLabel: 'Prizm Studios benchmark score on Prodo Pulse (opens in a new tab)',
+    themeClass: 'prizm-prodo-badge',
+    // A pulse (heartbeat) line, for "Pulse".
+    logo: (
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
+        <circle cx="10" cy="10" r="10" fill="currentColor" />
+        <path
+          d="M3.6 10.4h3l1.5-3.6 2.4 7 1.6-4.4 1 1h3.3"
+          fill="none"
+          stroke="var(--badge-bg)"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
 ];
 
 /** How many times the badge list repeats inside one half of the loop, so it fills wide screens. */
@@ -182,7 +290,7 @@ function BadgeLink({ badge, hidden }: { badge: FeaturedBadge; hidden: boolean })
     <a {...common} className={`prizm-feature-badge ${badge.themeClass} shrink-0`}>
       {badge.logo}
       <span className="flex flex-col leading-none">
-        <span className="text-[8.5px] font-bold uppercase tracking-[0.14em] opacity-80">{badge.kicker}</span>
+        <span className="text-[8.5px] font-bold uppercase tracking-[0.14em]">{badge.kicker}</span>
         <span className="mt-[3px] text-[13px] font-bold whitespace-nowrap">{badge.name}</span>
       </span>
     </a>

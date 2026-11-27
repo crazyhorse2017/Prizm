@@ -7,7 +7,6 @@ import {
   ConstructionContinueNotice,
   UnderConstructionView,
 } from './components/ui/UnderConstructionView.tsx';
-import { BugReportButton } from './components/ui/BugReportButton.tsx';
 import {
   ComingSoonInlineNotice,
   ComingSoonView,
@@ -25,6 +24,9 @@ import { CookieConsentBanner } from './components/ui/CookieConsentBanner.tsx';
 import { CvdScreenFilterSvg } from './components/ui/CvdScreenFilterSvg.tsx';
 
 import { HomePage } from './pages/HomePage.tsx';
+import { SiteFooter } from './components/SiteFooter.tsx';
+import { seoForPage } from './data/seoPages.ts';
+import { applySeoMeta } from './utils/seoMeta.ts';
 import {
   FrozenAccountBanner,
   SuspendedLockOverlay,
@@ -57,6 +59,7 @@ const PAGE_LOADERS = {
   profile: () => import('./pages/ProfilePage.tsx').then((m) => ({ default: m.ProfilePage })),
   settings: () => import('./pages/SettingsPage.tsx').then((m) => ({ default: m.SettingsPage })),
   developer: () => import('./pages/DeveloperPage.tsx').then((m) => ({ default: m.DeveloperPage })),
+  about: () => import('./pages/AboutPage.tsx').then((m) => ({ default: m.AboutPage })),
 };
 
 const ColorExplorerPage = lazy(PAGE_LOADERS.explorer);
@@ -81,6 +84,7 @@ const PrizmAiPage = lazy(PAGE_LOADERS.ai);
 const ProfilePage = lazy(PAGE_LOADERS.profile);
 const SettingsPage = lazy(PAGE_LOADERS.settings);
 const DeveloperPage = lazy(PAGE_LOADERS.developer);
+const AboutPage = lazy(PAGE_LOADERS.about);
 const DeveloperPortalPage = lazy(() =>
   import('./pages/developer-portal/DeveloperPortalPage.tsx').then((m) => ({
     default: m.DeveloperPortalPage,
@@ -241,6 +245,8 @@ function PageSwitch({ currentPage }: { currentPage: string }) {
       return <SettingsPage />;
     case 'developer':
       return <DeveloperPage />;
+    case 'about':
+      return <AboutPage />;
     default:
       return <HomePage />;
   }
@@ -270,6 +276,7 @@ const PAGE_TITLES: Record<string, string> = {
   profile: 'Profile',
   settings: 'Settings',
   developer: 'Administrator Tools — Prizm',
+  about: 'About Us',
 };
 
 function AppShell() {
@@ -277,9 +284,6 @@ function AppShell() {
     currentPage,
     viewedProfileUsername,
     navigate,
-    activeColor,
-    openColorPicker,
-    setActiveColor,
     settings,
     setSettings,
     siteStatus,
@@ -317,18 +321,18 @@ function AppShell() {
     comingSoonMarked &&
     siteStatus?.comingSoonLockAccess !== false;
 
+  // Search metadata per page (title, description, canonical, robots, social tags): src/data/seoPages.ts.
   useEffect(() => {
     if (currentPage === 'profile' && viewedProfileUsername) {
-      document.title = `@${viewedProfileUsername} — Prizm Profile`;
+      const handle = viewedProfileUsername;
+      applySeoMeta({
+        title: `@${handle} — Prizm Profile`,
+        description: `See @${handle}'s color palettes, gradients and posts on Prizm, the free color studio for designers and developers.`,
+        path: `/u/${encodeURIComponent(handle)}`,
+        index: true,
+      });
     } else {
-      // Branded titles (shown in browser tabs and Google results), e.g. "Color Explorer — Prizm".
-      const pageTitle = PAGE_TITLES[currentPage] || 'Prizm';
-      document.title =
-        currentPage === 'home'
-          ? 'Prizm — Color Studio'
-          : pageTitle.includes('Prizm')
-            ? pageTitle
-            : `${pageTitle} — Prizm`;
+      applySeoMeta(seoForPage(currentPage));
     }
   }, [currentPage, viewedProfileUsername]);
 
@@ -355,33 +359,12 @@ function AppShell() {
         {/* Same max width and side padding as the topbar so content lines up with the navigation. */}
         <main className="flex-1 min-w-0 w-full px-3 sm:px-5 pt-6 sm:pt-8">
           <div className="max-w-[1600px] mx-auto">
-            {/* Desktop Top Workspace Bar (Active Color Picker) */}
-            <div className="hidden lg:flex items-center justify-between gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
+            {/* Desktop page title (bug report + active color now live in the topbar) */}
+            <div className="hidden lg:flex items-center gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
               <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] truncate">
                 {currentPage === 'profile' && viewedProfileUsername
                   ? `Profile · @${viewedProfileUsername}`
                   : PAGE_TITLES[currentPage] || 'Prizm Studio'}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-              <BugReportButton />
-              <button
-                type="button"
-                onClick={() => openColorPicker(activeColor, (chosen) => setActiveColor(chosen))}
-                title="Change active workspace color"
-                aria-label={`Active color ${activeColor}. Click to change`}
-                className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] transition-colors cursor-pointer text-left shrink-0"
-              >
-                <span
-                  className="w-4 h-4 rounded-md border border-[var(--border)] shrink-0 shadow-sm"
-                  style={{ backgroundColor: activeColor }}
-                />
-                <span className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
-                  Active Color
-                </span>
-                <span className="text-xs font-mono font-semibold text-[var(--text)]">
-                  {activeColor}
-                </span>
-              </button>
               </div>
             </div>
 
@@ -476,6 +459,7 @@ function AppShell() {
             )}
           </div>
         </main>
+        <SiteFooter />
       </div>
 
       {/* Floating Exit Pill for Screen-Wide CVD Simulation (OUTSIDE filtered container to prevent containing-block trap and keep sharp) */}

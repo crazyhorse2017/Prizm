@@ -22,7 +22,7 @@ export interface GuestState {
 
 export const DEFAULT_GUEST_STATE: GuestState = Object.freeze({
   activeColor: '#8B75C9',
-  activePalette: Object.freeze(['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68']) as unknown as string[],
+  activePalette: Object.freeze(['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB']) as unknown as string[],
   theme: 'dark',
   accent: 'purple',
   highContrast: false,
@@ -132,6 +132,54 @@ function removeAllGuestKeys(store: any): void {
   }
 }
 
+/**
+ * Applies the visitor's analytics choice to the analytics tools in index.html: Google Tag Manager
+ * (via Google Consent Mode; ad storage is always denied) and Microsoft Clarity (loaded only with
+ * consent, stopped when it's withdrawn). Turning analytics off also removes their cookies.
+ */
+export function syncGoogleConsent(consent: Pick<CookieConsentState, 'analytics'>): void {
+  if (typeof window === 'undefined') return;
+  const w = window as unknown as {
+    gtag?: (...args: unknown[]) => void;
+    clarity?: (...args: unknown[]) => void;
+    __prizmLoadClarity?: () => void;
+  };
+  // Microsoft Clarity (index.html): start it once analytics is accepted; stop recording if withdrawn.
+  try {
+    if (consent.analytics) w.__prizmLoadClarity?.();
+    else w.clarity?.('stop');
+  } catch {
+    // Clarity not loaded or blocked: nothing to do.
+  }
+  try {
+    w.gtag?.('consent', 'update', {
+      analytics_storage: consent.analytics ? 'granted' : 'denied',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+    });
+  } catch {
+    // Tag manager not loaded (e.g. blocked by an extension): nothing to update.
+  }
+  if (!consent.analytics && typeof document !== 'undefined') {
+    try {
+      const host = window.location.hostname;
+      const parts = host.split('.');
+      const domains = ['', host, parts.length > 1 ? `.${parts.slice(-2).join('.')}` : ''];
+      document.cookie.split(';').forEach((c) => {
+        const name = c.split('=')[0].trim();
+        // Google Analytics (_ga, _gid, _gat) and Microsoft Clarity (_clck, _clsk) cookies.
+        if (!/^(_ga|_gid|_gat|_clck|_clsk)/.test(name)) return;
+        for (const d of domains) {
+          document.cookie = `${name}=; Max-Age=0; path=/${d ? `; domain=${d}` : ''}`;
+        }
+      });
+    } catch {
+      // ignore
+    }
+  }
+}
+
 export function getCookieConsent(customStorage: any = null): CookieConsentState {
   const store = getStorage(customStorage);
   if (!store) {
@@ -168,6 +216,7 @@ export function acceptAllCookies(customStorage: any = null): CookieConsentState 
       // ignore quota errors
     }
   }
+  syncGoogleConsent(consent);
   return consent;
 }
 
@@ -182,6 +231,7 @@ export function declineCookies(customStorage: any = null): CookieConsentState {
       // ignore
     }
   }
+  syncGoogleConsent(consent);
   return consent;
 }
 
@@ -205,6 +255,7 @@ export function saveCustomCookies(
       // ignore
     }
   }
+  syncGoogleConsent(consent);
   return consent;
 }
 
@@ -217,6 +268,8 @@ export function resetCookieBanner(customStorage: any = null): CookieConsentState
       // ignore
     }
   }
+  // Back to "not decided": analytics off until the visitor chooses again.
+  syncGoogleConsent({ analytics: false });
   return { decided: false, preferences: false, analytics: false };
 }
 
