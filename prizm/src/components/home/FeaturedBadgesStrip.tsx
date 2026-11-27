@@ -104,7 +104,7 @@ const FEATURED_BADGES: readonly FeaturedBadge[] = [
   themeClass: 'prizm-frogdr-badge',
   logo: (
     <img
-      src="https://frogdr.com/prizmstudios.app/badge-light.svg?round=1&s=ui"
+      src="https://frogdr.com"
       alt=""
       width="20"
       height="20"
