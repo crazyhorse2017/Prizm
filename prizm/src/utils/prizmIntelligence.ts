@@ -121,7 +121,7 @@ export function computeApcaContrast(textHex: unknown, bgHex: unknown): ApcaContr
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
 const mod360 = (d: number): number => ((d % 360) + 360) % 360;
 
-const DEFAULT_STUDIO_PALETTE = ['#43D6C5', '#2FAFA3', '#0D3B3D', '#071F22', '#E8FFFB'];
+const DEFAULT_STUDIO_PALETTE = ['#0B0F19', '#181F2E', '#8B75C9', '#65BFA5', '#E0AF68'];
 const CVD_MODES = ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'];
 const CVD_COLLISION_DELTA_E = 14;
 const CUD_SAFE_HUES = [205, 42, 175, 225, 315, 25, 55, 190, 260, 340];

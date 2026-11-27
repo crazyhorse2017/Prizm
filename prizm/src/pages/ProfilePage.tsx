@@ -579,7 +579,7 @@ export function ProfilePage() {
   };
 
   return (
-    <div data-clarity-mask="true" className="prizm-page-enter space-y-6 pb-12 max-w-6xl">
+    <div className="prizm-page-enter space-y-6 pb-12 max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-4 prizm-ui-noselect">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Profile Studio</h1>

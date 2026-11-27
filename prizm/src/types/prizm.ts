@@ -337,13 +337,7 @@ export type DmAttachment =
       gradientType?: GradientType | string;
       angle?: number;
     }
-  | {
-      type: 'image';
-      dataUrl: string;
-      alt?: string;
-      /** The type the image was uploaded as (it is sent compressed); "Save image" restores it. */
-      originalType?: string;
-    }
+  | { type: 'image'; dataUrl: string; alt?: string }
   | { type: 'file'; name: string; mimeType: string; size: number; dataUrl: string }
   | {
       type: 'post';
@@ -961,33 +955,6 @@ export interface PostRow {
   code_snippet?: string | null;
   code_language?: string | null;
   created_at: string;
-}
-
-/** One table in an Owner database export (rows are redacted and spreadsheet-safe). */
-export interface DatabaseExportTable {
-  name: string;
-  columns: string[];
-  rows: (string | number | null)[][];
-  /** Rows in the table; more than rows.length when the export was capped. */
-  totalRows: number;
-  truncated: boolean;
-}
-
-/** Owner database export snapshot (Excel download and live Google Sheet). */
-export interface DatabaseExport {
-  generatedAt: string;
-  rowLimit: number;
-  tables: DatabaseExportTable[];
-}
-
-/** Live Google Sheet token status (the token itself is only ever shown once). */
-export interface LiveSheetSyncStatus {
-  active: boolean;
-  /** First characters of the token, so the Owner can tell which one is active. */
-  tokenPrefix: string | null;
-  createdAt: string | null;
-  lastUsedAt: string | null;
-  exportPath: string;
 }
 
 export type PortalCategory = 'component' | 'template' | 'snippet' | 'cli';

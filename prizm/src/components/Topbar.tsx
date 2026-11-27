@@ -16,7 +16,6 @@ import {
   ExternalLink,
   History,
   Home,
-  Info,
   Keyboard,
   Layers,
   Layout,
@@ -41,7 +40,6 @@ import { PrizmLogo } from './ui/PrizmLogo.tsx';
 import { CrownBadge } from './ui/CrownBadge.tsx';
 import { NotificationBell } from './ui/NotificationBell.tsx';
 import { BugReportButton } from './ui/BugReportButton.tsx';
-import { MessagesQuickModal } from './messages/MessagesQuickModal.tsx';
 import { isPaidTier, hasProAccess } from '../utils/plans.ts';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 
@@ -157,7 +155,6 @@ export const NAV_CATEGORIES: NavCategory[] = [
         items: [
           { id: 'updates', hue: '#8E9A4F', label: 'Updates', hint: "What's new", icon: History },
           { id: 'settings', hue: '#7D8BA6', label: 'Settings', hint: 'Theme & accessibility', icon: Settings },
-          { id: 'about', hue: '#5FA8C9', label: 'About Prizm', hint: 'Our story', icon: Info },
         ],
       },
     ],
@@ -179,19 +176,9 @@ const ITEM_HUES: Record<string, string> = Object.fromEntries(
   NAV_CATEGORIES.flatMap((c) => c.sections.flatMap((s) => s.items.map((i) => [i.id, i.hue])))
 );
 
-const ACCOUNT_ITEM_IDS = ['profile', 'messages', 'settings', 'saved'];
-const ACCOUNT_ICONS: Record<string, LucideIcon> = {
-  profile: User,
-  messages: MessageSquare,
-  settings: Settings,
-  saved: Bookmark,
-};
-const ACCOUNT_LABELS: Record<string, string> = {
-  profile: 'Profile',
-  messages: 'Messages',
-  settings: 'Settings',
-  saved: 'Saved Palettes',
-};
+const ACCOUNT_ITEM_IDS = ['profile', 'settings', 'saved'];
+const ACCOUNT_ICONS: Record<string, LucideIcon> = { profile: User, settings: Settings, saved: Bookmark };
+const ACCOUNT_LABELS: Record<string, string> = { profile: 'Profile', settings: 'Settings', saved: 'Saved Palettes' };
 
 const CSS_REFERENCE_URL = 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value';
 const UPGRADE_MESSAGE =
@@ -250,8 +237,6 @@ export function Topbar() {
   } = usePrizm();
 
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
-  const [messagesModalOpen, setMessagesModalOpen] = useState(false);
-  const closeMessagesModal = useCallback(() => setMessagesModalOpen(false), []);
   const [mobileExpanded, setMobileExpanded] = useState<CategoryId | null>(null);
   const headerRef = useRef<HTMLElement>(null);
   const triggerRefs = useRef<Partial<Record<MenuId, HTMLButtonElement | null>>>({});
@@ -765,6 +750,19 @@ export function Topbar() {
 
         {/* Right cluster */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="lg:hidden flex items-center gap-1.5 sm:gap-2">
+            <BugReportButton />
+            <button
+              type="button"
+              onClick={() => openColorPicker(activeColor, setActiveColor)}
+              aria-label={`Active color ${activeColor}. Click to change`}
+              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono font-semibold text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              <span className="w-3.5 h-3.5 rounded-sm border border-[var(--border)]" style={{ backgroundColor: activeColor }} />
+              <span className="hidden sm:inline">{activeColor}</span>
+            </button>
+          </div>
+
           {showUpgradeCta ? (
             <button
               type="button"
@@ -776,58 +774,7 @@ export function Topbar() {
             </button>
           ) : null}
 
-          {/* Workspace tools: bug report + active color (moved up from the page header) */}
-          <BugReportButton />
-          <button
-            type="button"
-            onClick={() => openColorPicker(activeColor, setActiveColor)}
-            title="Change active workspace color"
-            aria-label={`Active color ${activeColor}. Click to change`}
-            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-          >
-            <span
-              className="w-3.5 h-3.5 rounded-[4px] border border-[var(--border)] shrink-0"
-              style={{ backgroundColor: activeColor }}
-            />
-            <span className="hidden 2xl:inline text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-              Active Color
-            </span>
-            <span className="hidden sm:inline text-xs font-mono font-semibold text-[var(--text)]">{activeColor}</span>
-          </button>
-
           <NotificationBell />
-
-          {user ? (
-            <button
-              type="button"
-              onClick={() => {
-                closeMenus();
-                setMobileDrawerOpen(false);
-                // Already on the Messages page: the full inbox is right there.
-                if (currentPage !== 'messages') setMessagesModalOpen(true);
-              }}
-              title="Messages"
-              aria-haspopup="dialog"
-              aria-expanded={messagesModalOpen}
-              aria-current={currentPage === 'messages' ? 'page' : undefined}
-              aria-label={totalDmAlerts > 0 ? `Messages, ${totalDmAlerts} new` : 'Messages'}
-              className={`relative p-2 rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                messagesModalOpen || currentPage === 'messages'
-                  ? 'text-[var(--text)] bg-[var(--panel)]'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
-              }`}
-            >
-              <MessageSquare size={17} />
-              {totalDmAlerts > 0 ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-[9px] font-bold leading-4 text-center tabular-nums border border-[var(--surface)]"
-                >
-                  {countLabel(totalDmAlerts)}
-                </span>
-              ) : null}
-            </button>
-          ) : null}
 
           <button
             type="button"
@@ -918,9 +865,7 @@ export function Topbar() {
                         <Icon size={14} />
                       </span>
                       <span className="truncate">{ACCOUNT_LABELS[id]}</span>
-                      {(id === 'profile' && incomingFriendRequestsCount > 0) || (id === 'messages' && totalDmAlerts > 0)
-                        ? renderBadges(id)
-                        : null}
+                      {id === 'profile' && incomingFriendRequestsCount > 0 ? renderBadges('profile') : null}
                     </button>
                   );
                 })}
@@ -990,8 +935,6 @@ export function Topbar() {
           </nav>
         </>
       ) : null}
-
-      <MessagesQuickModal open={messagesModalOpen && Boolean(user)} onClose={closeMessagesModal} />
     </header>
   );
 }

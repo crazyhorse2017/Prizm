@@ -154,14 +154,14 @@ function ColorDetailModal({
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider prizm-swatch-chip">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-black/20 backdrop-blur-xs">
                 {item.family}
               </span>
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold prizm-swatch-chip">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/15">
                 {item.temperature} &middot; {item.brightness}
               </span>
               {cvdMode !== 'normal' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold prizm-swatch-chip">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/25">
                   <Eye size={12} />
                   <span>
                     {cvdLabel}: {displayHex}
@@ -193,7 +193,7 @@ function ColorDetailModal({
                 {item.hex}
               </span>
               {cvdMode !== 'normal' && (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md prizm-swatch-chip font-mono text-[11px] select-text">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/20 font-mono text-[11px] select-text">
                   <span
                     className="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0"
                     style={{ backgroundColor: item.hex }}

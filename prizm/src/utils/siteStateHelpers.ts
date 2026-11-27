@@ -28,13 +28,12 @@ export const DEFAULT_DM_RETENTION_MODE: DmRetentionMode = 'never';
 
 export const DEFAULT_ACTIVE_COLOR = '#8B75C9';
 
-/** The Owner's favorite teal palette (bright aqua → deep sea → mint). */
 export const DEFAULT_ACTIVE_PALETTE: readonly string[] = Object.freeze([
-  '#43D6C5',
-  '#2FAFA3',
-  '#0D3B3D',
-  '#071F22',
-  '#E8FFFB',
+  '#0B0F19',
+  '#181F2E',
+  '#8B75C9',
+  '#65BFA5',
+  '#E0AF68',
 ]);
 
 export const DEFAULT_SITE_SETTINGS: Readonly<SiteSettings> = Object.freeze({

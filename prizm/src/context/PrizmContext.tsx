@@ -131,7 +131,6 @@ const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
   'profile',
   'settings',
   'developer',
-  'about',
 ]);
 
 export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.freeze({
@@ -158,7 +157,6 @@ export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.free
   profile: '/profile',
   settings: '/settings',
   developer: '/administrator-tools',
-  about: '/about',
 });
 
 export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.freeze({
@@ -206,8 +204,6 @@ export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.free
   '/administrator-tools': 'developer',
   '/admin': 'developer',
   '/developer': 'developer',
-  '/about': 'about',
-  '/about-us': 'about',
 });
 
 export function resolveStudioTargetPage(pageId: string | null | undefined): string {
@@ -1355,11 +1351,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     );
 
     const onKeyDown = (e: KeyboardEvent) => {
-      // Component-owned modals (e.g. the topbar's quick Messages modal) mark themselves with
-      // data-prizm-blocks-shortcuts so single-key shortcuts don't navigate away underneath them.
-      const blockedByModal =
-        typeof document !== 'undefined' && Boolean(document.querySelector('[data-prizm-blocks-shortcuts]'));
-      const cmd = resolveKeyboardShortcut(e, isAnyOverlayOpen || blockedByModal);
+      const cmd = resolveKeyboardShortcut(e, isAnyOverlayOpen);
       if (!cmd) return;
 
       if (isPortalRoute && cmd.action !== 'CLOSE_OVERLAY') {

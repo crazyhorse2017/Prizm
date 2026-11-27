@@ -3,7 +3,6 @@ import { Palette, RotateCcw, Sparkles } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { ToggleSwitch } from './ToggleSwitch.tsx';
 import type { PostStyleConfig } from '../../types/prizm.ts';
-import { normalizeHex, recommendedTextColor, relativeLuminance } from '../../utils/colorMath.ts';
 
 interface StaffPostPreset {
   id: string;
@@ -96,38 +95,6 @@ export function getStaffPostCardStyle(
   if (style.textColor) vars['--text'] = style.textColor;
   if (style.mutedTextColor) vars['--text-secondary'] = style.mutedTextColor;
   if (style.accentColor) vars['--accent'] = style.accentColor;
-
-  // Everything inside the card (code blocks, buttons, file rows, tags) is drawn with the page's
-  // --background / --surface / --panel / --border tokens. Re-point them at shades of the card's own
-  // colors, so a dark staff card stays readable on the light theme (and a light one on the dark).
-  const base = normalizeHex(style.surfaceBg);
-  const ink = normalizeHex(style.textColor);
-  if (base && ink) {
-    const dark = relativeLuminance(base) < 0.4;
-    const shade = dark ? '#000000' : '#FFFFFF';
-    vars['--background'] = `color-mix(in srgb, ${base} 72%, ${shade})`;
-    vars['--surface'] = `color-mix(in srgb, ${base} 88%, ${ink})`;
-    vars['--panel'] = `color-mix(in srgb, ${base} 82%, ${ink})`;
-    vars['--panel-hover'] = `color-mix(in srgb, ${base} 74%, ${ink})`;
-    vars['--border'] = `color-mix(in srgb, ${normalizeHex(style.borderColor) || ink} 40%, ${base})`;
-    if (style.accentColor) {
-      vars['--accent-soft'] = `color-mix(in srgb, ${style.accentColor} 12%, transparent)`;
-      vars['--accent-contrast'] = recommendedTextColor(style.accentColor);
-      // The page's accent tints don't apply inside a staff card: use the card's own accent.
-      vars['--accent-text'] = style.accentColor;
-      vars['--accent-fill'] = style.accentColor;
-    }
-    // Code highlighting tuned for the card's brightness, not the page theme.
-    vars['--code-string'] = dark ? '#6EE7B7' : '#047857';
-    vars['--code-property'] = dark ? '#7DD3FC' : '#0369A1';
-    vars['--code-number'] = dark ? '#FCD34D' : '#B45309';
-    vars['--tone-emerald-text'] = dark ? '#6EE7B7' : '#047857';
-    vars['--tone-amber-text'] = dark ? '#FCD34D' : '#B45309';
-    vars['--tone-sky-text'] = dark ? '#7DD3FC' : '#0369A1';
-    vars['--tone-red-text'] = dark ? '#FCA5A5' : '#B91C1C';
-    vars['--tone-pink-text'] = dark ? '#F9A8D4' : '#BE185D';
-    vars.colorScheme = dark ? 'dark' : 'light';
-  }
   return vars as CSSProperties;
 }
 

@@ -334,7 +334,6 @@ export function AuthPromptModal() {
 
   return (
     <div
-      data-clarity-mask="true"
       className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"

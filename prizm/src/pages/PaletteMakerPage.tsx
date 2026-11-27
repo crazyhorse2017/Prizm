@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
-  Check,
   CheckCircle2,
   Code2,
   Copy,
@@ -14,10 +13,7 @@ import {
   Shuffle,
   Sliders,
   Trash2,
-  Undo2,
 } from 'lucide-react';
-import { PALETTE_PRESETS, matchingPresetId } from '../data/palettePresets.ts';
-import type { PalettePreset } from '../data/palettePresets.ts';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import {
   PALETTE_MAX_COLORS,
@@ -99,27 +95,6 @@ export function PaletteMakerPage() {
     }
     setActivePalette(activePalette.filter((_, i) => i !== idx));
     setPaletteColorNames(namesFor(activePalette.length).filter((_, i) => i !== idx));
-  };
-
-  // Presets replace the palette (colors, names and title); the previous one can be restored once.
-  const [undoPalette, setUndoPalette] = useState<{ colors: string[]; names: string[]; title: string } | null>(null);
-  const activePresetId = useMemo(() => matchingPresetId(activePalette), [activePalette]);
-
-  const applyPreset = (preset: PalettePreset) => {
-    if (activePresetId === preset.id) return;
-    setUndoPalette({ colors: [...activePalette], names: namesFor(activePalette.length), title: paletteName });
-    setActivePalette([...preset.colors]);
-    setPaletteColorNames([...preset.colorNames]);
-    setPaletteName(preset.name);
-    showToast(`Loaded the ${preset.name} preset`);
-  };
-
-  const undoPreset = () => {
-    if (!undoPalette) return;
-    setActivePalette(undoPalette.colors);
-    setPaletteColorNames(undoPalette.names);
-    setPaletteName(undoPalette.title);
-    setUndoPalette(null);
   };
 
   const randomizePalette = () => {
@@ -227,56 +202,6 @@ export function PaletteMakerPage() {
         </div>
       </div>
 
-      {/* Presets */}
-      <section aria-labelledby="palette-presets-title" className="space-y-2.5">
-        <div className="flex items-center justify-between gap-3 prizm-ui-noselect">
-          <h2 id="palette-presets-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-            Presets
-          </h2>
-          {undoPalette ? (
-            <button
-              type="button"
-              onClick={undoPreset}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
-            >
-              <Undo2 size={12} /> Undo
-            </button>
-          ) : null}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-          {PALETTE_PRESETS.map((preset) => {
-            const active = activePresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyPreset(preset)}
-                aria-pressed={active}
-                title={`Best for: ${preset.bestFor}`}
-                className={`group text-left rounded-2xl border bg-[var(--surface)] p-3 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect ${
-                  active ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : 'border-[var(--border)] hover:border-[var(--accent)]/60'
-                }`}
-              >
-                <div className="flex h-9 rounded-lg overflow-hidden border border-[var(--border)]">
-                  {preset.colors.map((c) => (
-                    <span key={c} className="flex-1" style={{ backgroundColor: c }} />
-                  ))}
-                </div>
-                <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-[var(--text)] truncate">{preset.name}</span>
-                  {active ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-[var(--accent)]">
-                      <Check size={11} /> In use
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)] leading-snug line-clamp-2">{preset.vibe}</p>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
       {/* Palette Name & Optional Share Form */}
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
         <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] shrink-0">
@@ -356,7 +281,7 @@ export function PaletteMakerPage() {
                 autoComplete="off"
                 aria-label={`Name for color ${idx + 1}`}
                 title="Name this color (e.g. Primary, Background)"
-                className="absolute left-3 right-3 top-3 z-10 px-1 py-0.5 -mx-1 rounded-md bg-transparent text-[10px] font-bold uppercase tracking-wider text-current placeholder:text-current placeholder:opacity-100 border border-transparent hover:border-current/30 focus:border-current/50 focus:outline-none truncate"
+                className="absolute left-3 right-3 top-3 z-10 px-1 py-0.5 -mx-1 rounded-md bg-transparent text-[10px] font-bold uppercase tracking-wider text-current opacity-80 placeholder:text-current placeholder:opacity-100 border border-transparent hover:border-current/30 focus:border-current/50 focus:opacity-100 focus:outline-none truncate"
               />
               <span className="absolute left-4 bottom-4 font-mono text-base font-bold pointer-events-none">
                 {hex}
@@ -430,31 +355,6 @@ export function PaletteMakerPage() {
           </div>
 
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{grade.summary}</p>
-          <div className="rounded-xl bg-[var(--background)] border border-[var(--border)] px-3.5 py-3 space-y-1.5">
-            <div className="text-[11px] font-bold text-[var(--text)]">How the grade works</div>
-            <ul className="space-y-1 text-[11px] text-[var(--text-secondary)] leading-relaxed">
-              <li>
-                <span className="font-semibold text-[var(--text)]">Readability (40 pts):</span> how strong your best
-                text pair is. Full points at 7:1 (WCAG AAA).
-              </li>
-              <li>
-                <span className="font-semibold text-[var(--text)]">Coverage (30 pts):</span> how many colors have at
-                least one color they&rsquo;re readable on.
-              </li>
-              <li>
-                <span className="font-semibold text-[var(--text)]">Separation (15 pts):</span> no two colors look
-                almost identical.
-              </li>
-              <li>
-                <span className="font-semibold text-[var(--text)]">Colorblind safety (15 pts):</span> colors stay
-                distinct with red-green or blue-yellow color blindness.
-              </li>
-            </ul>
-            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed pt-0.5">
-              It grades accessibility, not taste: a low grade means &ldquo;hard to read text on,&rdquo; not
-              &ldquo;ugly.&rdquo;
-            </p>
-          </div>
 
           <div className="grid grid-cols-3 gap-2.5 text-center">
             <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
@@ -463,19 +363,13 @@ export function PaletteMakerPage() {
                 {grade.bestContrast}:1
               </div>
             </div>
-            <div
-              className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]"
-              title="Colors that have at least one partner they can be read on at 4.5:1 (WCAG AA)"
-            >
-              <div className="text-[11px] text-[var(--text-secondary)]">Readable Colors</div>
+            <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div className="text-[11px] text-[var(--text-secondary)]">AA Pairs</div>
               <div className="text-sm font-mono font-bold text-[var(--text)] mt-0.5">
-                {grade.readableCount}/{grade.colorCount}
+                {grade.aaCount}/{grade.totalPairs}
               </div>
             </div>
-            <div
-              className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]"
-              title="How well colors stay apart under red-green and blue-yellow color blindness"
-            >
+            <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
               <div className="text-[11px] text-[var(--text-secondary)]">CVD Clarity</div>
               <div className="text-sm font-mono font-bold text-[var(--text)] mt-0.5">
                 {grade.cvdDistinctScore}%

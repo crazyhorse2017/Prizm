@@ -22,13 +22,6 @@ import {
 } from './schema.ts';
 import { avatarUrlFor } from './avatarUrls.ts';
 import {
-  buildDatabaseExport,
-  getLiveSheetStatus,
-  redactTableRow,
-  revokeLiveSheetToken,
-  rotateLiveSheetToken,
-} from './dataExport.ts';
-import {
   ADMIN_PERMISSION_KEYS,
   DEFAULT_ADMIN_USERNAME,
   PERMANENT_OWNER_USERNAME,
@@ -235,8 +228,66 @@ export function sanitizeAnnouncementUrl(rawUrl: unknown): {
   }
 }
 
-// Row redaction lives with the Owner export (dataExport.ts); re-exported for existing callers.
-export { redactTableRow };
+/**
+ * Redact sensitive fields (hashes, salts, verification codes, session tokens) from table row viewer.
+ */
+export function redactTableRow(
+  tableName: string,
+  row: Record<string, any>
+): Record<string, any> {
+  if (!row || typeof row !== 'object') {
+    return row;
+  }
+  const cloned = { ...row };
+
+  if (tableName === 'users') {
+    if ('password_hash' in cloned) cloned.password_hash = '[REDACTED]';
+    if ('password_salt' in cloned) cloned.password_salt = '[REDACTED]';
+    if ('pending_code' in cloned) cloned.pending_code = cloned.pending_code ? '[REDACTED_HASH]' : null;
+    if ('e2ee_key_backup_json' in cloned && cloned.e2ee_key_backup_json) cloned.e2ee_key_backup_json = '[ENCRYPTED_BACKUP]';
+    if (typeof cloned.preferences_json === 'string') {
+      try {
+        const parsed = JSON.parse(cloned.preferences_json);
+        if (parsed && typeof parsed === 'object') {
+          delete parsed._verification;
+          delete parsed._passwordReset;
+          if (parsed._billing && typeof parsed._billing === 'object') {
+            parsed._billing = {
+              ...parsed._billing,
+              stripeCustomerId: parsed._billing.stripeCustomerId ? '[REDACTED]' : null,
+              stripeSubscriptionId: parsed._billing.stripeSubscriptionId ? '[REDACTED]' : null,
+            };
+          }
+          cloned.preferences_json = JSON.stringify(parsed);
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  if (tableName === 'sessions') {
+    if ('token_hash' in cloned) {
+      const th = String(cloned.token_hash || '');
+      if (th.length >= 10) {
+        cloned.token_hash = `${th.slice(0, 6)}...${th.slice(-4)}`;
+      } else {
+        cloned.token_hash = '[REDACTED]';
+      }
+    }
+  }
+
+  if (tableName === 'developer_purchases') {
+    for (const stripeCol of ['stripe_session_id', 'stripe_payment_intent_id'] as const) {
+      if (stripeCol in cloned && cloned[stripeCol]) {
+        const val = String(cloned[stripeCol]);
+        cloned[stripeCol] = val.length >= 12 ? `${val.slice(0, 6)}...${val.slice(-4)}` : '[REDACTED]';
+      }
+    }
+  }
+
+  return cloned;
+}
 
 function mapAnnouncementRow(a: any, env?: Env, nowIso?: string): AnnouncementRecord {
   let colors: string[] = [];
@@ -997,51 +1048,6 @@ export async function handleAdminRequest(
         recentPosts: recentPostsRes.results || [],
       },
     });
-  }
-
-  // ==========================================
-  // Owner-only full database export (Excel) + live Google Sheet token
-  // ==========================================
-  if (path === '/api/admin/export/database' || path === '/api/admin/live-sheet' || path === '/api/admin/live-sheet/token') {
-    if (!isTrueOwner(adminAccess)) {
-      return json({ ok: false, code: 'OWNER_ONLY', error: 'Only the Owner can export the database.' }, 403);
-    }
-
-    if (path === '/api/admin/export/database' && method === 'GET') {
-      const snapshot = await buildDatabaseExport(env.DB, nowIso);
-      await recordAuditLog(
-        env.DB,
-        currentUser,
-        'database_export_downloaded',
-        'database',
-        'all_tables',
-        { tables: snapshot.tables.length, rows: snapshot.tables.reduce((n, t) => n + t.rows.length, 0) },
-        nowIso
-      );
-      return new Response(JSON.stringify({ ok: true, ...snapshot }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
-      });
-    }
-
-    if (path === '/api/admin/live-sheet' && method === 'GET') {
-      return json({ ok: true, status: await getLiveSheetStatus(env.DB) }, 200, { 'Cache-Control': 'no-store' });
-    }
-
-    if (path === '/api/admin/live-sheet/token' && method === 'POST') {
-      const { token, status } = await rotateLiveSheetToken(env.DB, currentUser, nowIso);
-      await recordAuditLog(env.DB, currentUser, 'live_sheet_token_created', 'live_sheet', status.tokenPrefix || '', {}, nowIso);
-      // The plain token is shown to the Owner once and never stored.
-      return json({ ok: true, token, status }, 200, { 'Cache-Control': 'no-store' });
-    }
-
-    if (path === '/api/admin/live-sheet/token' && method === 'DELETE') {
-      const status = await revokeLiveSheetToken(env.DB);
-      await recordAuditLog(env.DB, currentUser, 'live_sheet_token_revoked', 'live_sheet', '', {}, nowIso);
-      return json({ ok: true, status }, 200, { 'Cache-Control': 'no-store' });
-    }
-
-    return json({ ok: false, error: 'Method not allowed.' }, 405);
   }
 
   // ==========================================

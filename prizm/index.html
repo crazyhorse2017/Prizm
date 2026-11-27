@@ -3,67 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Prizm — Free Color Palette Generator &amp; Color Tools</title>
-    <!-- Search & link previews (Google, social apps, messaging). These are the home page values; the
-         app swaps in each page's own title/description/canonical as you navigate (src/data/seoPages.ts). -->
+    <title>Prizm — Color Studio</title>
+    <!-- Search & link previews (Google, social apps, messaging) -->
     <meta
       name="description"
-      content="Prizm is a free online color studio: generate color palettes and CSS gradients, explore color harmony, check WCAG contrast, and pick colors from images."
+      content="Prizm is a free color studio: explore any color, build palettes and gradients, check WCAG contrast, pick colors from images, edit photos, and share with the community."
     />
-    <link rel="canonical" href="https://prizmstudios.app/" />
     <meta name="theme-color" content="#0B0F19" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Prizm Studios" />
-    <meta property="og:title" content="Prizm — Free Color Palette Generator &amp; Color Tools" />
+    <meta property="og:site_name" content="Prizm" />
+    <meta property="og:title" content="Prizm — Color Studio" />
     <meta
       property="og:description"
-      content="Prizm is a free online color studio: generate color palettes and CSS gradients, explore color harmony, check WCAG contrast, and pick colors from images."
+      content="Explore colors, build palettes and gradients, check contrast, and edit photos — all in your browser."
     />
     <meta property="og:url" content="https://prizmstudios.app/" />
-    <!-- Structured data: tells Google what Prizm is (a free web app by Prizm Studios) and its features. -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Organization",
-            "@id": "https://prizmstudios.app/#organization",
-            "name": "Prizm Studios",
-            "url": "https://prizmstudios.app/",
-            "logo": "https://prizmstudios.app/favicon.svg"
-          },
-          {
-            "@type": "WebSite",
-            "@id": "https://prizmstudios.app/#website",
-            "name": "Prizm",
-            "alternateName": ["Prizm Studios", "Prizm Studio"],
-            "url": "https://prizmstudios.app/",
-            "publisher": { "@id": "https://prizmstudios.app/#organization" }
-          },
-          {
-            "@type": "WebApplication",
-            "name": "Prizm",
-            "url": "https://prizmstudios.app/",
-            "applicationCategory": "DesignApplication",
-            "operatingSystem": "Any (web browser)",
-            "description": "A free online color studio for designers and developers: color palette generator, CSS gradient generator, color harmony wheel, WCAG contrast checker, image color picker, AI color assistant and a developer portal.",
-            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-            "featureList": [
-              "Color palette generator and palette maker",
-              "CSS gradient generator (linear, radial, conic)",
-              "Color harmony generator and interactive color wheel",
-              "HEX, RGB, HSL and OKLCH color converter",
-              "WCAG color contrast checker",
-              "Image color picker and palette extractor",
-              "CSS variables, Tailwind and design tokens export",
-              "AI color palette generator",
-              "Color of the Day and Palette of the Day"
-            ],
-            "publisher": { "@id": "https://prizmstudios.app/#organization" }
-          }
-        ]
-      }
-    </script>
     <!-- Preview picture shown when a link to the site is shared (public/og-image.png) -->
     <meta property="og:image" content="https://prizmstudios.app/og-image.png" />
     <meta property="og:image:type" content="image/png" />
@@ -145,9 +99,9 @@
       #prizm-launch-badges a:hover { transform: translateY(-2px); }
       #prizm-launch-badges a:focus-visible { outline: 2px solid #8b75c9; outline-offset: 3px; }
       #prizm-launch-badges img { display: block; height: 44px; width: auto; border: 0; }
-      /* Never shown on the site. This copy stays in the HTML only because launch directories verify
-         their badge by reading the raw page (without running JavaScript). */
-      #prizm-launch-badges { display: none !important; }
+      /* Hidden until the app has rendered above it (no flash at the top, no layout shift). It is
+         still in the HTML, which is all directory checkers read. */
+      #root:empty + #prizm-launch-badges { display: none; }
       #prizm-launch-badges .plb-light { display: none; }
       html:not(.dark) #prizm-launch-badges .plb-dark { display: none; }
       html:not(.dark) #prizm-launch-badges .plb-light { display: block; }
@@ -179,8 +133,7 @@
       Launch directory badges, written into the static HTML on purpose: directory checkers download
       the page without running JavaScript, so badges rendered only by React (the "As featured on" strip)
       are invisible to them. These are each site's official snippet (link + image unchanged; images
-      lazy-load so they cost nothing until scrolled into view). Hidden on the site itself; kept only so
-      the directories can keep verifying the listings.
+      lazy-load so they cost nothing until scrolled into view). Shown at the bottom of every page.
     -->
     <footer id="prizm-launch-badges" aria-label="Launch directories">
       <span class="plb-label">Launched on</span>
@@ -199,55 +152,6 @@
       <a href="https://launchpadly.co/startup/prizm-studios?ref=badge" target="_blank" rel="noopener noreferrer" data-launchpadly-badge="prizm-studios" data-launchpadly-badge-variant="icon">
         <img src="https://launchpadly.co/embed/badges/startup/prizm-studios.svg?variant=icon" alt="Launchpadly Startup Directory" width="48" height="62" style="display:block;border:0;" loading="lazy" />
       </a>
-      <!-- Prodo Pulse benchmark badge (their snippet, unchanged) -->
-      <a href="https://useprodo.com/b/?id=1772481a9e&v=pp-3f8fde21a2f9b4a59fb9"><img src="https://x4mu5f5dcw5ufhl3cyrkyoezfe0yfknc.lambda-url.us-east-1.on.aws/badge/1772481a9e.svg" alt="Prizm Studios benchmark score on Prodo Pulse" height="22"></a>
-      <a href="https://www.nxgntools.com/tools/prizm-studios?utm_source=prizm-studios" target="_blank" rel="noopener" style="display: inline-block; width: auto;"><img src="https://www.nxgntools.com/api/embed/prizm-studios?type=FEATURED_ON" alt="Featured on NxGn Tools" style="height: 48px; width: auto;" loading="lazy" /></a>
-      <!-- Google Tag Manager (GTM-W2FHJTV5). Respects the cookie banner through Google Consent Mode:
-           analytics stays "denied" until the visitor accepts analytics cookies, and ad storage is
-           always denied (the banner never asks about ads). The banner updates consent live; see
-           syncGoogleConsent in src/utils/cookieConsent.ts. -->
-      <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W2FHJTV5"></script>
-      <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        (function () {
-          var analytics = false;
-          try {
-            var c = JSON.parse(window.localStorage.getItem('prizm_cookie_consent') || 'null');
-            analytics = Boolean(c && c.analytics === true);
-          } catch (e) {}
-          gtag('consent', 'default', {
-            analytics_storage: analytics ? 'granted' : 'denied',
-            ad_storage: 'denied',
-            ad_user_data: 'denied',
-            ad_personalization: 'denied'
-          });
-        })();
-        gtag('js', new Date());
-        // Standard GTM start event, so tags set to fire on page load ("All Pages") run.
-        dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-      </script>
-      <!-- Microsoft Clarity (project zge21r25to): session replays and heatmaps. Your snippet, wrapped so it
-           only loads for visitors who accepted analytics cookies (now, or later from the cookie banner,
-           which calls window.__prizmLoadClarity; see syncGoogleConsent in src/utils/cookieConsent.ts).
-           Private screens (messages, admin, settings, sign-in) are masked with data-clarity-mask. -->
-      <script type="text/javascript">
-        window.__prizmLoadClarity = function () {
-          if (window.__prizmClarityLoaded) return;
-          window.__prizmClarityLoaded = true;
-          (function(c,l,a,r,i,t,y){
-              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-          })(window, document, "clarity", "script", "zge21r25to");
-        };
-        (function () {
-          try {
-            var c = JSON.parse(window.localStorage.getItem('prizm_cookie_consent') || 'null');
-            if (c && c.analytics === true) window.__prizmLoadClarity();
-          } catch (e) {}
-        })();
-      </script>
     </footer>
     <script type="module" src="/src/main.tsx"></script>
   </body>

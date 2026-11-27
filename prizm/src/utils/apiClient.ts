@@ -1,6 +1,4 @@
 import type {
-  DatabaseExport,
-  LiveSheetSyncStatus,
   PortalCatalogResponse,
   PortalCheckoutResponse,
   PortalDraftResponse,
@@ -296,18 +294,6 @@ export const apiClient = {
     requestJson('/api/auth/reset-password', { method: 'POST', body: JSON.stringify(payload) }),
   adminOverview: () => requestJson('/api/admin/overview', { method: 'GET' }),
   adminTables: () => requestJson('/api/admin/tables', { method: 'GET' }),
-  /** Owner only: redacted snapshot of every table (for the Excel download). */
-  adminExportDatabase: () => requestJson<DatabaseExport & { ok: boolean }>('/api/admin/export/database', { method: 'GET' }),
-  /** Owner only: live Google Sheet token status / create (shown once) / revoke. */
-  adminLiveSheetStatus: () =>
-    requestJson<{ ok: boolean; status: LiveSheetSyncStatus }>('/api/admin/live-sheet', { method: 'GET' }),
-  adminCreateLiveSheetToken: () =>
-    requestJson<{ ok: boolean; token: string; status: LiveSheetSyncStatus }>('/api/admin/live-sheet/token', {
-      method: 'POST',
-      body: '{}',
-    }),
-  adminRevokeLiveSheetToken: () =>
-    requestJson<{ ok: boolean; status: LiveSheetSyncStatus }>('/api/admin/live-sheet/token', { method: 'DELETE' }),
   adminQueryTable: (
     table: string,
     params: { page?: number; limit?: number; sort?: string; dir?: 'asc' | 'desc'; q?: string } = {}

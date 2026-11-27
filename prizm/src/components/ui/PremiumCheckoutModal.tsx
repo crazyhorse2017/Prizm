@@ -229,7 +229,6 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
       aria-modal="true"
       aria-labelledby="checkout-modal-title"
       onClick={handleClose}
-      data-clarity-mask="true"
       className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-sm prizm-modal-enter prizm-ui-noselect"
     >
       <div

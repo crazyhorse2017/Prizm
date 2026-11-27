@@ -185,10 +185,10 @@ export function ColorExplorerPage() {
               title="Click to open Prizm Color Picker"
             >
               <div className="flex items-center justify-between prizm-ui-noselect">
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider prizm-swatch-chip prizm-ui-noselect">
+                <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-black/15 backdrop-blur-sm prizm-ui-noselect">
                   {info.family} Family &middot; Click to Pick
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium prizm-ui-noselect">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium opacity-80 group-hover:opacity-100 prizm-ui-noselect">
                   <Pipette size={14} /> Edit Color
                 </span>
               </div>
@@ -196,7 +196,7 @@ export function ColorExplorerPage() {
                 <div className="text-4xl sm:text-5xl font-mono font-extrabold tracking-tight select-text">
                   {activeColor}
                 </div>
-                <p className="text-sm mt-1.5 max-w-xl select-text">{info.summary}</p>
+                <p className="text-sm opacity-90 mt-1.5 max-w-xl select-text">{info.summary}</p>
               </div>
             </button>
 

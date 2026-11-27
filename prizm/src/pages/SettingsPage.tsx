@@ -142,7 +142,7 @@ export function SettingsPage() {
   };
 
   return (
-    <div data-clarity-mask="true" className="prizm-page-enter space-y-6 pb-12 max-w-4xl">
+    <div className="prizm-page-enter space-y-6 pb-12 max-w-4xl">
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">
           <Settings className="text-[var(--accent)]" size={26} /> Settings &amp; Accessibility Controls

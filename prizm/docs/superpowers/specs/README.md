@@ -1,36 +1,12 @@
-> [!NOTE]
-> Studyflare is in early development. Sign-in, schools and courses work today. Uploads, the study assistant and flashcards are on the way.
+# PRIZM
 
-<p align="center">
-  <img src="../../../public/favicon.svg" alt="Prizm Studios logo" width="96" height="96">
-</p>
-
-<h1 align="center">PRIZM</h1>
-
-<p align="center"><strong>Complete Website Project Specification</strong></p>
-
-<p align="center">
-  Prizm is an interactive color exploration and color utility website designed to make color easier to understand, analyze, create, compare, combine, and use.
-</p>
-
-<p align="center">
-  <img alt="Cloudflare Workers + D1" src="https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-f38020?logo=cloudflare&logoColor=white">
-  <img alt="React 19" src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white">
-  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-06b6d4?logo=tailwindcss&logoColor=white">
-  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white">
-  <img alt="SQLite 3" src="https://img.shields.io/badge/SQLite-3-003b57?logo=sqlite&logoColor=white">
-  <img alt="Wrangler 4" src="https://img.shields.io/badge/Wrangler-4-f38020?logo=cloudflare&logoColor=white">
-  <img alt="Cloudflare Access" src="https://img.shields.io/badge/Cloudflare-Access-f38020?logo=cloudflare&logoColor=white">
-  <img alt="jose" src="https://img.shields.io/badge/jose-JWT-000000?logo=jsonwebtokens&logoColor=white">
-  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white">
-  <img alt="uv" src="https://img.shields.io/badge/uv-Astral-261230?logo=uv&logoColor=white">
-  <img alt="Cost: Freemium" src="https://img.shields.io/badge/cost-%240%2Fmo-1f3b66">
-</p>
+## Complete Website Project Specification
 
 ---
 
 # 1. PROJECT OVERVIEW
+
+**Prizm** is an interactive color exploration and color utility website designed to make color easier to understand, analyze, create, compare, combine, and use.
 
 The website combines several types of functionality into one consistent system:
 

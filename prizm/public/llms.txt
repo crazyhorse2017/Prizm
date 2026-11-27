@@ -30,7 +30,6 @@ Most tools work without an account. Signing in is only needed to save palettes, 
 - [Community Feed](https://prizmstudios.app/feed): Palettes, colors and projects shared by Prizm users.
 - [Prizm AI](https://prizmstudios.app/prizm-ai): Ask color questions and get palette suggestions.
 - [Updates](https://prizmstudios.app/updates): Release notes and what's new.
-- [About Us](https://prizmstudios.app/about): Who builds Prizm Studios, how it started, and what's ahead.
 
 ## Developers
 
