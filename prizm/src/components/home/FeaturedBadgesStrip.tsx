@@ -94,6 +94,26 @@ const FEATURED_BADGES: readonly FeaturedBadge[] = [
     ),
   },
   {
+  id: 'frogdr',
+  kind: 'pill',
+  href: 'https://frogdr.com/prizmstudios.app?utm_source=prizmstudios.app',
+  rel: 'noopener noreferrer',
+  kicker: 'Monitor DR on',
+  name: 'FrogDR',
+  ariaLabel: 'Monitor your Domain Rating with FrogDR (opens in a new tab)',
+  themeClass: 'prizm-frogdr-badge',
+  logo: (
+    <img
+      src="https://frogdr.com/prizmstudios.app/badge-light.svg?round=1&s=ui"
+      alt=""
+      width="20"
+      height="20"
+      aria-hidden="true"
+      className="shrink-0"
+    />
+  ),
+},
+  {
     id: 'submit-your-startup',
     kind: 'pill',
     href: 'https://submityourstartup.now/s/prizm-studios',
