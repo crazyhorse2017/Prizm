@@ -8429,6 +8429,95 @@ export function register(test: any, assert: any): void {
     assert.ok((await bannedListRes.json()).identifiers.length >= 3);
   });
 
+  test('Sign-in security: no password-free "provider" login, 5-strike login pause, reset lifts it, Turnstile gates sign-up', async () => {
+    const db = createMockD1();
+    const env: any = { DB: db, SESSION_SECRET: 'test-secret-key' };
+    const post = (path: string, body: any) =>
+      handleApiRequest(
+        new Request(`https://prizm.example${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+        env
+      );
+
+    // A "provider" sign-up still needs a password (no fake Google/Apple/Microsoft accounts).
+    const noPassReg = await post('/api/auth/register', { username: 'fake_google', provider: 'google' });
+    assert.equal(noPassReg.status, 400);
+
+    const reg = await post('/api/auth/register', { username: 'guard_user', password: 'GoodPass123', provider: 'google' });
+    assert.equal(reg.status, 201);
+    assert.equal(db._store.users.find((u: any) => u.username === 'guard_user').auth_provider, 'local');
+
+    // Claiming a provider no longer skips the password.
+    const providerLogin = await post('/api/auth/login', { identifier: 'guard_user', provider: 'google' });
+    assert.equal(providerLogin.status, 401);
+
+    // That was wrong attempt #1. Three more -> 401 each; the 5th pauses sign-in (429), even with the right password.
+    for (let i = 0; i < 3; i++) {
+      const wrong = await post('/api/auth/login', { identifier: 'guard_user', password: `nope-${i}` });
+      assert.equal(wrong.status, 401);
+    }
+    const fifth = await post('/api/auth/login', { identifier: 'guard_user', password: 'nope-5' });
+    assert.equal(fifth.status, 429);
+    assert.equal((await fifth.json()).code, 'TOO_MANY_ATTEMPTS');
+    const pausedRight = await post('/api/auth/login', { identifier: 'guard_user', password: 'GoodPass123' });
+    assert.equal(pausedRight.status, 429);
+
+    // The internal guard is never exposed to the browser.
+    const prefsJson = db._store.users.find((u: any) => u.username === 'guard_user').preferences_json;
+    assert.ok(String(prefsJson).includes('_loginGuard'));
+
+    // Once the pause has passed, the right password works and clears the guard.
+    const prefs = JSON.parse(prefsJson);
+    prefs._loginGuard.lockedUntil = new Date(Date.now() - 1000).toISOString();
+    db._store.users.find((u: any) => u.username === 'guard_user').preferences_json = JSON.stringify(prefs);
+    const okLogin = await post('/api/auth/login', { identifier: 'guard_user', password: 'GoodPass123' });
+    assert.equal(okLogin.status, 200);
+    const okBody = await okLogin.json();
+    assert.equal(JSON.stringify(okBody).includes('_loginGuard'), false);
+    assert.equal(
+      String(db._store.users.find((u: any) => u.username === 'guard_user').preferences_json).includes('_loginGuard'),
+      false
+    );
+
+    // Turnstile: off without keys (site key null), on with both keys.
+    const statusOff = await handleApiRequest(new Request('https://prizm.example/api/site-status'), env);
+    assert.equal((await statusOff.json()).turnstileSiteKey, null);
+
+    env.TURNSTILE_SITE_KEY = '0x4AAAAAAA-test-site-key';
+    env.TURNSTILE_SECRET_KEY = '0x4AAAAAAA-test-secret';
+    const statusOn = await handleApiRequest(new Request('https://prizm.example/api/site-status'), env);
+    assert.equal((await statusOn.json()).turnstileSiteKey, '0x4AAAAAAA-test-site-key');
+
+    const origFetch = globalThis.fetch;
+    const verifyCalls: string[] = [];
+    globalThis.fetch = async (input: any, init?: any) => {
+      const url = String(input?.url || input);
+      if (url.startsWith('https://challenges.cloudflare.com/turnstile/v0/siteverify')) {
+        const form = init?.body as FormData;
+        verifyCalls.push(String(form.get('response')));
+        return new Response(JSON.stringify({ success: form.get('response') === 'good-token' }), {
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return origFetch(input, init);
+    };
+    try {
+      const noToken = await post('/api/auth/register', { username: 'bot_one', password: 'GoodPass123' });
+      assert.equal(noToken.status, 400);
+      assert.equal((await noToken.json()).code, 'BOT_CHECK_FAILED');
+      const badToken = await post('/api/auth/register', { username: 'bot_two', password: 'GoodPass123', turnstileToken: 'bad-token' });
+      assert.equal(badToken.status, 400);
+      const goodToken = await post('/api/auth/register', { username: 'human_one', password: 'GoodPass123', turnstileToken: 'good-token' });
+      assert.equal(goodToken.status, 201);
+      assert.deepEqual(verifyCalls, ['bad-token', 'good-token']);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
   test('Username keyword extractor flags evasion variants (ghostrider279 -> ghostrider278 & riderghost279) while excluding common name Maggie', async () => {
     const kwMod = await import('../../src/worker/keywordModeration.ts');
 

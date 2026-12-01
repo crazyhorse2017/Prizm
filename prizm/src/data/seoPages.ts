@@ -153,6 +153,27 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     path: '/about',
     index: true,
   },
+  privacy: {
+    title: 'Privacy Policy — Prizm',
+    description:
+      'How Prizm Studios collects, uses and protects your information, which services help run the site, and how to control cookies and your data.',
+    path: '/privacy',
+    index: true,
+  },
+  terms: {
+    title: 'Terms of Service — Prizm',
+    description:
+      'The rules for using Prizm Studios: accounts, acceptable use, your content, paid plans, Developer Portal licenses, and Prizm AI.',
+    path: '/terms',
+    index: true,
+  },
+  // Shown for URLs that don't exist (not a route; see NOT_FOUND_PAGE in PrizmContext).
+  'not-found': {
+    title: 'Page Not Found — Prizm',
+    description: 'This page doesn’t exist on Prizm.',
+    path: '/404',
+    index: false,
+  },
   // Account and private pages: not for search results.
   messages: { title: 'Messages — Prizm', description: 'Your private messages on Prizm.', path: '/messages', index: false },
   saved: { title: 'Saved Palettes — Prizm', description: 'Your saved colors and palettes on Prizm.', path: '/saved', index: false },

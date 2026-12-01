@@ -167,6 +167,7 @@ function stripInternalPreferences(prefs: Record<string, any>): Record<string, an
     _verification: _internalVerification,
     _passwordReset: _internalPasswordReset,
     _passwordChange: _internalPasswordChange,
+    _loginGuard: _internalLoginGuard,
     ...publicPrefs
   } = prefs || {};
   return publicPrefs;
@@ -175,6 +176,40 @@ function stripInternalPreferences(prefs: Record<string, any>): Record<string, an
 /** Wrong current-password attempts allowed before password changes are paused. */
 const PASSWORD_CHANGE_MAX_FAILURES = 5;
 const PASSWORD_CHANGE_LOCK_MS = 15 * 60 * 1000;
+
+/**
+ * Cloudflare Turnstile bot check for sign-ups. Switched on only when BOTH are set on the Worker:
+ * TURNSTILE_SITE_KEY (plain variable, public) and TURNSTILE_SECRET_KEY (secret). With either
+ * missing, sign-up works without the check (so local tests and old deploys keep working).
+ */
+function isTurnstileEnabled(env: any): boolean {
+  return Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY);
+}
+
+/** Asks Cloudflare whether a Turnstile token is valid. Any failure (bad token, network) counts as "not verified". */
+async function verifyTurnstileToken(env: any, token: unknown, remoteIp: string | null): Promise<boolean> {
+  const response = typeof token === 'string' ? token.trim() : '';
+  if (!response || response.length > 2048) return false;
+  try {
+    const form = new FormData();
+    form.append('secret', String(env.TURNSTILE_SECRET_KEY));
+    form.append('response', response);
+    if (remoteIp) form.append('remoteip', remoteIp);
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: form,
+    });
+    if (!res.ok) return false;
+    const outcome: any = await res.json();
+    return outcome?.success === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Wrong sign-in passwords allowed on one account before sign-in to it is paused (stops password guessing). */
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
 
 function isValidEmailAddress(email: string): boolean {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
@@ -1347,7 +1382,12 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
   // Public Site Status endpoint
   if (path === '/api/site-status' && method === 'GET') {
-    return json({ ok: true, siteStatus: await getSiteControls(env?.DB) });
+    return json({
+      ok: true,
+      siteStatus: await getSiteControls(env?.DB),
+      // Public Turnstile site key for the sign-up bot check (null = check switched off).
+      turnstileSiteKey: isTurnstileEnabled(env) ? String(env.TURNSTILE_SITE_KEY) : null,
+    });
   }
 
   // Lightweight badge revision token so clients can live-refresh badges, tooltips & ranking
@@ -2489,7 +2529,25 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
   if (path === '/api/auth/register' && method === 'POST') {
     const body = await parseJson(request);
-    const provider = ['local', 'google', 'apple', 'microsoft'].includes(body?.provider) ? body.provider : 'local';
+
+    // Bot check (Cloudflare Turnstile), only when the owner has set both Turnstile keys.
+    if (isTurnstileEnabled(env)) {
+      const human = await verifyTurnstileToken(env, body?.turnstileToken, request.headers.get('CF-Connecting-IP'));
+      if (!human) {
+        return json(
+          {
+            ok: false,
+            code: 'BOT_CHECK_FAILED',
+            error: 'Please complete the security check, then try again.',
+          },
+          400
+        );
+      }
+    }
+
+    // Only password accounts. Prizm has no real Google/Apple/Microsoft sign-in (OAuth), so a
+    // "provider" sent by the browser proves nothing and is ignored: every account needs a password.
+    const provider = 'local';
     const rawUsername = String(body?.username || '').trim().replace(/^@/, '');
     if (!/^[a-zA-Z0-9_]{3,24}$/.test(rawUsername)) {
       return json({ ok: false, error: 'Username must be 3–24 characters using letters, numbers, or underscores.' }, 400);
@@ -2499,7 +2557,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const phone = String(body?.phone || '').trim() || null;
 
     const password = String(body?.password || '');
-    if (provider === 'local' && password.length < 6) {
+    if (password.length < 6) {
       return json({ ok: false, error: 'Password must be at least 6 characters.' }, 400);
     }
 
@@ -2572,7 +2630,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       if (existingPhone) return json({ ok: false, error: 'An account with that phone number already exists.' }, 409);
     }
 
-    const { salt, hash } = await hashPassword(provider === 'local' ? password : randomHex(18));
+    const { salt, hash } = await hashPassword(password);
     const userId = `u_${crypto.randomUUID()}`;
     const displayName = String(body?.displayName || '').trim() || rawUsername;
     const nowIso = getNowIso(env);
@@ -2692,14 +2750,60 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
     if (!userRow) return json({ ok: false, error: 'Invalid credentials or account not found.' }, 401);
 
-    const providerMatch =
-      body?.provider &&
-      ['google', 'apple', 'microsoft'].includes(body.provider) &&
-      userRow.auth_provider === body.provider;
+    // Password guessing guard: after LOGIN_MAX_FAILURES wrong passwords, sign-in to this account is
+    // paused for 15 minutes (stored in the internal _loginGuard preference, never sent to clients).
+    const loginPrefs = readRawPreferences(userRow);
+    const loginGuard =
+      loginPrefs._loginGuard && typeof loginPrefs._loginGuard === 'object'
+        ? loginPrefs._loginGuard
+        : { failures: 0, lockedUntil: null };
+    const loginNowMs = Date.parse(nowIso) || Date.now();
+    const loginLockedUntilMs = loginGuard.lockedUntil ? Date.parse(loginGuard.lockedUntil) : 0;
+    if (loginLockedUntilMs && loginNowMs < loginLockedUntilMs) {
+      const minutes = Math.max(1, Math.ceil((loginLockedUntilMs - loginNowMs) / 60000));
+      return json(
+        {
+          ok: false,
+          code: 'TOO_MANY_ATTEMPTS',
+          error: `Too many incorrect passwords. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}, or reset your password.`,
+          retryAfterSeconds: Math.ceil((loginLockedUntilMs - loginNowMs) / 1000),
+        },
+        429
+      );
+    }
 
-    if (!providerMatch) {
-      const valid = await verifyPassword(password, userRow.password_salt, userRow.password_hash);
-      if (!valid) return json({ ok: false, error: 'Incorrect password.' }, 401);
+    // Always check the password. (This used to skip it when the browser claimed a Google/Apple/
+    // Microsoft "provider", which let anyone sign in as those accounts by username alone.)
+    const valid = await verifyPassword(password, userRow.password_salt, userRow.password_hash);
+    if (!valid) {
+      const failures = Number(loginGuard.failures || 0) + 1;
+      const locked = failures >= LOGIN_MAX_FAILURES;
+      loginPrefs._loginGuard = {
+        failures: locked ? 0 : failures,
+        lockedUntil: locked ? new Date(loginNowMs + LOGIN_LOCK_MS).toISOString() : null,
+      };
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(loginPrefs), userRow.id)
+        .run();
+      if (locked) {
+        return json(
+          {
+            ok: false,
+            code: 'TOO_MANY_ATTEMPTS',
+            error: 'Too many incorrect passwords. Sign-in to this account is paused for 15 minutes, or reset your password.',
+            retryAfterSeconds: Math.ceil(LOGIN_LOCK_MS / 1000),
+          },
+          429
+        );
+      }
+      return json({ ok: false, error: 'Incorrect password.' }, 401);
+    }
+    if (loginPrefs._loginGuard) {
+      delete loginPrefs._loginGuard;
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(loginPrefs), userRow.id)
+        .run();
+      userRow.preferences_json = JSON.stringify(loginPrefs);
     }
 
     if (siteStatus.siteFrozen) {
@@ -3003,6 +3107,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
     const { salt, hash } = await hashPassword(newPassword);
     delete rawPrefs._passwordReset;
+    // A successful reset also lifts any sign-in pause from wrong-password guesses.
+    delete rawPrefs._loginGuard;
 
     const parsedPubKey = parseE2eePublicKeyJson(body?.e2eePublicKey);
     const parsedKeyBackup = parseE2eeKeyBackupJson(body?.e2eeKeyBackup);

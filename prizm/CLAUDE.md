@@ -24,6 +24,8 @@
      *(VS Code shows hundreds of "Cannot find module 'react'" / JSX `any` errors because the project has no `node_modules`; those are expected. Trust `typecheck.py`.)*
      *(Individual suites: `colorMath`, `colorCatalog`, `keyboardShortcuts`, `rippleMath`, `prizmIntelligence`, `plans`, `dailyAndQuantizer`, `cookieConsent`, `siteControlsUi`, `developerPortal`, `workerApi`.)*
 
+- **Always Sync the Upload Copy:** The owner uploads to GitHub from `C:\Users\Ghost\.claude\College_and_Career\Obsidian\03_Software_and_Web_Development\Prizm_Studios\Development\prizm`. After every change (once the checks pass), sync this project into it: dry-run `robocopy <this folder> <that folder> /MIR /L /XD node_modules .git /XF prizm-users.txt` and stop if it lists `Older`/`EXTRA` files; otherwise copy with `/E` (never `/MIR`) and the same excludes. Never copy `prizm-users.txt`.
+
 ---
 
 ## 2. Canonical Spec & File Map (Read Before Major Changes)
@@ -49,6 +51,8 @@ When working on a subsystem, read the corresponding spec in `docs/superpowers/sp
 - **AI & Cloud Dependencies:** Prizm AI uses Google Gemini through the REST API (`GEMINI_API_KEY` secret, optional `GEMINI_MODEL` variable, default `gemini-3.8-flash`; see `src/worker/aiBrain.ts`) with Prizm Core as the fallback; approved by the owner on 2026-11-17. Do not add SDK packages for it (no `@google/genai`), and never introduce OpenAI keys, Firebase keys, third-party Stripe iframe embeds, or Cloudflare R2 dependencies.
 - **Server-Only Portal Catalog Isolation:** `src/worker/portalCatalog.ts` holds paid Developer Portal source files (`$5–$10` a la carte / free with Pro). **NEVER** import `portalCatalog.ts` from any client file (`src/pages/**`, `src/components/**`, `src/context/**`, `src/utils/**`), and never return locked item `files` in `GET /api/portal/catalog`.
 - **Preview Sandbox Security:** Any live preview `<iframe>` inside `/developer-portal` must strictly use `sandbox="allow-scripts"` and **NEVER** include `allow-same-origin`.
+- **Sign-in Integrity:** Every account is a password account (`auth_provider = 'local'`); Prizm has no real OAuth, so never reintroduce "Continue with Google/Apple/Microsoft" buttons or any login that skips `verifyPassword` unless it does a genuine OAuth exchange server-side. `/api/auth/login` pauses an account for 15 min after 5 wrong passwords (`_loginGuard` internal pref, stripped from responses; a password reset clears it). Sign-up uses Cloudflare Turnstile only when both `TURNSTILE_SITE_KEY` (variable) and `TURNSTILE_SECRET_KEY` (secret) are set on the Worker (`components/ui/TurnstileWidget.tsx`, `verifyTurnstileToken` in `router.ts`).
+- **Security Headers:** `public/_headers` sets HSTS, `nosniff`, `X-Frame-Options: SAMEORIGIN` and `Referrer-Policy` on every response; keep them when editing caching rules there.
 - **Stripe & Billing Integrity:** Never allow `body.sandbox === true` to bypass Stripe Hosted Checkout when `STRIPE_SECRET_KEY` is set. Redact `password_hash`, `password_salt`, `pending_code`, `sessions.token_hash`, and internal `_verification`/`_billing` blobs from public and admin table endpoints.
 
 ---
@@ -65,7 +69,7 @@ When working on a subsystem, read the corresponding spec in `docs/superpowers/sp
 ---
 
 ## 5. Routes, Roles, Quotas & State Invariants
-- **Exact Studio Route Count (`24` Routes):** `src/App.tsx` page switch must contain exactly `24` routes (enforced by `verify_repo.py`; latest addition: `'about'` / `AboutPage.tsx` at `/about`, linked from the site footer `src/components/SiteFooter.tsx`; before that `'photo-editor'` / `PhotoEditorPage.tsx`, engine in `src/utils/photoEditor.ts`) (`'theory'` / `ColorTheoryPage.tsx` was permanently removed; legacy `'theory'` aliases map to `'home'`).
+- **Exact Studio Route Count (`26` Routes):** `src/App.tsx` page switch must contain exactly `26` routes (enforced by `verify_repo.py`; latest additions: `'privacy'` / `PrivacyPage.tsx` at `/privacy` and `'terms'` / `TermsPage.tsx` at `/terms`, both on `components/legal/LegalPage.tsx` and linked from the footer's bottom bar; keep their text in step with what the site really collects and charges. Unknown URLs resolve to `NOT_FOUND_PAGE` (`'not-found'`, PrizmContext) and render `NotFoundPage.tsx` *before* the switch, so it is not a counted route; its SEO entry is noindex. Before that `'about'` / `AboutPage.tsx` at `/about`, linked from the site footer `src/components/SiteFooter.tsx`; before that `'photo-editor'` / `PhotoEditorPage.tsx`, engine in `src/utils/photoEditor.ts`) (`'theory'` / `ColorTheoryPage.tsx` was permanently removed; legacy `'theory'` aliases map to `'home'`).
 - **Standalone `/developer-portal` Route:** Renders via `window.location.pathname === '/developer-portal'` outside `<AppShell />` in an isolated daylight-first light theme (`.prizm-portal-theme`). Never include it in the Studio topbar routes and never let it overwrite main Studio dark mode preferences.
 - **Terminology Separation:** Internal admin tools are always labeled **"Administrator Tools"** / **"Administration"** in UI copy (never `"Developer Console"`), while keeping internal route ID `'developer'` and `/api/admin/*` endpoints intact.
 - **Empty Initial State:** Migrations (`0001`–`0004`) and `src/worker/schema.ts` must never seed fake users, fake posts, dummy friends, or sample purchases.

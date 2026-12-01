@@ -5,3 +5,16 @@
 # deploys show up immediately.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Security headers on every page and file (launch checklist: force HTTPS).
+# - Strict-Transport-Security: after one HTTPS visit, browsers refuse plain http:// for a year
+#   (http:// already 301-redirects to https://; this closes the gap before that redirect).
+# - X-Content-Type-Options: browsers trust our Content-Type instead of guessing (blocks MIME tricks).
+# - X-Frame-Options: other sites can't load Prizm in a frame (clickjacking). The Developer Portal's
+#   own sandboxed srcdoc previews are unaffected.
+# - Referrer-Policy: outside sites see only "prizmstudios.app", never the full page URL.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin

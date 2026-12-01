@@ -105,7 +105,9 @@ export function AboutPage() {
   };
 
   return (
-    <article className="prizm-page-enter pb-16 max-w-6xl mx-auto">
+    // overflow-x-clip: slide-in reveals start 28px to the side; without this they made the page scroll
+    // sideways on phones until they had animated in.
+    <article className="prizm-page-enter pb-16 max-w-6xl mx-auto overflow-x-clip">
       {/* Hero */}
       <header className="relative overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] px-6 sm:px-10 py-10 sm:py-14">
         <div aria-hidden="true" className="prizm-about-aurora absolute -inset-1/2 pointer-events-none" />

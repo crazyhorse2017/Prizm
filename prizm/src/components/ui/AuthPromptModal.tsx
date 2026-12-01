@@ -7,7 +7,7 @@ import {
   ensureUserE2EEKeys,
   restoreOrProvisionE2EEKeysWithPassword,
 } from '../../utils/e2ee.ts';
-import { SocialBrandIcon } from './SocialBrandIcon.tsx';
+import { TurnstileWidget } from './TurnstileWidget.tsx';
 
 export function AuthPromptModal() {
   const {
@@ -40,10 +40,11 @@ export function AuthPromptModal() {
   const [resetInfo, setResetInfo] = useState<string>('');
   const [resendCooldown, setResendCooldown] = useState<number>(0);
 
-  const [providerPending, setProviderPending] = useState<string | null>(null);
-  const [providerHandle, setProviderHandle] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
+  // Turnstile bot check on sign-up (only when the owner has switched it on; see TurnstileWidget).
+  const [turnstileToken, setTurnstileToken] = useState<string>('');
+  const [turnstileRequired, setTurnstileRequired] = useState<boolean>(false);
 
   const isOpen = Boolean(authModal?.open);
 
@@ -62,10 +63,9 @@ export function AuthPromptModal() {
     setSimulatedResetCode('');
     setResetInfo('');
     setResendCooldown(0);
-    setProviderPending(null);
-    setProviderHandle('');
     setError('');
     setSubmitting(false);
+    setTurnstileToken('');
     if (nextMode) {
       setMode(nextMode);
     }
@@ -190,10 +190,12 @@ export function AuthPromptModal() {
           displayName: displayName.trim() || username.trim(),
           email: email.trim() || undefined,
           password,
-          provider: 'local',
+          turnstileToken: turnstileToken || undefined,
         });
         if (!res.ok) {
           setError(res.data?.error || 'Could not create account.');
+          // A Turnstile token works only once; the widget hands out a fresh one after a failed try.
+          setTurnstileToken('');
           return;
         }
         if (res.data?.usernameWarning?.flagged) {
@@ -277,47 +279,6 @@ export function AuthPromptModal() {
     }
   };
 
-  const handleProviderContinue = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!providerPending) return;
-    setError('');
-    const handle = providerHandle.trim().replace(/^@/, '');
-    if (!/^[a-zA-Z0-9_]{3,24}$/.test(handle)) {
-      setError('Choose a 3–24 character @username (letters, numbers, underscores).');
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const loginAttempt = await apiClient.login({ identifier: handle, provider: providerPending });
-      if (loginAttempt.ok) {
-        const synced = await syncE2eeAfterAuth(loginAttempt.data);
-        applyBundle(synced, `Signed in as @${synced.user.username}`);
-        return;
-      }
-      if (loginAttempt.data?.suspendedAccount?.suspended) {
-        setSuspendedLock(loginAttempt.data.suspendedAccount);
-        close();
-        return;
-      }
-      const regAttempt = await apiClient.register({
-        username: handle,
-        displayName: handle,
-        provider: providerPending,
-      });
-      if (!regAttempt.ok) {
-        setError(regAttempt.data?.error || 'Unable to continue with provider.');
-        return;
-      }
-      if (regAttempt.data?.usernameWarning?.flagged) {
-        setUsernameWarning(regAttempt.data.usernameWarning);
-      }
-      const synced = await syncE2eeAfterAuth(regAttempt.data);
-      applyBundle(synced, `Created @${synced.user.username}`);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const modalTitle =
     mode === 'forgot'
       ? 'Reset your password'
@@ -385,50 +346,7 @@ export function AuthPromptModal() {
           </div>
         )}
 
-        {providerPending ? (
-          <form
-            key={`provider-${providerPending}-${openGeneration}`}
-            onSubmit={handleProviderContinue}
-            autoComplete="off"
-            className="mt-4 space-y-3"
-          >
-            <div className="text-xs font-medium text-[var(--text-secondary)]">
-              Local {providerPending.charAt(0).toUpperCase() + providerPending.slice(1)} handle setup
-            </div>
-            <input
-              type="text"
-              autoComplete="off"
-              value={providerHandle}
-              onChange={(e) => setProviderHandle(e.target.value)}
-              placeholder="@username (existing or new)"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
-              autoFocus
-            />
-            {error && <div className="text-xs text-[var(--danger)]">{error}</div>}
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setProviderPending(null);
-                  setProviderHandle('');
-                  setError('');
-                  setOpenGeneration((prev) => prev + 1);
-                }}
-                className="flex-1 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm text-[var(--text)] cursor-pointer"
-              >
-                Back
-              </button>
-              <button
-                type="submit"
-                disabled={submitting || !backendStatus.d1Bound}
-                className="flex-1 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50 cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-              >
-                {submitting ? 'Connecting...' : 'Continue'}
-              </button>
-            </div>
-          </form>
-        ) : mode === 'forgot' ? (
+        {mode === 'forgot' ? (
           <div className="mt-4 space-y-3">
             <button
               type="button"
@@ -685,45 +603,28 @@ export function AuthPromptModal() {
                 </div>
               )}
 
+              {mode === 'register' && (
+                // Cloudflare Turnstile bot check; renders nothing until the owner switches it on.
+                <TurnstileWidget
+                  key={`turnstile-${openGeneration}`}
+                  onToken={setTurnstileToken}
+                  onRequiredChange={setTurnstileRequired}
+                />
+              )}
+
               {error && <div className="text-xs text-[var(--danger)]">{error}</div>}
 
               <button
                 type="submit"
-                disabled={submitting || !backendStatus.d1Bound}
+                disabled={
+                  submitting || !backendStatus.d1Bound || (mode === 'register' && turnstileRequired && !turnstileToken)
+                }
                 className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
               >
                 {submitting ? 'Working...' : mode === 'login' ? 'Sign In' : 'Create Account'}
               </button>
             </form>
-
-            <div className="mt-4 pt-4 border-t border-[var(--border)]">
-              <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-2 text-center">
-                Or quick handle via local provider profile
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: 'google', label: 'Google' },
-                  { id: 'apple', label: 'Apple' },
-                  { id: 'microsoft', label: 'Microsoft' },
-                ].map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    disabled={!backendStatus.d1Bound}
-                    onClick={() => {
-                      resetFormState();
-                      setProviderPending(p.id);
-                      setOpenGeneration((prev) => prev + 1);
-                    }}
-                    className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] disabled:opacity-50 cursor-pointer transition-colors"
-                  >
-                    <SocialBrandIcon brand={p.id} size={14} />
-                    <span>{p.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
 
             <div className="mt-4 text-center">
               <button

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { AlertTriangle, Shield } from 'lucide-react';
-import { isDeveloperPortalRoute, PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
+import { isDeveloperPortalRoute, NOT_FOUND_PAGE, PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
 import { Topbar } from './components/Topbar.tsx';
 import { AnnouncementBanner } from './components/AnnouncementBanner.tsx';
 import {
@@ -60,6 +60,9 @@ const PAGE_LOADERS = {
   settings: () => import('./pages/SettingsPage.tsx').then((m) => ({ default: m.SettingsPage })),
   developer: () => import('./pages/DeveloperPage.tsx').then((m) => ({ default: m.DeveloperPage })),
   about: () => import('./pages/AboutPage.tsx').then((m) => ({ default: m.AboutPage })),
+  privacy: () => import('./pages/PrivacyPage.tsx').then((m) => ({ default: m.PrivacyPage })),
+  terms: () => import('./pages/TermsPage.tsx').then((m) => ({ default: m.TermsPage })),
+  notFound: () => import('./pages/NotFoundPage.tsx').then((m) => ({ default: m.NotFoundPage })),
 };
 
 const ColorExplorerPage = lazy(PAGE_LOADERS.explorer);
@@ -85,6 +88,9 @@ const ProfilePage = lazy(PAGE_LOADERS.profile);
 const SettingsPage = lazy(PAGE_LOADERS.settings);
 const DeveloperPage = lazy(PAGE_LOADERS.developer);
 const AboutPage = lazy(PAGE_LOADERS.about);
+const PrivacyPage = lazy(PAGE_LOADERS.privacy);
+const TermsPage = lazy(PAGE_LOADERS.terms);
+const NotFoundPage = lazy(PAGE_LOADERS.notFound);
 const DeveloperPortalPage = lazy(() =>
   import('./pages/developer-portal/DeveloperPortalPage.tsx').then((m) => ({
     default: m.DeveloperPortalPage,
@@ -198,6 +204,8 @@ function PageView() {
 }
 
 function PageSwitch({ currentPage }: { currentPage: string }) {
+  // Unknown URL (not a route, so it isn't a `case` below).
+  if (currentPage === NOT_FOUND_PAGE) return <NotFoundPage />;
   switch (currentPage) {
     case 'home':
       return <HomePage />;
@@ -247,6 +255,10 @@ function PageSwitch({ currentPage }: { currentPage: string }) {
       return <DeveloperPage />;
     case 'about':
       return <AboutPage />;
+    case 'privacy':
+      return <PrivacyPage />;
+    case 'terms':
+      return <TermsPage />;
     default:
       return <HomePage />;
   }
@@ -277,6 +289,9 @@ const PAGE_TITLES: Record<string, string> = {
   settings: 'Settings',
   developer: 'Administrator Tools — Prizm',
   about: 'About Us',
+  privacy: 'Privacy Policy',
+  terms: 'Terms of Service',
+  'not-found': 'Page Not Found',
 };
 
 function AppShell() {

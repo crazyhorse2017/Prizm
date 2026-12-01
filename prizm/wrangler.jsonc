@@ -15,6 +15,14 @@
       "/api/*"
     ]
   },
+  // Plain (non-secret) Worker variables. Secrets such as TURNSTILE_SECRET_KEY, STRIPE_SECRET_KEY and
+  // GEMINI_API_KEY are NOT listed here; they live only in the Cloudflare dashboard.
+  "vars": {
+    // Cloudflare Turnstile site key for the sign-up bot check (public by design; the secret half is a secret).
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGbPbxaoxvZMQUia"
+  },
+  // Keep any other variables set in the dashboard (e.g. GEMINI_MODEL) instead of deleting them on deploy.
+  "keep_vars": true,
   "d1_databases": [
     {
       "binding": "DB",

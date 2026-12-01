@@ -132,7 +132,15 @@ const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
   'settings',
   'developer',
   'about',
+  'privacy',
+  'terms',
 ]);
+
+/**
+ * Page id for URLs that match no Studio page. Not a route in App.tsx's switch: AppShell shows the
+ * 404 screen for it, and the URL stays as typed (so the visitor can see the mistake).
+ */
+export const NOT_FOUND_PAGE = 'not-found';
 
 export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.freeze({
   home: '/',
@@ -159,6 +167,8 @@ export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.free
   settings: '/settings',
   developer: '/administrator-tools',
   about: '/about',
+  privacy: '/privacy',
+  terms: '/terms',
 });
 
 export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.freeze({
@@ -208,6 +218,11 @@ export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.free
   '/developer': 'developer',
   '/about': 'about',
   '/about-us': 'about',
+  '/privacy': 'privacy',
+  '/privacy-policy': 'privacy',
+  '/terms': 'terms',
+  '/terms-of-service': 'terms',
+  '/tos': 'terms',
 });
 
 export function resolveStudioTargetPage(pageId: string | null | undefined): string {
@@ -250,7 +265,8 @@ export function resolveStudioPageFromLocation(
       return resolveStudioTargetPage(pageParam);
     }
   }
-  return STUDIO_PATH_TO_PAGE[normalizedPath] || 'home';
+  // A path that matches nothing gets the 404 screen instead of silently showing the home page.
+  return STUDIO_PATH_TO_PAGE[normalizedPath] || NOT_FOUND_PAGE;
 }
 
 export interface ModalReasonState {

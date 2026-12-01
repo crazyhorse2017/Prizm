@@ -110,8 +110,26 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-[var(--border)]">
-        <div className="max-w-[1600px] mx-auto px-5 sm:px-8 py-4 text-[12px] text-[var(--text-secondary)]">
+        <div className="max-w-[1600px] mx-auto px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[12px] text-[var(--text-secondary)]">
           <span>© {new Date().getFullYear()} Prizm Studios. Independently developed.</span>
+          <nav aria-label="Legal" className="flex items-center gap-4">
+            <a
+              href={STUDIO_PAGE_TO_PATH.privacy}
+              onClick={go('privacy')}
+              aria-current={currentPage === 'privacy' ? 'page' : undefined}
+              className="hover:text-[var(--text)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded"
+            >
+              Privacy Policy
+            </a>
+            <a
+              href={STUDIO_PAGE_TO_PATH.terms}
+              onClick={go('terms')}
+              aria-current={currentPage === 'terms' ? 'page' : undefined}
+              className="hover:text-[var(--text)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded"
+            >
+              Terms of Service
+            </a>
+          </nav>
         </div>
       </div>
     </footer>

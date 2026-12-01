@@ -861,6 +861,9 @@ export interface Env {
   ASSETS?: Fetcher;
   AI?: any;
   GEMINI_API_KEY?: string;
+  /** Cloudflare Turnstile sign-up bot check: public site key (variable) + secret (secret). Both needed to switch it on. */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
   SESSION_SECRET?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;

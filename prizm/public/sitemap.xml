@@ -4,20 +4,20 @@
   <url>
     <loc>https://prizmstudios.app/</loc><lastmod>2026-11-17</lastmod><changefreq>weekly</changefreq><priority>1.0</priority>
     <!-- Screenshots shown in the home page gallery (Google Images) -->
-    <image:image><image:loc>https://prizmstudios.app/screenshots/homepage-1.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-explorer-1.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-catalog-1.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-catalog-2.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-of-the-day-1.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/palette-maker-1.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/gradient-generator-1.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-mixer-dual.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-mixer-rgb-simulator.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/design-preview-1.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/css-generator-1.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/developer-portal-ide.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/developer-portal-marketplace.png</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/profile-system-1.png</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/homepage-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/color-explorer-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/color-catalog-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/color-catalog-2.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/color-of-the-day-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/palette-maker-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/gradient-generator-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/color-mixer-dual.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/color-mixer-rgb-simulator.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/design-preview-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/css-generator-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/developer-portal-ide.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/developer-portal-marketplace.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/profile-system-1.webp</image:loc></image:image>
   </url>
   <url><loc>https://prizmstudios.app/explorer</loc><lastmod>2026-11-16</lastmod><priority>0.9</priority></url>
   <url><loc>https://prizmstudios.app/harmony</loc><lastmod>2026-11-16</lastmod><priority>0.8</priority></url>
@@ -37,5 +37,7 @@
   <url><loc>https://prizmstudios.app/prizm-ai</loc><lastmod>2026-11-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://prizmstudios.app/updates</loc><lastmod>2026-11-16</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
   <url><loc>https://prizmstudios.app/about</loc><lastmod>2026-11-19</lastmod><priority>0.6</priority></url>
+  <url><loc>https://prizmstudios.app/privacy</loc><lastmod>2026-11-30</lastmod><priority>0.3</priority></url>
+  <url><loc>https://prizmstudios.app/terms</loc><lastmod>2026-11-30</lastmod><priority>0.3</priority></url>
   <url><loc>https://prizmstudios.app/developer-portal</loc><lastmod>2026-11-16</lastmod><priority>0.6</priority></url>
 </urlset>
