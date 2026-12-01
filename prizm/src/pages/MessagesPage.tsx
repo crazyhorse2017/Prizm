@@ -252,7 +252,7 @@ function AttachmentCard({
             <div className="text-xs font-bold text-[var(--text)] truncate">
               {attachment.name || attachment.hex}
             </div>
-            <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+            <div className="text-xs font-mono text-[var(--text-secondary)]">
               {attachment.hex}
             </div>
           </div>
@@ -260,7 +260,7 @@ function AttachmentCard({
         <button
           type="button"
           onClick={() => onApplyColor(attachment.hex)}
-          className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] text-[11px] font-semibold hover:opacity-90 cursor-pointer shrink-0"
+          className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0"
         >
           Use Color
         </button>
@@ -278,7 +278,7 @@ function AttachmentCard({
           <button
             type="button"
             onClick={() => onLoadPalette(attachment.colors)}
-            className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] text-[11px] font-semibold hover:opacity-90 cursor-pointer shrink-0"
+            className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0"
           >
             Load Palette
           </button>
@@ -307,13 +307,13 @@ function AttachmentCard({
           style={{ background: attachment.css }}
         />
         <div className="flex items-center justify-between gap-2">
-          <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate">
+          <div className="text-xs font-mono text-[var(--text-secondary)] truncate">
             {attachment.name || attachment.css}
           </div>
           <button
             type="button"
             onClick={() => onCopyCss(attachment.css)}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text)] cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0"
           >
             <Copy size={11} />
             <span>CSS</span>
@@ -334,7 +334,7 @@ function AttachmentCard({
             <div className="text-xs font-bold text-[var(--text)] truncate select-text" title={attachment.name}>
               {attachment.name}
             </div>
-            <div className="text-[11px] text-[var(--text-secondary)]">
+            <div className="text-xs text-[var(--text-secondary)]">
               {describeFileType(attachment.mimeType)} · {formatBytes(attachment.size)}
             </div>
           </div>
@@ -368,20 +368,20 @@ function AttachmentCard({
     return (
       <div className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--background)]/85 p-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
             Shared Community Post
           </span>
           <button
             type="button"
             onClick={onOpenFeed}
-            className="text-[11px] font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+            className="text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
           >
             View Feed
           </button>
         </div>
         <div className="text-xs font-bold text-[var(--text)]">{attachment.title}</div>
         {attachment.caption ? (
-          <p className="text-[11px] text-[var(--text-secondary)] line-clamp-2">
+          <p className="text-xs text-[var(--text-secondary)] line-clamp-2">
             {attachment.caption}
           </p>
         ) : null}
@@ -392,7 +392,7 @@ function AttachmentCard({
             ))}
           </div>
         ) : null}
-        <div className="text-[11px] text-[var(--text-secondary)]">
+        <div className="text-xs text-[var(--text-secondary)]">
           By @{attachment.authorUsername}
         </div>
       </div>
@@ -412,7 +412,7 @@ function AttachmentCard({
             <div className="text-xs font-bold text-[var(--text)] truncate">
               {attachment.displayName}
             </div>
-            <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate">
+            <div className="text-xs font-mono text-[var(--text-secondary)] truncate">
               @{attachment.username}
             </div>
           </div>
@@ -420,7 +420,7 @@ function AttachmentCard({
         <button
           type="button"
           onClick={() => onMessageUser(attachment.username)}
-          className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] text-[11px] font-semibold cursor-pointer shrink-0"
+          className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-semibold cursor-pointer shrink-0"
         >
           Message
         </button>
@@ -1653,7 +1653,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-extrabold text-[var(--text)] tracking-tight">Messages</h1>
             <span
-              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-[11px] font-semibold text-emerald-300 prizm-ui-noselect"
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-xs font-semibold text-emerald-300 prizm-ui-noselect"
               title="End-to-end encrypted with ECDH P-256 + AES-GCM. Prizm stores only ciphertext."
             >
               <ShieldCheck size={12} />
@@ -1714,7 +1714,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                         </span>
                         <UserIdentityBadges user={u} size={13} />
                       </div>
-                      <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate">
+                      <div className="text-xs font-mono text-[var(--text-secondary)] truncate">
                         @{u.username}
                       </div>
                     </div>
@@ -1780,7 +1780,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
               type="button"
               disabled={unlocking}
               onClick={() => void handleRekey()}
-              className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] disabled:opacity-50 cursor-pointer"
+              className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] disabled:opacity-50 cursor-pointer"
             >
               Start fresh instead
             </button>
@@ -1843,7 +1843,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
           {/* Friends Quick Strip when starting new DM */}
           {friends.length > 0 && !compact ? (
             <div className="space-y-1.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] px-1">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] px-1">
                 Friends Quick Pick
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -1852,7 +1852,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                     key={f.id}
                     type="button"
                     onClick={() => void openThreadByUsername(f.username)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-semibold cursor-pointer ${
                       activePeerUsername?.toLowerCase() === f.username.toLowerCase()
                         ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
                         : 'bg-[var(--panel)] border-[var(--border)] text-[var(--text)] hover:border-[var(--accent)]/40'
@@ -1918,7 +1918,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                           <UserIdentityBadges user={t.peer} size={12} showCrown={false} />
                         </div>
                         <span
-                          className={`shrink-0 text-[10px] tabular-nums ${
+                          className={`shrink-0 text-xs tabular-nums ${
                             unread ? 'text-[var(--accent)] font-semibold' : 'text-[var(--text-secondary)]'
                           }`}
                         >
@@ -1936,17 +1936,17 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                         </span>
                         {unread ? (
                           <span
-                            className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+                            className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold leading-[18px] text-center tabular-nums"
                             aria-label={`${t.unreadCount} unread`}
                           >
                             {t.unreadCount > 99 ? '99+' : t.unreadCount}
                           </span>
                         ) : t.isIncomingRequest ? (
-                          <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[9px] font-bold uppercase">
+                          <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-bold uppercase">
                             Request
                           </span>
                         ) : lastIsMine && latest?.readAt ? (
-                          <span className="shrink-0 text-[10px] text-[var(--text-secondary)]">Seen</span>
+                          <span className="shrink-0 text-xs text-[var(--text-secondary)]">Seen</span>
                         ) : null}
                       </div>
                     </div>
@@ -1997,7 +1997,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                       </button>
                       <UserIdentityBadges user={activePeerInfo} size={14} />
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+                    <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
                       <span className="font-mono">@{activePeerInfo.username}</span>
                       <span>&middot;</span>
                       {isFriendWithPeer ? (
@@ -2051,7 +2051,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                       role="menu"
                       className="absolute right-0 top-full mt-1.5 z-30 w-60 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-1.5"
                     >
-                      <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                      <div className="px-2.5 pt-1.5 pb-1 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                         Message history (your copy)
                       </div>
                       {(
@@ -2145,7 +2145,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                       Start an encrypted conversation with <strong>@{activePeerInfo.username}</strong>.
                     </div>
                     {!isFriendWithPeer ? (
-                      <div className="text-[11px] text-amber-300">
+                      <div className="text-xs text-amber-300">
                         Since you&apos;re not friends yet, your first message will arrive as a Message Request.
                       </div>
                     ) : null}
@@ -2165,7 +2165,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                       {showDay ? (
                         <div className="flex items-center gap-3 py-1 prizm-ui-noselect" role="separator">
                           <span className="flex-1 h-px bg-[var(--border)]" />
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                             {formatDayLabel(record.createdAt, nowMs)}
                           </span>
                           <span className="flex-1 h-px bg-[var(--border)]" />
@@ -2207,14 +2207,14 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                               <button
                                 type="button"
                                 onClick={() => setEditingMessageId(null)}
-                                className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text-secondary)] cursor-pointer"
+                                className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)] cursor-pointer"
                               >
                                 Cancel
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handleSaveEdit(view)}
-                                className="px-2 py-0.5 rounded-md bg-[var(--accent)] text-[var(--accent-contrast)] text-[10px] font-semibold cursor-pointer"
+                                className="px-2 py-0.5 rounded-md bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold cursor-pointer"
                               >
                                 Save
                               </button>
@@ -2244,7 +2244,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                       />
                       {isLastOutgoing && !record.deletedAt ? (
                         <div
-                          className="flex justify-end pr-1 text-[10px] text-[var(--text-secondary)] prizm-ui-noselect"
+                          className="flex justify-end pr-1 text-xs text-[var(--text-secondary)] prizm-ui-noselect"
                           aria-live="polite"
                         >
                           {record.requestStatus === 'pending' ? (
@@ -2275,7 +2275,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                   {stagedAttachments.map((att, idx) => (
                     <div
                       key={idx}
-                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text)]"
+                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-semibold text-[var(--text)]"
                     >
                       <span className="capitalize">{att.type}</span>
                       {att.type === 'color' ? (
@@ -2392,7 +2392,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                           }}
                           className="p-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-left cursor-pointer space-y-1.5"
                         >
-                          <div className="text-[11px] font-semibold text-[var(--text)]">
+                          <div className="text-xs font-semibold text-[var(--text)]">
                             Active Palette
                           </div>
                           <div className="flex h-4 rounded overflow-hidden">
@@ -2414,7 +2414,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                             }}
                             className="p-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-left cursor-pointer space-y-1.5"
                           >
-                            <div className="text-[11px] font-semibold text-[var(--text)] truncate">
+                            <div className="text-xs font-semibold text-[var(--text)] truncate">
                               {p.name}
                             </div>
                             <div className="flex h-4 rounded overflow-hidden">
@@ -2549,11 +2549,11 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                               <div className="text-xs font-bold text-[var(--text)] truncate">
                                 {p.title}
                               </div>
-                              <div className="text-[11px] text-[var(--text-secondary)]">
+                              <div className="text-xs text-[var(--text-secondary)]">
                                 @{p.author?.username || 'user'}
                               </div>
                             </div>
-                            <span className="text-[11px] font-semibold text-[var(--accent)] shrink-0">
+                            <span className="text-xs font-semibold text-[var(--accent)] shrink-0">
                               Attach
                             </span>
                           </button>
@@ -2571,12 +2571,12 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                         placeholder="Search your friends..."
                         className="w-full px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none"
                       />
-                      <div className="text-[10px] text-[var(--text-secondary)]">
+                      <div className="text-xs text-[var(--text-secondary)]">
                         Only your friends&apos; profiles can be shared.
                       </div>
                       <div className="max-h-40 overflow-y-auto space-y-1.5">
                         {profileSearchResults.length === 0 ? (
-                          <div className="py-3 text-center text-[11px] text-[var(--text-secondary)]">
+                          <div className="py-3 text-center text-xs text-[var(--text-secondary)]">
                             {friends.length === 0
                               ? 'Add friends to share their profiles.'
                               : 'No friends match that search.'}
@@ -2611,11 +2611,11 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                               <div className="text-xs font-bold text-[var(--text)] truncate">
                                 {u.displayName}
                               </div>
-                              <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                              <div className="text-xs font-mono text-[var(--text-secondary)]">
                                 @{u.username}
                               </div>
                             </div>
-                            <span className="text-[11px] font-semibold text-[var(--accent)]">
+                            <span className="text-xs font-semibold text-[var(--accent)]">
                               Share Profile
                             </span>
                           </button>
@@ -2634,14 +2634,14 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                 {replyingTo ? (
                   <div className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl border-l-2 border-[var(--accent)] bg-[var(--panel)]/70">
                     <div className="min-w-0">
-                      <div className="text-[10px] font-semibold text-[var(--accent)] flex items-center gap-1">
+                      <div className="text-xs font-semibold text-[var(--accent)] flex items-center gap-1">
                         <CornerUpLeft size={11} />
                         Replying to{' '}
                         {replyingTo.record.senderId === user.id
                           ? 'yourself'
                           : activePeerInfo.displayName || activePeerInfo.username}
                       </div>
-                      <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                      <div className="text-xs text-[var(--text-secondary)] truncate">
                         {messagePreview(replyingTo.payload)}
                       </div>
                     </div>
@@ -2665,7 +2665,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                   <button
                     type="button"
                     onClick={() => void openAttachTab('color')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
                   >
                     <Palette size={12} />
                     <span>Color</span>
@@ -2673,7 +2673,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                   <button
                     type="button"
                     onClick={() => void openAttachTab('palette')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
                   >
                     <Layers size={12} />
                     <span>Palette</span>
@@ -2681,7 +2681,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                   <button
                     type="button"
                     onClick={() => void openAttachTab('gradient')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
                   >
                     <Sparkles size={12} />
                     <span>Gradient</span>
@@ -2691,7 +2691,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                     onClick={() => imageInputRef.current?.click()}
                     disabled={isFrozenAccount}
                     title={`Attach up to ${DM_ATTACHMENT_LIMITS.maxImages} images and ${DM_ATTACHMENT_LIMITS.maxFiles} files — or paste images`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-50"
                   >
                     <Paperclip size={12} />
                     <span>Attach</span>
@@ -2699,7 +2699,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                   <button
                     type="button"
                     onClick={() => void openAttachTab('post')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
                   >
                     <FileText size={12} />
                     <span>Post</span>
@@ -2707,7 +2707,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                   <button
                     type="button"
                     onClick={() => void openAttachTab('profile')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
                   >
                     <UserIcon size={12} />
                     <span>Profile</span>
@@ -2848,7 +2848,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
           <button
             type="button"
             onClick={() => onOpenFullPage(activePeerUsername)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:border-[var(--accent)]/50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:border-[var(--accent)]/50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             <span>Open Messages page</span>
             <ArrowUpRight size={13} aria-hidden="true" />

@@ -97,7 +97,7 @@ export function AdminSafetyAlertsPanel({
                 Watchlist &amp; Safety Notifications
               </h2>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-bold">
                   {unreadCount} unread
                 </span>
               )}
@@ -106,7 +106,7 @@ export function AdminSafetyAlertsPanel({
               <button
                 type="button"
                 onClick={() => void handleMarkAllRead()}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
               >
                 <Check size={12} /> Mark All Read
               </button>
@@ -138,11 +138,11 @@ export function AdminSafetyAlertsPanel({
                       />
                       {n.summary}
                     </span>
-                    <span className="text-[10px] text-[var(--text-secondary)] shrink-0">
+                    <span className="text-xs text-[var(--text-secondary)] shrink-0">
                       {new Date(n.createdAt).toLocaleString()}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     {n.summary}
                   </p>
                 </div>
@@ -160,7 +160,7 @@ export function AdminSafetyAlertsPanel({
                 Flagged Username Keywords ({keywords.length})
               </h2>
             </div>
-            <span className="text-[11px] font-mono text-[var(--text-secondary)]">
+            <span className="text-xs font-mono text-[var(--text-secondary)]">
               {bannedIds.length} permanent ban block(s)
             </span>
           </div>
@@ -174,10 +174,10 @@ export function AdminSafetyAlertsPanel({
               {keywords.map((kw) => (
                 <div
                   key={kw.id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-[11px]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs"
                 >
                   <span className="font-mono font-semibold text-amber-300">{kw.keyword}</span>
-                  <span className="text-[10px] text-[var(--text-secondary)]">
+                  <span className="text-xs text-[var(--text-secondary)]">
                     from @{kw.sourceUsername} ({kw.extractedBy})
                   </span>
                   <button
@@ -196,11 +196,11 @@ export function AdminSafetyAlertsPanel({
 
           {bannedIds.length > 0 && (
             <div className="pt-2 border-t border-[var(--border)]">
-              <div className="text-[11px] font-semibold text-[var(--text-secondary)] mb-1.5 flex items-center gap-1.5">
+              <div className="text-xs font-semibold text-[var(--text-secondary)] mb-1.5 flex items-center gap-1.5">
                 <ShieldAlert size={12} className="text-[var(--danger)]" />
                 <span>Permanently Banned Identifiers (No Appeals)</span>
               </div>
-              <div className="max-h-24 overflow-y-auto space-y-1 text-[11px]">
+              <div className="max-h-24 overflow-y-auto space-y-1 text-xs">
                 {bannedIds.slice(0, 12).map((b) => (
                   <div
                     key={b.id}
@@ -404,12 +404,12 @@ export function UserDossierModerationPanel({
   return (
     <div className="space-y-3 pt-2 border-t border-[var(--border)]">
       {/* Watchlist Switch + Freeze / Permanent Ban */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--panel)]">
         <div className="flex items-center gap-2 text-xs">
           <Eye size={14} className={isWatchlisted ? 'text-amber-400' : 'text-[var(--text-secondary)]'} />
           <div>
             <div className="font-semibold text-[var(--text)]">Staff-Only Watchlist</div>
-            <div className="text-[10px] text-[var(--text-secondary)]">
+            <div className="text-xs text-[var(--text-secondary)]">
               Logs posts, DMs, comments &amp; friends with admin notifications.
             </div>
           </div>
@@ -447,9 +447,9 @@ export function UserDossierModerationPanel({
 
       {/* Inline User Badge Assignment (if viewer has manage_badges) */}
       {canManageBadges && catalogBadges.length > 0 && (
-        <div className="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+        <div className="p-2.5 rounded-xl bg-[var(--panel)] space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-[var(--text)] flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-[var(--text)] flex items-center gap-1.5">
               <Award size={13} className="text-[var(--accent)]" />
               Assigned Badges ({assignedIds.length}/{badgeLimit})
             </span>
@@ -476,7 +476,7 @@ export function UserDossierModerationPanel({
                   key={b.id}
                   type="button"
                   onClick={() => toggleBadge(b.id)}
-                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs cursor-pointer ${
                     active
                       ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)] font-semibold'
                       : 'border-[var(--border)] bg-[var(--panel)] text-[var(--text-secondary)]'
@@ -488,7 +488,7 @@ export function UserDossierModerationPanel({
                     colorHex={b.colorHex}
                     size={12}
                   />
-                  <span className="font-mono text-[10px]">{formatBadgeRank(b.rank)}</span>
+                  <span className="font-mono text-xs">{formatBadgeRank(b.rank)}</span>
                   <span>{b.name}</span>
                 </button>
               );
@@ -498,7 +498,7 @@ export function UserDossierModerationPanel({
             type="button"
             disabled={busy}
             onClick={() => void saveAssignedBadges()}
-            className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+            className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             Save User Badges
           </button>

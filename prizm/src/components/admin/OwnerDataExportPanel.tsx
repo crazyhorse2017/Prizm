@@ -143,7 +143,7 @@ export function OwnerDataExportPanel() {
             data. Only you can see this panel.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 text-[10px] font-semibold text-emerald-400 prizm-ui-noselect">
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 text-xs font-semibold text-emerald-400 prizm-ui-noselect">
           <ShieldCheck size={11} />
           Owner only
         </span>
@@ -154,7 +154,7 @@ export function OwnerDataExportPanel() {
         <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-3">
           <div>
             <h3 className="text-xs font-bold text-[var(--text)]">Download as Excel</h3>
-            <p className="mt-1 text-[11px] text-[var(--text-secondary)] leading-relaxed">
+            <p className="mt-1 text-xs text-[var(--text-secondary)] leading-relaxed">
               One .xlsx file: an About tab, then one tab per table (newest 5,000 rows each).
             </p>
           </div>
@@ -163,7 +163,7 @@ export function OwnerDataExportPanel() {
             onClick={() => void downloadExcel()}
             disabled={downloading}
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             {downloading ? <RefreshCw size={14} className="animate-spin motion-reduce:animate-none" /> : <Download size={14} />}
             {downloading ? 'Preparing…' : 'Download .xlsx'}
@@ -174,12 +174,12 @@ export function OwnerDataExportPanel() {
         <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-3">
           <div>
             <h3 className="text-xs font-bold text-[var(--text)]">Live Google Sheet</h3>
-            <p className="mt-1 text-[11px] text-[var(--text-secondary)] leading-relaxed">
+            <p className="mt-1 text-xs text-[var(--text-secondary)] leading-relaxed">
               A private sheet in your Google Drive that refreshes itself every hour. It uses a read-only token
               that can only read this export, and you can revoke it at any time.
             </p>
           </div>
-          <div className="text-[11px] text-[var(--text-secondary)] space-y-0.5">
+          <div className="text-xs text-[var(--text-secondary)] space-y-0.5">
             <div>
               Status:{' '}
               <span className={status?.active ? 'font-semibold text-emerald-400' : 'font-semibold text-[var(--text)]'}>
@@ -202,7 +202,7 @@ export function OwnerDataExportPanel() {
               onClick={() => void createToken()}
               disabled={busy}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <KeyRound size={13} />
               {status?.active ? 'Replace token' : 'Set up live sheet'}
@@ -233,18 +233,18 @@ export function OwnerDataExportPanel() {
       {freshToken ? (
         <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 p-4 space-y-2">
           <div className="text-xs font-bold text-[var(--text)]">Your live sheet token (shown once)</div>
-          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
             Copy it now and paste it into your sheet’s script properties (step 4). Prizm only keeps a fingerprint of
             it, so it can’t be shown again. Don’t paste it anywhere else.
           </p>
           <div className="flex items-center gap-2">
-            <code className="flex-1 min-w-0 truncate px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[11px] font-mono text-[var(--text)]">
+            <code className="flex-1 min-w-0 truncate px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--text)]">
               {freshToken}
             </code>
             <button
               type="button"
               onClick={() => void copy('token', freshToken)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0"
             >
               {copied === 'token' ? <Check size={13} /> : <Copy size={13} />}
               {copied === 'token' ? 'Copied' : 'Copy'}
@@ -255,7 +255,7 @@ export function OwnerDataExportPanel() {
 
       {showSteps ? (
         <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-3">
-          <ol className="list-decimal pl-5 space-y-1.5 text-[11px] text-[var(--text)] leading-relaxed">
+          <ol className="list-decimal pl-5 space-y-1.5 text-xs text-[var(--text)] leading-relaxed">
             <li>
               Create a new Google Sheet in your own Google Drive (sheets.new). Don’t share it: it will contain user emails.
             </li>
@@ -272,13 +272,13 @@ export function OwnerDataExportPanel() {
             </li>
           </ol>
           <div className="relative">
-            <pre className="max-h-64 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-[10.5px] leading-relaxed font-mono text-[var(--text)] whitespace-pre">
+            <pre className="max-h-64 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-xs leading-relaxed font-mono text-[var(--text)] whitespace-pre">
               {script}
             </pre>
             <button
               type="button"
               onClick={() => void copy('script', script)}
-              className="absolute top-2 right-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+              className="absolute top-2 right-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
             >
               {copied === 'script' ? <Check size={12} /> : <Copy size={12} />}
               {copied === 'script' ? 'Copied' : 'Copy script'}

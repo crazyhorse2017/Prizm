@@ -93,7 +93,7 @@ export function FeedPostExtraActions({
       <button
         type="button"
         onClick={() => onOpenComments(post)}
-        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer"
         title="View & post comments"
       >
         <MessageSquare size={12} />
@@ -113,7 +113,7 @@ export function FeedPostExtraActions({
             authorDisplayName: post.author?.displayName,
           });
         }}
-        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer"
         title="Send post in encrypted DM"
       >
         <Send size={12} /> Send in DM
@@ -441,7 +441,7 @@ export function PostCommentsPanel({
                 >
                   <span className="text-xs font-bold text-[var(--text)] truncate">{name}</span>
                   <UserIdentityBadges user={author} size={13} crownSize={11} />
-                  <span className="text-[11px] font-mono text-[var(--text-secondary)] hover:underline">
+                  <span className="text-xs font-mono text-[var(--text-secondary)] hover:underline">
                     @{author.username}
                   </span>
                 </button>
@@ -451,7 +451,7 @@ export function PostCommentsPanel({
                   <UserIdentityBadges user={author || undefined} size={13} crownSize={11} />
                 </>
               )}
-              <span className="text-[10px] text-[var(--text-secondary)]">
+              <span className="text-xs text-[var(--text-secondary)]">
                 · {formatCommentTime(comment.createdAt)}
                 {isEdited ? ' · edited' : ''}
               </span>
@@ -500,7 +500,7 @@ export function PostCommentsPanel({
           </div>
 
           {replyingTo && (
-            <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[var(--text-secondary)] prizm-ui-noselect">
+            <div className="mt-0.5 inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] prizm-ui-noselect">
               <CornerDownRight size={10} />
               <span>
                 replying to <span className="font-mono">@{replyingTo}</span>
@@ -551,7 +551,7 @@ export function PostCommentsPanel({
               onClick={() => void handleLikeComment(comment)}
               aria-pressed={Boolean(comment.likedByMe)}
               aria-label={comment.likedByMe ? 'Unlike comment' : 'Like comment'}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
                 comment.likedByMe
                   ? 'text-pink-400 bg-pink-500/10'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
@@ -564,7 +564,7 @@ export function PostCommentsPanel({
               <button
                 type="button"
                 onClick={() => startReply(comment)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
               >
                 <Reply size={12} />
                 <span>Reply</span>
@@ -611,7 +611,7 @@ export function PostCommentsPanel({
                           <button
                             type="button"
                             onClick={() => setThreadExpanded(thread, false)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
                           >
                             <ChevronUp size={12} />
                             <span>Hide replies</span>
@@ -622,7 +622,7 @@ export function PostCommentsPanel({
                       <button
                         type="button"
                         onClick={() => setThreadExpanded(thread, true)}
-                        className="inline-flex items-center gap-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent)] hover:opacity-85 cursor-pointer prizm-ui-noselect"
+                        className="inline-flex items-center gap-1.5 py-0.5 text-xs font-semibold text-[var(--accent)] hover:opacity-85 cursor-pointer prizm-ui-noselect"
                       >
                         <ChevronDown size={12} />
                         <span>
@@ -659,7 +659,7 @@ export function PostCommentsPanel({
         ) : (
           <form onSubmit={handleSubmitComment} className="space-y-2">
             {replyTo && (
-              <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] prizm-ui-noselect">
+              <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] prizm-ui-noselect">
                 <span className="inline-flex items-center gap-1 min-w-0 truncate">
                   <CornerDownRight size={12} className="shrink-0" />
                   Replying to <span className="font-mono text-[var(--text)]">@{replyTargetName}</span>
@@ -690,7 +690,7 @@ export function PostCommentsPanel({
                 type="submit"
                 disabled={submitting || !draft.trim()}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-45 shrink-0"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 <Send size={13} />
                 <span>{submitting ? 'Posting...' : replyTo ? 'Reply' : 'Comment'}</span>

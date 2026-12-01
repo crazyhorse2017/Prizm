@@ -126,7 +126,7 @@ export function ExpandedPostView({
           </h2>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="hidden sm:inline text-[11px] font-mono text-[var(--text-secondary)]" aria-live="polite">
+          <span className="hidden sm:inline text-xs font-mono text-[var(--text-secondary)]" aria-live="polite">
             Post {index + 1} of {posts.length}
           </span>
           <button

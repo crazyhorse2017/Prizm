@@ -57,7 +57,7 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold uppercase tracking-wider bg-[var(--warning)]/12 border border-[var(--warning)]/30 text-[var(--warning)]">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wider bg-[var(--warning)]/12 border border-[var(--warning)]/30 text-[var(--warning)]">
             <Wrench size={12} />
             <span>{frozen ? 'Site Freeze' : 'Studio Maintenance'}</span>
           </div>
@@ -80,7 +80,7 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
               type="button"
               onClick={() => navigate('developer')}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-opacity hover:opacity-90"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Terminal size={14} />
               <span>Open Administrator Tools</span>
@@ -127,7 +127,7 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
         </div>
 
         {!frozen && pageId ? (
-          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto select-text">
+          <p className="text-xs text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto select-text">
             Parts of this page may not work while we build it. If something goes wrong, we&apos;d greatly
             appreciate a bug report at{' '}
             <BugReportLink pageLabel={getRouteOptionLabel(pageId)}>{BUG_REPORT_EMAIL}</BugReportLink>.

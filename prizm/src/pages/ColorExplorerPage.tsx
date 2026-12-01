@@ -128,9 +128,7 @@ export function ColorExplorerPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Color Explorer</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Real-time mathematical inspection across 7 formats, harmonies, WCAG ratios, and Machado CVD simulation.
-          </p>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">Inspect one color in seven formats, see its harmonies and WCAG ratios, and preview it with color blindness.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
           <button
@@ -164,7 +162,7 @@ export function ColorExplorerPage() {
             type="button"
             onClick={() => saveColorToAccount(activeColor)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             <Bookmark size={14} />
             Save Color
@@ -185,7 +183,7 @@ export function ColorExplorerPage() {
               title="Click to open Prizm Color Picker"
             >
               <div className="flex items-center justify-between prizm-ui-noselect">
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider prizm-swatch-chip prizm-ui-noselect">
+                <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip prizm-ui-noselect">
                   {info.family} Family &middot; Click to Pick
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium prizm-ui-noselect">
@@ -207,7 +205,7 @@ export function ColorExplorerPage() {
                   className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                    <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                       {fc.label}
                     </div>
                     <code className="block font-mono text-xs text-[var(--text)] truncate mt-0.5 select-text">
@@ -232,9 +230,9 @@ export function ColorExplorerPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5 prizm-ui-noselect">
               <div className="flex items-center gap-2 prizm-ui-noselect">
                 <Sliders size={17} className="text-[var(--accent)]" />
-                <h2 className="text-base font-bold text-[var(--text)] prizm-ui-noselect">Interactive Adjusters</h2>
+                <h2 className="text-base font-bold text-[var(--text)] prizm-ui-noselect">Adjust the color</h2>
               </div>
-              <div className="inline-flex p-1 rounded-xl bg-[var(--background)] border border-[var(--border)] prizm-ui-noselect">
+              <div className="inline-flex p-1 rounded-xl bg-[var(--panel)] prizm-ui-noselect">
                 {[
                   { id: 'hsl', label: 'HSL' },
                   { id: 'rgb', label: 'RGB' },
@@ -353,7 +351,7 @@ export function ColorExplorerPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4 prizm-ui-noselect">
               <div className="flex items-center gap-2 prizm-ui-noselect">
                 <Layers size={17} className="text-[var(--accent)]" />
-                <h2 className="text-base font-bold text-[var(--text)] prizm-ui-noselect">Color Harmonies</h2>
+                <h2 className="text-base font-bold text-[var(--text)] prizm-ui-noselect">Harmonies</h2>
               </div>
               <div className="flex flex-wrap gap-2 prizm-ui-noselect">
                 <button
@@ -369,7 +367,7 @@ export function ColorExplorerPage() {
                     savePaletteToAccount(harmonyColors, `${harmonyMode} ${activeColor}`)
                   }
                   className="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
-                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                  style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
                   Save Harmony
                 </button>
@@ -427,7 +425,7 @@ export function ColorExplorerPage() {
           {/* Shades, Tints & Similar Colors */}
           <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-5">
             <h2 className="text-base font-bold text-[var(--text)] prizm-ui-noselect">
-              Tints, Shades &amp; Similar Pigments
+              Tints, shades and similar colors
             </h2>
 
             <div>
@@ -440,7 +438,7 @@ export function ColorExplorerPage() {
                     key={`t_${hex}`}
                     type="button"
                     onClick={() => setActiveColor(hex)}
-                    className="h-12 rounded-xl border border-[var(--border)] flex items-end p-1.5 font-mono text-[10px] font-bold cursor-pointer hover:scale-[1.03] transition-transform prizm-ui-noselect"
+                    className="h-12 rounded-xl border border-[var(--border)] flex items-end p-1.5 font-mono text-xs font-bold cursor-pointer hover:scale-[1.03] transition-transform prizm-ui-noselect"
                     style={{ backgroundColor: hex, color: recommendedTextColor(hex) }}
                   >
                     {hex}
@@ -459,7 +457,7 @@ export function ColorExplorerPage() {
                     key={`s_${hex}`}
                     type="button"
                     onClick={() => setActiveColor(hex)}
-                    className="h-12 rounded-xl border border-[var(--border)] flex items-end p-1.5 font-mono text-[10px] font-bold cursor-pointer hover:scale-[1.03] transition-transform prizm-ui-noselect"
+                    className="h-12 rounded-xl border border-[var(--border)] flex items-end p-1.5 font-mono text-xs font-bold cursor-pointer hover:scale-[1.03] transition-transform prizm-ui-noselect"
                     style={{ backgroundColor: hex, color: recommendedTextColor(hex) }}
                   >
                     {hex}
@@ -488,7 +486,7 @@ export function ColorExplorerPage() {
                       <div className="text-xs font-semibold text-[var(--text)] truncate">
                         {item.name}
                       </div>
-                      <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                      <div className="text-xs font-mono text-[var(--text-secondary)]">
                         {item.hex}
                       </div>
                     </div>
@@ -503,7 +501,7 @@ export function ColorExplorerPage() {
             <div className="flex items-center gap-2 mb-1 prizm-ui-noselect">
               <Eye size={17} className="text-[var(--accent)]" />
               <h2 className="text-base font-bold text-[var(--text)] prizm-ui-noselect">
-                Color Blindness Simulation (Machado–Oliveira–Fernandes)
+                How it looks with color blindness
               </h2>
             </div>
             <p className="text-xs text-[var(--text-secondary)] mb-4 select-text">
@@ -518,12 +516,12 @@ export function ColorExplorerPage() {
                     className="rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--background)]"
                   >
                     <div
-                      className="h-16 flex items-end p-2 font-mono text-[11px] font-bold"
+                      className="h-16 flex items-end p-2 font-mono text-xs font-bold"
                       style={{ backgroundColor: simHex, color: recommendedTextColor(simHex) }}
                     >
                       <span className="select-text">{simHex}</span>
                     </div>
-                    <div className="p-2.5 text-[11px] font-medium text-[var(--text)] prizm-ui-noselect">
+                    <div className="p-2.5 text-xs font-medium text-[var(--text)] prizm-ui-noselect">
                       {m.label}
                     </div>
                   </div>
@@ -535,7 +533,7 @@ export function ColorExplorerPage() {
           {/* Technical Conversions (7 Formats) */}
           <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
             <h2 className="text-base font-bold text-[var(--text)] mb-4 prizm-ui-noselect">
-              Technical Color-Space Conversions
+              Every format
             </h2>
             <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--background)]">
               {([
@@ -575,10 +573,10 @@ export function ColorExplorerPage() {
 
         {/* Explorer Sidebar */}
         <aside className="xl:col-span-4 space-y-5">
-          {/* Current Color Summary & Accessibility */}
+          {/* This color & Accessibility */}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
-              Current Color Summary
+              This color
             </h3>
             <div className="flex items-center gap-3.5">
               <div
@@ -595,7 +593,7 @@ export function ColorExplorerPage() {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2.5 text-xs">
+            <div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-2.5 text-xs">
               <div className="font-semibold text-[var(--text)] flex items-center gap-1.5 prizm-ui-noselect">
                 <CheckCircle2 size={14} className="text-[var(--accent)]" />
                 Accessibility Analysis
@@ -648,13 +646,13 @@ export function ColorExplorerPage() {
           {/* Launch Color Mixer + Contrast Shortcut */}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5 prizm-ui-noselect">
             <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
-              Studio Instruments
+              Open in another tool
             </h3>
             <button
               type="button"
               onClick={() => openColorMixer()}
               className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-semibold text-xs cursor-pointer transition-opacity hover:opacity-90 prizm-ui-noselect"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Blend size={15} />
               Launch Color Mixer

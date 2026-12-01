@@ -151,7 +151,7 @@
   font-weight: var(--display-weight);
   font-size: var(--text-poster);
   line-height: 0.92;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   overflow-wrap: break-word;
   min-width: 0;
 }
@@ -386,7 +386,8 @@
 }
 .hm-check__ratio {
   font: var(--display-weight) var(--text-poster) / 0.9 var(--font-display);
-  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
 }
 .hm-check__verdict {
   font-size: var(--text-lead);

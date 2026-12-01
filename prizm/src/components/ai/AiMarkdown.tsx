@@ -156,7 +156,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] overflow-hidden">
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-[var(--border)] bg-[var(--panel)] prizm-ui-noselect">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+        <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
           {lang || 'code'}
         </span>
         <button
@@ -166,7 +166,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1400);
           }}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent)] cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] cursor-pointer"
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
           {copied ? 'Copied' : 'Copy'}

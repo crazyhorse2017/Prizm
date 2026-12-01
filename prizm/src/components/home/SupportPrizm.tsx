@@ -11,7 +11,7 @@ export function SupportPrizm() {
     >
       <h2
         id="prizm-support-heading"
-        className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)] prizm-ui-noselect"
+        className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)] prizm-ui-noselect"
       >
         Support Prizm
       </h2>

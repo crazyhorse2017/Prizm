@@ -672,13 +672,8 @@ export function ImageEyedropperPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">
-            <Pipette className="text-[var(--accent)]" size={26} /> Image Color Eyedropper
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Pixel loupe and K-Means (<code className="font-mono">k = 5</code>) dominant palette. Your images are read on
-            your device and never uploaded; links some sites block are fetched through Prizm and not stored.
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">Image Eyedropper</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">Pick colors with a pixel loupe and pull the 5 main colors from any image. Images are read on your device; links that some sites block are fetched through Prizm and not stored.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
@@ -691,7 +686,7 @@ export function ImageEyedropperPage() {
               <Pipette size={14} /> Native Screen EyeDropper
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--panel)] text-[11px] font-medium text-[var(--text-secondary)] prizm-ui-noselect">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text-secondary)] prizm-ui-noselect">
               <Sparkles size={13} className="text-[var(--accent)]" />
               Universal Canvas Pixel Loupe works natively in all browsers (Safari / Firefox / Chromium)
             </span>
@@ -709,7 +704,7 @@ export function ImageEyedropperPage() {
             type="button"
             onClick={() => fileInputRef.current?.click()}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             <Upload size={14} /> Choose Image
           </button>
@@ -764,7 +759,7 @@ export function ImageEyedropperPage() {
                 type="submit"
                 disabled={!urlDraft.trim() || urlLoading}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 {urlLoading ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" /> : <Image size={14} />}
                 {urlLoading ? 'Loading…' : 'Load Link'}
@@ -786,9 +781,9 @@ export function ImageEyedropperPage() {
               </button>
             </form>
 
-            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               <span className="font-semibold text-[var(--text)]">No need to save the image first:</span> press{' '}
-              <kbd className="px-1.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] font-mono text-[10px] text-[var(--text)]">
+              <kbd className="px-1.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] font-mono text-xs text-[var(--text)]">
                 {PASTE_SHORTCUT}
               </kbd>{' '}
               to paste a copied image, paste an image link above, or drag an image (or a picture from another tab) anywhere
@@ -885,7 +880,7 @@ export function ImageEyedropperPage() {
                         />
                       ))}
                     </div>
-                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-mono font-bold text-[var(--text)]">
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-xs font-mono font-bold text-[var(--text)]">
                       <span className="inline-flex items-center gap-1">
                         <span
                           className="w-2.5 h-2.5 rounded-sm border border-white/25"
@@ -912,7 +907,7 @@ export function ImageEyedropperPage() {
                   <button
                     type="button"
                     onClick={() => setRecentSamples([])}
-                    className="text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                    className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
                   >
                     Clear Strip
                   </button>
@@ -957,7 +952,7 @@ export function ImageEyedropperPage() {
               className="p-5 min-h-[116px] flex flex-col justify-between"
               style={{ backgroundColor: selectedHex, color: recommendedTextColor(selectedHex) }}
             >
-              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider prizm-ui-noselect">
+              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider prizm-ui-noselect">
                 <span>Selected Pixel</span>
                 <span className="px-2 py-0.5 rounded-full prizm-swatch-chip">{nearestCatalogMatch}</span>
               </div>
@@ -979,7 +974,7 @@ export function ImageEyedropperPage() {
                     className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]"
                   >
                     <div className="min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mr-2 prizm-ui-noselect">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mr-2 prizm-ui-noselect">
                         {row.label}
                       </span>
                       <code className="font-mono text-xs text-[var(--text)] select-text">
@@ -1023,7 +1018,7 @@ export function ImageEyedropperPage() {
                   type="button"
                   onClick={() => saveColorToAccount(selectedHex, nearestCatalogMatch)}
                   className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
-                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                  style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
                   <Bookmark size={13} /> Save
                 </button>
@@ -1057,7 +1052,7 @@ export function ImageEyedropperPage() {
 
             <div className="space-y-2.5">
               {dominantPalette.length === 0 ? (
-                <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text-secondary)] text-center">
+                <div className="p-4 rounded-2xl bg-[var(--panel)] text-xs text-[var(--text-secondary)] text-center">
                   Load an image to compute its 5 dominant colors.
                 </div>
               ) : (
@@ -1081,7 +1076,7 @@ export function ImageEyedropperPage() {
                             <code className="block font-mono text-xs font-bold text-[var(--text)] select-text">
                               {cluster.hex}
                             </code>
-                            <span className="text-[11px] text-[var(--text-secondary)] prizm-ui-noselect">
+                            <span className="text-xs text-[var(--text-secondary)] prizm-ui-noselect">
                               Cluster #{idx + 1} &middot; {pct}% share
                             </span>
                           </div>
@@ -1119,7 +1114,7 @@ export function ImageEyedropperPage() {
             <div>
               <label
                 htmlFor="eyedropper-palette-title"
-                className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1 prizm-ui-noselect"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1 prizm-ui-noselect"
               >
                 Palette Name
               </label>
@@ -1182,7 +1177,7 @@ export function ImageEyedropperPage() {
                 disabled={extractedHexes.length < 2 || savingPalette}
                 onClick={handleSaveExtractedPalette}
                 className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 <Bookmark size={13} /> {savingPalette ? 'Saving...' : 'Save Palette'}
               </button>

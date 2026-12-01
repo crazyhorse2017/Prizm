@@ -310,8 +310,9 @@ function ContrastField({ go }: { go: Go }) {
                 value={fg}
                 onChange={(e) => setFg(e.target.value)}
                 aria-invalid={!fgHex}
+                aria-describedby="hm-fg-help"
               />
-              <span className="hm-input__help">{fgHex ? '' : 'Use a HEX code, like #1A2B3C.'}</span>
+              <span id="hm-fg-help" className="hm-input__help" role={fgHex ? undefined : 'alert'}>{fgHex ? '' : 'Use a HEX code, like #1A2B3C.'}</span>
             </label>
             <label className="hm-input">
               <span className="hm-label">Background</span>
@@ -324,8 +325,9 @@ function ContrastField({ go }: { go: Go }) {
                 value={bg}
                 onChange={(e) => setBg(e.target.value)}
                 aria-invalid={!bgHex}
+                aria-describedby="hm-bg-help"
               />
-              <span className="hm-input__help">{bgHex ? '' : 'Use a HEX code, like #1A2B3C.'}</span>
+              <span id="hm-bg-help" className="hm-input__help" role={bgHex ? undefined : 'alert'}>{bgHex ? '' : 'Use a HEX code, like #1A2B3C.'}</span>
             </label>
           </div>
           <div className="hm-actions">

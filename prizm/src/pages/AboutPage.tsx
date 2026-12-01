@@ -204,7 +204,7 @@ export function AboutPage() {
             <li key={p.name}>
               <span className="doc-team__name">
                 {p.logo ? (
-                  <img src={p.logo} alt="" width={32} height={32} loading="lazy" decoding="async" className="doc-team__logo" />
+                  <img src={p.logo} alt="" aria-hidden="true" width={32} height={32} loading="lazy" decoding="async" className="doc-team__logo" />
                 ) : null}
                 {p.name}
               </span>

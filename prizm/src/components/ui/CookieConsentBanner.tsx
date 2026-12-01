@@ -66,9 +66,9 @@ export function CookieConsentBanner() {
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
             <div className="min-w-0 pr-3">
               <div className="text-xs font-semibold text-[var(--text)]">Essential Session State</div>
-              <div className="text-[11px] text-[var(--text-secondary)]">Required for login sessions and API security.</div>
+              <div className="text-xs text-[var(--text-secondary)]">Required for login sessions and API security.</div>
             </div>
-            <span className="shrink-0 text-[11px] font-medium text-[var(--accent)] bg-[var(--accent-soft)] px-2 py-0.5 rounded-full flex items-center gap-1">
+            <span className="shrink-0 text-xs font-medium text-[var(--accent)] bg-[var(--accent-soft)] px-2 py-0.5 rounded-full flex items-center gap-1">
               <ShieldCheck size={12} />
               Always active
             </span>
@@ -79,7 +79,7 @@ export function CookieConsentBanner() {
               <div id="cookie-pref-label" className="text-xs font-semibold text-[var(--text)]">
                 Workspace Preferences
               </div>
-              <div className="text-[11px] text-[var(--text-secondary)]">
+              <div className="text-xs text-[var(--text-secondary)]">
                 Preserves active color, palette, and theme locally.
               </div>
             </div>
@@ -106,7 +106,7 @@ export function CookieConsentBanner() {
               <div id="cookie-analytics-label" className="text-xs font-semibold text-[var(--text)]">
                 Anonymous Telemetry
               </div>
-              <div className="text-[11px] text-[var(--text-secondary)]">
+              <div className="text-xs text-[var(--text-secondary)]">
                 Helps diagnose performance and color rendering.
               </div>
             </div>

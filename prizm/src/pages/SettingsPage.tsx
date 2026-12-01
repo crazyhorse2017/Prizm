@@ -144,12 +144,8 @@ export function SettingsPage() {
   return (
     <div data-clarity-mask="true" className="prizm-page-enter space-y-6 pb-12 max-w-4xl">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">
-          <Settings className="text-[var(--accent)]" size={26} /> Settings &amp; Accessibility Controls
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-          Customize theme polarity, accent colors, contrast, colorblindness tools, and shortcuts.
-        </p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">Settings</h1>
+        <p className="text-sm text-[var(--text-secondary)] mt-0.5">Theme, accent color, contrast, color blindness tools and keyboard shortcuts.</p>
       </div>
 
       {/* Appearance & Accent Theme Selector */}
@@ -206,19 +202,19 @@ export function SettingsPage() {
                     />
                     <div className="flex flex-wrap items-center justify-end gap-1">
                       {preset.isDefault && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)]">
+                        <span className="px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)]">
                           Default
                         </span>
                       )}
                       {selected && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-contrast)]">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-contrast)]">
                           <Check size={9} /> Active
                         </span>
                       )}
                     </div>
                   </div>
                   <div className="text-xs font-semibold text-[var(--text)]">{preset.label}</div>
-                  <div className="text-[11px] font-mono text-[var(--text-secondary)]">{preset.hex}</div>
+                  <div className="text-xs font-mono text-[var(--text-secondary)]">{preset.hex}</div>
                 </button>
               );
             })}
@@ -248,7 +244,7 @@ export function SettingsPage() {
                     {settings.customAccentHex || DEFAULT_CUSTOM_ACCENT_HEX}
                   </code>
                   {(settings.accent === 'custom' || settings.accent === 'active') && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--accent)] text-[var(--accent-contrast)] prizm-ui-noselect">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--accent)] text-[var(--accent-contrast)] prizm-ui-noselect">
                       <Check size={10} /> Active
                     </span>
                   )}
@@ -292,7 +288,7 @@ export function SettingsPage() {
                   showToast(`Static custom accent (${hex}) enabled`, 'success');
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 <Sparkles size={13} />
                 {settings.accent === 'custom' || settings.accent === 'active'
@@ -311,7 +307,7 @@ export function SettingsPage() {
             <div className="flex items-center gap-2">
               <Sliders size={17} className="text-[var(--accent)]" />
               <h2 className="text-base font-bold text-[var(--text)]">High Contrast Mode</h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
+              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
                 {highContrastEnabled ? 'WCAG AAA Active' : 'Standard'}
               </span>
             </div>
@@ -389,12 +385,12 @@ export function SettingsPage() {
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="text-xs font-bold text-[var(--text)]">{mode.label}</div>
                   {active && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">
                       <Check size={9} /> Active
                     </span>
                   )}
                 </div>
-                <div className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-snug">
+                <div className="text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
                   {mode.detail}
                 </div>
               </button>
@@ -405,7 +401,7 @@ export function SettingsPage() {
         {/* Dual Controls: Toggle A & Toggle B */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 prizm-ui-noselect">
           {/* Toggle A: Assistive CUD Re-coloring */}
-          <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex flex-col justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-[var(--panel)] flex flex-col justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-[var(--text)]">
@@ -436,26 +432,26 @@ export function SettingsPage() {
                   />
                 </button>
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                 Uses colorblind-safe status colors with distinct border styles.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-success text-[11px] font-semibold prizm-status-success">
+              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-success text-xs font-semibold prizm-status-success">
                 Success
               </span>
-              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-warning text-[11px] font-semibold prizm-status-warning">
+              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-warning text-xs font-semibold prizm-status-warning">
                 Warning
               </span>
-              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-danger text-[11px] font-semibold prizm-status-danger">
+              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-danger text-xs font-semibold prizm-status-danger">
                 Danger
               </span>
             </div>
           </div>
 
           {/* Toggle B: Whole-App Vision Simulation Filter */}
-          <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex flex-col justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-[var(--panel)] flex flex-col justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-[var(--text)]">
@@ -486,12 +482,12 @@ export function SettingsPage() {
                   />
                 </button>
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                 Applies a real-time color-vision simulation filter across the entire workspace.
               </p>
             </div>
 
-            <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            <div className="text-xs font-medium text-[var(--text-secondary)]">
               {currentCvdMode === 'normal'
                 ? 'Choose Protanopia, Deuteranopia, Tritanopia, or Achromatopsia above to preview simulation.'
                 : cvdSimulateEnabled
@@ -550,7 +546,7 @@ export function SettingsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Cookie size={18} className="text-[var(--accent)]" />
               <h2 className="text-base font-bold text-[var(--text)]">Cookie Preferences</h2>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--accent-soft)] text-[var(--accent)] prizm-ui-noselect">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--accent-soft)] text-[var(--accent)] prizm-ui-noselect">
                 <ShieldCheck size={12} /> {consentSummary.label}
               </span>
             </div>
@@ -622,7 +618,7 @@ export function SettingsPage() {
         <div className="space-y-4">
           {categories.map((cat) => (
             <div key={cat}>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
                 {cat}
               </div>
               <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--background)]">

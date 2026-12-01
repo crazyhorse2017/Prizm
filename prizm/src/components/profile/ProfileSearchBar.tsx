@@ -132,16 +132,16 @@ export function ProfileSearchBar({ className = '' }: { className?: string }) {
                     </span>
                     <UserIdentityBadges user={u} size={13} crownSize={10} />
                   </div>
-                  <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate">
+                  <div className="text-xs font-mono text-[var(--text-secondary)] truncate">
                     @{u.username}
                   </div>
                 </div>
                 {u.isFriend ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--accent)] shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] shrink-0">
                     <UserCheck size={11} /> Friend
                   </span>
                 ) : u.isFollowing ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--text-secondary)] shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-secondary)] shrink-0">
                     <UserPlus size={11} /> Following
                   </span>
                 ) : null}

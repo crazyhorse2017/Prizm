@@ -159,7 +159,7 @@ export function NotificationBell() {
         {unreadCount > 0 ? (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-[9px] font-bold leading-4 text-center tabular-nums border border-[var(--surface)]"
+            className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold leading-4 text-center tabular-nums border border-[var(--surface)]"
           >
             {badge}
           </span>
@@ -238,11 +238,11 @@ export function NotificationBell() {
                             ) : null}
                           </span>
                           {item.snippet ? (
-                            <span className="mt-0.5 block text-[11px] text-[var(--text-secondary)] truncate">
+                            <span className="mt-0.5 block text-xs text-[var(--text-secondary)] truncate">
                               {item.snippet}
                             </span>
                           ) : null}
-                          <span className="mt-0.5 block text-[10px] text-[var(--text-secondary)]">
+                          <span className="mt-0.5 block text-xs text-[var(--text-secondary)]">
                             {timeAgo(item.createdAt)}
                           </span>
                         </span>

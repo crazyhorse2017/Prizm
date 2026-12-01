@@ -221,7 +221,7 @@ export function PaletteOfTheDayPage() {
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
               {paletteTitle}
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)]">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)]">
               {isCustomRoll ? `Custom Roll #${drawCount}` : 'Featured Palette of the Day'}
             </span>
           </div>
@@ -298,7 +298,7 @@ export function PaletteOfTheDayPage() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md"
+                    className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider backdrop-blur-md"
                     style={{
                       backgroundColor:
                         fg === '#FFFFFF' ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.35)',
@@ -371,9 +371,9 @@ export function PaletteOfTheDayPage() {
                 >
                   <div>
                     <div className="text-xs font-bold leading-tight">{entry.name}</div>
-                    <div className="text-[11px] font-mono">{entry.hex}</div>
+                    <div className="text-xs font-mono">{entry.hex}</div>
                   </div>
-                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-black/55 text-white">
+                  <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-black/55 text-white">
                     {entry.family || 'Color'}
                   </span>
                 </div>
@@ -393,10 +393,10 @@ export function PaletteOfTheDayPage() {
                         onClick={() => copyValue(fmt.val, `${entry.name} ${fmt.label}`, fmtKey)}
                         className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-left transition-colors cursor-pointer"
                       >
-                        <span className="text-[10px] font-bold uppercase text-[var(--text-secondary)]">
+                        <span className="text-xs font-bold uppercase text-[var(--text-secondary)]">
                           {fmt.label}
                         </span>
-                        <span className="font-mono text-[11px] text-[var(--text)] truncate">
+                        <span className="font-mono text-xs text-[var(--text)] truncate">
                           {fmt.val}
                         </span>
                       </button>
@@ -412,7 +412,7 @@ export function PaletteOfTheDayPage() {
                     setActiveColor(entry.hex);
                     navigate('explorer');
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer"
                 >
                   <Compass size={12} />
                   Explore
@@ -420,7 +420,7 @@ export function PaletteOfTheDayPage() {
                 <button
                   type="button"
                   onClick={() => saveColorToAccount(entry.hex, entry.name)}
-                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer"
                   title={`Save ${entry.name}`}
                 >
                   <Bookmark size={12} />
@@ -477,7 +477,7 @@ export function PaletteOfTheDayPage() {
                     <span className="text-xs font-bold text-[var(--text)] truncate">
                       {item.title}
                     </span>
-                    <span className="text-[10px] font-mono text-[var(--text-secondary)] shrink-0">
+                    <span className="text-xs font-mono text-[var(--text-secondary)] shrink-0">
                       {String(item.createdAt || '').slice(0, 10)}
                     </span>
                   </div>

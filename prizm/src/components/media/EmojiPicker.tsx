@@ -145,11 +145,11 @@ export function EmojiPicker({
       ) : null}
 
       <div className="flex-1 min-h-0 overflow-y-auto p-2">
-        <div className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+        <div className="px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
           {heading}
         </div>
         {shown.length === 0 && !query.trim() && activeCat === 'recent' ? (
-          <div className="px-1 py-6 text-center text-[11px] text-[var(--text-secondary)]">
+          <div className="px-1 py-6 text-center text-xs text-[var(--text-secondary)]">
             Emoji you use will show up here.
           </div>
         ) : null}

@@ -40,7 +40,7 @@ export function ComingSoonView({ pageId }: ComingSoonProps) {
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold uppercase tracking-wider bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-[var(--accent)]">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wider bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-[var(--accent)]">
             <Sparkles size={12} />
             <span>{pageLabel} &middot; Coming Soon</span>
           </div>
@@ -63,7 +63,7 @@ export function ComingSoonView({ pageId }: ComingSoonProps) {
               type="button"
               onClick={() => navigate('developer')}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-opacity hover:opacity-90"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Terminal size={14} />
               <span>Open Administrator Tools</span>
@@ -128,7 +128,7 @@ export function ComingSoonInlineNotice({ pageId }: ComingSoonProps) {
         </span>
       </div>
       {eta ? (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] text-[11px] text-[var(--text-secondary)]">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text-secondary)]">
           <Clock size={11} />
           <span>{eta}</span>
         </span>

@@ -43,10 +43,10 @@ export function AttachmentTray({
                   <FileText size={18} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[11px] font-semibold text-[var(--text)] truncate select-text" title={att.name}>
+                  <span className="block text-xs font-semibold text-[var(--text)] truncate select-text" title={att.name}>
                     {att.name}
                   </span>
-                  <span className="block text-[10px] text-[var(--text-secondary)]">
+                  <span className="block text-xs text-[var(--text-secondary)]">
                     {describeFileType(att.mimeType)} · {formatBytes(att.size)}
                   </span>
                 </span>
@@ -66,13 +66,13 @@ export function AttachmentTray({
         {busy ? (
           <li
             aria-live="polite"
-            className="w-20 h-20 rounded-xl border border-dashed border-[var(--border)] flex items-center justify-center text-[10px] text-[var(--text-secondary)] text-center px-1"
+            className="w-20 h-20 rounded-xl border border-dashed border-[var(--border)] flex items-center justify-center text-xs text-[var(--text-secondary)] text-center px-1"
           >
             Processing…
           </li>
         ) : null}
       </ul>
-      <div className="text-[10px] text-[var(--text-secondary)] prizm-ui-noselect">
+      <div className="text-xs text-[var(--text-secondary)] prizm-ui-noselect">
         {imageCount}/{limits.maxImages} image{limits.maxImages === 1 ? '' : 's'} · {fileCount}/{limits.maxFiles} file
         {limits.maxFiles === 1 ? '' : 's'}
       </div>

@@ -154,14 +154,14 @@ function ColorDetailModal({
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider prizm-swatch-chip">
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip">
                 {item.family}
               </span>
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold prizm-swatch-chip">
+              <span className="px-2.5 py-1 rounded-full text-xs font-semibold prizm-swatch-chip">
                 {item.temperature} &middot; {item.brightness}
               </span>
               {cvdMode !== 'normal' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold prizm-swatch-chip">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold prizm-swatch-chip">
                   <Eye size={12} />
                   <span>
                     {cvdLabel}: {displayHex}
@@ -193,7 +193,7 @@ function ColorDetailModal({
                 {item.hex}
               </span>
               {cvdMode !== 'normal' && (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md prizm-swatch-chip font-mono text-[11px] select-text">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md prizm-swatch-chip font-mono text-xs select-text">
                   <span
                     className="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0"
                     style={{ backgroundColor: item.hex }}
@@ -221,7 +221,7 @@ function ColorDetailModal({
                     className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"
                   >
                     <div className="min-w-0">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                      <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                         {row.label}
                       </div>
                       <code className="block font-mono text-xs font-semibold text-[var(--text)] truncate select-text mt-0.5">
@@ -232,7 +232,7 @@ function ColorDetailModal({
                       type="button"
                       onClick={() => handleCopyFormat(row)}
                       aria-label={`Copy ${row.label} value`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text)] cursor-pointer shrink-0 prizm-ui-noselect"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0 prizm-ui-noselect"
                     >
                       {copied ? (
                         <>
@@ -273,7 +273,7 @@ function ColorDetailModal({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div className="p-3.5 rounded-xl bg-[var(--panel)]">
                 <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
                   Psychology &amp; Mood
                 </div>
@@ -285,7 +285,7 @@ function ColorDetailModal({
                 )}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div className="p-3.5 rounded-xl bg-[var(--panel)]">
                 <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
                   Design Applications
                 </div>
@@ -300,7 +300,7 @@ function ColorDetailModal({
               WCAG 2.1 Contrast Scores
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-2">
+              <div className="px-3.5 py-2.5 rounded-xl bg-[var(--panel)] flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-[var(--text-secondary)] prizm-ui-noselect">
                   <span className="w-3.5 h-3.5 rounded-sm bg-[#FFFFFF] border border-[var(--border)] shrink-0" />
                   vs #FFFFFF
@@ -310,7 +310,7 @@ function ColorDetailModal({
                 </span>
               </div>
 
-              <div className="px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-2">
+              <div className="px-3.5 py-2.5 rounded-xl bg-[var(--panel)] flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-[var(--text-secondary)] prizm-ui-noselect">
                   <span className="w-3.5 h-3.5 rounded-sm bg-[#0F172A] border border-white/20 shrink-0" />
                   vs #0F172A
@@ -347,7 +347,7 @@ function ColorDetailModal({
               type="button"
               onClick={() => onSaveColor(item.hex, item.name)}
               className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl font-semibold cursor-pointer prizm-ui-noselect"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Bookmark size={14} /> Save Color
             </button>
@@ -416,20 +416,16 @@ export function ColorCatalogPage() {
   };
 
   return (
-    <div className="prizm-page-enter space-y-6 pb-12">
+    <div className="prizm-page-enter space-y-8 pb-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">
-            Color Catalog (Over 900 colors)
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Search curated pigments by name, HEX, or hue family — click any swatch to inspect formats, history, psychology, WCAG contrast, and CVD appearance.
-          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Color Catalog</h1>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">Search 975 named colors by name, HEX code or hue family. Open any color for its formats, history and contrast.</p>
         </div>
 
         <div className="w-full sm:w-64 prizm-ui-noselect">
           <CustomSelect
-            label="Live Color-Vision Filter"
+            label="Preview with color blindness"
             value={cvdMode}
             options={CVD_MODES}
             onChange={setCvdMode}
@@ -444,12 +440,16 @@ export function ColorCatalogPage() {
             size={16}
             className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
           />
+          <label htmlFor="catalog-search" className="sr-only">
+            Search colors
+          </label>
           <input
+            id="catalog-search"
             type="text"
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
-            placeholder="Search color name, #HEX, mood, or family..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none select-text"
+            placeholder="Search by name, HEX, mood or family"
+            className="w-full h-11 pl-10 pr-4 bg-[var(--surface)] border border-[var(--border)] text-base text-[var(--text)] placeholder:text-[var(--text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] select-text"
           />
         </div>
         <div className="flex flex-wrap gap-1.5 prizm-ui-noselect">
@@ -458,10 +458,11 @@ export function ColorCatalogPage() {
               key={fam}
               type="button"
               onClick={() => handleFamilyChange(fam)}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer prizm-ui-noselect ${
+              aria-pressed={family === fam}
+              className={`h-11 px-3 text-sm font-medium transition-colors cursor-pointer prizm-ui-noselect ${
                 family === fam
-                  ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
-                  : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
+                  ? 'bg-[var(--text)] text-[var(--background)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
               }`}
             >
               {fam}
@@ -472,7 +473,7 @@ export function ColorCatalogPage() {
 
       {/* Full-Width Responsive Swatch Grid */}
       <div className="space-y-6">
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-6">
           {visibleResults.map((item) => {
             const swatchHex = simulateColorblindness(item.hex, cvdMode);
             const active = modalItem?.hex === item.hex;
@@ -481,21 +482,21 @@ export function ColorCatalogPage() {
                 key={item.hex}
                 type="button"
                 onClick={() => setModalItem(item)}
-                className={`rounded-2xl overflow-hidden border text-left transition-all cursor-pointer bg-[var(--surface)] prizm-ui-noselect ${
+                className={`group text-left cursor-pointer prizm-ui-noselect focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-focus)] ${
                   active
-                    ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/40'
-                    : 'border-[var(--border)] hover:border-[var(--accent)]/70'
+                    ? '[&>span:first-child]:outline-2 [&>span:first-child]:outline-[var(--text)]'
+                    : ''
                 }`}
               >
-                <div className="h-16 w-full" style={{ backgroundColor: swatchHex }} />
-                <div className="p-2.5 prizm-ui-noselect">
-                  <div className="text-xs font-semibold text-[var(--text)] truncate prizm-ui-noselect">
+                <span className="block h-28 w-full outline outline-1 -outline-offset-1 outline-[var(--border)]" style={{ backgroundColor: swatchHex }} />
+                <span className="block pt-2 prizm-ui-noselect">
+                  <span className="block text-sm font-medium text-[var(--text)] truncate group-hover:text-[var(--color-mark)] prizm-ui-noselect">
                     {item.name}
-                  </div>
-                  <div className="text-[11px] font-mono text-[var(--text-secondary)] prizm-ui-noselect">
+                  </span>
+                  <span className="block text-sm font-mono text-[var(--text-secondary)] prizm-ui-noselect">
                     {item.hex}
-                  </div>
-                </div>
+                  </span>
+                </span>
               </button>
             );
           })}
@@ -512,12 +513,9 @@ export function ColorCatalogPage() {
             <button
               type="button"
               onClick={() => setVisibleRows((r) => r + LOAD_MORE_ROWS)}
-              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] hover:bg-[var(--panel)] text-sm font-semibold text-[var(--text)] transition-colors cursor-pointer shadow-sm prizm-ui-noselect"
+              className="inline-flex items-center gap-2 h-11 px-5 border border-[var(--border)] hover:bg-[var(--panel)] text-sm font-medium text-[var(--text)] transition-colors cursor-pointer prizm-ui-noselect"
             >
-              <span>Load More Colors</span>
-              <span className="px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-mono">
-                +{LOAD_MORE_ROWS} rows ({remainingCount} left)
-              </span>
+              Show more colors <span className="text-[var(--text-secondary)]">({remainingCount} left)</span>
             </button>
           </div>
         )}

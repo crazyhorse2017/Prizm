@@ -224,8 +224,7 @@ export function PrivacyPage() {
       lastUpdated={LAST_UPDATED}
       intro={
         <p>
-          Your colors are yours, and so is your information. Here is what Prizm collects, what it&apos;s used for, and
-          how you stay in control of it.
+          What Prizm collects, what it&apos;s used for, who helps run the site, and what you can change or delete.
         </p>
       }
       sections={SECTIONS}

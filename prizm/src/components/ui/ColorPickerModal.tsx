@@ -246,7 +246,7 @@ export function ColorPickerModal() {
             type="button"
             onClick={handleApply}
             className="px-5 py-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 cursor-pointer"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             Apply Color
           </button>

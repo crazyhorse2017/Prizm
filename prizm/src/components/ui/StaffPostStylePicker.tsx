@@ -136,7 +136,7 @@ export function StaffPostStyleBadge({ style }: { style?: PostStyleConfig | null 
   const accent = style.accentColor || '#8B75C9';
   return (
     <span
-      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border shrink-0"
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border shrink-0"
       style={{
         backgroundColor: `${accent}22`,
         borderColor: `${accent}66`,
@@ -203,7 +203,7 @@ export function StaffPostStylePicker({
             <div className="text-xs font-semibold text-[var(--text)]">
               Staff Custom Post Colors
             </div>
-            <div className="text-[11px] text-[var(--text-secondary)]">
+            <div className="text-xs text-[var(--text-secondary)]">
               Available to Owners, Admins &amp; Mods — style this post like an announcement card.
             </div>
           </div>
@@ -225,7 +225,7 @@ export function StaffPostStylePicker({
                 key={preset.id}
                 type="button"
                 onClick={() => onChange({ ...preset.style })}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-transform hover:scale-[1.02]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer transition-transform hover:scale-[1.02]"
                 style={{
                   background: `linear-gradient(135deg, ${preset.style.surfaceBg}, ${preset.style.gradientEnd})`,
                   borderColor: preset.style.borderColor,
@@ -242,7 +242,7 @@ export function StaffPostStylePicker({
             <button
               type="button"
               onClick={() => onChange(null)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] text-xs text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
             >
               <RotateCcw size={11} /> Reset
             </button>
@@ -259,14 +259,14 @@ export function StaffPostStylePicker({
                   onClick={() =>
                     openColorPicker(hex, (picked) => updateField(sw.key, picked))
                   }
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer"
                 >
                   <span
                     className="w-3.5 h-3.5 rounded-sm border border-white/20"
                     style={{ backgroundColor: hex }}
                   />
                   <span>{sw.label}</span>
-                  <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                  <span className="font-mono text-xs text-[var(--text-secondary)]">
                     {hex}
                   </span>
                 </button>

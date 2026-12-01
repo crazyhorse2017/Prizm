@@ -280,12 +280,8 @@ export function ColorOfTheDayPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">
-            <Sun className="text-[var(--accent)]" size={26} /> Color of the Day
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            One shared daily pigment drawn uniformly in UTC across the full Prizm catalog.
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">Color of the Day</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">One color for everyone each day, picked at midnight UTC from the whole Prizm catalog.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
@@ -327,17 +323,17 @@ export function ColorOfTheDayPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
-              <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider prizm-swatch-chip">
+              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip">
                 {catalogMeta.family} Family
               </span>
-              <span className="px-3 py-1 rounded-full text-[11px] font-semibold prizm-swatch-chip font-mono">
+              <span className="px-3 py-1 rounded-full text-xs font-semibold prizm-swatch-chip font-mono">
                 UTC {displayedPick?.pickDate}
               </span>
-              <span className="px-3 py-1 rounded-full text-[11px] font-semibold prizm-swatch-chip">
+              <span className="px-3 py-1 rounded-full text-xs font-semibold prizm-swatch-chip">
                 {isViewingArchive ? 'Archived Pick' : "Today's Draw"}
               </span>
               {hasResetOrOverride && (
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold prizm-swatch-chip">
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold prizm-swatch-chip">
                   <Sparkles size={11} />
                   {dailyMeta.isManualOverride
                     ? 'Curated Override'
@@ -413,7 +409,7 @@ export function ColorOfTheDayPage() {
               type="button"
               onClick={() => saveColorToAccount(displayHex, catalogMeta.name)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Bookmark size={14} /> Save Color
             </button>
@@ -426,7 +422,7 @@ export function ColorOfTheDayPage() {
                 className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"
               >
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                     {row.label}
                   </div>
                   <code className="block font-mono text-xs text-[var(--text)] truncate mt-0.5 select-text">
@@ -456,8 +452,8 @@ export function ColorOfTheDayPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+            <div className="p-4 rounded-2xl bg-[var(--panel)] space-y-1.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                 Description
               </div>
               <p className="text-xs text-[var(--text)] leading-relaxed select-text">
@@ -465,8 +461,8 @@ export function ColorOfTheDayPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+            <div className="p-4 rounded-2xl bg-[var(--panel)] space-y-1.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                 History
               </div>
               <p className="text-xs text-[var(--text)] leading-relaxed select-text">
@@ -474,8 +470,8 @@ export function ColorOfTheDayPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+            <div className="p-4 rounded-2xl bg-[var(--panel)] space-y-1.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                 Psychology &amp; Meaning
               </div>
               <p className="text-xs text-[var(--text)] leading-relaxed select-text">
@@ -484,8 +480,8 @@ export function ColorOfTheDayPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+            <div className="p-4 rounded-2xl bg-[var(--panel)] space-y-1.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                 Design Use
               </div>
               <p className="text-xs text-[var(--text)] leading-relaxed select-text">
@@ -503,7 +499,7 @@ export function ColorOfTheDayPage() {
             Every eligible color in the {totalCount}-color catalog has an equal chance each day, with a{' '}
             <strong className="text-[var(--text)]">{cooldownDays}-day</strong> repeat cooldown.
           </p>
-          <div className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs prizm-ui-noselect">
+          <div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-2 text-xs prizm-ui-noselect">
             <div className="flex items-center justify-between">
               <span className="text-[var(--text-secondary)]">Catalog Pool</span>
               <span className="font-mono font-bold text-[var(--text)]">{totalCount} colors</span>
@@ -537,7 +533,7 @@ export function ColorOfTheDayPage() {
         </div>
 
         {recentHistory.length === 0 ? (
-          <div className="p-6 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-center text-xs text-[var(--text-secondary)]">
+          <div className="p-6 rounded-2xl bg-[var(--panel)] text-center text-xs text-[var(--text-secondary)]">
             No prior archive entries recorded yet.
           </div>
         ) : (
@@ -576,7 +572,7 @@ export function ColorOfTheDayPage() {
                       className="h-16 p-2 flex items-end justify-between"
                       style={{ backgroundColor: norm, color: recommendedTextColor(norm) }}
                     >
-                      <span className="text-[10px] font-mono font-bold prizm-swatch-chip px-1.5 py-0.5 rounded">
+                      <span className="text-xs font-mono font-bold prizm-swatch-chip px-1.5 py-0.5 rounded">
                         {itemDate}
                       </span>
                     </div>
@@ -587,7 +583,7 @@ export function ColorOfTheDayPage() {
                     </div>
                   </button>
                   <div className="px-2.5 pb-2.5 pt-1 flex items-center justify-between gap-1">
-                    <code className="font-mono text-[10px] text-[var(--text-secondary)] select-text">
+                    <code className="font-mono text-xs text-[var(--text-secondary)] select-text">
                       {norm}
                     </code>
                     <button
@@ -597,7 +593,7 @@ export function ColorOfTheDayPage() {
                         showToast(`Active color set to ${norm}`);
                       }}
                       aria-label={`Set ${norm} as active color`}
-                      className="px-1.5 py-0.5 rounded bg-[var(--panel)] hover:bg-[var(--accent-soft)] text-[10px] font-semibold text-[var(--accent)] cursor-pointer prizm-ui-noselect"
+                      className="px-1.5 py-0.5 rounded bg-[var(--panel)] hover:bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)] cursor-pointer prizm-ui-noselect"
                     >
                       Use
                     </button>

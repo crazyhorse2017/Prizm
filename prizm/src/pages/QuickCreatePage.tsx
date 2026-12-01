@@ -93,9 +93,7 @@ export function QuickCreatePage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] prizm-ui-noselect">Quick Create</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5 select-text">
-            Generate 5 tuned swatches from any base color — click any card to flip vertically and copy or save.
-          </p>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5 select-text">Get 5 matching colors from any base color. Click a card to flip it, then copy or save.</p>
         </div>
 
         <div className="flex flex-wrap gap-2 prizm-ui-noselect">
@@ -120,7 +118,7 @@ export function QuickCreatePage() {
             type="button"
             onClick={() => savePaletteToAccount(swatches, `Quick ${mode} (${activeColor})`)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             <Bookmark size={14} /> Save Palette
           </button>
@@ -183,7 +181,7 @@ export function QuickCreatePage() {
             onSubmit={applyManual}
             className="md:col-span-12 pt-4 mt-1 border-t border-[var(--border)] flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center"
           >
-            <div className="inline-flex p-1 rounded-xl bg-[var(--background)] border border-[var(--border)] shrink-0 prizm-ui-noselect">
+            <div className="inline-flex p-1 rounded-xl bg-[var(--panel)] shrink-0 prizm-ui-noselect">
               {['hex', 'rgb', 'hsl'].map((tab) => (
                 <button
                   key={tab}
@@ -220,7 +218,7 @@ export function QuickCreatePage() {
             <button
               type="submit"
               className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               Apply Base
             </button>
@@ -245,13 +243,13 @@ export function QuickCreatePage() {
                   className="prizm-flip-face rounded-2xl border border-[var(--border)] p-5 flex flex-col justify-between text-left shadow-md cursor-pointer prizm-ui-noselect"
                   style={{ backgroundColor: hex, color: fg }}
                 >
-                  <div className="flex items-center justify-between w-full text-[11px] font-bold uppercase tracking-wider">
+                  <div className="flex items-center justify-between w-full text-xs font-bold uppercase tracking-wider">
                     <span>Swatch {idx + 1}</span>
                     <span>Tap to Flip</span>
                   </div>
                   <div>
                     <div className="text-2xl font-mono font-bold tracking-tight">{hex}</div>
-                    <div className="text-[11px] font-mono mt-0.5">
+                    <div className="text-xs font-mono mt-0.5">
                       {formatRgb(hexToRgb(hex))}
                     </div>
                   </div>
@@ -270,7 +268,7 @@ export function QuickCreatePage() {
                     <button
                       type="button"
                       onClick={() => toggleFlip(idx)}
-                      className="text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                      className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
                     >
                       Flip Back
                     </button>
@@ -288,7 +286,7 @@ export function QuickCreatePage() {
                       type="button"
                       onClick={() => saveColorToAccount(hex, hex)}
                       className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
-                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                      style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                     >
                       <Bookmark size={13} /> Save Color
                     </button>
@@ -298,7 +296,7 @@ export function QuickCreatePage() {
                         setActiveColor(hex);
                         navigate('explorer');
                       }}
-                      className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-[var(--panel)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                      className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-[var(--panel)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
                     >
                       <Compass size={12} /> Inspect
                     </button>

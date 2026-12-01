@@ -190,7 +190,7 @@ export function DmMessageBubble({
           } ${highlighted ? 'ring-2 ring-[var(--accent)]' : ''}`}
         >
           {payload.forwarded ? (
-            <div className="flex items-center gap-1 text-[10px] font-semibold italic text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
+            <div className="flex items-center gap-1 text-xs font-semibold italic text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
               <Forward size={11} />
               <span>
                 Forwarded · originally sent{' '}
@@ -211,11 +211,11 @@ export function DmMessageBubble({
               className="w-full text-left mb-1.5 px-2.5 py-1.5 rounded-lg border-l-2 border-[var(--accent)] bg-[var(--background)]/60 hover:bg-[var(--background)] cursor-pointer"
               title="Go to the original message"
             >
-              <span className="block text-[10px] font-semibold text-[var(--accent)]">
+              <span className="block text-xs font-semibold text-[var(--accent)]">
                 {/* fromSelf is relative to whoever wrote this reply. */}
                 {(isMine ? payload.replyTo.fromSelf : !payload.replyTo.fromSelf) ? 'You' : peerLabel}
               </span>
-              <span className="block text-[11px] text-[var(--text-secondary)] truncate">
+              <span className="block text-xs text-[var(--text-secondary)] truncate">
                 {payload.replyTo.preview || 'Attachment'}
               </span>
             </button>
@@ -246,7 +246,7 @@ export function DmMessageBubble({
             <div key={idx}>{renderAttachment(att, idx)}</div>
           ))}
 
-          <div className="mt-1.5 flex flex-wrap items-center justify-end gap-2 text-[10px] text-[var(--text-secondary)]">
+          <div className="mt-1.5 flex flex-wrap items-center justify-end gap-2 text-xs text-[var(--text-secondary)]">
             {canModify && !isEditing ? (
               <span className="inline-flex items-center gap-1.5 mr-auto prizm-ui-noselect">
                 <button
@@ -301,7 +301,7 @@ export function DmMessageBubble({
                 }`}
               >
                 <span className="text-sm leading-none">{r.emoji}</span>
-                {r.count > 1 ? <span className="text-[10px] font-semibold">{r.count}</span> : null}
+                {r.count > 1 ? <span className="text-xs font-semibold">{r.count}</span> : null}
               </button>
             ))}
           </div>

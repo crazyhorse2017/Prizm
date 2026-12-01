@@ -89,9 +89,7 @@ export function DesignPreviewPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Design Preview</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Preview how your colors map to webpage roles and share your Webpage Palette creation.
-          </p>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">See your colors on a sample webpage, then share it as a Webpage Palette.</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -125,7 +123,7 @@ export function DesignPreviewPage() {
             type="button"
             onClick={() => navigate('css-generator')}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             <Code2 size={14} /> Generate CSS
           </button>
@@ -142,7 +140,7 @@ export function DesignPreviewPage() {
             <button
               type="button"
               onClick={undoPreset}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
             >
               <Undo2 size={12} /> Undo
             </button>
@@ -170,12 +168,12 @@ export function DesignPreviewPage() {
                 <div className="mt-2.5 flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-[var(--text)] truncate">{preset.name}</span>
                   {active ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-[var(--accent)]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-[var(--accent)]">
                       <Check size={11} /> In use
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)] leading-snug line-clamp-2">{preset.vibe}</p>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)] leading-snug line-clamp-2">{preset.vibe}</p>
               </button>
             );
           })}
@@ -241,7 +239,7 @@ export function DesignPreviewPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-4">
               <span
-                className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider"
+                className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
                 style={{
                   backgroundColor: roles.accent,
                   color: recommendedTextColor(roles.accent),
@@ -293,7 +291,7 @@ export function DesignPreviewPage() {
                 {[38, 64, 92].map((h, i) => (
                   <div
                     key={i}
-                    className="h-16 rounded-xl flex items-end p-2 text-[10px] font-mono font-bold"
+                    className="h-16 rounded-xl flex items-end p-2 text-xs font-mono font-bold"
                     style={{
                       backgroundColor: roles.secondary,
                       color: recommendedTextColor(roles.secondary),
@@ -321,7 +319,7 @@ export function DesignPreviewPage() {
                 className="p-5 rounded-2xl border space-y-2"
                 style={{ backgroundColor: roles.surface, borderColor: 'rgba(148,163,184,0.2)' }}
               >
-                <span className="text-[11px] font-mono font-bold" style={{ color: roles.accent }}>
+                <span className="text-xs font-mono font-bold" style={{ color: roles.accent }}>
                   {item.tag}
                 </span>
                 <div className="text-sm font-bold">{item.title}</div>

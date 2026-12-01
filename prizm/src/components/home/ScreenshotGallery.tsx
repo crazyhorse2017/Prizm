@@ -70,7 +70,7 @@ export function ScreenshotGallery() {
                     type="button"
                     onClick={() => navigate(shot.route as string)}
                     aria-label={`Open ${shot.title}`}
-                    className="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[var(--accent)] hover:underline cursor-pointer focus:outline-none focus-visible:underline prizm-ui-noselect"
+                    className="shrink-0 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[var(--accent)] hover:underline cursor-pointer focus:outline-none focus-visible:underline prizm-ui-noselect"
                   >
                     Open <ArrowRight size={12} aria-hidden="true" />
                   </button>

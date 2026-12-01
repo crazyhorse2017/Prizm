@@ -380,7 +380,9 @@ function AppShell() {
         <main className={isFullSheetPage ? 'flex-1 min-w-0 w-full' : 'flex-1 min-w-0 w-full px-3 sm:px-5 pt-6 sm:pt-8'}>
           <div className={isFullSheetPage ? '' : 'max-w-[1600px] mx-auto'}>
             {/* Desktop page title (bug report + active color now live in the topbar) */}
-            <div className={`${isFullSheetPage ? 'hidden' : 'hidden lg:flex'} items-center gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect`}>
+            {/* Hidden on every page (Grid redesign): each screen opens with its own h1, so this label only
+                repeated it (Hallmark 54). Kept in the markup for the profile handle it can show. */}
+            <div className="hidden items-center gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
               <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] truncate">
                 {currentPage === 'profile' && viewedProfileUsername
                   ? `Profile · @${viewedProfileUsername}`

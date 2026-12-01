@@ -239,7 +239,7 @@ function ColorTokenInput({ label, value, onChange, onOpenPicker }: ColorTokenInp
   const safeSwatch = normalizeHex(value) || '#8B75C9';
   return (
     <div className="space-y-1">
-      <div className="text-[11px] font-medium text-[var(--text-secondary)]">{label}</div>
+      <div className="text-xs font-medium text-[var(--text-secondary)]">{label}</div>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
@@ -714,7 +714,7 @@ export function DeveloperPage() {
                   })
                 }
                 className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 Sign In
               </button>
@@ -1494,12 +1494,12 @@ export function DeveloperPage() {
                             <div className="text-xs font-semibold text-[var(--text)] truncate">
                               {u.display_name || u.username}
                             </div>
-                            <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                            <div className="text-xs text-[var(--text-secondary)] truncate">
                               @{u.username} &middot; {u.plan_tier}
                             </div>
                           </div>
                         </div>
-                        <span className="text-[11px] text-[var(--text-secondary)] shrink-0">
+                        <span className="text-xs text-[var(--text-secondary)] shrink-0">
                           {formatDateTime(u.created_at)}
                         </span>
                       </div>
@@ -1525,11 +1525,11 @@ export function DeveloperPage() {
                           <div className="text-xs font-semibold text-[var(--text)] truncate">
                             {p.title || '(Untitled)'}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                          <div className="text-xs text-[var(--text-secondary)] truncate">
                             {p.kind} &middot; @{p.author_username || 'unknown'}
                           </div>
                         </div>
-                        <span className="text-[11px] text-[var(--text-secondary)] shrink-0">
+                        <span className="text-xs text-[var(--text-secondary)] shrink-0">
                           {formatDateTime(p.created_at)}
                         </span>
                       </div>
@@ -1573,7 +1573,7 @@ export function DeveloperPage() {
                   }`}
                 >
                   <span className="font-mono truncate">{t.name}</span>
-                  <span className="text-[11px] opacity-80">{t.rowCount}</span>
+                  <span className="text-xs opacity-80">{t.rowCount}</span>
                 </button>
               ))}
             </div>
@@ -1585,7 +1585,7 @@ export function DeveloperPage() {
            <div className="flex flex-col gap-4 p-4 sm:p-5 lg:absolute lg:inset-0">
             <div className="flex flex-wrap items-end gap-3 shrink-0">
               <div className="flex-1 min-w-[180px]">
-                <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                <label className="block text-xs text-[var(--text-secondary)] mb-1">
                   Search rows in {selectedTable}
                 </label>
                 <div className="flex items-center gap-2">
@@ -1619,7 +1619,7 @@ export function DeveloperPage() {
                       loadTableQuery(selectedTable, { page: 1, q: tableSearch });
                     }}
                     className="px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     Query
                   </button>
@@ -1740,7 +1740,7 @@ export function DeveloperPage() {
                             <td
                               key={col.name}
                               title={formatted}
-                              className="px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)] max-w-[220px] truncate"
+                              className="px-3 py-2 font-mono text-xs text-[var(--text-secondary)] max-w-[220px] truncate"
                             >
                               {formatted}
                             </td>
@@ -1790,7 +1790,7 @@ export function DeveloperPage() {
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-wrap items-end gap-3 flex-1">
               <div className="flex-1 min-w-[200px]">
-                <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Filter loaded posts</label>
+                <label className="block text-xs text-[var(--text-secondary)] mb-1">Filter loaded posts</label>
                 <input
                   type="text"
                   value={postsSearch}
@@ -1862,7 +1862,7 @@ export function DeveloperPage() {
                   type="button"
                   onClick={handleSavePostEdit}
                   className="px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                  style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
                   Save Changes
                 </button>
@@ -1902,7 +1902,7 @@ export function DeveloperPage() {
                         <div className="text-xs font-semibold text-[var(--text)] truncate">
                           {post.title || '(Untitled Post)'}
                         </div>
-                        <div className="text-[11px] text-[var(--text-secondary)]">
+                        <div className="text-xs text-[var(--text-secondary)]">
                           @{post.author_username || 'unknown'} &middot; {post.kind} &middot;{' '}
                           {post.likeCount ?? 0} likes &middot; {post.saveCount ?? 0} saves
                         </div>
@@ -1916,7 +1916,7 @@ export function DeveloperPage() {
                         {post.colors.map((hex: string, idx: number) => (
                           <span
                             key={`${hex}-${idx}`}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] text-[11px] font-mono text-[var(--text)]"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] text-xs font-mono text-[var(--text)]"
                           >
                             <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: hex }} />
                             {hex}
@@ -1986,7 +1986,7 @@ export function DeveloperPage() {
           <div className="lg:col-span-7 space-y-4">
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-wrap items-end gap-3">
               <div className="flex-1 min-w-[180px]">
-                <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Search accounts</label>
+                <label className="block text-xs text-[var(--text-secondary)] mb-1">Search accounts</label>
                 <input
                   type="text"
                   value={usersSearch}
@@ -2051,17 +2051,17 @@ export function DeveloperPage() {
                           </span>
                           <UserIdentityBadges user={u} size={13} crownSize={10} />
                           {(u.accountStatus === 'frozen' || u.frozenAt) ? (
-                            <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 text-[10px] font-semibold">
+                            <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 text-xs font-semibold">
                               Frozen
                             </span>
                           ) : null}
                           {u.isSuspended ? (
-                            <span className="px-1.5 py-0.5 rounded bg-[var(--danger)]/15 text-[var(--danger)] text-[10px] font-semibold">
+                            <span className="px-1.5 py-0.5 rounded bg-[var(--danger)]/15 text-[var(--danger)] text-xs font-semibold">
                               Suspended
                             </span>
                           ) : null}
                         </div>
-                        <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                        <div className="text-xs text-[var(--text-secondary)] truncate">
                           @{u.username} &middot;{' '}
                           {u.effectivePlanLabel ||
                             getEffectivePlanLabel(u.plan_tier || u.planTier, {
@@ -2173,25 +2173,25 @@ export function DeveloperPage() {
                     <div className="text-sm font-bold text-[var(--text)]">
                       {selectedUserDossier.savedColorCount ?? 0}
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">Saved Colors</div>
+                    <div className="text-xs text-[var(--text-secondary)]">Saved Colors</div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
                     <div className="text-sm font-bold text-[var(--text)]">
                       {selectedUserDossier.savedPaletteCount ?? 0}
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">Palettes</div>
+                    <div className="text-xs text-[var(--text-secondary)]">Palettes</div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
                     <div className="text-sm font-bold text-[var(--text)]">
                       {selectedUserDossier.aiUsage?.credits_used ?? 0}
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">AI Credits Today</div>
+                    <div className="text-xs text-[var(--text-secondary)]">AI Credits Today</div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
                     <div className="text-sm font-bold text-[var(--text)]">
                       {selectedUserDossier.purchasedPortalCount ?? 0}
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">Portal Purchases</div>
+                    <div className="text-xs text-[var(--text-secondary)]">Portal Purchases</div>
                   </div>
                 </div>
 
@@ -2208,7 +2208,7 @@ export function DeveloperPage() {
                         {selectedUserDossier.purchasedPortalItems.map((item: any, idx: number) => (
                           <span
                             key={item.id || `${item.item_id || item.itemId || idx}`}
-                            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[11px] font-mono text-[var(--text)]"
+                            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"
                           >
                             <span>{item.item_id || item.itemId || item.id}</span>
                             {typeof item.price_cents === 'number' && (
@@ -2245,7 +2245,7 @@ export function DeveloperPage() {
                         ]}
                       />
                       <div>
-                        <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                        <label className="block text-xs text-[var(--text-secondary)] mb-1">
                           Expiry ISO (optional)
                         </label>
                         <input
@@ -2272,7 +2272,7 @@ export function DeveloperPage() {
                         await Promise.all([loadUsers(usersPage), loadUserDossier(selectedUserDossier.user.id)]);
                       }}
                       className="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
-                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                      style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                     >
                       Apply Plan
                     </button>
@@ -2394,7 +2394,7 @@ export function DeveloperPage() {
                       {selectedUserDossier.activeSessions.map((sess: any) => (
                         <div
                           key={sess.id}
-                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px]"
+                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs"
                         >
                           <span className="font-mono text-[var(--text-secondary)] truncate">
                             {sess.id} &middot; exp {formatDateTime(sess.expires_at)}
@@ -2449,7 +2449,7 @@ export function DeveloperPage() {
                     <div className="text-xs text-[var(--text-secondary)]">
                       {dailyColorData?.today?.name || 'Auto-generated on next studio request'}
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">
+                    <div className="text-xs text-[var(--text-secondary)]">
                       Date: {dailyColorData?.today?.pick_date || '—'} &middot; Catalog eligible:{' '}
                       {dailyColorData?.stats?.eligibleCount ?? 0} / {dailyColorData?.stats?.totalCount ?? 0}
                     </div>
@@ -2465,7 +2465,7 @@ export function DeveloperPage() {
                     onOpenPicker={openColorPicker}
                   />
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       Custom Name (optional)
                     </label>
                     <input
@@ -2480,7 +2480,7 @@ export function DeveloperPage() {
                     type="button"
                     onClick={handleOverrideDailyColor}
                     className="w-full py-2 rounded-xl text-xs font-semibold cursor-pointer"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     Set Today's Override
                   </button>
@@ -2530,7 +2530,7 @@ export function DeveloperPage() {
                   />
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-[var(--text)] truncate">{row.name}</div>
-                    <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                    <div className="text-xs font-mono text-[var(--text-secondary)]">
                       {row.hex} &middot; {row.pick_date}
                     </div>
                   </div>
@@ -2548,7 +2548,7 @@ export function DeveloperPage() {
               <h2 className="text-sm font-semibold text-[var(--text)]">
                 Featured Palette of the Day
               </h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--accent-soft)] text-[var(--accent)]">
+              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--accent-soft)] text-[var(--accent)]">
                 5 Distinct Colors
               </span>
             </div>
@@ -2572,12 +2572,12 @@ export function DeveloperPage() {
                     <div className="text-sm font-bold text-[var(--text)]">
                       {dailyPaletteData?.today?.title || 'Harmonically Cohesive 5-Color Pick'}
                     </div>
-                    <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                    <div className="text-xs font-mono text-[var(--text-secondary)]">
                       {(dailyPaletteData?.today?.colors || [])
                         .map((c: any) => c.hex)
                         .join(' · ')}
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">
+                    <div className="text-xs text-[var(--text-secondary)]">
                       Updated: {formatDateTime(dailyPaletteData?.today?.createdAt)} &middot; Resets:{' '}
                       {dailyPaletteData?.today?.resetCount ?? 0}
                     </div>
@@ -2592,7 +2592,7 @@ export function DeveloperPage() {
                     <button
                       type="button"
                       onClick={handleRandomizePaletteDraft}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-medium text-[var(--text)] cursor-pointer"
                     >
                       <Sparkles size={11} className="text-[var(--accent)]" />
                       Auto-Roll Cohesive 5
@@ -2600,7 +2600,7 @@ export function DeveloperPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       Unique Palette Title (leave blank to auto-generate)
                     </label>
                     <input
@@ -2632,7 +2632,7 @@ export function DeveloperPage() {
                     type="button"
                     onClick={handleOverrideDailyPalette}
                     className="w-full py-2 rounded-xl text-xs font-semibold cursor-pointer"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     Set Palette of the Day Override
                   </button>
@@ -2694,11 +2694,11 @@ export function DeveloperPage() {
                     <div className="text-xs font-semibold text-[var(--text)] truncate">
                       {item.title}
                     </div>
-                    <span className="text-[10px] font-mono text-[var(--text-secondary)] shrink-0">
+                    <span className="text-xs font-mono text-[var(--text-secondary)] shrink-0">
                       {String(item.createdAt || '').slice(0, 10)}
                     </span>
                   </div>
-                  <div className="text-[10px] font-mono text-[var(--text-secondary)] truncate">
+                  <div className="text-xs font-mono text-[var(--text-secondary)] truncate">
                     {(item.colors || []).map((c: any) => c.hex).join(' · ')}
                   </div>
                 </div>
@@ -2723,7 +2723,7 @@ export function DeveloperPage() {
                 <Sparkles size={14} className="text-[var(--accent)]" />
                 <span>Live Announcement Style Studio Preview</span>
               </div>
-              <span className="text-[11px] text-[var(--text-secondary)]">
+              <span className="text-xs text-[var(--text-secondary)]">
                 Layout: {annDraft.style.layout}
               </span>
             </div>
@@ -2752,7 +2752,7 @@ export function DeveloperPage() {
 
               {/* Curated Presets */}
               <div className="space-y-1.5">
-                <div className="text-[11px] font-medium text-[var(--text-secondary)]">Curated Style Presets</div>
+                <div className="text-xs font-medium text-[var(--text-secondary)]">Curated Style Presets</div>
                 <div
                   className={`grid grid-cols-2 ${
                     visibleAnnouncementPresets.length > 4 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'
@@ -2774,7 +2774,7 @@ export function DeveloperPage() {
                           />
                         ))}
                       </div>
-                      <div className="text-[11px] font-semibold text-[var(--text)] truncate">{preset.name}</div>
+                      <div className="text-xs font-semibold text-[var(--text)] truncate">{preset.name}</div>
                     </button>
                   ))}
                 </div>
@@ -2806,7 +2806,7 @@ export function DeveloperPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Title</label>
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1">Title</label>
                   <input
                     type="text"
                     value={annDraft.title}
@@ -2815,7 +2815,7 @@ export function DeveloperPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Badge Label</label>
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1">Badge Label</label>
                   <input
                     type="text"
                     value={annDraft.badgeLabel}
@@ -2827,7 +2827,7 @@ export function DeveloperPage() {
               </div>
 
               <div>
-                <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Message Body</label>
+                <label className="block text-xs text-[var(--text-secondary)] mb-1">Message Body</label>
                 <textarea
                   rows={3}
                   value={annDraft.body}
@@ -2838,7 +2838,7 @@ export function DeveloperPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] text-[var(--text-secondary)] mb-1">CTA Label</label>
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1">CTA Label</label>
                   <input
                     type="text"
                     value={annDraft.ctaLabel}
@@ -2848,7 +2848,7 @@ export function DeveloperPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[var(--text-secondary)] mb-1">CTA URL</label>
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1">CTA URL</label>
                   <input
                     type="text"
                     value={annDraft.ctaUrl}
@@ -2860,7 +2860,7 @@ export function DeveloperPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Priority (1-999)</label>
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1">Priority (1-999)</label>
                   <input
                     type="number"
                     min={1}
@@ -2925,7 +2925,7 @@ export function DeveloperPage() {
 
               {/* Interactive Swatch Strip */}
               <div className="space-y-2">
-                <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                <div className="text-xs font-medium text-[var(--text-secondary)]">
                   Interactive Color Chips ({annDraft.colors.length}/6 &mdash; click chip to remove)
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -3008,7 +3008,7 @@ export function DeveloperPage() {
                 disabled={annSaving}
                 onClick={handleSaveAnnouncement}
                 className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 {annSaving
                   ? 'Saving...'
@@ -3035,7 +3035,7 @@ export function DeveloperPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-[var(--text)] truncate">{item.title}</div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-[var(--text-secondary)]">
                             {item.style?.layout || 'hero_banner'} &middot; priority {item.priority} &middot;{' '}
                             {item.active ? 'active' : 'paused'}
                           </div>
@@ -3044,7 +3044,7 @@ export function DeveloperPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleAnnouncementActive(item)}
-                            className="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[11px] text-[var(--text)] cursor-pointer"
+                            className="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--text)] cursor-pointer"
                           >
                             {item.active ? 'Pause' : 'Activate'}
                           </button>
@@ -3129,7 +3129,7 @@ export function DeveloperPage() {
                               crownSize={10}
                             />
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                          <div className="text-xs text-[var(--text-secondary)] truncate">
                             @{member.username} &middot;{' '}
                             {member.role === 'co_owner'
                               ? 'Co-Owner'
@@ -3187,7 +3187,7 @@ export function DeveloperPage() {
                       )}
                     </div>
                     {member.notes ? (
-                      <p className="text-[11px] text-[var(--text-secondary)]">{member.notes}</p>
+                      <p className="text-xs text-[var(--text-secondary)]">{member.notes}</p>
                     ) : null}
                   </div>
                 ))}
@@ -3219,7 +3219,7 @@ export function DeveloperPage() {
 
             {!teamEditingUserId && (
               <div>
-                <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                <label className="block text-xs text-[var(--text-secondary)] mb-1">
                   Target @username
                 </label>
                 <input
@@ -3266,7 +3266,7 @@ export function DeveloperPage() {
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-medium text-[var(--text-secondary)]">Granular Permissions</div>
+              <div className="text-xs font-medium text-[var(--text-secondary)]">Granular Permissions</div>
               <div className="grid grid-cols-1 gap-2 p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
                 {ADMIN_PERMISSION_KEYS.map((permKey) => {
                   const lockedForNonOwner = permKey === 'manage_admins' && !isConsoleOwner;
@@ -3323,7 +3323,7 @@ export function DeveloperPage() {
 
                 {teamCustomBadge === 'maggie_rose' && (
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       Custom Shark Tooltip Label
                     </label>
                     <input
@@ -3340,7 +3340,7 @@ export function DeveloperPage() {
             )}
 
             <div>
-              <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Internal Notes</label>
+              <label className="block text-xs text-[var(--text-secondary)] mb-1">Internal Notes</label>
               <input
                 type="text"
                 value={teamNotesDraft}
@@ -3354,7 +3354,7 @@ export function DeveloperPage() {
               type="button"
               onClick={handleSaveTeamMember}
               className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               {teamEditingUserId ? 'Update Permissions' : 'Save Team Member'}
             </button>
@@ -3382,7 +3382,7 @@ export function DeveloperPage() {
                   <div className="flex items-start justify-between gap-3 p-3 rounded-xl bg-[var(--danger)]/8 border border-[var(--danger)]/30">
                     <div>
                       <div className="text-xs font-semibold text-[var(--text)]">Enable Global Site Freeze</div>
-                      <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                      <div className="text-xs text-[var(--text-secondary)] mt-0.5">
                         Puts every page behind the freeze screen below for non-admins and blocks their changes and
                         sign-ins. Staff (Owner, Co-Owners, Admins, Moderators) keep full access, so you can&apos;t lock
                         yourselves out.
@@ -3400,7 +3400,7 @@ export function DeveloperPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs text-[var(--text-secondary)] mb-1">
                         Freeze Screen Title
                       </label>
                       <input
@@ -3415,7 +3415,7 @@ export function DeveloperPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs text-[var(--text-secondary)] mb-1">
                         Estimated Return (optional)
                       </label>
                       <input
@@ -3432,7 +3432,7 @@ export function DeveloperPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       Freeze Screen Message
                     </label>
                     <textarea
@@ -3454,7 +3454,7 @@ export function DeveloperPage() {
                           freezeEta: '',
                         }))
                       }
-                      className="mt-1.5 text-[11px] text-[var(--accent)] hover:underline cursor-pointer"
+                      className="mt-1.5 text-xs text-[var(--accent)] hover:underline cursor-pointer"
                     >
                       Reset freeze screen to default text
                     </button>
@@ -3523,7 +3523,7 @@ export function DeveloperPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs text-[var(--text-secondary)] mb-1">
                         Maintenance Title
                       </label>
                       <input
@@ -3536,7 +3536,7 @@ export function DeveloperPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs text-[var(--text-secondary)] mb-1">
                         Estimated ETA (optional)
                       </label>
                       <input
@@ -3552,7 +3552,7 @@ export function DeveloperPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       Maintenance Message
                     </label>
                     <textarea
@@ -3642,7 +3642,7 @@ export function DeveloperPage() {
                     disabled={controlsSaving}
                     onClick={handleSaveSiteControls}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     <Check size={14} />
                     <span>{controlsSaving ? 'Saving...' : 'Save Site Controls'}</span>
@@ -3694,7 +3694,7 @@ export function DeveloperPage() {
                     <div className="text-xs font-semibold text-[var(--text)]">
                       Show Coming Soon Screen Instead of Page Content
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                    <div className="text-xs text-[var(--text-secondary)] mt-0.5">
                       When enabled, non-admin visitors see the Coming Soon splash screen on marked pages; when disabled, they can still open the page with a Coming Soon banner.
                     </div>
                   </div>
@@ -3710,7 +3710,7 @@ export function DeveloperPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       Coming Soon Title
                     </label>
                     <input
@@ -3724,7 +3724,7 @@ export function DeveloperPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       Expected Release / ETA (optional)
                     </label>
                     <input
@@ -3740,7 +3740,7 @@ export function DeveloperPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1">
                     Coming Soon Message
                   </label>
                   <textarea
@@ -3769,7 +3769,7 @@ export function DeveloperPage() {
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="truncate">{routeOpt.label}</span>
                           {marked ? (
-                            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">
                               Soon
                             </span>
                           ) : null}
@@ -3786,7 +3786,7 @@ export function DeveloperPage() {
                 </div>
 
                 <div className="flex items-center justify-between pt-3 border-t border-[var(--border)] flex-wrap gap-3">
-                  <span className="text-[11px] text-[var(--text-secondary)]">
+                  <span className="text-xs text-[var(--text-secondary)]">
                     Tip: Keep &ldquo;Allow Admin Preview Bypass&rdquo; enabled above to edit Coming Soon pages live while hidden from visitors.
                   </span>
                   <button
@@ -3794,7 +3794,7 @@ export function DeveloperPage() {
                     disabled={controlsSaving}
                     onClick={handleSaveSiteControls}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     <Check size={14} />
                     <span>{controlsSaving ? 'Saving...' : 'Save Coming Soon Settings'}</span>
@@ -3862,7 +3862,7 @@ export function DeveloperPage() {
             ) : (
               groupByLocalDay(filteredAuditLogs, auditTzOffset).map((group) => (
                 <section key={group.day} aria-label={formatDayHeading(group.day)} className="space-y-2">
-                  <h3 className="sticky top-0 z-10 -mx-1 px-1 py-1 bg-[var(--surface)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center justify-between gap-2">
+                  <h3 className="sticky top-0 z-10 -mx-1 px-1 py-1 bg-[var(--surface)] text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center justify-between gap-2">
                     <span>{formatDayHeading(group.day)}</span>
                     <span className="font-mono normal-case tracking-normal">
                       {group.entries.length} entr{group.entries.length === 1 ? 'y' : 'ies'}
@@ -3875,7 +3875,7 @@ export function DeveloperPage() {
                 >
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent)] text-[11px] font-mono font-semibold">
+                      <span className="px-2 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-mono font-semibold">
                         {log.action}
                       </span>
                       <span className="text-xs font-medium text-[var(--text)]">@{log.actorUsername}</span>
@@ -3884,12 +3884,12 @@ export function DeveloperPage() {
                       </span>
                     </div>
                     {log.details && Object.keys(log.details).length > 0 ? (
-                      <div className="text-[11px] font-mono text-[var(--text-secondary)] break-all">
+                      <div className="text-xs font-mono text-[var(--text-secondary)] break-all">
                         {JSON.stringify(log.details)}
                       </div>
                     ) : null}
                   </div>
-                  <div className="text-[11px] text-[var(--text-secondary)] shrink-0">
+                  <div className="text-xs text-[var(--text-secondary)] shrink-0">
                     {formatDateTime(log.createdAt)}
                   </div>
                 </div>

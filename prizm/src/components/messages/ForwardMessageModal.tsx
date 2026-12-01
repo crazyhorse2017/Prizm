@@ -76,10 +76,10 @@ export function ForwardMessageModal({
           </button>
         </div>
         <div className="px-5 pt-3 space-y-2">
-          <div className="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text-secondary)] line-clamp-2 select-text">
+          <div className="px-3 py-2 rounded-xl bg-[var(--panel)] text-xs text-[var(--text-secondary)] line-clamp-2 select-text">
             {preview || 'Attachment'}
           </div>
-          <p className="text-[11px] text-[var(--text-secondary)]">
+          <p className="text-xs text-[var(--text-secondary)]">
             The recipient sees the message and when it was originally sent — not who sent it.
           </p>
           <div className="relative">
@@ -116,9 +116,9 @@ export function ForwardMessageModal({
                   )}
                   <span className="min-w-0">
                     <span className="block text-xs font-bold text-[var(--text)] truncate">{t.displayName || t.username}</span>
-                    <span className="block text-[11px] font-mono text-[var(--text-secondary)] truncate">@{t.username}</span>
+                    <span className="block text-xs font-mono text-[var(--text-secondary)] truncate">@{t.username}</span>
                   </span>
-                  <span className="ml-auto text-[11px] font-semibold text-[var(--accent)] shrink-0">
+                  <span className="ml-auto text-xs font-semibold text-[var(--accent)] shrink-0">
                     {sending ? 'Sending…' : 'Send'}
                   </span>
                 </button>

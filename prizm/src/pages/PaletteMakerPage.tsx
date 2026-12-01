@@ -167,30 +167,60 @@ export function PaletteMakerPage() {
     }
   };
 
+  const quietBtn =
+    'inline-flex items-center gap-1.5 h-10 px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer';
+  const toolBtn =
+    'w-10 h-10 inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer';
+
   return (
-    <div className="prizm-page-enter space-y-6 pb-12">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Palette Maker</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Arrange {PALETTE_MIN_COLORS}–{PALETTE_MAX_COLORS} swatches, name them, evaluate real-time accessibility grades, and preview semantic UI hierarchy.
+    <div className="prizm-page-enter pb-12 space-y-10">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="space-y-2">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Palette Maker</h1>
+          <p className="text-base text-[var(--text-secondary)] max-w-2xl">
+            Build a palette of {PALETTE_MIN_COLORS} to {PALETTE_MAX_COLORS} colors, name each one, and see how readable it is.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => savePaletteToAccount(activePalette, paletteName)}
+          className="inline-flex items-center gap-2 h-11 px-5 text-sm font-medium cursor-pointer bg-[var(--text)] text-[var(--background)] hover:opacity-90"
+        >
+          <Bookmark size={16} /> Save palette
+        </button>
+      </header>
 
-        <div className="flex flex-wrap gap-2">
+      {/* Title, count and the quieter actions */}
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-[var(--border)] pb-4">
+        <label className="flex-1 min-w-[16rem]">
+          <span className="block text-sm font-medium text-[var(--text-secondary)] mb-1">Palette name</span>
+          <input
+            type="text"
+            value={paletteName}
+            onChange={(e) => setPaletteName(e.target.value)}
+            maxLength={60}
+            className="w-full h-11 px-0 bg-transparent border-0 border-b border-[var(--text-secondary)] text-xl font-[family-name:var(--font-display)] font-bold text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-focus)]"
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
-            onClick={randomizePalette}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+            onClick={addSwatch}
+            disabled={activePalette.length >= PALETTE_MAX_COLORS}
+            title={
+              activePalette.length >= PALETTE_MAX_COLORS
+                ? `Palettes hold up to ${PALETTE_MAX_COLORS} colors`
+                : 'Add a swatch (uses your active color)'
+            }
+            className={`${quietBtn} disabled:opacity-45 disabled:cursor-not-allowed`}
           >
-            <Shuffle size={14} /> Shuffle
+            <Plus size={16} /> Add color ({activePalette.length}/{PALETTE_MAX_COLORS})
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('css-generator')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
-          >
-            <Code2 size={14} /> Export CSS
+          <button type="button" onClick={randomizePalette} className={quietBtn}>
+            <Shuffle size={16} /> Shuffle
+          </button>
+          <button type="button" onClick={() => navigate('css-generator')} className={quietBtn}>
+            <Code2 size={16} /> Export CSS
           </button>
           <button
             type="button"
@@ -198,9 +228,10 @@ export function PaletteMakerPage() {
               if (!requireAuth('Sign in to share palettes with the Prizm community.')) return;
               setShareOpen((o) => !o);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+            aria-expanded={shareOpen}
+            className={quietBtn}
           >
-            <Share2 size={14} /> Share to Feed
+            <Share2 size={16} /> Share to feed
           </button>
           <button
             type="button"
@@ -212,139 +243,47 @@ export function PaletteMakerPage() {
                 colors: [...activePalette],
               });
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+            className={quietBtn}
           >
-            <Send size={14} /> Send in DM
-          </button>
-          <button
-            type="button"
-            onClick={() => savePaletteToAccount(activePalette, paletteName)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-          >
-            <Bookmark size={14} /> Save Palette
+            <Send size={16} /> Send in DM
           </button>
         </div>
-      </div>
-
-      {/* Presets */}
-      <section aria-labelledby="palette-presets-title" className="space-y-2.5">
-        <div className="flex items-center justify-between gap-3 prizm-ui-noselect">
-          <h2 id="palette-presets-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-            Presets
-          </h2>
-          {undoPalette ? (
-            <button
-              type="button"
-              onClick={undoPreset}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
-            >
-              <Undo2 size={12} /> Undo
-            </button>
-          ) : null}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-          {PALETTE_PRESETS.map((preset) => {
-            const active = activePresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyPreset(preset)}
-                aria-pressed={active}
-                title={`Best for: ${preset.bestFor}`}
-                className={`group text-left rounded-2xl border bg-[var(--surface)] p-3 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect ${
-                  active ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : 'border-[var(--border)] hover:border-[var(--accent)]/60'
-                }`}
-              >
-                <div className="flex h-9 rounded-lg overflow-hidden border border-[var(--border)]">
-                  {preset.colors.map((c) => (
-                    <span key={c} className="flex-1" style={{ backgroundColor: c }} />
-                  ))}
-                </div>
-                <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-[var(--text)] truncate">{preset.name}</span>
-                  {active ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-[var(--accent)]">
-                      <Check size={11} /> In use
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)] leading-snug line-clamp-2">{preset.vibe}</p>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Palette Name & Optional Share Form */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] shrink-0">
-          <Sliders size={14} className="text-[var(--accent)]" /> Palette Title
-        </div>
-        <input
-          type="text"
-          value={paletteName}
-          onChange={(e) => setPaletteName(e.target.value)}
-          maxLength={60}
-          className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-        />
-        <button
-          type="button"
-          onClick={addSwatch}
-          disabled={activePalette.length >= PALETTE_MAX_COLORS}
-          title={
-            activePalette.length >= PALETTE_MAX_COLORS
-              ? `Palettes hold up to ${PALETTE_MAX_COLORS} colors`
-              : 'Add a swatch (uses your active color)'
-          }
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[var(--border)]"
-        >
-          <Plus size={14} /> Add Swatch ({activePalette.length}/{PALETTE_MAX_COLORS})
-        </button>
       </div>
 
       {shareOpen && (
-        <form
-          onSubmit={handlePublishToFeed}
-          className="rounded-2xl border border-[var(--accent)] bg-[var(--surface)] p-4 flex flex-col sm:flex-row gap-3"
-        >
-          <input
-            type="text"
-            value={shareCaption}
-            onChange={(e) => setShareCaption(e.target.value)}
-            placeholder="Write a short note about this palette's vibe or usage..."
-            className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-          />
+        <form onSubmit={handlePublishToFeed} className="flex flex-col sm:flex-row gap-3 bg-[var(--panel)] p-4">
+          <label className="flex-1">
+            <span className="sr-only">Note for your post</span>
+            <input
+              type="text"
+              value={shareCaption}
+              onChange={(e) => setShareCaption(e.target.value)}
+              placeholder="A short note: where you'd use this palette"
+              className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] text-base text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
+            />
+          </label>
           <button
             type="submit"
             disabled={sharing}
-            className="px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            className="h-11 px-5 text-sm font-medium cursor-pointer bg-[var(--text)] text-[var(--background)] disabled:opacity-55 disabled:cursor-not-allowed"
           >
-            {sharing ? 'Publishing...' : 'Publish Post'}
+            {sharing ? 'Publishing…' : 'Publish post'}
           </button>
         </form>
       )}
 
-      {/* Editable Swatches Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {activePalette.map((hex, idx) => (
-          <div
-            key={`${idx}_${hex}`}
-            className="rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--surface)] flex flex-col"
-          >
-            <div
-              className="relative h-32"
-              style={{ backgroundColor: hex, color: recommendedTextColor(hex) }}
-            >
+      {/* The palette: one strip, each color a column */}
+      <section aria-label="Your palette">
+        <div className="flex flex-col sm:flex-row min-h-[18rem] outline outline-1 -outline-offset-1 outline-[var(--border)]">
+          {activePalette.map((hex, idx) => (
+            <div key={`${idx}_${hex}`} className="relative flex-1 min-w-0 min-h-[9rem]" style={{ backgroundColor: hex, color: recommendedTextColor(hex) }}>
               {/* Whole swatch opens the color picker; the name field sits above it. */}
               <button
                 type="button"
                 onClick={() => openColorPicker(hex, (chosen) => updateSwatch(idx, chosen))}
-                className="absolute inset-0 cursor-pointer"
+                className="absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
                 aria-label={`Edit ${nameAt(idx).trim() || `Color ${idx + 1}`} (${hex})`}
-                title="Click to edit swatch"
+                title="Click to edit this color"
               />
               <input
                 type="text"
@@ -356,218 +295,229 @@ export function PaletteMakerPage() {
                 autoComplete="off"
                 aria-label={`Name for color ${idx + 1}`}
                 title="Name this color (e.g. Primary, Background)"
-                className="absolute left-3 right-3 top-3 z-10 px-1 py-0.5 -mx-1 rounded-md bg-transparent text-[10px] font-bold uppercase tracking-wider text-current placeholder:text-current placeholder:opacity-100 border border-transparent hover:border-current/30 focus:border-current/50 focus:outline-none truncate"
+                className="absolute left-3 right-3 top-3 z-10 px-1 py-0.5 -mx-1 bg-transparent text-sm font-medium text-current placeholder:text-current placeholder:opacity-100 border border-transparent hover:border-current/30 focus-visible:outline-2 focus-visible:outline-current truncate"
               />
-              <span className="absolute left-4 bottom-4 font-mono text-base font-bold pointer-events-none">
-                {hex}
-              </span>
+              <span className="absolute left-3 bottom-3 font-mono text-base font-bold pointer-events-none">{hex}</span>
             </div>
-
-            <div className="p-2 flex items-center justify-between gap-1 bg-[var(--background)]">
-              <div className="flex items-center gap-0.5">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => moveSwatch(idx, -1)}
-                  aria-label="Move swatch left"
-                  className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] disabled:opacity-30 cursor-pointer"
-                >
-                  <ArrowLeft size={13} />
+          ))}
+        </div>
+        <div className="flex flex-col sm:flex-row">
+          {activePalette.map((hex, idx) => (
+            <div key={`${idx}_${hex}_tools`} className="flex-1 min-w-0 flex items-center justify-between gap-1 py-1.5">
+              <div className="flex items-center">
+                <button type="button" disabled={idx === 0} onClick={() => moveSwatch(idx, -1)} aria-label="Move color left" className={toolBtn}>
+                  <ArrowLeft size={16} />
                 </button>
                 <button
                   type="button"
                   disabled={idx === activePalette.length - 1}
                   onClick={() => moveSwatch(idx, 1)}
-                  aria-label="Move swatch right"
-                  className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] disabled:opacity-30 cursor-pointer"
+                  aria-label="Move color right"
+                  className={toolBtn}
                 >
-                  <ArrowRight size={13} />
+                  <ArrowRight size={16} />
                 </button>
               </div>
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center">
                 <button
                   type="button"
                   onClick={async () => {
                     await copyTextToClipboard(hex);
                     showToast(`Copied ${hex}`);
                   }}
-                  aria-label="Copy swatch HEX"
-                  className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+                  aria-label={`Copy ${hex}`}
+                  className={toolBtn}
                 >
-                  <Copy size={13} />
+                  <Copy size={16} />
                 </button>
                 {activePalette.length > PALETTE_MIN_COLORS && (
-                  <button
-                    type="button"
-                    onClick={() => removeSwatch(idx)}
-                    aria-label="Remove swatch"
-                    className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--danger)] cursor-pointer"
-                  >
-                    <Trash2 size={13} />
+                  <button type="button" onClick={() => removeSwatch(idx)} aria-label="Remove color" className={`${toolBtn} hover:text-[var(--danger)]`}>
+                    <Trash2 size={16} />
                   </button>
                 )}
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </section>
 
-      {/* Bottom Split: Palette Grader + Design Visualizer */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* Presets */}
+      <section aria-labelledby="palette-presets-title" className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="palette-presets-title" className="text-xl font-bold text-[var(--text)]">
+            Start from a preset
+          </h2>
+          {undoPalette ? (
+            <button type="button" onClick={undoPreset} className={quietBtn}>
+              <Undo2 size={16} /> Undo
+            </button>
+          ) : null}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-x-6 gap-y-5">
+          {PALETTE_PRESETS.map((preset) => {
+            const active = activePresetId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPreset(preset)}
+                aria-pressed={active}
+                title={`Best for: ${preset.bestFor}`}
+                className="group text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-focus)] prizm-ui-noselect"
+              >
+                <span className={`flex h-12 outline outline-1 -outline-offset-1 ${active ? 'outline-[var(--text)] outline-2' : 'outline-[var(--border)]'}`}>
+                  {preset.colors.map((c) => (
+                    <span key={c} className="flex-1" style={{ backgroundColor: c }} />
+                  ))}
+                </span>
+                <span className="mt-2 flex items-center justify-between gap-2">
+                  <span className="text-base font-bold text-[var(--text)] truncate group-hover:text-[var(--color-mark)]">{preset.name}</span>
+                  {active ? (
+                    <span className="inline-flex items-center gap-1 text-sm text-[var(--text-secondary)]">
+                      <Check size={14} /> In use
+                    </span>
+                  ) : null}
+                </span>
+                <span className="mt-0.5 block text-sm text-[var(--text-secondary)] leading-snug line-clamp-2">{preset.vibe}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Palette Grader */}
-        <section className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-              <CheckCircle2 size={17} className="text-[var(--accent)]" />
+        <section aria-labelledby="palette-grade-title" className="lg:col-span-5 space-y-5">
+          <div className="flex items-baseline justify-between gap-4 border-b border-[var(--border)] pb-3">
+            <h2 id="palette-grade-title" className="text-xl font-bold text-[var(--text)]">
               Palette Grader
             </h2>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-[var(--accent)]">{grade.grade}</span>
-              <span className="text-xs font-mono text-[var(--text-secondary)]">
-                ({grade.score}/100)
-              </span>
-            </div>
-          </div>
-
-          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{grade.summary}</p>
-          <div className="rounded-xl bg-[var(--background)] border border-[var(--border)] px-3.5 py-3 space-y-1.5">
-            <div className="text-[11px] font-bold text-[var(--text)]">How the grade works</div>
-            <ul className="space-y-1 text-[11px] text-[var(--text-secondary)] leading-relaxed">
-              <li>
-                <span className="font-semibold text-[var(--text)]">Readability (40 pts):</span> how strong your best
-                text pair is. Full points at 7:1 (WCAG AAA).
-              </li>
-              <li>
-                <span className="font-semibold text-[var(--text)]">Coverage (30 pts):</span> how many colors have at
-                least one color they&rsquo;re readable on.
-              </li>
-              <li>
-                <span className="font-semibold text-[var(--text)]">Separation (15 pts):</span> no two colors look
-                almost identical.
-              </li>
-              <li>
-                <span className="font-semibold text-[var(--text)]">Colorblind safety (15 pts):</span> colors stay
-                distinct with red-green or blue-yellow color blindness.
-              </li>
-            </ul>
-            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed pt-0.5">
-              It grades accessibility, not taste: a low grade means &ldquo;hard to read text on,&rdquo; not
-              &ldquo;ugly.&rdquo;
+            <p className="flex items-baseline gap-2">
+              <span className="font-[family-name:var(--font-display)] text-5xl font-bold leading-none text-[var(--text)]">{grade.grade}</span>
+              <span className="text-sm font-mono text-[var(--text-secondary)]">{grade.score}/100</span>
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-              <div className="text-[11px] text-[var(--text-secondary)]">Peak Contrast</div>
-              <div className="text-sm font-mono font-bold text-[var(--text)] mt-0.5">
-                {grade.bestContrast}:1
-              </div>
-            </div>
-            <div
-              className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]"
-              title="Colors that have at least one partner they can be read on at 4.5:1 (WCAG AA)"
-            >
-              <div className="text-[11px] text-[var(--text-secondary)]">Readable Colors</div>
-              <div className="text-sm font-mono font-bold text-[var(--text)] mt-0.5">
-                {grade.readableCount}/{grade.colorCount}
-              </div>
-            </div>
-            <div
-              className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]"
-              title="How well colors stay apart under red-green and blue-yellow color blindness"
-            >
-              <div className="text-[11px] text-[var(--text-secondary)]">CVD Clarity</div>
-              <div className="text-sm font-mono font-bold text-[var(--text)] mt-0.5">
-                {grade.cvdDistinctScore}%
-              </div>
-            </div>
-          </div>
+          <p className="text-base text-[var(--text)] leading-relaxed">{grade.summary}</p>
 
-          <ul className="space-y-2 text-xs text-[var(--text)]">
-            {grade.advice.map((tip, i) => (
-              <li
-                key={i}
-                className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] leading-relaxed"
-              >
-                {tip}
+          <dl className="grid grid-cols-3">
+            <div className="pr-4" title="The strongest text pair in the palette">
+              <dt className="text-sm text-[var(--text-secondary)]">Best pair</dt>
+              <dd className="mt-1 font-mono text-lg font-bold text-[var(--text)]">{grade.bestContrast}:1</dd>
+            </div>
+            <div className="px-4 border-l border-[var(--border)]" title="Colors that have at least one partner they can be read on at 4.5:1 (WCAG AA)">
+              <dt className="text-sm text-[var(--text-secondary)]">Readable colors</dt>
+              <dd className="mt-1 font-mono text-lg font-bold text-[var(--text)]">
+                {grade.readableCount}/{grade.colorCount}
+              </dd>
+            </div>
+            <div className="pl-4 border-l border-[var(--border)]" title="How well colors stay apart under red-green and blue-yellow color blindness">
+              <dt className="text-sm text-[var(--text-secondary)]">Colorblind clarity</dt>
+              <dd className="mt-1 font-mono text-lg font-bold text-[var(--text)]">{grade.cvdDistinctScore}%</dd>
+            </div>
+          </dl>
+
+          {grade.advice.length > 0 ? (
+            <ul className="text-base text-[var(--text)]">
+              {grade.advice.map((tip, i) => (
+                <li key={i} className="py-3 border-t border-[var(--border)] leading-relaxed">
+                  {tip}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <details className="group border-t border-[var(--border)] pt-3 text-sm text-[var(--text-secondary)]">
+            <summary className="cursor-pointer font-medium text-[var(--text)] list-none flex items-center justify-between">
+              How the grade works
+              <span aria-hidden="true" className="text-[var(--text-secondary)] group-open:rotate-45 transition-transform motion-reduce:transition-none">
+                +
+              </span>
+            </summary>
+            <ul className="mt-3 space-y-2 leading-relaxed">
+              <li>
+                <strong className="font-medium text-[var(--text)]">Readability, 40 points:</strong> how strong your best
+                text pair is. Full points at 7:1 (WCAG AAA).
               </li>
-            ))}
-          </ul>
+              <li>
+                <strong className="font-medium text-[var(--text)]">Coverage, 30 points:</strong> how many colors have at
+                least one color they&rsquo;re readable on.
+              </li>
+              <li>
+                <strong className="font-medium text-[var(--text)]">Separation, 15 points:</strong> no two colors look
+                almost identical.
+              </li>
+              <li>
+                <strong className="font-medium text-[var(--text)]">Colorblind safety, 15 points:</strong> colors stay
+                distinct with red-green or blue-yellow color blindness.
+              </li>
+            </ul>
+            <p className="mt-3 leading-relaxed">
+              The grade measures how readable text is on these colors. It says nothing about whether the palette looks good.
+            </p>
+          </details>
         </section>
 
-        {/* Design Visualizer (Live Mini-Webpage Preview) */}
-        <section className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[var(--text)]">Design Visualizer</h2>
+        {/* Design Visualizer: the palette on a small sample page */}
+        <section aria-labelledby="palette-visual-title" className="lg:col-span-7 space-y-4">
+          <div className="flex items-baseline justify-between gap-4 border-b border-[var(--border)] pb-3">
+            <h2 id="palette-visual-title" className="text-xl font-bold text-[var(--text)]">
+              On a page
+            </h2>
             <button
               type="button"
               onClick={() => navigate('design-preview')}
-              className="text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+              className="text-sm font-medium text-[var(--text)] underline underline-offset-4 decoration-1 hover:text-[var(--color-mark)] cursor-pointer"
             >
-              Open Full Design Preview &rarr;
+              Open Design Preview
             </button>
           </div>
 
-          <div
-            className="rounded-2xl border border-[var(--border)] p-5 space-y-4 transition-colors"
-            style={{ backgroundColor: roles.background, color: roles.text }}
-          >
+          <div className="p-6 space-y-5 outline outline-1 -outline-offset-1 outline-[var(--border)]" style={{ backgroundColor: roles.background, color: roles.text }}>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 font-bold text-sm">
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: roles.primary }} />
-                <span>Product Studio</span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px]">
+              <span className="font-bold text-sm">Example Studio</span>
+              <span className="flex items-center gap-3 text-sm">
                 <span className="opacity-75">Docs</span>
                 <span
-                  className="px-2.5 py-1 rounded-full font-semibold"
+                  className="px-3 py-1 font-medium"
                   style={{
                     backgroundColor: roles.primary,
                     color: recommendedTextColor(roles.primary),
                   }}
                 >
-                  Launch
+                  Sign up
                 </span>
-              </div>
+              </span>
             </div>
 
-            <div
-              className="rounded-xl p-4 space-y-2"
-              style={{ backgroundColor: roles.surface }}
-            >
+            <div className="p-5 space-y-3" style={{ backgroundColor: roles.surface }}>
               <span
-                className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase"
+                className="inline-block px-2 py-0.5 text-xs font-medium"
                 style={{
                   backgroundColor: roles.accent,
                   color: recommendedTextColor(roles.accent),
                 }}
               >
-                Live System Preview
+                Accent tag
               </span>
-              <div className="text-lg font-bold leading-snug" style={{ color: roles.text }}>
-                Balanced color architecture ready for production UI.
+              <div className="text-xl font-bold leading-snug" style={{ color: roles.text }}>
+                Your palette on a page
               </div>
-              <p className="text-xs opacity-80" style={{ color: roles.text }}>
-                Surfaces adapt dynamically to your current swatches using luminance polarity rules.
+              <p className="text-sm opacity-85" style={{ color: roles.text }}>
+                The background, this panel, the text and the buttons each take one of your colors.
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <span
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold"
+                  className="px-4 py-2 text-sm font-medium"
                   style={{
                     backgroundColor: roles.primary,
                     color: recommendedTextColor(roles.primary),
                   }}
                 >
-                  Primary CTA
+                  Main button
                 </span>
-                <span
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold border"
-                  style={{
-                    borderColor: roles.accent,
-                    color: roles.text,
-                  }}
-                >
-                  Secondary Action
+                <span className="px-4 py-2 text-sm font-medium border" style={{ borderColor: roles.accent, color: roles.text }}>
+                  Second button
                 </span>
               </div>
             </div>

@@ -170,10 +170,8 @@ export function CssGeneratorPage() {
     <div className="prizm-page-enter space-y-6 pb-12 max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-4 prizm-ui-noselect">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">CSS &amp; Token Generator</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Turn your active palette into copy-ready CSS Custom Properties, SCSS variables, Tailwind v4 <code className="font-mono">@theme</code> tokens, or W3C JSON.
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">CSS and Token Generator</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">Turn your palette into CSS custom properties, SCSS variables, Tailwind v4 <code className="font-mono">@theme</code> tokens or W3C JSON.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -188,7 +186,7 @@ export function CssGeneratorPage() {
             type="button"
             onClick={handleDownloadFreeCss}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             title="Download pure CSS Custom Properties (Free)"
           >
             <Download size={14} /> Download .css
@@ -227,7 +225,7 @@ export function CssGeneratorPage() {
           ))}
         </div>
 
-        <div className="inline-flex p-1 rounded-xl bg-[var(--background)] border border-[var(--border)] self-start sm:self-auto">
+        <div className="inline-flex p-1 rounded-xl bg-[var(--panel)] self-start sm:self-auto">
           {[
             { id: 'semantic', label: 'Semantic Roles' },
             { id: 'numbered', label: 'Numbered (--color-1)' },
@@ -308,7 +306,7 @@ export function CssGeneratorPage() {
               </div>
             </div>
 
-            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed prizm-ui-noselect">
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed prizm-ui-noselect">
               {block.description}
             </p>
 
@@ -331,7 +329,7 @@ export function CssGeneratorPage() {
                 <div className="absolute inset-0 rounded-2xl bg-[var(--surface)]/85 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center space-y-2.5 prizm-ui-noselect border border-[var(--border)]">
                   <CrownBadge label={`${planName} Format`} size={14} />
                   <div className="text-xs font-bold text-[var(--text)]">{includedIn}</div>
-                  <p className="text-[11px] text-[var(--text-secondary)] max-w-xs leading-normal">
+                  <p className="text-xs text-[var(--text-secondary)] max-w-xs leading-normal">
                     {plan === 'plus'
                       ? `Copy and download ${block.title} with Prizm Plus ($5/mo). Pro includes it too, plus W3C JSON and the full bundle.`
                       : `Copy and download ${block.title} with Prizm Pro, along with SCSS, Tailwind, and the full bundle.`}
@@ -340,7 +338,7 @@ export function CssGeneratorPage() {
                     type="button"
                     onClick={() => handleUnlock(plan, block.title)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer shadow-sm"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     Unlock with {planName}
                   </button>

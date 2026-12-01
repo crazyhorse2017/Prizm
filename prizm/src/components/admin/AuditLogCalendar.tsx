@@ -225,7 +225,7 @@ export function AuditLogCalendar({
                   <div className="text-xs font-bold text-[var(--text)]" aria-live="polite">
                     {viewMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
                   </div>
-                  <div className="text-[10px] text-[var(--text-secondary)]">
+                  <div className="text-xs text-[var(--text-secondary)]">
                     {loadingCounts ? 'Loading…' : `${monthTotal} entr${monthTotal === 1 ? 'y' : 'ies'} this month`}
                   </div>
                 </div>
@@ -241,7 +241,7 @@ export function AuditLogCalendar({
 
               <div className="grid grid-cols-7 gap-0.5 text-center" aria-hidden="true">
                 {WEEKDAYS.map((w) => (
-                  <div key={w} className="text-[10px] font-semibold text-[var(--text-secondary)] py-1">
+                  <div key={w} className="text-xs font-semibold text-[var(--text-secondary)] py-1">
                     {w}
                   </div>
                 ))}
@@ -294,14 +294,14 @@ export function AuditLogCalendar({
                 <button
                   type="button"
                   onClick={() => pick(null)}
-                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
                 >
                   All dates
                 </button>
                 <button
                   type="button"
                   onClick={() => pick(todayKey)}
-                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)] cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)] cursor-pointer"
                 >
                   Today
                 </button>

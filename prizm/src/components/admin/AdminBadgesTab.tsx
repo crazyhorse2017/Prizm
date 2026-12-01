@@ -333,7 +333,7 @@ export function AdminBadgesTab({
               <Award size={16} className="text-[var(--accent)]" />
               <span>Badge Catalog &amp; Ranking</span>
             </h2>
-            <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               Badges display in rank order (1st, 2nd, 3rd...). Badge slots: members 3 · Admins 5 · Owner &amp; Co-Owner 7.
             </p>
           </div>
@@ -362,10 +362,10 @@ export function AdminBadgesTab({
                 className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-3 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] font-mono text-[11px] text-[var(--text-secondary)] shrink-0">
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--text-secondary)] shrink-0">
                     {formatBadgeRank(badge.rank)}
                   </span>
-                  <div className="w-7 h-7 rounded-lg bg-[var(--background)]/70 border border-[var(--border)] flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-[var(--panel)]/70 flex items-center justify-center shrink-0">
                     <UserIdentityBadges
                       user={{
                         assignedBadges: [
@@ -383,12 +383,12 @@ export function AdminBadgesTab({
                     <div className="text-xs font-semibold text-[var(--text)] truncate flex items-center gap-1.5">
                       <span className="truncate">{badge.name}</span>
                       {isPresetBadgeId(badge.id) && (
-                        <span className="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[9px] font-medium uppercase tracking-wider text-[var(--text-secondary)] shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] shrink-0">
                           Preset
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                    <div className="text-xs text-[var(--text-secondary)] truncate">
                       {badge.description
                         ? `Tooltip: "${badge.description}"`
                         : 'Admin-only name · no public tooltip'}
@@ -462,7 +462,7 @@ export function AdminBadgesTab({
               {editingId ? 'Edit Badge' : 'Create Badge'}
             </h3>
             <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--panel)] border border-[var(--border)]">
-              <span className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+              <span className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">
                 Preview
               </span>
               <UserIdentityBadges
@@ -475,7 +475,7 @@ export function AdminBadgesTab({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+              <label className="block text-xs text-[var(--text-secondary)] mb-1">
                 Badge Name (Admin Only) *
               </label>
               <input
@@ -488,7 +488,7 @@ export function AdminBadgesTab({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+              <label className="block text-xs text-[var(--text-secondary)] mb-1">
                 Rank (1 = Highest Priority)
               </label>
               <input
@@ -508,14 +508,14 @@ export function AdminBadgesTab({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-[11px] text-[var(--text-secondary)]">
+                <label className="block text-xs text-[var(--text-secondary)]">
                   Description (Hover Tooltip)
                 </label>
                 {!description.trim() && (
                   <button
                     type="button"
                     onClick={() => setDescription(getBadgeIconTooltip(iconName))}
-                    className="text-[10px] text-[var(--accent)] hover:underline cursor-pointer"
+                    className="text-xs text-[var(--accent)] hover:underline cursor-pointer"
                   >
                     Use default ({getBadgeIconTooltip(iconName)})
                   </button>
@@ -531,7 +531,7 @@ export function AdminBadgesTab({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+              <label className="block text-xs text-[var(--text-secondary)] mb-1">
                 Icon Color
               </label>
               <button
@@ -546,7 +546,7 @@ export function AdminBadgesTab({
                   />
                   <span>Pick Color</span>
                 </span>
-                <span className="font-mono text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+                <span className="font-mono text-xs text-[var(--text-secondary)] flex items-center gap-1">
                   {colorHex} <Pipette size={11} />
                 </span>
               </button>
@@ -556,7 +556,7 @@ export function AdminBadgesTab({
           {/* Expandable 9-column SVG-only Lucide Icon Grid */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-[var(--text-secondary)]">
+              <span className="text-xs text-[var(--text-secondary)]">
                 Icon Library ({BADGE_ICON_CATALOG.length} Lucide icons)
               </span>
               <div className="flex items-center gap-2">
@@ -567,7 +567,7 @@ export function AdminBadgesTab({
                       setIconName(editingPresetDef.iconName);
                       setSvgMarkup('');
                     }}
-                    className="text-[10px] text-[var(--accent)] hover:underline cursor-pointer"
+                    className="text-xs text-[var(--accent)] hover:underline cursor-pointer"
                   >
                     Restore preset emblem
                   </button>
@@ -578,7 +578,7 @@ export function AdminBadgesTab({
                     onClick={() => setIconGridExpanded(false)}
                     aria-label="Collapse icon catalog"
                     title="Collapse icon catalog"
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] text-[10px] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] text-xs text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
                   >
                     <ChevronUp size={12} /> Collapse
                   </button>
@@ -586,7 +586,7 @@ export function AdminBadgesTab({
               </div>
             </div>
 
-            <div className="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div className="p-2 rounded-xl bg-[var(--panel)]">
               <div className="grid grid-cols-9 gap-1.5">
                 {visibleIcons.map((item) => {
                   const selected = iconName === item.id && !trimmedSvg;
@@ -617,7 +617,7 @@ export function AdminBadgesTab({
                       />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
+                        className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
                       >
                         {hoverText}
                       </span>
@@ -635,7 +635,7 @@ export function AdminBadgesTab({
                     <ChevronDown size={16} />
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
+                      className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
                     >
                       Show all {BADGE_ICON_CATALOG.length} icons
                     </span>
@@ -646,7 +646,7 @@ export function AdminBadgesTab({
           </div>
 
           <div>
-            <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">
               Optional Custom SVG Markup (&lt;svg ...&gt; overrides built-in icon)
             </label>
             <textarea
@@ -658,7 +658,7 @@ export function AdminBadgesTab({
             />
             {trimmedSvg && typeof DOMParser !== 'undefined' && (
               <p
-                className={`mt-1 text-[11px] ${
+                className={`mt-1 text-xs ${
                   parsedCustomSvg ? 'text-emerald-400' : 'text-amber-400'
                 }`}
               >
@@ -675,7 +675,7 @@ export function AdminBadgesTab({
               disabled={saving}
               onClick={() => void handleSaveBadge()}
               className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Check size={14} />
               <span>{saving ? 'Saving...' : editingId ? 'Update Badge' : 'Create Badge'}</span>
@@ -699,7 +699,7 @@ export function AdminBadgesTab({
               <h3 className="text-sm font-semibold text-[var(--text)]">
                 Assign Badges to User (Max {targetBadgeLimit})
               </h3>
-              <p className="text-[11px] text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Public badges display in rank order. Watchlist does not count toward the limit.
               </p>
             </div>
@@ -776,7 +776,7 @@ export function AdminBadgesTab({
                         colorHex={b.colorHex}
                         size={13}
                       />
-                      <span className="font-mono text-[10px]">{formatBadgeRank(b.rank)}</span>
+                      <span className="font-mono text-xs">{formatBadgeRank(b.rank)}</span>
                       <span>{b.name}</span>
                       {selected && <Check size={12} className="text-[var(--accent)]" />}
                     </button>
@@ -789,7 +789,7 @@ export function AdminBadgesTab({
                 disabled={assignSaving}
                 onClick={() => void handleSaveUserBadges()}
                 className="w-full py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 {assignSaving ? 'Saving Badges...' : 'Save Assigned Badges'}
               </button>

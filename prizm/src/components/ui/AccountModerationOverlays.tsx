@@ -33,7 +33,7 @@ export function FrozenAccountBanner() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-[var(--text)]">Account Frozen</span>
-            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-400/30">
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-400/30">
               Colors &amp; Palettes Active
             </span>
           </div>
@@ -105,7 +105,7 @@ export function SuspendedLockOverlay() {
             <Lock size={22} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 mb-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 mb-2">
               <ShieldAlert size={12} />
               Account Suspended
             </div>
@@ -159,7 +159,7 @@ export function SuspendedLockOverlay() {
             Switch Account
           </button>
         </div>
-        <p className="mt-3 text-[11px] text-[var(--text-secondary)] text-center sm:text-left">
+        <p className="mt-3 text-xs text-[var(--text-secondary)] text-center sm:text-left">
           Don&apos;t use Gmail?{' '}
           <a href={otherAppHref} className="font-semibold underline text-[var(--text)] hover:text-[var(--accent)]">
             Use another email app
@@ -207,7 +207,7 @@ export function FlaggedUsernameModal() {
                 {keywords.map((kw) => (
                   <span
                     key={kw}
-                    className="px-2 py-0.5 rounded-md text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                    className="px-2 py-0.5 rounded-md text-xs font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30"
                   >
                     {kw}
                   </span>

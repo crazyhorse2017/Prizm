@@ -3,6 +3,8 @@
 /* Hallmark · dropped from the home page: the scrolling badge strip (its directory links moved to the footer's Listed on row; the Google search and Microsoft Clarity pills left out because neither is a listing), the ripple canvas and the 8 icon cards · the owner asked for a full redesign that keeps only the idea */
 /* Hallmark · hero-review: in-thread (no subagent) · 4 findings: overprint out of register, field too far right, caption touching the field edge, tabs wrapping to an orphan · 4 resolved */
 /* Hallmark · pages: /about, /privacy, /terms and the 404 screen as Grid documents (src/styles/pages.css) · /about dropped its drawn illustrations (gate 80), the scroll reveals and the boxed cards; its text is the owner's, lightly edited for AI tells, with the closing line 'this is only the beginning' cut · legal wording unchanged · top bar: category dots and tinted icon tiles removed, current section marked in the mark red */
+/* Hallmark · app screens (shape: app screen, scope: app): shared fixes on all 21 (display face on headings, transition-all limited to colour/opacity/transform, the repeated page-name label hidden) · recomposed so far: /contrast (the sample leads, results as one table, no toast on a visible fix) and /palette-maker (the palette as one strip, one primary action, grade figures parted by hairlines, sample copy rewritten) */
+/* Hallmark · app screens, round 2: /gradient-generator (the gradient leads, its settings as a plain caption, sections parted by hairlines) and /catalog (larger swatches with no card, ink filters) recomposed; /explorer headings made plain · sitewide: 61 accent-filled primary buttons set in ink, 43 boxes nested in cards turned into borderless wells (gate 4), text under 12px raised to 12px (gate 75), plain headings and subtitles on 14 screens */
 @import "tailwindcss";
 @import "./styles/tokens.css";
 @import "./styles/home.css";
@@ -355,6 +357,12 @@
   ::selection {
     background: var(--color-mark);
     color: var(--color-mark-ink);
+  }
+
+  /* Browser surfaces in the palette (impeccable craft floor, Hallmark F16). */
+  html {
+    scrollbar-color: var(--color-muted) var(--color-paper-2);
+    caret-color: var(--color-ink);
   }
 
   button[role="switch"] {
@@ -960,4 +968,22 @@ html:not(.dark) .prizm-about-wordmark {
 [class*="tracking-[0."],
 [class*="tracking-[."] {
   letter-spacing: 0;
+}
+
+/* App screens (Grid): every heading in the display face; size and weight stay with each screen. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+}
+
+/* Tailwind's transition-all would also animate width, height, top and left (Hallmark gate 10a).
+   Keep the same feel but only for colour, opacity and transforms. */
+.transition-all {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+    opacity, box-shadow, transform, translate, scale, rotate;
 }

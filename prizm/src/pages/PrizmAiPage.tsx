@@ -642,15 +642,12 @@ export function PrizmAiPage() {
               </span>
               <div className="min-w-0">
                 <h1 className="text-base font-bold text-[var(--text)] leading-tight">Prizm AI</h1>
-                <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                  Color, design, and frontend help · uses your active color{' '}
-                  <span className="font-mono">{activeColor}</span> when relevant
-                </p>
+                <p className="text-xs text-[var(--text-secondary)] truncate">Help with color, design and frontend code. It uses your active color, <span className="font-mono">{activeColor}</span>, when that helps.</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
               <span
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-secondary)]"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)]"
                 title={user ? 'Credits reset daily at 00:00 UTC' : 'Guest preview credits (sign in to keep them)'}
               >
                 <Coins size={12} className="text-[var(--accent)]" /> {creditsLabel}
@@ -661,7 +658,7 @@ export function PrizmAiPage() {
                   onClick={() =>
                     openCheckoutModal('Unlock 3,000 daily AI credits and unlimited Mood & Theme generation with Prizm Pro.')
                   }
-                  className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                  className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] text-xs font-semibold text-[var(--text)] cursor-pointer"
                 >
                   <CrownBadge label="Pro" size={10} /> More credits
                 </button>
@@ -812,7 +809,7 @@ export function PrizmAiPage() {
                                     className="w-6 h-6 rounded-lg border border-white/15 cursor-pointer"
                                     style={{ backgroundColor: hex }}
                                   />
-                                  <code className="font-mono text-[11px] text-[var(--text)] select-text">{hex}</code>
+                                  <code className="font-mono text-xs text-[var(--text)] select-text">{hex}</code>
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -838,7 +835,7 @@ export function PrizmAiPage() {
                               ))}
                             </div>
                             {m.swatches.length >= 2 ? (
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -913,7 +910,7 @@ export function PrizmAiPage() {
                 </div>
               ) : null}
               {attachedImageDataUrl ? (
-                <div className="inline-flex items-center gap-2.5 p-1.5 pr-2 rounded-xl bg-[var(--background)] border border-[var(--border)] prizm-ui-noselect">
+                <div className="inline-flex items-center gap-2.5 p-1.5 pr-2 rounded-xl bg-[var(--panel)] prizm-ui-noselect">
                   <img src={attachedImageDataUrl} alt="Attached" className="w-10 h-10 rounded-lg object-cover" />
                   <div className="flex gap-1">
                     {extractedImageColors.slice(0, 5).map((hex, cIdx) => (
@@ -938,7 +935,7 @@ export function PrizmAiPage() {
                   </button>
                 </div>
               ) : null}
-              <div className="flex items-end gap-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] focus-within:border-[var(--accent)] p-1.5 pl-2">
+              <div className="flex items-end gap-2 rounded-2xl bg-[var(--panel)] focus-within:border-[var(--accent)] p-1.5 pl-2">
                 <input
                   ref={chatImageInputRef}
                   type="file"
@@ -981,12 +978,12 @@ export function PrizmAiPage() {
                   disabled={chatBusy || (!chatInput.trim() && !attachedImageDataUrl)}
                   aria-label="Send message"
                   className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                  style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
                   <ArrowUp size={17} />
                 </button>
               </div>
-              <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] prizm-ui-noselect">
+              <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] prizm-ui-noselect">
                 <span>Enter to send · Shift + Enter for a new line</span>
                 <span className="font-mono">
                   {isUnlimitedCredits ? 'Unlimited' : chatInput.trim() ? `~${livePromptCost} credits` : ''}
@@ -1055,7 +1052,7 @@ export function PrizmAiPage() {
                       disabled={baseLoading}
                       onClick={() => runBaseSuggest(activeColor)}
                       className="flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
-                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                      style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                     >
                       {baseLoading ? 'Building…' : 'Build harmonies'}
                     </button>
@@ -1071,14 +1068,14 @@ export function PrizmAiPage() {
                               setActivePalette(sug.colors);
                               navigate('palette-maker');
                             }}
-                            className="px-2 py-0.5 rounded-lg bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                            className="px-2 py-0.5 rounded-lg bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
                           >
                             Use
                           </button>
                           <button
                             type="button"
                             onClick={() => savePaletteToAccount(sug.colors, sug.title)}
-                            className="px-2 py-0.5 rounded-lg bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent)] cursor-pointer"
+                            className="px-2 py-0.5 rounded-lg bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)] cursor-pointer"
                           >
                             Save
                           </button>
@@ -1097,7 +1094,7 @@ export function PrizmAiPage() {
                           />
                         ))}
                       </div>
-                      <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed select-text">{sug.rationale}</p>
+                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed select-text">{sug.rationale}</p>
                     </div>
                   ))}
                 </>
@@ -1128,7 +1125,7 @@ export function PrizmAiPage() {
                       type="submit"
                       disabled={moodBusy}
                       className="px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
-                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                      style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                     >
                       {moodBusy ? '…' : 'Create'}
                     </button>
@@ -1145,13 +1142,13 @@ export function PrizmAiPage() {
                         type="button"
                         disabled={moodBusy}
                         onClick={() => runMoodSynth(chip)}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-xs text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-50"
                       >
                         {chip}
                       </button>
                     ))}
                   </div>
-                  <div className="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+                  <div className="p-3 rounded-2xl bg-[var(--panel)] space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[var(--text)] truncate select-text">{moodResult.themeName}</span>
                       <div className="flex gap-1 shrink-0 prizm-ui-noselect">
@@ -1161,14 +1158,14 @@ export function PrizmAiPage() {
                             setActivePalette(moodResult.colors);
                             navigate('design-preview');
                           }}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
                         >
                           <Layers size={11} /> Preview
                         </button>
                         <button
                           type="button"
                           onClick={() => savePaletteToAccount(moodResult.colors, moodResult.themeName)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent)] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)] cursor-pointer"
                         >
                           <Bookmark size={11} /> Save
                         </button>
@@ -1185,11 +1182,11 @@ export function PrizmAiPage() {
                           className="rounded-lg overflow-hidden border border-[var(--border)] cursor-pointer text-left"
                         >
                           <span className="block h-9" style={{ backgroundColor: hex }} />
-                          <span className="block px-1 py-0.5 font-mono text-[9px] text-[var(--text)] truncate">{hex}</span>
+                          <span className="block px-1 py-0.5 font-mono text-xs text-[var(--text)] truncate">{hex}</span>
                         </button>
                       ))}
                     </div>
-                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed select-text">{moodResult.rationale}</p>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed select-text">{moodResult.rationale}</p>
                   </div>
                 </>
               )}

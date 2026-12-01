@@ -267,7 +267,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
 
         {/* Billing Interval Toggle */}
         <div className="mt-5 flex justify-center">
-          <div className="inline-grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] w-full sm:w-auto">
+          <div className="inline-grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[var(--panel)] w-full sm:w-auto">
             {INTERVAL_OPTIONS.map((opt) => {
               const active = interval === opt.id;
               return (
@@ -282,7 +282,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                   }`}
                 >
                   <div className="text-xs font-bold">{opt.label}</div>
-                  <div className="text-[10px] font-semibold text-[var(--crown-gold)] mt-0.5">
+                  <div className="text-xs font-semibold text-[var(--crown-gold)] mt-0.5">
                     {opt.tag}
                   </div>
                 </button>
@@ -319,7 +319,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                   <h3 className="text-base font-bold text-[var(--text)]">Prizm Plus</h3>
                   <CrownBadge label={plusPlan.badge} size={11} />
                 </div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+                <span className="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
                   {renderDiscountPill(plusPlan)}
                 </span>
               </div>
@@ -377,7 +377,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                   <h3 className="text-base font-bold text-[var(--text)]">Prizm Pro</h3>
                   <CrownBadge label={proPlan.badge} size={11} />
                 </div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/30">
+                <span className="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/30">
                   {renderDiscountPill(proPlan)}
                 </span>
               </div>
@@ -452,7 +452,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
         )}
 
         {/* Stripe Security Note */}
-        <div className="mt-5 pt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+        <div className="mt-5 pt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
           <div className="flex items-center gap-2">
             <ShieldCheck size={15} className="text-[var(--accent)] shrink-0" />
             <span>

@@ -62,7 +62,7 @@ export function SavedPalettesPage() {
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
             <Lock size={26} />
           </div>
-          <h1 className="text-2xl font-bold text-[var(--text)]">Saved Colors &amp; Palettes</h1>
+          <h1 className="text-2xl font-bold text-[var(--text)]">Saved colors and palettes</h1>
           <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
             Sign in or create a free account to save and export your personal color library.
           </p>
@@ -71,7 +71,7 @@ export function SavedPalettesPage() {
               type="button"
               onClick={() => requireAuth('Sign in to access your saved colors and palettes.')}
               className="px-6 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               Sign In / Create Account
             </button>
@@ -325,7 +325,7 @@ export function SavedPalettesPage() {
             <button
               type="submit"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Plus size={14} /> Save Current
             </button>
@@ -384,7 +384,7 @@ export function SavedPalettesPage() {
                   {pal.colors.map((hex: string, i: number) => (
                     <div
                       key={`${hex}_${i}`}
-                      className="flex-1 h-full flex items-end justify-center pb-1 font-mono text-[10px] font-bold select-text"
+                      className="flex-1 h-full flex items-end justify-center pb-1 font-mono text-xs font-bold select-text"
                       style={{ backgroundColor: hex, color: '#FFF', textShadow: '0 1px 2px rgba(0,0,0,0.65)' }}
                     >
                       {hex}
@@ -407,7 +407,7 @@ export function SavedPalettesPage() {
                           type="button"
                           onClick={() => handleRenameSave(pal)}
                           className="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer prizm-ui-noselect"
-                          style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                          style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                         >
                           Save
                         </button>
@@ -441,7 +441,7 @@ export function SavedPalettesPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 text-[11px] prizm-ui-noselect">
+                  <div className="flex flex-wrap gap-1.5 text-xs prizm-ui-noselect">
                     <button
                       type="button"
                       onClick={() => {
@@ -575,7 +575,7 @@ export function SavedPalettesPage() {
                     <div className="text-xs font-semibold text-[var(--text)] truncate select-text">
                       {col.name}
                     </div>
-                    <div className="text-[11px] font-mono text-[var(--text-secondary)] select-text">
+                    <div className="text-xs font-mono text-[var(--text-secondary)] select-text">
                       {col.hex}
                     </div>
                   </div>

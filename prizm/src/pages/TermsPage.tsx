@@ -173,7 +173,7 @@ export function TermsPage() {
     <LegalPage
       title="Terms of Service"
       lastUpdated={LAST_UPDATED}
-      intro={<p>The simple rules for using Prizm Studios, written to be read, not skimmed past.</p>}
+      intro={<p>The rules for using Prizm Studios: your account, what you post, paid plans and Developer Portal licenses.</p>}
       sections={SECTIONS}
     />
   );

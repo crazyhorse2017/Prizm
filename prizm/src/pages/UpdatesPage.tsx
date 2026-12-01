@@ -231,12 +231,8 @@ export function UpdatesPage() {
               <History size={14} />
               <span>Release Log &amp; Changelog</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--text)] tracking-tight">
-              Studio Updates
-            </h1>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Track every feature launch, improvement, security update, and timestamped release across Prizm Studio.
-            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--text)] tracking-tight">Updates</h1>
+            <p className="text-sm text-[var(--text-secondary)]">Every feature launch, fix and security update to Prizm, with dates.</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -292,13 +288,13 @@ export function UpdatesPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${badgeMeta.colorClass}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${badgeMeta.colorClass}`}
                     >
                       <CategoryIcon size={12} />
                       <span>{badgeMeta.label}</span>
                     </span>
                     {entry.version ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-[11px] font-mono font-bold text-[var(--text)]">
+                      <span className="px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text)]">
                         {entry.version}
                       </span>
                     ) : null}
@@ -310,7 +306,7 @@ export function UpdatesPage() {
                       <span>{dateText}</span>
                     </span>
                     {timeText ? (
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+                      <span className="inline-flex items-center gap-1 font-mono text-xs">
                         <Clock size={12} />
                         <span>{timeText}</span>
                       </span>
@@ -346,7 +342,7 @@ export function UpdatesPage() {
                 </p>
 
                 {entry.authorUsername ? (
-                  <div className="mt-4 pt-3 border-t border-[var(--border)]/60 text-[11px] text-[var(--text-secondary)]">
+                  <div className="mt-4 pt-3 border-t border-[var(--border)]/60 text-xs text-[var(--text-secondary)]">
                     Posted by{' '}
                     <button
                       type="button"

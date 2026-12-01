@@ -421,14 +421,14 @@ export function Topbar() {
           <span
             title="Coming Soon"
             aria-label="Coming Soon"
-            className="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide leading-none bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/35"
+            className="px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide leading-none bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/35"
           >
             Soon
           </span>
         ) : null}
         {messages ? (
           <span
-            className="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+            className="px-1.5 py-0.5 rounded-full text-xs font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
             aria-label={`${totalDmAlerts} unread message or request${totalDmAlerts === 1 ? '' : 's'}`}
           >
             {countLabel(totalDmAlerts)}
@@ -436,7 +436,7 @@ export function Topbar() {
         ) : null}
         {friends ? (
           <span
-            className="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+            className="px-1.5 py-0.5 rounded-full text-xs font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
             aria-label={`${incomingFriendRequestsCount} pending friend request${incomingFriendRequestsCount === 1 ? '' : 's'}`}
           >
             {countLabel(incomingFriendRequestsCount)}
@@ -475,7 +475,7 @@ export function Topbar() {
             {item.label}
           </span>
           {opts.withHint ? (
-            <span className="block text-[11px] text-[var(--text-secondary)] truncate">{item.hint}</span>
+            <span className="block text-xs text-[var(--text-secondary)] truncate">{item.hint}</span>
           ) : null}
         </span>
         {renderBadges(item.id)}
@@ -510,7 +510,7 @@ export function Topbar() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-medium text-[var(--text)] truncate">Developer Portal</span>
-          <span className="block text-[11px] truncate">Opens in a new tab</span>
+          <span className="block text-xs truncate">Opens in a new tab</span>
         </span>
         <ExternalLink size={13} className="shrink-0 opacity-80" aria-hidden="true" />
       </a>
@@ -533,7 +533,7 @@ export function Topbar() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-medium text-[var(--text)] truncate">CSS Reference</span>
-          <span className="block text-[11px] truncate">MDN color values</span>
+          <span className="block text-xs truncate">MDN color values</span>
         </span>
         <ArrowUpRight size={13} className="shrink-0 opacity-80" aria-hidden="true" />
       </a>
@@ -555,7 +555,7 @@ export function Topbar() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-medium text-[var(--text)] truncate">Keyboard Controls</span>
-        <span className="block text-[11px] truncate">Press ? anywhere</span>
+        <span className="block text-xs truncate">Press ? anywhere</span>
       </span>
     </button>
   );
@@ -693,7 +693,7 @@ export function Topbar() {
                   {cat.label}
                   {cat.id === 'community' && communityAlerts > 0 ? (
                     <span
-                      className="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+                      className="px-1.5 py-0.5 rounded-full text-xs font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
                       aria-label={`${communityAlerts} new`}
                     >
                       {countLabel(communityAlerts)}
@@ -770,7 +770,7 @@ export function Topbar() {
               className="w-3.5 h-3.5 rounded-[4px] border border-[var(--border)] shrink-0"
               style={{ backgroundColor: activeColor }}
             />
-            <span className="hidden 2xl:inline text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+            <span className="hidden 2xl:inline text-xs uppercase tracking-wider text-[var(--text-secondary)]">
               Active Color
             </span>
             <span className="hidden sm:inline text-xs font-mono font-semibold text-[var(--text)]">{activeColor}</span>
@@ -802,7 +802,7 @@ export function Topbar() {
               {totalDmAlerts > 0 ? (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-[9px] font-bold leading-4 text-center tabular-nums border border-[var(--surface)]"
+                  className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold leading-4 text-center tabular-nums border border-[var(--surface)]"
                 >
                   {countLabel(totalDmAlerts)}
                 </span>
@@ -871,7 +871,7 @@ export function Topbar() {
                     <div className="text-xs font-semibold text-[var(--text)] truncate">
                       {user ? user.displayName || user.username : sessionRestoring ? 'Signing in…' : 'Guest Mode'}
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                    <div className="text-xs text-[var(--text-secondary)] truncate">
                       {user ? `@${user.username}` : sessionRestoring ? 'Restoring your session' : 'Sign in to save'}
                     </div>
                   </div>
@@ -943,7 +943,7 @@ export function Topbar() {
                       </span>
                       <span className="flex items-center gap-2">
                         {cat.id === 'community' && communityAlerts > 0 ? (
-                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums">
+                          <span className="px-1.5 py-0.5 rounded-full text-xs font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums">
                             {countLabel(communityAlerts)}
                           </span>
                         ) : null}

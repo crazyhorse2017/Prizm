@@ -212,7 +212,7 @@ export function PublicProfileView({ username }: { username: string }) {
                 <strong className="text-[var(--text)]">{data.followingCount}</strong> following
               </span>
               {data.followsMe ? (
-                <span className="px-2 py-0.5 rounded-full bg-[var(--panel)] border border-[var(--border)] text-[10px] font-semibold">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold">
                   Follows you
                 </span>
               ) : null}
@@ -232,7 +232,7 @@ export function PublicProfileView({ username }: { username: string }) {
                   type="button"
                   onClick={clearViewedProfile}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                  style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
                   <Pencil size={13} /> Edit Profile
                 </button>
@@ -342,7 +342,7 @@ export function PublicProfileView({ username }: { username: string }) {
                     key={label}
                     className="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"
                   >
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                       {label}
                     </div>
                     <div className="font-mono font-bold text-[var(--text)] mt-0.5">{value}</div>
@@ -375,7 +375,7 @@ export function PublicProfileView({ username }: { username: string }) {
                 );
               })}
               {profile.createdAt ? (
-                <div className="text-[11px] text-[var(--text-secondary)]">
+                <div className="text-xs text-[var(--text-secondary)]">
                   Member since {new Date(profile.createdAt).toLocaleDateString()}
                 </div>
               ) : null}
@@ -406,14 +406,14 @@ export function PublicProfileView({ username }: { username: string }) {
                             setActivePalette(p.colors);
                             navigate('palette-maker');
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[var(--panel)] text-[11px] font-semibold text-[var(--text)] cursor-pointer shrink-0 prizm-ui-noselect"
+                          className="px-2.5 py-1 rounded-lg bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0 prizm-ui-noselect"
                         >
                           Open
                         </button>
                       ) : null}
                     </div>
                     {p.caption ? (
-                      <p className="text-[11px] text-[var(--text-secondary)] whitespace-pre-wrap break-words line-clamp-3 select-text">
+                      <p className="text-xs text-[var(--text-secondary)] whitespace-pre-wrap break-words line-clamp-3 select-text">
                         <MentionText text={p.caption} mentionedUsernames={p.mentionedUsernames} />
                       </p>
                     ) : null}

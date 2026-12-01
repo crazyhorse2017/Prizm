@@ -106,7 +106,7 @@ export const FEATURED_BADGES: readonly FeaturedBadge[] = [
     logo: (
       <LogoCircle>
         <span
-          className="text-[9.5px] font-bold leading-none tracking-[-0.04em]"
+          className="text-xs font-bold leading-none tracking-[-0.04em]"
           style={{ color: 'var(--badge-bg)', fontFamily: 'Georgia, "Times New Roman", serif' }}
         >
           S/
@@ -180,7 +180,7 @@ export const FEATURED_BADGES: readonly FeaturedBadge[] = [
     logo: (
       <LogoCircle>
         <span
-          className="text-[11px] font-black leading-none"
+          className="text-xs font-black leading-none"
           style={{ color: 'var(--badge-bg)', fontFamily: 'Arial, Helvetica, sans-serif' }}
         >
           G
@@ -307,7 +307,7 @@ export function FeaturedBadgesStrip() {
     <section aria-labelledby="prizm-featured-on-heading" className="prizm-ui-noselect">
       <h2
         id="prizm-featured-on-heading"
-        className="mb-3 text-center text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]"
+        className="mb-3 text-center text-xs font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]"
       >
         As featured on
       </h2>

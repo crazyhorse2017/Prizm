@@ -84,7 +84,7 @@ export function ToggleSwitch({
           </label>
         ) : null}
         {description ? (
-          <p className="text-[11px] text-[var(--text-secondary)] leading-snug mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] leading-snug mt-0.5">
             {description}
           </p>
         ) : null}

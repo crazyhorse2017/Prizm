@@ -150,7 +150,7 @@ export function AnnouncementBanner({
                     <div className="flex flex-wrap items-center gap-2">
                       {item.badgeLabel ? (
                         <span
-                          className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wider border"
+                          className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold uppercase tracking-wider border"
                           style={{
                             backgroundColor: `${accentColor}24`,
                             borderColor: `${accentColor}55`,
@@ -229,7 +229,7 @@ export function AnnouncementBanner({
               <div className="min-w-0 flex-1 space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wider border"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold uppercase tracking-wider border"
                     style={{
                       backgroundColor: `${accentColor}24`,
                       borderColor: `${accentColor}55`,
@@ -240,7 +240,7 @@ export function AnnouncementBanner({
                     <span>{item.badgeLabel || (layout === 'changelog' ? 'Changelog' : 'Announcement')}</span>
                   </span>
                   {layout === 'changelog' && item.updatedAt ? (
-                    <span className="text-[11px] font-mono" style={{ color: mutedTextColor }}>
+                    <span className="text-xs font-mono" style={{ color: mutedTextColor }}>
                       {new Date(item.updatedAt).toLocaleDateString()}
                     </span>
                   ) : null}
@@ -310,7 +310,7 @@ export function AnnouncementBanner({
                           />
                         ) : (
                           <div
-                            className="w-7 h-7 rounded-[20%] flex items-center justify-center text-[11px] font-semibold border border-white/15 shrink-0"
+                            className="w-7 h-7 rounded-[20%] flex items-center justify-center text-xs font-semibold border border-white/15 shrink-0"
                             style={{
                               backgroundColor: `${accentColor}29`,
                               color: textColor,

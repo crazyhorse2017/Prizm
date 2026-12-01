@@ -93,10 +93,8 @@ export function ColorPairingPage() {
     <div className="prizm-page-enter space-y-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] prizm-ui-noselect">Color Pairing Lab</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5 select-text">
-            Compare 2–4 colors for WCAG contrast, angular wheel harmony, OKLab separation, and CVD distinguishability.
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] prizm-ui-noselect">Color Pairing</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5 select-text">Compare 2 to 4 colors for contrast, harmony and how well they stay apart with color blindness.</p>
         </div>
         <div className="flex flex-wrap gap-2 prizm-ui-noselect">
           <button
@@ -120,7 +118,7 @@ export function ColorPairingPage() {
             type="button"
             onClick={() => savePaletteToAccount(slots, `Pair ${slots[0]} + ${slots[1]}`)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             <Bookmark size={14} /> Save Pair
           </button>
@@ -219,11 +217,11 @@ export function ColorPairingPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div className="p-3 rounded-xl bg-[var(--panel)]">
                 <div className="text-[var(--text-secondary)] prizm-ui-noselect">Hue Relationship</div>
                 <div className="font-semibold text-[var(--text)] mt-0.5 select-text">{p.angleDesc}</div>
               </div>
-              <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div className="p-3 rounded-xl bg-[var(--panel)]">
                 <div className="text-[var(--text-secondary)] prizm-ui-noselect">Perceptual OKLab Distance</div>
                 <div className="font-mono font-semibold text-[var(--text)] mt-0.5 select-text">
                   &Delta;E = {p.deltaE.toFixed(3)} {p.deltaE < 0.12 ? '(Close)' : '(Distinct)'}
@@ -231,11 +229,11 @@ export function ColorPairingPage() {
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div className="p-3 rounded-xl bg-[var(--panel)]">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
                 <Eye size={13} /> Color-Vision Distinguishability (Contrast under CVD)
               </div>
-              <div className="grid grid-cols-3 gap-2 text-[11px] font-mono select-text">
+              <div className="grid grid-cols-3 gap-2 text-xs font-mono select-text">
                 <div className="px-2 py-1.5 rounded-lg bg-[var(--panel)] text-[var(--text)]">
                   Protan: {p.protRatio.toFixed(1)}:1
                 </div>

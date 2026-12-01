@@ -109,7 +109,7 @@ export function UserIdentityBadges({
       {showWatchlist ? (
         <span
           title="Watchlisted user (visible only to staff)"
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-amber-500/20 text-amber-300 border border-amber-400/50 shrink-0"
+          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-bold leading-none bg-amber-500/20 text-amber-300 border border-amber-400/50 shrink-0"
         >
           <Eye size={10} />
           <span>Watchlist</span>

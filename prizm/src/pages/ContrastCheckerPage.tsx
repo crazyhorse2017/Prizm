@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeftRight, CheckCircle2, Contrast, Pipette, Wand2, XCircle } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, Pipette, XCircle } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import {
   adjustContrastColor,
@@ -9,7 +9,7 @@ import {
 } from '../utils/colorMath.ts';
 
 export function ContrastCheckerPage() {
-  const { activeColor, openColorPicker, showToast } = usePrizm();
+  const { activeColor, openColorPicker } = usePrizm();
 
   const [fg, setFg] = useState('#F8FAFC');
   const [bg, setBg] = useState(activeColor || '#181F2E');
@@ -44,205 +44,197 @@ export function ContrastCheckerPage() {
 
   const fixContrast = (targetRatio: number) => {
     const fixed = adjustContrastColor(fg, bg, targetRatio);
+    // The new text color shows in the field and the sample, so no toast (Hallmark 16).
     updateFg(fixed);
-    showToast(`Adjusted foreground to ${fixed} (>= ${targetRatio}:1)`, 'success');
   };
 
   const checks = [
-    { label: 'AA Normal Text', min: 4.5, pass: ratio >= 4.5 },
-    { label: 'AAA Normal Text', min: 7.0, pass: ratio >= 7.0 },
-    { label: 'AA Large / UI', min: 3.0, pass: ratio >= 3.0 },
-    { label: 'AAA Large Text', min: 4.5, pass: ratio >= 4.5 },
+    { label: 'Body text', level: 'AA', min: 4.5, pass: ratio >= 4.5 },
+    { label: 'Body text', level: 'AAA', min: 7.0, pass: ratio >= 7.0 },
+    { label: 'Large text and UI parts', level: 'AA', min: 3.0, pass: ratio >= 3.0 },
+    { label: 'Large text', level: 'AAA', min: 4.5, pass: ratio >= 4.5 },
   ];
 
+  // Marks on the 1:1 to 21:1 scale, placed where each threshold sits.
+  const marks = [
+    { at: 3, label: '3:1' },
+    { at: 4.5, label: '4.5:1' },
+    { at: 7, label: '7:1' },
+  ];
+  const toPct = (r: number) => ((r - 1) / 20) * 100;
+
+  const colorField = (
+    id: string,
+    label: string,
+    value: string,
+    draft: string,
+    setDraft: (v: string) => void,
+    commit: (v: string) => void,
+    pickLabel: string
+  ) => (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">
+        {label}
+      </label>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => openColorPicker(value, (hex: string) => commit(hex))}
+          aria-label={pickLabel}
+          className="w-11 h-11 border border-[var(--border)] shrink-0 flex items-center justify-center cursor-pointer"
+          style={{ backgroundColor: value, color: recommendedTextColor(value) }}
+        >
+          <Pipette size={16} />
+        </button>
+        <input
+          id={id}
+          type="text"
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            const norm = normalizeHex(e.target.value);
+            if (norm) commit(norm);
+          }}
+          spellCheck={false}
+          autoComplete="off"
+          className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] font-mono text-base text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
+        />
+      </div>
+    </div>
+  );
+
   return (
-    <div className="prizm-page-enter space-y-6 pb-12 max-w-5xl">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">WCAG Contrast Checker</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Verify foreground and background readability across 1:1–21:1 WCAG 2.1 benchmarks with one-click color repair.
+    <div className="prizm-page-enter pb-12 max-w-6xl space-y-10">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Contrast Checker</h1>
+          <p className="text-base text-[var(--text-secondary)] max-w-2xl">
+            Check text against its background with the WCAG 2.2 ratios, and fix a color that fails.
           </p>
         </div>
-
         <button
           type="button"
           onClick={swap}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+          className="inline-flex items-center gap-2 h-10 px-4 border border-[var(--border)] bg-transparent hover:bg-[var(--panel)] text-sm font-medium text-[var(--text)] cursor-pointer"
         >
-          <ArrowLeftRight size={14} /> Swap Colors
+          <ArrowLeftRight size={16} /> Swap colors
         </button>
-      </div>
+      </header>
 
-      {/* Inputs + Gauge */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Foreground */}
-            <div>
-              <div className="text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-                Foreground (Text)
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => openColorPicker(fg, updateFg)}
-                  aria-label="Pick foreground color"
-                  className="w-11 h-11 rounded-xl border border-[var(--border)] shrink-0 flex items-center justify-center cursor-pointer"
-                  style={{ backgroundColor: fg, color: recommendedTextColor(fg) }}
-                >
-                  <Pipette size={14} />
-                </button>
-                <input
-                  type="text"
-                  value={fgDraft}
-                  onChange={(e) => {
-                    setFgDraft(e.target.value);
-                    const norm = normalizeHex(e.target.value);
-                    if (norm) setFg(norm);
-                  }}
-                  spellCheck={false}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Background */}
-            <div>
-              <div className="text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-                Background (Surface)
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => openColorPicker(bg, updateBg)}
-                  aria-label="Pick background color"
-                  className="w-11 h-11 rounded-xl border border-[var(--border)] shrink-0 flex items-center justify-center cursor-pointer"
-                  style={{ backgroundColor: bg, color: recommendedTextColor(bg) }}
-                >
-                  <Pipette size={14} />
-                </button>
-                <input
-                  type="text"
-                  value={bgDraft}
-                  onChange={(e) => {
-                    setBgDraft(e.target.value);
-                    const norm = normalizeHex(e.target.value);
-                    if (norm) setBg(norm);
-                  }}
-                  spellCheck={false}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                />
-              </div>
-            </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+        {/* The colors, the ratio and the fixes */}
+        <section aria-label="Colors and ratio" className="lg:col-span-5 space-y-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5">
+            {colorField('contrast-fg', 'Text color', fg, fgDraft, setFgDraft, updateFg, 'Pick text color')}
+            {colorField('contrast-bg', 'Background', bg, bgDraft, setBgDraft, updateBg, 'Pick background color')}
           </div>
 
-          {/* 1:1 to 21:1 Gauge */}
-          <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-3">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
-                <Contrast size={14} className="text-[var(--accent)]" /> Contrast Ratio
-              </span>
-              <span className="text-3xl font-mono font-extrabold text-[var(--text)]">
-                {ratio.toFixed(2)}:1
-              </span>
-            </div>
-
-            <div className="w-full h-3 rounded-full bg-[var(--panel)] overflow-hidden">
+          <div aria-live="polite">
+            <p className="text-sm font-medium text-[var(--text-secondary)]">Contrast ratio</p>
+            <p className="mt-1 font-[family-name:var(--font-display)] font-bold text-[var(--text)] text-6xl sm:text-7xl leading-none tracking-tight tabular-nums">
+              {ratio.toFixed(2)}:1
+            </p>
+            <div className="relative mt-5 h-2 bg-[var(--panel)]" aria-hidden="true">
               <div
-                className="h-full transition-all duration-200 rounded-full"
+                className="absolute inset-y-0 left-0"
                 style={{
                   width: `${pct}%`,
-                  backgroundColor:
-                    ratio >= 7 ? 'var(--success)' : ratio >= 4.5 ? 'var(--accent)' : 'var(--danger)',
+                  backgroundColor: ratio >= 4.5 ? 'var(--success)' : ratio >= 3 ? 'var(--warning)' : 'var(--danger)',
                 }}
               />
+              {marks.map((m) => (
+                <span key={m.at} className="absolute -top-1 bottom-[-4px] w-px bg-[var(--text)]" style={{ left: `${toPct(m.at)}%` }} />
+              ))}
             </div>
-
-            <div className="flex justify-between text-[10px] font-mono text-[var(--text-secondary)]">
-              <span>1:1</span>
-              <span>3:1 Large</span>
-              <span>4.5:1 AA</span>
-              <span>7:1 AAA</span>
-              <span>21:1</span>
+            <div className="relative mt-2 h-4 text-xs text-[var(--text-secondary)]" aria-hidden="true">
+              {marks.map((m) => (
+                <span key={m.at} className="absolute -translate-x-1/2" style={{ left: `${toPct(m.at)}%` }}>
+                  {m.label}
+                </span>
+              ))}
             </div>
           </div>
 
-          {/* One-Click Fixers */}
-          {ratio < 7.0 && (
-            <div className="flex flex-wrap gap-2">
-              {ratio < 4.5 && (
+          {ratio < 7.0 ? (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              {ratio < 4.5 ? (
                 <button
                   type="button"
                   onClick={() => fixContrast(4.5)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                  className="h-11 px-5 text-sm font-medium cursor-pointer bg-[var(--text)] text-[var(--background)] hover:opacity-90"
                 >
-                  <Wand2 size={13} /> Auto-Fix to AA (4.5:1)
+                  Fix to AA (4.5:1)
                 </button>
-              )}
+              ) : null}
               <button
                 type="button"
                 onClick={() => fixContrast(7.0)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                className="h-11 text-sm font-medium text-[var(--text)] underline underline-offset-4 decoration-1 hover:text-[var(--color-mark)] cursor-pointer"
               >
-                <Wand2 size={13} /> Auto-Fix to AAA (7.0:1)
+                Fix to AAA (7:1)
               </button>
             </div>
-          )}
-        </div>
+          ) : null}
+        </section>
 
-        {/* Live Typography Specimens */}
-        <div
-          className="lg:col-span-6 rounded-3xl border border-[var(--border)] p-6 sm:p-8 flex flex-col justify-between transition-colors"
+        {/* The sample, in the two colors */}
+        <section
+          aria-label="Sample in your colors"
+          className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between gap-8 min-h-[360px] outline outline-1 -outline-offset-1 outline-[var(--border)]"
           style={{ backgroundColor: bg, color: fg }}
         >
           <div className="space-y-4">
-            <div className="text-[11px] font-bold uppercase tracking-widest opacity-80">
-              Live Typography Specimen
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold leading-tight">
-              Legibility shapes every interface decision.
-            </h2>
-            <p className="text-sm leading-relaxed opacity-95">
-              Good visual contrast reduces eye fatigue in bright daylight and dimly lit workspaces alike. Regular body copy (14px–16px) requires at least 4.5:1 against its surface.
+            <h2 className="text-3xl sm:text-4xl font-bold leading-tight">A headline at 36px</h2>
+            <p className="text-base leading-relaxed max-w-prose">
+              Body text at 16px. WCAG asks for at least 4.5:1 here, or 7:1 to meet AAA. Thin, small or long
+              passages are where low contrast hurts most.
             </p>
           </div>
-
-          <div className="mt-6 pt-5 border-t border-current/20 flex flex-wrap items-center gap-3">
-            <span className="px-4 py-2 rounded-xl border border-current text-xs font-bold">
-              UI Component Border
-            </span>
-            <span className="text-lg font-bold">18pt Large Heading</span>
+          <div className="flex flex-wrap items-center gap-5">
+            <span className="px-4 h-10 inline-flex items-center border border-current text-sm font-medium">Button outline</span>
+            <span className="text-2xl font-bold">Large text, 24px</span>
           </div>
-        </div>
+        </section>
       </div>
 
-      {/* 4 WCAG Verdict Badges */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {checks.map((c) => (
-          <div
-            key={c.label}
-            className="p-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex items-center justify-between"
-          >
-            <div>
-              <div className="text-xs font-semibold text-[var(--text)]">{c.label}</div>
-              <div className="text-[11px] font-mono text-[var(--text-secondary)]">
-                Requires &ge; {c.min}:1
-              </div>
-            </div>
-            {c.pass ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-500/15 text-[var(--success)] text-xs font-bold">
-                <CheckCircle2 size={14} /> PASS
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-500/15 text-[var(--danger)] text-xs font-bold">
-                <XCircle size={14} /> FAIL
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
+      {/* What the ratio passes */}
+      <section aria-labelledby="contrast-results-title">
+        <h2 id="contrast-results-title" className="text-xl font-bold text-[var(--text)] mb-3">
+          What this pair passes
+        </h2>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-[var(--text-secondary)]">
+              <th scope="col" className="py-2 pr-4 font-medium">Use</th>
+              <th scope="col" className="py-2 pr-4 font-medium">Level</th>
+              <th scope="col" className="py-2 pr-4 font-medium">Needs</th>
+              <th scope="col" className="py-2 font-medium">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {checks.map((c) => (
+              <tr key={`${c.label}-${c.level}`} className="border-t border-[var(--border)]">
+                <th scope="row" className="py-3 pr-4 text-left font-medium text-[var(--text)]">
+                  {c.label}
+                </th>
+                <td className="py-3 pr-4 text-[var(--text)]">{c.level}</td>
+                <td className="py-3 pr-4 font-mono text-[var(--text-secondary)]">{c.min}:1</td>
+                <td className="py-3">
+                  {c.pass ? (
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[var(--success)]">
+                      <CheckCircle2 size={16} /> Pass
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[var(--danger)]">
+                      <XCircle size={16} /> Fail
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

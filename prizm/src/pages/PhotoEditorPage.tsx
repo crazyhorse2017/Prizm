@@ -318,7 +318,7 @@ export function PhotoEditorPage() {
           <Ban size={26} className="text-[var(--text-secondary)]" aria-hidden="true" />
         )}
       </span>
-      <span className={`text-[11px] font-medium ${selected ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'}`}>
+      <span className={`text-xs font-medium ${selected ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'}`}>
         {label}
       </span>
     </button>
@@ -327,9 +327,7 @@ export function PhotoEditorPage() {
   return (
     <div className="prizm-page-enter space-y-5 pb-12">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">
-          <SlidersHorizontal className="text-[var(--accent)]" size={26} /> Photo Editor
-        </h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">Photo Editor</h1>
         <p className="text-sm text-[var(--text-secondary)] mt-0.5">
           Adjust light and color, apply filters and effects, then export. Photos never leave your device.
         </p>
@@ -446,7 +444,7 @@ export function PhotoEditorPage() {
               onClick={exportPhoto}
               disabled={!photo || busy !== ''}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer disabled:opacity-60 transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--accent)]"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Share size={16} /> {busy === 'exporting' ? 'Exporting…' : 'Export'}
             </button>
@@ -474,7 +472,7 @@ export function PhotoEditorPage() {
                 aria-label={`${photo.name} with edits applied`}
                 className="max-w-full max-h-[70vh] w-auto h-auto rounded-lg shadow-lg"
               />
-              <div className="w-full flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] prizm-ui-noselect">
+              <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)] prizm-ui-noselect">
                 <span className="font-mono truncate">
                   {photo.name} · {photo.width}×{photo.height}
                   {photo.isSample ? ' · sample photo' : ''}

@@ -110,7 +110,7 @@ export function ToolHub() {
             <path key={c} d={`M 22 21 L 38 ${15 + i * 4} L 38 ${17.5 + i * 4} Z`} fill={c} />
           ))}
         </svg>
-        <span className="text-[11px] font-extrabold tracking-wide text-[var(--text)]">Prizm</span>
+        <span className="text-xs font-extrabold tracking-wide text-[var(--text)]">Prizm</span>
       </div>
     </div>
   );
@@ -150,7 +150,7 @@ export function TabsBeforeAfter() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-4">
       <div className="space-y-2">
-        <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">Before</div>
+        <div className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">Before</div>
         <BrowserFrame
           label="A browser window crowded with more than ten tool tabs"
           tabs={TAB_LABELS.map((t, i) => (
@@ -168,7 +168,7 @@ export function TabsBeforeAfter() {
               <div key={i} className="h-9 rounded-lg bg-[var(--panel)] border border-[var(--border)]/70" />
             ))}
           </div>
-          <div className="mt-3 text-[11px] text-[var(--text-secondary)] text-center">12 tabs, 12 websites</div>
+          <div className="mt-3 text-xs text-[var(--text-secondary)] text-center">12 tabs, 12 websites</div>
         </BrowserFrame>
       </div>
 
@@ -180,11 +180,11 @@ export function TabsBeforeAfter() {
       </div>
 
       <div className="space-y-2">
-        <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">After</div>
+        <div className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">After</div>
         <BrowserFrame
           label="One browser tab with Prizm, holding every tool"
           tabs={
-            <span className="px-3 py-1 rounded-t-md bg-[var(--surface)] border border-b-0 border-[var(--border)] text-[9px] leading-none font-bold text-[var(--text)]">
+            <span className="px-3 py-1 rounded-t-md bg-[var(--surface)] border border-b-0 border-[var(--border)] text-xs leading-none font-bold text-[var(--text)]">
               ◭ Prizm Studios
             </span>
           }
@@ -198,7 +198,7 @@ export function TabsBeforeAfter() {
               />
             ))}
           </div>
-          <div className="mt-3 text-[11px] text-[var(--text-secondary)] text-center">1 tab, every tool</div>
+          <div className="mt-3 text-xs text-[var(--text-secondary)] text-center">1 tab, every tool</div>
         </BrowserFrame>
       </div>
     </div>
@@ -223,7 +223,7 @@ function EditorWindow({
       }`}
     >
       <div className="flex items-center justify-between px-3.5 py-2 bg-[var(--panel)] border-b border-[var(--border)]">
-        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">{title}</span>
+        <span className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">{title}</span>
         <span className="flex gap-1">
           <span className="w-2 h-2 rounded-full bg-[var(--border)]" />
           <span className="w-2 h-2 rounded-full bg-[var(--border)]" />
@@ -233,14 +233,14 @@ function EditorWindow({
         {files.map((f) => (
           <span
             key={f.name}
-            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] font-mono text-[10.5px] text-[var(--text)]"
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] font-mono text-xs text-[var(--text)]"
           >
             <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: f.color }} />
             {f.name}
           </span>
         ))}
       </div>
-      <pre className="m-0 px-4 py-3.5 font-mono text-[11px] leading-[1.7] text-[var(--text)] overflow-hidden">
+      <pre className="m-0 px-4 py-3.5 font-mono text-xs leading-[1.7] text-[var(--text)] overflow-hidden">
         {lines.map((l, i) => (
           <div key={i} className="prizm-about-codeline whitespace-pre" style={{ animationDelay: `${i * 110}ms` }}>
             <span className="inline-block w-5 text-right mr-3 text-[var(--text-secondary)] select-none">{i + 1}</span>
@@ -266,7 +266,7 @@ export function StackBeforeAfter() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div className="space-y-2">
-        <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">Before: earlier projects</div>
+        <div className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">Before: earlier projects</div>
         <EditorWindow
           tone="old"
           title="Static site"
@@ -285,7 +285,7 @@ export function StackBeforeAfter() {
         />
       </div>
       <div className="space-y-2">
-        <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--accent-text)]">After: Prizm</div>
+        <div className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent-text)]">After: Prizm</div>
         <EditorWindow
           tone="new"
           title="Prizm Studios"
@@ -359,7 +359,7 @@ export function NameChain() {
             <div className="w-24 h-20 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-md flex items-center justify-center">
               {st.art}
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">{st.label}</span>
+            <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">{st.label}</span>
           </div>
           {i < steps.length - 1 ? (
             <svg viewBox="0 0 24 12" className="w-6 h-3 mb-6 text-[var(--text-secondary)]" aria-hidden="true">

@@ -134,7 +134,7 @@ export function ChangePasswordCard() {
           type="button"
           onClick={() => setShowPasswords((v) => !v)}
           aria-pressed={showPasswords}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
         >
           {showPasswords ? <EyeOff size={12} /> : <Eye size={12} />}
           {showPasswords ? 'Hide' : 'Show'}
@@ -176,7 +176,7 @@ export function ChangePasswordCard() {
             }}
             className={`${inputClass} ${tooShort || sameAsCurrent ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
           />
-          <div id="cp-new-hint" className="mt-1 text-[11px] text-[var(--text-secondary)]">
+          <div id="cp-new-hint" className="mt-1 text-xs text-[var(--text-secondary)]">
             {sameAsCurrent
               ? 'Must be different from your current password.'
               : `At least ${MIN_PASSWORD_LENGTH} characters.`}
@@ -200,7 +200,7 @@ export function ChangePasswordCard() {
             className={`${inputClass} ${mismatch ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
           />
           {mismatch ? (
-            <div className="mt-1 text-[11px] text-[var(--danger)]">The new passwords do not match.</div>
+            <div className="mt-1 text-xs text-[var(--danger)]">The new passwords do not match.</div>
           ) : null}
         </div>
 
@@ -216,14 +216,14 @@ export function ChangePasswordCard() {
         ) : null}
 
         <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="text-[11px] text-[var(--text-secondary)]">
+          <span className="text-xs text-[var(--text-secondary)]">
             You&apos;ll stay signed in here; other devices are signed out.
           </span>
           <button
             type="submit"
             disabled={submitting}
             className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 shrink-0 prizm-ui-noselect"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+            style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             {submitting ? 'Updating…' : 'Update Password'}
           </button>

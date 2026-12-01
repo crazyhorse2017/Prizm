@@ -81,7 +81,7 @@ export function MessagesQuickModal({ open, onClose }: { open: boolean; onClose: 
               Messages
             </h2>
             <span
-              className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-[10px] font-semibold text-emerald-300"
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-xs font-semibold text-emerald-300"
               title="End-to-end encrypted with ECDH P-256 + AES-GCM. Prizm stores only ciphertext."
             >
               <ShieldCheck size={11} />

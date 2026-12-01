@@ -570,11 +570,11 @@ export function AvatarCropModal({
           </div>
 
           {/* Zoom Bar using shared CustomSlider */}
-          <div className="w-full rounded-2xl bg-[var(--background)] border border-[var(--border)] p-3.5 space-y-2">
+          <div className="w-full rounded-2xl bg-[var(--panel)] p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-[var(--text-secondary)]">Zoom</span>
-                <span className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-[11px] font-semibold text-[var(--text)]">
+                <span className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-xs font-semibold text-[var(--text)]">
                   {Math.round(zoom * 100)}%
                 </span>
               </div>
@@ -583,7 +583,7 @@ export function AvatarCropModal({
                 type="button"
                 onClick={handleResetView}
                 disabled={!imageSize || isDefaultView}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[11px] font-semibold text-[var(--text)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 <RotateCcw size={12} />
                 Reset View
@@ -648,7 +648,7 @@ export function AvatarCropModal({
                 )}
               </div>
             </div>
-            <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
+            <p className="text-xs text-[var(--text-secondary)] leading-snug">
               Avatars use Prizm&apos;s uniform <strong className="text-[var(--text)]">{AVATAR_BORDER_RADIUS_PERCENT}% rounded-square</strong> frame across Profile, Feed, and the top navigation bar.
             </p>
           </div>
@@ -656,7 +656,7 @@ export function AvatarCropModal({
 
         {/* Footer Actions */}
         <div className="mt-5 pt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2.5">
-          <span className="hidden sm:inline text-[11px] text-[var(--text-secondary)]">
+          <span className="hidden sm:inline text-xs text-[var(--text-secondary)]">
             Arrows pan &middot; +/- zoom &middot; 0 reset
           </span>
 
@@ -673,7 +673,7 @@ export function AvatarCropModal({
               onClick={handleApply}
               disabled={!imageSize || Boolean(error) || applying}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Check size={14} />
               {applying ? 'Applying...' : 'Apply Avatar'}

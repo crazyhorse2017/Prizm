@@ -380,7 +380,7 @@ export function AuthPromptModal() {
                     type="submit"
                     disabled={submitting || !backendStatus.d1Bound || resendCooldown > 0}
                     className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     {submitting
                       ? 'Sending code...'
@@ -481,7 +481,7 @@ export function AuthPromptModal() {
                     type="submit"
                     disabled={submitting || !backendStatus.d1Bound}
                     className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     {submitting ? 'Updating password...' : 'Reset Password'}
                   </button>
@@ -491,7 +491,7 @@ export function AuthPromptModal() {
           </div>
         ) : (
           <>
-            <div className="mt-4 grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div className="mt-4 grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--panel)]">
               <button
                 type="button"
                 onClick={() => switchMode('login')}
@@ -620,7 +620,7 @@ export function AuthPromptModal() {
                   submitting || !backendStatus.d1Bound || (mode === 'register' && turnstileRequired && !turnstileToken)
                 }
                 className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 {submitting
                   ? 'Working...'

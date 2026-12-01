@@ -156,7 +156,7 @@ export function ColorMixerModal() {
               className="p-6 min-h-[168px] flex flex-col justify-between transition-colors"
               style={{ backgroundColor: mixedHex, color: recommendedTextColor(mixedHex) }}
             >
-              <span className="text-[11px] font-semibold uppercase tracking-widest opacity-80">
+              <span className="text-xs font-semibold uppercase tracking-widest opacity-80">
                 Blended Result
               </span>
               <div>
@@ -244,7 +244,7 @@ export function ColorMixerModal() {
             </div>
 
             {/* 10 Quick Colors + Custom Picker Add */}
-            <div className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)]">
+            <div className="p-4 rounded-2xl bg-[var(--panel)]">
               <div className="flex items-center justify-between mb-2.5">
                 <span className="text-xs font-medium text-[var(--text-secondary)]">
                   Quick Add Color (click to add slot)
@@ -288,7 +288,7 @@ export function ColorMixerModal() {
                 type="button"
                 onClick={() => saveColorToAccount(mixedHex, `Mix ${mixedHex}`)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 cursor-pointer"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 <Bookmark size={15} />
                 Save Mixed Color
