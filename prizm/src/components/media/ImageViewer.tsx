@@ -90,12 +90,12 @@ export function ImageViewer({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={title ? `${title} — image viewer` : 'Image viewer'}
+      aria-label={title ? `${title}. Image viewer` : 'Image viewer'}
       data-clarity-mask="true"
       className="fixed inset-0 z-[95] flex flex-col bg-black/95 text-white prizm-ui-noselect"
     >
       <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0">
-        <div className="min-w-0 text-sm font-semibold truncate">{title || ''}</div>
+        <div className="min-w-0 text-sm font-medium truncate">{title || ''}</div>
         <div className="flex items-center gap-3 shrink-0">
           <span className="text-xs font-mono text-white/75" aria-live="polite">
             {index + 1} / {count}

@@ -491,28 +491,26 @@ export function DeveloperPortalIde({
               role="tab"
               aria-selected={mode === 'web'}
               onClick={() => handleModeChange('web')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer min-h-10 ${
                 mode === 'web'
                   ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] shadow-sm border border-[var(--portal-border)]'
                   : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)] border border-transparent'
-              }`}
-            >
+              }`}>
               <Code2 size={14} />
-              <span>Web Sandbox</span>
+              <span>Web sandbox</span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={mode === 'stylesheet'}
               onClick={() => handleModeChange('stylesheet')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer min-h-10 ${
                 mode === 'stylesheet'
                   ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] shadow-sm border border-[var(--portal-border)]'
                   : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)] border border-transparent'
-              }`}
-            >
+              }`}>
               <Palette size={14} />
-              <span>Stylesheet Studio</span>
+              <span>Stylesheet studio</span>
             </button>
           </div>
 
@@ -526,7 +524,7 @@ export function DeveloperPortalIde({
                 onClick={onClearLoadedAsset}
                 title="Return to Scratchpad Sandbox"
                 aria-label="Return to Scratchpad Sandbox"
-                className="p-0.5 rounded-md text-[var(--portal-muted)] hover:text-[var(--portal-ink)] hover:bg-white cursor-pointer"
+                className="p-0.5 rounded-md text-[var(--portal-muted)] hover:text-[var(--portal-ink)] hover:bg-[var(--portal-surface)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
               >
                 <X size={13} />
               </button>
@@ -537,13 +535,13 @@ export function DeveloperPortalIde({
         {/* Autosave Status + Run */}
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
               saveStatus === 'cloud'
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                ? 'bg-[var(--portal-surface-muted)] text-[var(--success)] border-[var(--portal-border)]'
                 : saveStatus === 'saving'
                   ? 'bg-violet-50 text-violet-700 border-violet-200'
                   : saveStatus === 'local'
-                    ? 'bg-sky-50 text-sky-700 border-sky-200'
+                    ? 'bg-[var(--portal-surface-muted)] text-[var(--portal-accent)] border-[var(--portal-border)]'
                     : 'bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border-[var(--portal-border)]'
             }`}
             aria-live="polite"
@@ -565,10 +563,10 @@ export function DeveloperPortalIde({
           <button
             type="button"
             onClick={handleRunPreview}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--portal-accent)] text-white text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--portal-accent)] text-[var(--color-field-ink)] text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer shadow-sm min-h-10"
           >
             <Play size={13} />
-            <span>Run Preview</span>
+            <span>Run preview</span>
           </button>
         </div>
       </div>
@@ -589,12 +587,11 @@ export function DeveloperPortalIde({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveFile(fileKey)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer min-h-10 ${
                       active
                         ? 'bg-[var(--portal-surface)] text-[var(--portal-accent)] border border-[var(--portal-border)] shadow-xs'
                         : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)] border border-transparent'
-                    }`}
-                  >
+                    }`}>
                     {fileKey}
                   </button>
                 );
@@ -608,7 +605,7 @@ export function DeveloperPortalIde({
                   type="button"
                   onClick={() => editorApiRef.current?.format()}
                   title="Format Document (Ctrl/Cmd+S or Shift+Alt+F)"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[11px] font-semibold text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-xs font-medium text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer min-h-10"
                 >
                   <WandSparkles size={12} />
                   <span>Format</span>
@@ -617,7 +614,7 @@ export function DeveloperPortalIde({
               <button
                 type="button"
                 onClick={handleCopyFile}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[11px] font-semibold text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-xs font-medium text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer min-h-10"
               >
                 {copiedFile ? <Check size={12} className="text-[var(--portal-emerald)]" /> : <Copy size={12} />}
                 <span>{copiedFile ? 'Copied' : 'Copy File'}</span>
@@ -625,18 +622,18 @@ export function DeveloperPortalIde({
               <button
                 type="button"
                 onClick={handleDownloadFile}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[11px] font-semibold text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-xs font-medium text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer min-h-10"
               >
                 <Download size={12} />
-                <span>Download File</span>
+                <span>Download file</span>
               </button>
               <button
                 type="button"
                 onClick={handleResetStarter}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[11px] font-semibold text-[var(--portal-muted)] hover:text-[var(--portal-rose)] hover:border-[var(--portal-rose)] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-xs font-medium text-[var(--portal-muted)] hover:text-[var(--portal-rose)] hover:border-[var(--portal-rose)] cursor-pointer min-h-10"
               >
                 <RotateCcw size={12} />
-                <span>Reset Starter</span>
+                <span>Reset starter</span>
               </button>
             </div>
           </div>
@@ -652,9 +649,9 @@ export function DeveloperPortalIde({
               setEditorReady(Boolean(api));
             }}
             onCursorChange={setCursor}
-            className="flex-1 min-h-[450px] bg-[#FDFEFF]"
+            className="flex-1 min-h-[450px] bg-[var(--portal-surface)]"
             fallback={
-              <div className="flex-1 flex flex-col bg-[#FDFEFF] min-h-[450px]">
+              <div className="flex-1 flex flex-col bg-[var(--portal-surface)] min-h-[450px]">
                 <label htmlFor="prizm-portal-code-editor" className="sr-only">
                   Editing {resolvedActiveFile}
                 </label>
@@ -673,12 +670,12 @@ export function DeveloperPortalIde({
             }
           />
 
-          <div className="px-4 py-2 border-t border-[var(--portal-border)] bg-[var(--portal-surface-muted)] flex items-center justify-between gap-3 text-[11px] text-[var(--portal-muted)] font-mono">
+          <div className="px-4 py-2 border-t border-[var(--portal-border)] bg-[var(--portal-surface-muted)] flex items-center justify-between gap-3 text-xs text-[var(--portal-muted)] font-mono">
             <span className="truncate">
-              {resolvedActiveFile} · {languageLabel(resolvedActiveFile)}
+              {resolvedActiveFile}, {languageLabel(resolvedActiveFile)}
             </span>
             <span className="shrink-0 tabular-nums">
-              {editorReady ? `Ln ${cursor.line}, Col ${cursor.column} · ` : ''}
+              {editorReady ? `Ln ${cursor.line}, Col ${cursor.column}, ` : ''}
               {currentCode.split('\n').length.toLocaleString()} lines
             </span>
           </div>
@@ -691,7 +688,7 @@ export function DeveloperPortalIde({
               <span className="text-xs font-bold text-[var(--portal-ink)]">
                 {mode === 'web' ? 'Isolated Sandbox Preview' : 'Stylesheet Token Preview'}
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-[var(--portal-border)] text-[var(--portal-muted)]">
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--portal-surface)] border border-[var(--portal-border)] text-[var(--portal-muted)]">
                 sandbox=&quot;allow-scripts&quot;
               </span>
             </div>
@@ -715,12 +712,11 @@ export function DeveloperPortalIde({
                     type="button"
                     onClick={() => setViewport(vp.id)}
                     aria-pressed={active}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer min-h-10 ${
                       active
-                        ? 'bg-[var(--portal-accent)] text-white'
+                        ? 'bg-[var(--portal-accent)] text-[var(--color-field-ink)]'
                         : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)]'
-                    }`}
-                  >
+                    }`}>
                     <Icon size={12} />
                     <span>{vp.label}</span>
                   </button>
@@ -732,7 +728,7 @@ export function DeveloperPortalIde({
           {/* Preview Stage */}
           <div className="flex-1 bg-[var(--portal-surface-muted)]/70 p-3 flex justify-center overflow-auto min-h-[340px]">
             <div
-              className="h-full min-h-[320px] transition-all duration-200 rounded-xl border border-[var(--portal-border)] bg-white shadow-sm overflow-hidden"
+              className="h-full min-h-[320px] transition-all duration-200 rounded-xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm overflow-hidden"
               style={{ width: VIEWPORT_WIDTHS[viewport], maxWidth: '100%' }}
             >
               <iframe
@@ -741,7 +737,7 @@ export function DeveloperPortalIde({
                 sandbox="allow-scripts"
                 title="Prizm Portal Sandbox Preview"
                 srcDoc={debouncedSrcDoc}
-                className="w-full h-full min-h-[320px] border-0 bg-white block"
+                className="w-full h-full min-h-[320px] border-0 bg-[var(--portal-surface)] block"
               />
             </div>
           </div>
@@ -753,20 +749,20 @@ export function DeveloperPortalIde({
                 type="button"
                 onClick={() => setConsoleOpen((prev) => !prev)}
                 aria-expanded={consoleOpen}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--portal-ink)] cursor-pointer"
+                className="inline-flex items-center gap-2 text-xs font-medium text-[var(--portal-ink)] cursor-pointer"
               >
                 <Terminal size={13} className="text-[var(--portal-accent)]" />
                 <span>Console</span>
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white border border-[var(--portal-border)] text-[var(--portal-muted)] tabular-nums">
+                <span className="px-1.5 py-0.5 rounded-full text-xs bg-[var(--portal-surface)] border border-[var(--portal-border)] text-[var(--portal-muted)] tabular-nums">
                   {consoleLogs.length}
                 </span>
                 {warnCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-100 text-amber-800 border border-amber-200 tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-full text-xs bg-[var(--portal-surface-muted)] text-[var(--warning)] border border-[var(--portal-border)] tabular-nums">
                     {warnCount} warn
                   </span>
                 )}
                 {errorCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-100 text-rose-700 border border-rose-200 tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-full text-xs bg-[var(--portal-surface-muted)] text-rose-700 border border-[var(--portal-border)] tabular-nums">
                     {errorCount} err
                   </span>
                 )}
@@ -776,7 +772,7 @@ export function DeveloperPortalIde({
               <button
                 type="button"
                 onClick={() => setConsoleLogs([])}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-[var(--portal-muted)] hover:text-[var(--portal-ink)] hover:bg-white cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-[var(--portal-muted)] hover:text-[var(--portal-ink)] hover:bg-[var(--portal-surface)] cursor-pointer min-h-10"
               >
                 <Trash2 size={11} />
                 <span>Clear</span>
@@ -784,9 +780,9 @@ export function DeveloperPortalIde({
             </div>
 
             {consoleOpen && (
-              <div className="prizm-portal-code max-h-36 overflow-y-auto divide-y divide-[var(--portal-border)]/60 bg-white text-xs">
+              <div className="prizm-portal-code max-h-36 overflow-y-auto divide-y divide-[var(--portal-border)]/60 bg-[var(--portal-surface)] text-xs">
                 {consoleLogs.length === 0 ? (
-                  <div className="px-3.5 py-3 text-[11px] text-[var(--portal-muted)]">
+                  <div className="px-3.5 py-3 text-xs text-[var(--portal-muted)]">
                     Console output from <code>console.log</code>, <code>console.warn</code>, and{' '}
                     <code>console.error</code> appears here.
                   </div>
@@ -798,14 +794,14 @@ export function DeveloperPortalIde({
                         entry.level === 'error'
                           ? 'bg-rose-50/70 text-rose-800'
                           : entry.level === 'warn'
-                            ? 'bg-amber-50/70 text-amber-800'
+                            ? 'bg-[var(--portal-surface-muted)]/70 text-[var(--warning)]'
                             : 'text-[var(--portal-ink)]'
                       }`}
                     >
-                      <span className="text-[10px] text-[var(--portal-muted)] shrink-0 pt-0.5 tabular-nums">
+                      <span className="text-xs text-[var(--portal-muted)] shrink-0 pt-0.5 tabular-nums">
                         {entry.timestamp}
                       </span>
-                      <span className="uppercase text-[10px] font-bold shrink-0 pt-0.5 w-10">
+                      <span className="uppercase text-xs font-bold shrink-0 pt-0.5 w-10">
                         {entry.level}
                       </span>
                       <span className="break-all whitespace-pre-wrap">{entry.text}</span>

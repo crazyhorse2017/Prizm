@@ -8,7 +8,7 @@ export function FrozenAccountBanner() {
   if (!user || user.accountStatus !== 'frozen') return null;
 
   // Appeals open a Gmail compose tab by default (not the computer's default mail app).
-  const mailHref = buildGmailComposeUrl(APPEAL_EMAIL, `Account Freeze Appeal — @${user.username}`);
+  const mailHref = buildGmailComposeUrl(APPEAL_EMAIL, `Account Freeze Appeal: @${user.username}`);
 
   return (
     <div
@@ -32,9 +32,9 @@ export function FrozenAccountBanner() {
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-[var(--text)]">Account Frozen</span>
+            <span className="text-sm font-medium text-[var(--text)]">Account frozen</span>
             <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-400/30">
-              Colors &amp; Palettes Active
+              Colors &amp; palettes active
             </span>
           </div>
           <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
@@ -49,7 +49,7 @@ export function FrozenAccountBanner() {
         target="_blank"
         rel="noopener noreferrer"
         title="Opens Gmail in a new tab"
-        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-sky-400/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 transition-colors shrink-0"
+        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-sky-400/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 transition-colors shrink-0"
       >
         <Mail size={14} />
         Appeal via {APPEAL_EMAIL}
@@ -75,7 +75,7 @@ export function SuspendedLockOverlay() {
   const appealEmail = suspendedLock?.appealEmail || APPEAL_EMAIL;
   const suspendedAt = suspendedLock?.suspendedAt || user?.suspendedAt || null;
 
-  const subject = `Account Suspension Appeal — @${username}`;
+  const subject = `Account Suspension Appeal: @${username}`;
   // Gmail compose tab by default; a small link below offers the computer's own email app.
   const mailHref = buildGmailComposeUrl(appealEmail, subject);
   const otherAppHref = buildMailtoUrl(appealEmail, subject);
@@ -105,26 +105,26 @@ export function SuspendedLockOverlay() {
             <Lock size={22} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 mb-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 mb-2">
               <ShieldAlert size={12} />
-              Account Suspended
+              Account suspended
             </div>
             <h2
               id="prizm-suspended-lock-title"
               className="text-xl font-bold text-[var(--text)]"
             >
-              Every Page Is Locked
+              Every page is locked
             </h2>
             <p className="text-xs text-[var(--text-secondary)] mt-1">
               {displayName} (@{username})
-              {suspendedAt ? ` · Since ${new Date(suspendedAt).toLocaleDateString()}` : ''}
+              {suspendedAt ? `, Since ${new Date(suspendedAt).toLocaleDateString()}` : ''}
             </p>
           </div>
         </div>
 
         <div className="mt-5 rounded-2xl bg-[var(--panel)] border border-[var(--border)] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
-            Suspension Reason
+          <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            Suspension reason
           </p>
           <p className="text-sm text-[var(--text)] leading-relaxed">{reason}</p>
         </div>
@@ -132,7 +132,7 @@ export function SuspendedLockOverlay() {
         <p className="mt-4 text-xs text-[var(--text-secondary)] leading-relaxed">
           Suspended accounts cannot access Prizm tools, palettes, posts, or direct messages while locked.
           If you believe this was a mistake, you may submit an appeal via email to{' '}
-          <span className="font-semibold text-[var(--text)]">{appealEmail}</span>.
+          <span className="font-medium text-[var(--text)]">{appealEmail}</span>.
         </p>
 
         <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -141,7 +141,7 @@ export function SuspendedLockOverlay() {
             target="_blank"
             rel="noopener noreferrer"
             title="Opens Gmail in a new tab"
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-opacity hover:opacity-90"
             style={{
               backgroundColor: 'var(--accent)',
               color: 'var(--accent-contrast)',
@@ -153,15 +153,15 @@ export function SuspendedLockOverlay() {
           <button
             type="button"
             onClick={handleSwitchAccount}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] transition-colors cursor-pointer min-h-10"
           >
             <LogOut size={15} />
-            Switch Account
+            Switch account
           </button>
         </div>
         <p className="mt-3 text-xs text-[var(--text-secondary)] text-center sm:text-left">
           Don&apos;t use Gmail?{' '}
-          <a href={otherAppHref} className="font-semibold underline text-[var(--text)] hover:text-[var(--accent)]">
+          <a href={otherAppHref} className="font-medium underline text-[var(--text)] hover:text-[var(--accent)]">
             Use another email app
           </a>
         </p>
@@ -195,7 +195,7 @@ export function FlaggedUsernameModal() {
           <div className="min-w-0 flex-1">
             <h3
               id="prizm-username-warning-title"
-              className="text-base font-semibold text-[var(--text)]"
+              className="text-base font-medium text-[var(--text)]"
             >
               {usernameWarning.title || 'Username Safety Notice'}
             </h3>
@@ -221,13 +221,13 @@ export function FlaggedUsernameModal() {
           <button
             type="button"
             onClick={() => setUsernameWarning(null)}
-            className="px-4 py-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 cursor-pointer"
+            className="px-4 py-2 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 cursor-pointer min-h-10"
             style={{
               backgroundColor: 'var(--accent)',
               color: 'var(--accent-contrast)',
             }}
           >
-            I Understand — Continue
+            I Understand: Continue
           </button>
         </div>
       </div>

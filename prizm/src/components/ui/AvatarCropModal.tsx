@@ -458,7 +458,7 @@ export function AvatarCropModal({
             </div>
             <div className="min-w-0">
               <h2 id="prizm-avatar-crop-title" className="text-base font-bold text-[var(--text)]">
-                Crop Profile Picture
+                Crop profile picture
               </h2>
               <p className="text-xs text-[var(--text-secondary)] truncate">
                 {fileName ? fileName : 'Drag to reposition, scroll or slide to zoom'}
@@ -471,7 +471,7 @@ export function AvatarCropModal({
             type="button"
             onClick={onCancel}
             aria-label="Close avatar cropper"
-            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer shrink-0 min-w-10 min-h-10 inline-flex items-center justify-center"
           >
             <X size={16} />
           </button>
@@ -573,8 +573,8 @@ export function AvatarCropModal({
           <div className="w-full rounded-2xl bg-[var(--panel)] p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">Zoom</span>
-                <span className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-xs font-semibold text-[var(--text)]">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">Zoom</span>
+                <span className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-xs font-medium text-[var(--text)]">
                   {Math.round(zoom * 100)}%
                 </span>
               </div>
@@ -583,10 +583,10 @@ export function AvatarCropModal({
                 type="button"
                 onClick={handleResetView}
                 disabled={!imageSize || isDefaultView}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors min-h-10"
               >
                 <RotateCcw size={12} />
-                Reset View
+                Reset view
               </button>
             </div>
 
@@ -596,7 +596,7 @@ export function AvatarCropModal({
                 onClick={() => updateZoomAndClampPan(zoom - 0.1)}
                 disabled={!imageSize || zoom <= AVATAR_MIN_ZOOM}
                 aria-label="Zoom out"
-                className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors min-w-10 min-h-10 inline-flex items-center justify-center"
               >
                 <ZoomOut size={14} />
               </button>
@@ -618,7 +618,7 @@ export function AvatarCropModal({
                 onClick={() => updateZoomAndClampPan(zoom + 0.1)}
                 disabled={!imageSize || zoom >= AVATAR_MAX_ZOOM}
                 aria-label="Zoom in"
-                className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors min-w-10 min-h-10 inline-flex items-center justify-center"
               >
                 <ZoomIn size={14} />
               </button>
@@ -657,14 +657,14 @@ export function AvatarCropModal({
         {/* Footer Actions */}
         <div className="mt-5 pt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2.5">
           <span className="hidden sm:inline text-xs text-[var(--text-secondary)]">
-            Arrows pan &middot; +/- zoom &middot; 0 reset
+            Arrows pan, +/- zoom, 0 reset
           </span>
 
           <div className="flex items-center justify-end gap-2.5 ml-auto">
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer min-h-10"
             >
               Cancel
             </button>
@@ -672,7 +672,7 @@ export function AvatarCropModal({
               type="button"
               onClick={handleApply}
               disabled={!imageSize || Boolean(error) || applying}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Check size={14} />

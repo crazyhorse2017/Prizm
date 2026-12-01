@@ -70,7 +70,7 @@ export function ForwardMessageModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
           >
             <X size={16} />
           </button>
@@ -80,7 +80,7 @@ export function ForwardMessageModal({
             {preview || 'Attachment'}
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
-            The recipient sees the message and when it was originally sent — not who sent it.
+            The recipient sees the message and when it was originally sent. Not who sent it.
           </p>
           <div className="relative">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none" />
@@ -105,7 +105,7 @@ export function ForwardMessageModal({
                   type="button"
                   disabled={sending}
                   onClick={() => onForward(t.username)}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-[var(--panel)] cursor-pointer disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-[var(--panel)] cursor-pointer disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
                 >
                   {t.avatarDataUrl ? (
                     <img src={t.avatarDataUrl} alt="" className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0" />
@@ -118,7 +118,7 @@ export function ForwardMessageModal({
                     <span className="block text-xs font-bold text-[var(--text)] truncate">{t.displayName || t.username}</span>
                     <span className="block text-xs font-mono text-[var(--text-secondary)] truncate">@{t.username}</span>
                   </span>
-                  <span className="ml-auto text-xs font-semibold text-[var(--accent)] shrink-0">
+                  <span className="ml-auto text-xs font-medium text-[var(--accent)] shrink-0">
                     {sending ? 'Sending…' : 'Send'}
                   </span>
                 </button>

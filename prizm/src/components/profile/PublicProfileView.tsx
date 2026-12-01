@@ -110,7 +110,7 @@ export function PublicProfileView({ username }: { username: string }) {
         <button
           type="button"
           onClick={clearViewedProfile}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
         >
           <ArrowLeft size={14} /> Back to my profile
         </button>
@@ -184,7 +184,7 @@ export function PublicProfileView({ username }: { username: string }) {
         <button
           type="button"
           onClick={clearViewedProfile}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
         >
           <ArrowLeft size={14} /> {signedIn ? 'My Profile' : 'Back'}
         </button>
@@ -212,7 +212,7 @@ export function PublicProfileView({ username }: { username: string }) {
                 <strong className="text-[var(--text)]">{data.followingCount}</strong> following
               </span>
               {data.followsMe ? (
-                <span className="px-2 py-0.5 rounded-full bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--panel)] border border-[var(--border)] text-xs font-medium">
                   Follows you
                 </span>
               ) : null}
@@ -231,10 +231,10 @@ export function PublicProfileView({ username }: { username: string }) {
                 <button
                   type="button"
                   onClick={clearViewedProfile}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer min-h-10"
                   style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
-                  <Pencil size={13} /> Edit Profile
+                  <Pencil size={13} /> Edit profile
                 </button>
               ) : (
                 <>
@@ -242,7 +242,7 @@ export function PublicProfileView({ username }: { username: string }) {
                     type="button"
                     disabled={busy}
                     onClick={handleFollowToggle}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60 ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-60 min-h-10 ${
                       data.isFollowing
                         ? 'border border-[var(--border)] bg-[var(--panel)] text-[var(--text)]'
                         : ''
@@ -258,7 +258,7 @@ export function PublicProfileView({ username }: { username: string }) {
                   </button>
 
                   {data.isFriend ? (
-                    <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--accent)]">
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--accent)]">
                       <UserCheck size={13} /> Friends
                     </span>
                   ) : (
@@ -266,7 +266,7 @@ export function PublicProfileView({ username }: { username: string }) {
                       type="button"
                       disabled={busy}
                       onClick={handleFriendAction}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer disabled:opacity-60 min-h-10"
                     >
                       {data.friendRequestStatus === 'incoming_pending' ? (
                         <Check size={13} />
@@ -282,7 +282,7 @@ export function PublicProfileView({ username }: { username: string }) {
                   <button
                     type="button"
                     onClick={() => openDirectMessage(profile.username)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                   >
                     <MessageSquare size={13} /> Message
                   </button>
@@ -300,9 +300,9 @@ export function PublicProfileView({ username }: { username: string }) {
                           avatarDataUrl: profile.avatarDataUrl || '',
                         })
                       }
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                     >
-                      <Send size={13} /> Share Profile
+                      <Send size={13} /> Share profile
                     </button>
                   ) : null}
                 </>
@@ -342,7 +342,7 @@ export function PublicProfileView({ username }: { username: string }) {
                     key={label}
                     className="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"
                   >
-                    <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                    <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                       {label}
                     </div>
                     <div className="font-mono font-bold text-[var(--text)] mt-0.5">{value}</div>
@@ -384,7 +384,7 @@ export function PublicProfileView({ username }: { username: string }) {
 
           <section className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
             <h2 className="text-sm font-bold text-[var(--text)] prizm-ui-noselect">
-              Recent Posts
+              Recent posts
             </h2>
             {(data.recentPosts || []).length === 0 ? (
               <p className="text-xs text-[var(--text-secondary)]">No posts yet.</p>
@@ -406,7 +406,7 @@ export function PublicProfileView({ username }: { username: string }) {
                             setActivePalette(p.colors);
                             navigate('palette-maker');
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0 prizm-ui-noselect"
+                          className="px-2.5 py-1 rounded-lg bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer shrink-0 prizm-ui-noselect min-h-10"
                         >
                           Open
                         </button>

@@ -127,14 +127,14 @@ export function ColorExplorerPage() {
     <div className="prizm-page-enter space-y-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Color Explorer</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">Inspect one color in seven formats, see its harmonies and WCAG ratios, and preview it with color blindness.</p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Color Explorer</h1>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">Inspect one color in seven formats, see its harmonies and WCAG ratios, and preview it with color blindness.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
           <button
             type="button"
             onClick={randomizeActiveColor}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
           >
             <Shuffle size={14} />
             Random
@@ -142,10 +142,10 @@ export function ColorExplorerPage() {
           <button
             type="button"
             onClick={() => openColorPicker(activeColor, setActiveColor)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
           >
             <Pipette size={14} />
-            Custom Picker
+            Custom picker
           </button>
           <button
             type="button"
@@ -153,7 +153,7 @@ export function ColorExplorerPage() {
               if (!requireAuth('Sign in to send colors in encrypted Direct Messages.')) return;
               openDmShare({ type: 'color', hex: activeColor, name: activeColor });
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
           >
             <Send size={14} />
             Send in DM
@@ -161,11 +161,11 @@ export function ColorExplorerPage() {
           <button
             type="button"
             onClick={() => saveColorToAccount(activeColor)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             <Bookmark size={14} />
-            Save Color
+            Save color
           </button>
         </div>
       </div>
@@ -184,14 +184,14 @@ export function ColorExplorerPage() {
             >
               <div className="flex items-center justify-between prizm-ui-noselect">
                 <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip prizm-ui-noselect">
-                  {info.family} Family &middot; Click to Pick
+                  {info.family} Family, Click to Pick
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium prizm-ui-noselect">
-                  <Pipette size={14} /> Edit Color
+                  <Pipette size={14} /> Edit color
                 </span>
               </div>
               <div className="mt-6">
-                <div className="text-4xl sm:text-5xl font-mono font-extrabold tracking-tight select-text">
+                <div className="text-4xl sm:text-5xl font-mono font-bold tracking-tight select-text">
                   {activeColor}
                 </div>
                 <p className="text-sm mt-1.5 max-w-xl select-text">{info.summary}</p>
@@ -202,7 +202,7 @@ export function ColorExplorerPage() {
               {formatCards.map((fc) => (
                 <div
                   key={fc.label}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] transition-colors"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[var(--panel)] hover:bg-[var(--panel-hover)] transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
@@ -216,7 +216,7 @@ export function ColorExplorerPage() {
                     type="button"
                     onClick={() => copyFormat(fc.label, fc.val)}
                     aria-label={`Copy ${fc.label}`}
-                    className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--panel)] cursor-pointer shrink-0 prizm-ui-noselect"
+                    className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--panel)] cursor-pointer shrink-0 prizm-ui-noselect min-w-10 min-h-10 inline-flex items-center justify-center"
                   >
                     <Copy size={13} />
                   </button>
@@ -242,12 +242,11 @@ export function ColorExplorerPage() {
                     key={t.id}
                     type="button"
                     onClick={() => setAdjustTab(t.id)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer prizm-ui-noselect ${
+                    className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer prizm-ui-noselect min-h-10 ${
                       adjustTab === t.id
                         ? 'bg-[var(--panel)] text-[var(--accent)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
-                    }`}
-                  >
+                    }`}>
                     {t.label}
                   </button>
                 ))}
@@ -357,19 +356,19 @@ export function ColorExplorerPage() {
                 <button
                   type="button"
                   onClick={() => applyHarmonyToPalette(harmonyMode)}
-                  className="px-3 py-1.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                  className="px-3 py-1.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
                 >
-                  Apply to Palette
+                  Apply to palette
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     savePaletteToAccount(harmonyColors, `${harmonyMode} ${activeColor}`)
                   }
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
                   style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
-                  Save Harmony
+                  Save harmony
                 </button>
               </div>
             </div>
@@ -380,12 +379,11 @@ export function ColorExplorerPage() {
                   key={m.id}
                   type="button"
                   onClick={() => setHarmonyMode(m.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer prizm-ui-noselect ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer prizm-ui-noselect min-h-10 ${
                     harmonyMode === m.id
                       ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
                       : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
-                  }`}
-                >
+                  }`}>
                   {m.label}
                 </button>
               ))}
@@ -395,7 +393,7 @@ export function ColorExplorerPage() {
               {harmonyColors.map((hex, i) => (
                 <div
                   key={`${hex}_${i}`}
-                  className="rounded-2xl overflow-hidden border border-[var(--border)] hover:border-[var(--accent)] transition-colors bg-[var(--background)]"
+                  className="rounded-2xl overflow-hidden outline outline-1 -outline-offset-1 outline-[var(--border)] hover:border-[var(--accent)] transition-colors bg-[var(--background)]"
                 >
                   <button
                     type="button"
@@ -405,14 +403,14 @@ export function ColorExplorerPage() {
                     style={{ backgroundColor: hex }}
                   />
                   <div className="p-2.5 bg-[var(--background)] flex items-center justify-between gap-1">
-                    <span className="font-mono text-xs font-semibold text-[var(--text)] select-text">
+                    <span className="font-mono text-xs font-medium text-[var(--text)] select-text">
                       {hex}
                     </span>
                     <button
                       type="button"
                       onClick={() => copyFormat('HEX', hex)}
                       aria-label={`Copy ${hex}`}
-                      className="text-[var(--text-secondary)] hover:text-[var(--accent)] p-1 rounded-md cursor-pointer prizm-ui-noselect"
+                      className="text-[var(--text-secondary)] hover:text-[var(--accent)] p-1 rounded-md cursor-pointer prizm-ui-noselect min-w-10 min-h-10 inline-flex items-center justify-center"
                     >
                       <Copy size={12} />
                     </button>
@@ -429,7 +427,7 @@ export function ColorExplorerPage() {
             </h2>
 
             <div>
-              <div className="text-xs font-semibold text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
+              <div className="text-xs font-medium text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
                 Tints (+White)
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 prizm-ui-noselect">
@@ -448,7 +446,7 @@ export function ColorExplorerPage() {
             </div>
 
             <div>
-              <div className="text-xs font-semibold text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
+              <div className="text-xs font-medium text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
                 Shades (+Black)
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 prizm-ui-noselect">
@@ -467,8 +465,8 @@ export function ColorExplorerPage() {
             </div>
 
             <div>
-              <div className="text-xs font-semibold text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
-                Closest OKLab Catalog Matches
+              <div className="text-xs font-medium text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
+                Closest OKLab Catalog matches
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 prizm-ui-noselect">
                 {similar.map((item) => (
@@ -483,7 +481,7 @@ export function ColorExplorerPage() {
                       style={{ backgroundColor: item.hex }}
                     />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[var(--text)] truncate">
+                      <div className="text-xs font-medium text-[var(--text)] truncate">
                         {item.name}
                       </div>
                       <div className="text-xs font-mono text-[var(--text-secondary)]">
@@ -513,7 +511,7 @@ export function ColorExplorerPage() {
                 return (
                   <div
                     key={m.id}
-                    className="rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--background)]"
+                    className="rounded-2xl overflow-hidden outline outline-1 -outline-offset-1 outline-[var(--border)] bg-[var(--background)]"
                   >
                     <div
                       className="h-16 flex items-end p-2 font-mono text-xs font-bold"
@@ -535,10 +533,10 @@ export function ColorExplorerPage() {
             <h2 className="text-base font-bold text-[var(--text)] mb-4 prizm-ui-noselect">
               Every format
             </h2>
-            <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--background)]">
+            <div className="divide-y divide-[var(--border)] rounded-2xl bg-[var(--background)]">
               {([
                 ['HEX (sRGB 24-bit)', formats.strings.hex],
-                ['RGB (0–255 Channels)', formats.strings.rgb],
+                ['RGB (0 to 255 Channels)', formats.strings.rgb],
                 ['HSL (Hue / Sat / Light)', formats.strings.hsl],
                 ['HSV / HSB (Hue / Sat / Value)', formats.strings.hsv],
                 ['HWB (Hue / Whiteness / Blackness)', formats.strings.hwb],
@@ -553,14 +551,14 @@ export function ColorExplorerPage() {
                     {label}
                   </span>
                   <div className="inline-flex items-center gap-2">
-                    <code className="font-mono text-xs font-semibold text-[var(--text)] select-text">
+                    <code className="font-mono text-xs font-medium text-[var(--text)] select-text">
                       {val}
                     </code>
                     <button
                       type="button"
                       onClick={() => copyFormat(label, val)}
                       aria-label={`Copy ${label}`}
-                      className="p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--panel)] cursor-pointer prizm-ui-noselect"
+                      className="p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--panel)] cursor-pointer prizm-ui-noselect min-w-10 min-h-10 inline-flex items-center justify-center"
                     >
                       <Copy size={12} />
                     </button>
@@ -580,7 +578,7 @@ export function ColorExplorerPage() {
             </h3>
             <div className="flex items-center gap-3.5">
               <div
-                className="w-14 h-14 rounded-2xl border border-[var(--border)] shrink-0 shadow-sm"
+                className="w-14 h-14 rounded-2xl shrink-0 shadow-sm bg-[var(--panel)]"
                 style={{ backgroundColor: activeColor }}
               />
               <div>
@@ -588,15 +586,15 @@ export function ColorExplorerPage() {
                   {activeColor}
                 </div>
                 <div className="text-xs text-[var(--text-secondary)] select-text">
-                  {info.temperature} &middot; {info.brightness}
+                  {info.temperature}, {info.brightness}
                 </div>
               </div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-2.5 text-xs">
-              <div className="font-semibold text-[var(--text)] flex items-center gap-1.5 prizm-ui-noselect">
+              <div className="font-medium text-[var(--text)] flex items-center gap-1.5 prizm-ui-noselect">
                 <CheckCircle2 size={14} className="text-[var(--accent)]" />
-                Accessibility Analysis
+                Accessibility analysis
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-[var(--text-secondary)] prizm-ui-noselect">vs White (#FFFFFF)</span>
@@ -611,7 +609,7 @@ export function ColorExplorerPage() {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[var(--text-secondary)] prizm-ui-noselect">Recommended Text</span>
+                <span className="text-[var(--text-secondary)] prizm-ui-noselect">Recommended text</span>
                 <span className="font-mono font-bold text-[var(--accent)] select-text">{textOnSwatch}</span>
               </div>
             </div>
@@ -625,7 +623,7 @@ export function ColorExplorerPage() {
           {/* 10 Quick Colors */}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 prizm-ui-noselect">
             <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-3 prizm-ui-noselect">
-              Quick Colors
+              Quick colors
             </h3>
             <div className="grid grid-cols-5 gap-2 prizm-ui-noselect">
               {QUICK_COLORS.map((hex) => (
@@ -651,7 +649,7 @@ export function ColorExplorerPage() {
             <button
               type="button"
               onClick={() => openColorMixer()}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-semibold text-xs cursor-pointer transition-opacity hover:opacity-90 prizm-ui-noselect"
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-medium text-xs cursor-pointer transition-opacity hover:opacity-90 prizm-ui-noselect min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Blend size={15} />
@@ -660,9 +658,9 @@ export function ColorExplorerPage() {
             <button
               type="button"
               onClick={() => navigate('contrast')}
-              className="w-full py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+              className="w-full py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
             >
-              Open in Contrast Checker &rarr;
+              Open in Contrast Checker
             </button>
           </div>
         </aside>

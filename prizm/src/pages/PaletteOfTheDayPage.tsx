@@ -213,20 +213,20 @@ export function PaletteOfTheDayPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-semibold mb-2">
+          <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-medium mb-2">
             <Sparkles size={13} />
-            <span>7,046,099,994,318 combinations · Harmonically Cohesive · Zero Duplicates</span>
+            <span>7,046,099,994,318 combinations, Harmonically Cohesive, Zero Duplicates</span>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text)]">
               {paletteTitle}
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)]">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)]">
               {isCustomRoll ? `Custom Roll #${drawCount}` : 'Featured Palette of the Day'}
             </span>
           </div>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Five distinct, harmonically balanced colors drawn without replacement from the {COLOR_CATALOG.length}+ Prizm catalog.
+            Five colors drawn each day from the {COLOR_CATALOG.length} named colors in the Prizm catalog.
           </p>
         </div>
 
@@ -234,7 +234,7 @@ export function PaletteOfTheDayPage() {
           <button
             type="button"
             onClick={handleReroll}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer shadow-md"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer shadow-md min-h-10"
           >
             <Shuffle size={14} />
             Randomize 5 Colors
@@ -243,24 +243,24 @@ export function PaletteOfTheDayPage() {
             <button
               type="button"
               onClick={handleRestoreOfficial}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer min-h-10"
             >
               <RotateCcw size={14} />
-              Featured Pick
+              Featured pick
             </button>
           )}
           <button
             type="button"
             onClick={handleSavePalette}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer min-h-10"
           >
             <Bookmark size={14} />
-            Save Palette
+            Save palette
           </button>
           <button
             type="button"
             onClick={handleLoadInPaletteMaker}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer min-h-10"
           >
             <Sliders size={14} />
             Palette Maker
@@ -268,7 +268,7 @@ export function PaletteOfTheDayPage() {
           <button
             type="button"
             onClick={handleOpenInDesignPreview}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer min-h-10"
           >
             <Layout size={14} />
             Design Preview
@@ -276,10 +276,10 @@ export function PaletteOfTheDayPage() {
           <button
             type="button"
             onClick={handleShareToFeed}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer min-h-10"
           >
             <Share2 size={14} />
-            Post Palette
+            Post palette
           </button>
         </div>
       </div>
@@ -304,12 +304,12 @@ export function PaletteOfTheDayPage() {
                         fg === '#FFFFFF' ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.35)',
                     }}
                   >
-                    #{idx + 1} · {entry.family || 'Catalog'}
+                    #{idx + 1}, {entry.family || 'Catalog'}
                   </span>
                   <button
                     type="button"
                     onClick={() => copyValue(entry.hex, entry.hex, copyId)}
-                    className="p-2 rounded-xl backdrop-blur-md transition-transform hover:scale-105 cursor-pointer"
+                    className="min-w-10 min-h-10 inline-flex items-center justify-center transition-colors cursor-pointer"
                     style={{
                       backgroundColor:
                         fg === '#FFFFFF' ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.35)',
@@ -324,7 +324,7 @@ export function PaletteOfTheDayPage() {
                   <div className="text-lg font-bold tracking-tight leading-snug">
                     {entry.name}
                   </div>
-                  <div className="text-sm font-mono font-semibold mt-0.5">
+                  <div className="text-sm font-mono font-medium mt-0.5">
                     {entry.hex}
                   </div>
                 </div>
@@ -336,13 +336,13 @@ export function PaletteOfTheDayPage() {
         <div className="px-5 py-3.5 bg-[var(--surface)] border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <Palette size={14} className="text-[var(--accent)]" />
-            <span className="font-semibold text-[var(--text)]">{paletteTitle}</span>
+            <span className="font-medium text-[var(--text)]">{paletteTitle}</span>
             <span>· 5 unique catalog slots (dark to light harmonic progression)</span>
           </div>
           <button
             type="button"
             onClick={handleCopyCssVariables}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-mono font-semibold text-[var(--text)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-mono font-medium text-[var(--text)] cursor-pointer min-h-10"
           >
             {copiedKey === 'css-vars' ? <Check size={13} /> : <Copy size={13} />}
             Copy CSS Variables
@@ -391,7 +391,7 @@ export function PaletteOfTheDayPage() {
                         key={fmt.label}
                         type="button"
                         onClick={() => copyValue(fmt.val, `${entry.name} ${fmt.label}`, fmtKey)}
-                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-left transition-colors cursor-pointer"
+                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-left transition-colors cursor-pointer min-h-10"
                       >
                         <span className="text-xs font-bold uppercase text-[var(--text-secondary)]">
                           {fmt.label}
@@ -412,7 +412,7 @@ export function PaletteOfTheDayPage() {
                     setActiveColor(entry.hex);
                     navigate('explorer');
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                 >
                   <Compass size={12} />
                   Explore
@@ -420,7 +420,7 @@ export function PaletteOfTheDayPage() {
                 <button
                   type="button"
                   onClick={() => saveColorToAccount(entry.hex, entry.name)}
-                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                   title={`Save ${entry.name}`}
                 >
                   <Bookmark size={12} />
@@ -439,7 +439,7 @@ export function PaletteOfTheDayPage() {
             <div className="flex items-center gap-2">
               <History size={15} className="text-[var(--accent)]" />
               <h2 className="text-sm font-bold text-[var(--text)]">
-                Recent Palettes of the Day
+                Recent palettes of the day
               </h2>
             </div>
             <span className="text-xs text-[var(--text-secondary)]">

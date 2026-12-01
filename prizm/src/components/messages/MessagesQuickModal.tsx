@@ -81,7 +81,7 @@ export function MessagesQuickModal({ open, onClose }: { open: boolean; onClose: 
               Messages
             </h2>
             <span
-              className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-xs font-semibold text-emerald-300"
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 text-xs font-medium text-emerald-300"
               title="End-to-end encrypted with ECDH P-256 + AES-GCM. Prizm stores only ciphertext."
             >
               <ShieldCheck size={11} />
@@ -93,7 +93,7 @@ export function MessagesQuickModal({ open, onClose }: { open: boolean; onClose: 
             type="button"
             onClick={onClose}
             aria-label="Close messages"
-            className="p-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="p-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10 inline-flex items-center justify-center"
           >
             <X size={16} />
           </button>

@@ -305,19 +305,19 @@ export function DeveloperPortalCatalog({
       <div className="portal-hero-shimmer rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm">
         <div className="px-5 sm:px-6 pt-5 pb-4 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div className="max-w-2xl">
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--portal-ink)]">
-              Developer Marketplace
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--portal-ink)]">
+              Developer marketplace
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-[var(--portal-muted)] leading-relaxed">
               Documented components, templates, snippets and CLIs for color-driven interfaces. Items marked
-              {' '}<span className="font-semibold text-[var(--portal-ink)]">Runs in IDE</span>{' '}open in the Sandbox;
+              {' '}<span className="font-medium text-[var(--portal-ink)]">Runs in IDE</span>{' '}open in the Sandbox;
               everything downloads as plain source you own.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             {!loading && items.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[var(--portal-border)] text-xs font-semibold text-[var(--portal-ink)] tabular-nums">
+              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-border)] text-xs font-medium text-[var(--portal-ink)] tabular-nums">
                 <Unlock size={13} className="text-[var(--portal-emerald)]" />
                 {unlockedCount} of {items.length} unlocked
                 <span className="text-[var(--portal-muted)] font-medium">· {effectivePlanLabel}</span>
@@ -327,10 +327,10 @@ export function DeveloperPortalCatalog({
               <button
                 type="button"
                 onClick={onOpenProUpgrade}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--portal-accent)] text-white text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer shadow-sm"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--portal-accent)] text-[var(--color-field-ink)] text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer shadow-sm min-h-10"
               >
                 <Crown size={14} />
-                <span>Get everything with Pro · $10/mo</span>
+                <span>Get everything with Pro, $10/mo</span>
               </button>
             )}
           </div>
@@ -348,17 +348,16 @@ export function DeveloperPortalCatalog({
                 type="button"
                 onClick={() => setCategory(f.id)}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer min-h-10 ${
                   active
-                    ? 'bg-[var(--portal-ink)] text-white'
+                    ? 'bg-[var(--portal-ink)] text-[var(--color-field-ink)]'
                     : 'bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] hover:text-[var(--portal-ink)] border border-[var(--portal-border)]'
-                }`}
-              >
+                }`}>
                 <span>{f.label}</span>
                 {items.length > 0 && (
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-white text-[var(--portal-muted)]'
+                    className={`text-xs px-1.5 py-0.5 rounded-full tabular-nums ${
+                      active ? 'bg-[var(--portal-surface)]/20 text-[var(--color-field-ink)]' : 'bg-[var(--portal-surface)] text-[var(--portal-muted)]'
                     }`}
                   >
                     {count}
@@ -402,12 +401,12 @@ export function DeveloperPortalCatalog({
           ))}
         </div>
       ) : loadError ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm font-medium text-rose-900">{loadError}</div>
+        <div className="rounded-2xl border border-[var(--portal-border)] bg-rose-50 p-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-sm font-medium text-[var(--danger)]">{loadError}</div>
           <button
             type="button"
             onClick={fetchCatalog}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-rose-200 text-xs font-semibold text-rose-900 hover:bg-rose-100 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-border)] text-xs font-medium text-[var(--danger)] hover:bg-[var(--portal-surface-muted)] cursor-pointer min-h-10"
           >
             <RefreshCw size={13} />
             <span>Retry</span>
@@ -431,8 +430,8 @@ export function DeveloperPortalCatalog({
             const runLabel = item.runnableInIde
               ? 'Runs in IDE'
               : item.category === 'cli'
-                ? 'Node CLI · run locally'
-                : 'Library · use in your build';
+                ? 'Node CLI, run locally'
+                : 'Library, use in your build';
             const swatches = (item.previewColors || []).slice(0, 5);
 
             return (
@@ -441,15 +440,15 @@ export function DeveloperPortalCatalog({
                 style={staggerStyle}
                 className="portal-card-hover portal-stagger-in rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] flex flex-col overflow-hidden shadow-xs"
               >
-                {/* Palette ribbon */}
-                <div className="flex h-1.5" aria-hidden="true">
+                {/* The item's own palette, shown as a swatch row (content, not a decorative stripe) */}
+                <div className="flex h-12" aria-hidden="true">
                   {swatches.map((hex, cIdx) => (
                     <span key={`${item.id}-color-${cIdx}`} className="flex-1" style={{ backgroundColor: hex }} />
                   ))}
                 </div>
 
                 <div className="p-5 flex-1 flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[var(--portal-muted)]">
+                  <div className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--portal-muted)]">
                     <span className="inline-flex items-center gap-1.5 uppercase tracking-wider">
                       {item.category === 'cli' ? (
                         <Terminal size={12} className="text-[var(--portal-accent)]" />
@@ -468,11 +467,11 @@ export function DeveloperPortalCatalog({
                     </p>
                   </div>
 
-                  <div className="mt-auto flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                  <div className="mt-auto flex flex-wrap items-center gap-1.5 text-xs font-medium">
                     <span
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
                         item.runnableInIde
-                          ? 'bg-sky-50 text-sky-800 border-sky-200'
+                          ? 'bg-[var(--portal-surface-muted)] text-sky-800 border-[var(--portal-border)]'
                           : 'bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border-[var(--portal-border)]'
                       }`}
                     >
@@ -495,7 +494,7 @@ export function DeveloperPortalCatalog({
                     {item.techStack.slice(0, 2).map((tech) => (
                       <span
                         key={tech}
-                        className="px-2 py-0.5 rounded-md border bg-white text-[var(--portal-muted)] border-[var(--portal-border)]"
+                        className="px-2 py-0.5 rounded-md border bg-[var(--portal-surface)] text-[var(--portal-muted)] border-[var(--portal-border)]"
                       >
                         {tech}
                       </span>
@@ -507,7 +506,7 @@ export function DeveloperPortalCatalog({
                 <div className="px-5 py-3.5 border-t border-[var(--portal-border)] bg-[var(--portal-surface-muted)]/60 flex items-center justify-between gap-3">
                   {item.unlocked ? (
                     <>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--portal-emerald)]">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--portal-emerald)]">
                         <Check size={12} />
                         {hasProAccess ? 'Included with Pro' : 'Unlocked'}
                       </span>
@@ -516,7 +515,7 @@ export function DeveloperPortalCatalog({
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleFetchSourceAndAct(item, 'inspect')}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--portal-border)] bg-white hover:border-[var(--portal-accent)] text-xs font-semibold text-[var(--portal-ink)] transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] hover:border-[var(--portal-accent)] text-xs font-medium text-[var(--portal-ink)] transition-colors cursor-pointer disabled:opacity-50 min-h-10"
                         >
                           <FileCode2 size={13} />
                           <span>Source</span>
@@ -526,7 +525,7 @@ export function DeveloperPortalCatalog({
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleFetchSourceAndAct(item, 'ide')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--portal-accent)] text-white text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--portal-accent)] text-[var(--color-field-ink)] text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-50 min-h-10"
                           >
                             <Play size={13} />
                             <span>{isBusy ? 'Opening...' : 'Open in IDE'}</span>
@@ -537,20 +536,20 @@ export function DeveloperPortalCatalog({
                   ) : (
                     <>
                       <div className="leading-tight">
-                        <div className="text-sm font-extrabold text-[var(--portal-ink)] tabular-nums">{formattedPrice}</div>
+                        <div className="text-sm font-bold text-[var(--portal-ink)] tabular-nums">{formattedPrice}</div>
                         <button
                           type="button"
                           onClick={onOpenProUpgrade}
-                          className="text-[10px] font-semibold text-[var(--portal-accent)] hover:underline cursor-pointer"
+                          className="text-xs font-medium text-[var(--portal-accent)] hover:underline cursor-pointer"
                         >
-                          one-time · or included with Pro
+                          one-time, or included with Pro
                         </button>
                       </div>
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => handlePurchaseItem(item)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--portal-ink)] text-white text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--portal-ink)] text-[var(--color-field-ink)] text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 min-h-10"
                       >
                         <Lock size={12} />
                         <span>{isBusy ? 'Starting checkout...' : 'Unlock'}</span>
@@ -581,16 +580,16 @@ export function DeveloperPortalCatalog({
             <div className="px-5 py-4 border-b border-[var(--portal-border)] bg-[var(--portal-surface-muted)] flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white border border-[var(--portal-border)] text-[var(--portal-accent)]">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--portal-surface)] border border-[var(--portal-border)] text-[var(--portal-accent)]">
                     {inspectedItem.badge}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Unlocked Source
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--portal-surface-muted)] text-[var(--success)] border border-[var(--portal-border)]">
+                    Unlocked source
                   </span>
                 </div>
                 <h3
                   id="portal-inspector-title"
-                  className="text-base sm:text-lg font-extrabold text-[var(--portal-ink)] truncate"
+                  className="text-base sm:text-lg font-bold text-[var(--portal-ink)] truncate"
                 >
                   {inspectedItem.title}
                 </h3>
@@ -611,7 +610,7 @@ export function DeveloperPortalCatalog({
                       setInspectedItem(null);
                       showToast(`Loaded "${inspectedItem.title}" into Sandbox IDE`, 'success');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--portal-accent)] text-white text-xs font-bold hover:opacity-95 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--portal-accent)] text-[var(--color-field-ink)] text-xs font-bold hover:opacity-95 cursor-pointer min-h-10"
                   >
                     <Play size={13} />
                     <span>Load in IDE</span>
@@ -621,17 +620,17 @@ export function DeveloperPortalCatalog({
                 <button
                   type="button"
                   onClick={() => handleDownloadBundle(inspectedItem)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--portal-ink)] text-white text-xs font-bold hover:opacity-90 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--portal-ink)] text-[var(--color-field-ink)] text-xs font-bold hover:opacity-90 cursor-pointer min-h-10"
                 >
                   <FolderArchive size={13} />
-                  <span>Download All Bundle</span>
+                  <span>Download all bundle</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setInspectedItem(null)}
                   aria-label="Close source inspector"
-                  className="p-1.5 rounded-xl text-[var(--portal-muted)] hover:text-[var(--portal-ink)] hover:bg-white cursor-pointer"
+                  className="p-1.5 rounded-xl text-[var(--portal-muted)] hover:text-[var(--portal-ink)] hover:bg-[var(--portal-surface)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                 >
                   <X size={18} />
                 </button>
@@ -640,7 +639,7 @@ export function DeveloperPortalCatalog({
 
             {/* Install Command Bar (if CLI / npm package) */}
             {inspectedItem.installCommand && (
-              <div className="px-5 py-2.5 border-b border-[var(--portal-border)] bg-white flex flex-wrap items-center justify-between gap-2">
+              <div className="px-5 py-2.5 border-b border-[var(--portal-border)] bg-[var(--portal-surface)] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Terminal size={13} className="text-[var(--portal-accent)] shrink-0" />
                   <code className="prizm-portal-code text-xs text-[var(--portal-ink)] truncate">
@@ -652,7 +651,7 @@ export function DeveloperPortalCatalog({
                   onClick={() =>
                     handleCopyValue('install-cmd', inspectedItem.installCommand || '', 'CLI command')
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] text-[11px] font-semibold text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] text-xs font-medium text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer shrink-0 min-h-10"
                 >
                   {copiedKey === 'install-cmd' ? (
                     <Check size={12} className="text-[var(--portal-emerald)]" />
@@ -676,12 +675,11 @@ export function DeveloperPortalCatalog({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setInspectedFile(fileKey)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer min-h-10 ${
                         active
                           ? 'bg-[var(--portal-surface)] text-[var(--portal-accent)] border border-[var(--portal-border)] shadow-xs'
                           : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)] border border-transparent'
-                      }`}
-                    >
+                      }`}>
                       {fileKey}
                     </button>
                   );
@@ -699,7 +697,7 @@ export function DeveloperPortalCatalog({
                         currentInspectedFile
                       )
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-white text-[11px] font-semibold text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-xs font-medium text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer min-h-10"
                   >
                     {copiedKey === `file-${currentInspectedFile}` ? (
                       <Check size={12} className="text-[var(--portal-emerald)]" />
@@ -719,17 +717,17 @@ export function DeveloperPortalCatalog({
                       );
                       showToast(`Downloaded ${baseFilename}`, 'success');
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-white text-[11px] font-semibold text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-xs font-medium text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer min-h-10"
                   >
                     <Download size={12} />
-                    <span>Download File</span>
+                    <span>Download file</span>
                   </button>
                 </div>
               )}
             </div>
 
             {/* Selectable Code Viewer */}
-            <div className="flex-1 overflow-auto bg-[#FDFEFF] p-4 sm:p-5">
+            <div className="flex-1 overflow-auto bg-[var(--portal-surface)] p-4 sm:p-5">
               <pre className="prizm-portal-code text-xs leading-relaxed text-[var(--portal-ink)] whitespace-pre overflow-x-auto">
                 <code>{currentInspectedCode}</code>
               </pre>

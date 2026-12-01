@@ -52,8 +52,8 @@ export function CookieConsentBanner() {
           <Cookie size={20} />
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-sm font-semibold text-[var(--text)]">
-            Cookie & Storage Choices
+          <h2 className="text-sm font-medium text-[var(--text)]">
+            Cookie & storage choices
           </h2>
           <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
             Prizm uses essential session cookies for authentication, plus optional local storage to preserve your active palette, colors, and theme between visits.
@@ -65,7 +65,7 @@ export function CookieConsentBanner() {
         <div className="mt-3.5 pt-3.5 border-t border-[var(--border)] space-y-3 prizm-modal-enter">
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
             <div className="min-w-0 pr-3">
-              <div className="text-xs font-semibold text-[var(--text)]">Essential Session State</div>
+              <div className="text-xs font-medium text-[var(--text)]">Essential session state</div>
               <div className="text-xs text-[var(--text-secondary)]">Required for login sessions and API security.</div>
             </div>
             <span className="shrink-0 text-xs font-medium text-[var(--accent)] bg-[var(--accent-soft)] px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -76,8 +76,8 @@ export function CookieConsentBanner() {
 
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
             <div className="min-w-0 pr-3">
-              <div id="cookie-pref-label" className="text-xs font-semibold text-[var(--text)]">
-                Workspace Preferences
+              <div id="cookie-pref-label" className="text-xs font-medium text-[var(--text)]">
+                Workspace preferences
               </div>
               <div className="text-xs text-[var(--text-secondary)]">
                 Preserves active color, palette, and theme locally.
@@ -103,8 +103,8 @@ export function CookieConsentBanner() {
 
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
             <div className="min-w-0 pr-3">
-              <div id="cookie-analytics-label" className="text-xs font-semibold text-[var(--text)]">
-                Anonymous Telemetry
+              <div id="cookie-analytics-label" className="text-xs font-medium text-[var(--text)]">
+                Anonymous telemetry
               </div>
               <div className="text-xs text-[var(--text-secondary)]">
                 Helps diagnose performance and color rendering.
@@ -134,7 +134,7 @@ export function CookieConsentBanner() {
         <button
           type="button"
           onClick={() => setCustomizeOpen((o) => !o)}
-          className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors cursor-pointer py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-lg px-1.5"
+          className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors cursor-pointer py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-lg px-1.5 min-h-10"
         >
           <span>Customize</span>
           {customizeOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -145,26 +145,26 @@ export function CookieConsentBanner() {
             <button
               type="button"
               onClick={handleSaveCustom}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
             >
               <Check size={14} />
-              Save Choices
+              Save choices
             </button>
           ) : (
             <>
               <button
                 type="button"
                 onClick={handleDeclineAll}
-                className="px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                className="px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
               >
                 Decline
               </button>
               <button
                 type="button"
                 onClick={handleAcceptAll}
-                className="px-3.5 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                className="px-3.5 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
               >
-                Accept All
+                Accept all
               </button>
             </>
           )}

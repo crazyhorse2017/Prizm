@@ -227,11 +227,11 @@ export function UpdatesPage() {
       <section className="rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-xs font-semibold text-[var(--accent)]">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-xs font-medium text-[var(--accent)]">
               <History size={14} />
-              <span>Release Log &amp; Changelog</span>
+              <span>Release log &amp; changelog</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--text)] tracking-tight">Updates</h1>
+            <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)] tracking-tight">Updates</h1>
             <p className="text-sm text-[var(--text-secondary)]">Every feature launch, fix and security update to Prizm, with dates.</p>
           </div>
 
@@ -250,10 +250,10 @@ export function UpdatesPage() {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold shadow-sm hover:opacity-95 cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium shadow-sm hover:opacity-95 cursor-pointer min-h-10"
               >
                 <Plus size={15} />
-                <span>Post Update</span>
+                <span>Post update</span>
               </button>
             ) : null}
           </div>
@@ -267,7 +267,7 @@ export function UpdatesPage() {
       ) : combinedUpdates.length === 0 ? (
         <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-10 text-center space-y-2">
           <History size={28} className="mx-auto text-[var(--text-secondary)]" />
-          <div className="text-sm font-semibold text-[var(--text)]">No updates match this filter</div>
+          <div className="text-sm font-medium text-[var(--text)]">No updates match this filter</div>
           <p className="text-xs text-[var(--text-secondary)]">
             Switch to All Categories to view all published release notes.
           </p>
@@ -318,7 +318,7 @@ export function UpdatesPage() {
                           onClick={() => openEditModal(entry)}
                           title="Edit update"
                           aria-label={`Edit ${entry.title}`}
-                          className="p-1.5 rounded-lg bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                          className="p-1.5 rounded-lg bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                         >
                           <Edit3 size={13} />
                         </button>
@@ -327,7 +327,7 @@ export function UpdatesPage() {
                           onClick={() => void handleDeleteUpdate(entry)}
                           title="Delete update"
                           aria-label={`Delete ${entry.title}`}
-                          className="p-1.5 rounded-lg bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--danger)] text-[var(--text-secondary)] hover:text-[var(--danger)] cursor-pointer"
+                          className="p-1.5 rounded-lg bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--danger)] text-[var(--text-secondary)] hover:text-[var(--danger)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -347,7 +347,7 @@ export function UpdatesPage() {
                     <button
                       type="button"
                       onClick={() => openUserProfile(entry.authorUsername!)}
-                      className="font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+                      className="font-medium text-[var(--accent)] hover:underline cursor-pointer"
                     >
                       @{entry.authorUsername}
                     </button>
@@ -376,7 +376,7 @@ export function UpdatesPage() {
                     type="button"
                     onClick={() => setEditorOpen(false)}
                     aria-label="Close modal"
-                    className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                    className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                   >
                     <X size={16} />
                   </button>
@@ -399,6 +399,7 @@ export function UpdatesPage() {
                         Version (optional)
                       </label>
                       <input
+            aria-label="V5.1"
                         type="text"
                         value={versionInput}
                         onChange={(e) => setVersionInput(e.target.value)}
@@ -426,6 +427,7 @@ export function UpdatesPage() {
                       Headline
                     </label>
                     <input
+            aria-label="Short update headline"
                       type="text"
                       value={titleInput}
                       onChange={(e) => setTitleInput(e.target.value)}
@@ -441,6 +443,7 @@ export function UpdatesPage() {
                       What changed?
                     </label>
                     <textarea
+            aria-label="Describe what was added, improved, or fixed"
                       value={summaryInput}
                       onChange={(e) => setSummaryInput(e.target.value)}
                       rows={4}
@@ -455,14 +458,14 @@ export function UpdatesPage() {
                     <button
                       type="button"
                       onClick={() => setEditorOpen(false)}
-                      className="px-4 py-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-h-10"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={saving}
-                      className="px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-95 disabled:opacity-50 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium hover:opacity-95 disabled:opacity-50 cursor-pointer min-h-10"
                     >
                       {saving ? 'Saving...' : editingEntry ? 'Save Changes' : 'Publish Update'}
                     </button>

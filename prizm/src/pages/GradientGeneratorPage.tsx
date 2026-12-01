@@ -207,7 +207,7 @@ export function GradientGeneratorPage() {
   const quietBtn =
     'inline-flex items-center gap-1.5 h-10 px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer prizm-ui-noselect';
   const segBtn = (on: boolean) =>
-    `h-9 px-4 text-sm font-medium cursor-pointer prizm-ui-noselect ${
+    `h-10 px-4 text-sm font-medium cursor-pointer prizm-ui-noselect ${
       on ? 'bg-[var(--text)] text-[var(--background)]' : 'text-[var(--text)] hover:bg-[var(--panel)]'
     }`;
   const summary =
@@ -365,7 +365,7 @@ export function GradientGeneratorPage() {
                       type="button"
                       onClick={() => setConfig((p) => ({ ...p, angle: deg }))}
                       aria-pressed={config.angle === deg}
-                      className={`h-8 px-3 font-mono text-sm cursor-pointer prizm-ui-noselect ${
+                      className={`h-10 px-3 font-mono text-sm cursor-pointer prizm-ui-noselect ${
                         config.angle === deg
                           ? 'bg-[var(--text)] text-[var(--background)]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'

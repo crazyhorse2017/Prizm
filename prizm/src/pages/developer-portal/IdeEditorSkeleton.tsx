@@ -22,11 +22,11 @@ export function EditorLoadingSkeleton({ label = 'Loading syntax engine and edito
     <div
       role="status"
       aria-live="polite"
-      className="absolute inset-0 flex flex-col bg-[#FDFEFF] px-4 py-3"
+      className="absolute inset-0 flex flex-col bg-[var(--portal-surface)] px-4 py-3"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs text-[var(--portal-muted)]">Preparing your workspace...</span>
-        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+        <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--portal-surface-muted)] text-[var(--portal-accent)] border border-[var(--portal-border)]">
           Initializing editor
         </span>
       </div>

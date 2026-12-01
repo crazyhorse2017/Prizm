@@ -180,7 +180,7 @@ export const FEATURED_BADGES: readonly FeaturedBadge[] = [
     logo: (
       <LogoCircle>
         <span
-          className="text-xs font-black leading-none"
+          className="text-xs font-bold leading-none"
           style={{ color: 'var(--badge-bg)', fontFamily: 'Arial, Helvetica, sans-serif' }}
         >
           G

@@ -135,7 +135,7 @@ export function ColorMixerModal() {
                 Linear-sRGB Color Mixer
               </h2>
               <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                Blend 2–6 pigments physically in linearized sRGB light space without murky grey collapse.
+                Blend 2 to 6 pigments physically in linearized sRGB light space without murky grey collapse.
               </p>
             </div>
           </div>
@@ -143,7 +143,7 @@ export function ColorMixerModal() {
             type="button"
             onClick={closeColorMixer}
             aria-label="Close Color Mixer"
-            className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+            className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
           >
             <X size={18} />
           </button>
@@ -156,8 +156,8 @@ export function ColorMixerModal() {
               className="p-6 min-h-[168px] flex flex-col justify-between transition-colors"
               style={{ backgroundColor: mixedHex, color: recommendedTextColor(mixedHex) }}
             >
-              <span className="text-xs font-semibold uppercase tracking-widest opacity-80">
-                Blended Result
+              <span className="text-xs font-medium uppercase tracking-widest opacity-80">
+                Blended result
               </span>
               <div>
                 <div className="text-3xl font-mono font-bold tracking-tight">{mixedHex}</div>
@@ -178,9 +178,9 @@ export function ColorMixerModal() {
                   key={item.label}
                   type="button"
                   onClick={() => copyVal(item.label, item.val)}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs cursor-pointer transition-colors"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs cursor-pointer transition-colors min-h-10"
                 >
-                  <span className="text-[var(--text-secondary)] font-semibold">{item.label}</span>
+                  <span className="text-[var(--text-secondary)] font-medium">{item.label}</span>
                   <span className="font-mono text-[var(--text)] flex items-center gap-1.5">
                     {item.val}
                     <Copy size={12} className="text-[var(--text-secondary)]" />
@@ -211,7 +211,7 @@ export function ColorMixerModal() {
                       <button
                         type="button"
                         onClick={() => openColorPicker(slot.hex, (chosen) => updateSlotHex(slot.id, chosen))}
-                        className="font-mono text-sm font-semibold text-[var(--text)] hover:text-[var(--accent)] cursor-pointer"
+                        className="font-mono text-sm font-medium text-[var(--text)] hover:text-[var(--accent)] cursor-pointer"
                       >
                         {slot.hex}
                       </button>
@@ -234,7 +234,7 @@ export function ColorMixerModal() {
                       type="button"
                       onClick={() => removeSlot(slot.id)}
                       aria-label="Remove mix color"
-                      className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--panel)] self-end sm:self-center cursor-pointer"
+                      className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--panel)] self-end sm:self-center cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                     >
                       <Trash2 size={15} />
                     </button>
@@ -252,9 +252,9 @@ export function ColorMixerModal() {
                 <button
                   type="button"
                   onClick={() => openColorPicker(activeColor, (chosen) => addSlot(chosen))}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
                 >
-                  <Plus size={14} /> Custom Picker
+                  <Plus size={14} /> Custom picker
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -280,18 +280,18 @@ export function ColorMixerModal() {
                   setActiveColor(mixedHex);
                   showToast(`Active color set to ${mixedHex}`);
                 }}
-                className="px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] cursor-pointer min-h-10"
               >
                 Use as Active Color
               </button>
               <button
                 type="button"
                 onClick={() => saveColorToAccount(mixedHex, `Mix ${mixedHex}`)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 cursor-pointer min-h-10"
                 style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 <Bookmark size={15} />
-                Save Mixed Color
+                Save mixed color
               </button>
             </div>
           </div>

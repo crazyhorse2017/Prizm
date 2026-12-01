@@ -117,7 +117,7 @@ export function ExpandedPostView({
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer shrink-0 min-h-10"
           >
             <ArrowLeft size={14} /> Back to feed
           </button>
@@ -171,7 +171,7 @@ export function ExpandedPostView({
             >
               <img
                 src={currentImage}
-                alt={`${post.title} — image ${imageIndex + 1}`}
+                alt={`${post.title}. Image ${imageIndex + 1}`}
                 className="max-w-full max-h-[60vh] lg:max-h-full object-contain"
               />
               <span className="absolute top-3 right-3 p-1.5 rounded-lg bg-black/60 text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">

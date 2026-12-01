@@ -38,7 +38,7 @@ export function ConfirmModal() {
               <AlertTriangle size={20} />
             </div>
             <div>
-              <h3 id="prizm-confirm-title" className="text-base font-semibold text-[var(--text)]">
+              <h3 id="prizm-confirm-title" className="text-base font-medium text-[var(--text)]">
                 {title}
               </h3>
             </div>
@@ -47,7 +47,7 @@ export function ConfirmModal() {
             type="button"
             onClick={() => resolve(false)}
             aria-label="Close confirmation dialog"
-            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
           >
             <X size={16} />
           </button>
@@ -59,14 +59,14 @@ export function ConfirmModal() {
           <button
             type="button"
             onClick={() => resolve(false)}
-            className="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] transition-colors cursor-pointer min-h-10"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={() => resolve(true)}
-            className="px-4 py-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 cursor-pointer"
+            className="px-4 py-2 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 cursor-pointer min-h-10"
             style={{
               backgroundColor: destructive ? 'var(--danger)' : 'var(--accent)',
               color: destructive ? '#FFFFFF' : 'var(--accent-contrast)',

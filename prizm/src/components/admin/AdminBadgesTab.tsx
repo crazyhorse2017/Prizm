@@ -329,18 +329,18 @@ export function AdminBadgesTab({
       <div className="lg:col-span-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-[var(--text)] flex items-center gap-2">
+            <h2 className="text-sm font-medium text-[var(--text)] flex items-center gap-2">
               <Award size={16} className="text-[var(--accent)]" />
-              <span>Badge Catalog &amp; Ranking</span>
+              <span>Badge Catalog &amp; ranking</span>
             </h2>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Badges display in rank order (1st, 2nd, 3rd...). Badge slots: members 3 · Admins 5 · Owner &amp; Co-Owner 7.
+              Badges display in rank order (1st, 2nd, 3rd...). Badge slots: members 3, Admins 5, Owner &amp; Co-Owner 7.
             </p>
           </div>
           <button
             type="button"
             onClick={() => resetForm()}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] cursor-pointer min-h-10"
           >
             <Plus size={13} /> New
           </button>
@@ -380,7 +380,7 @@ export function AdminBadgesTab({
                     />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[var(--text)] truncate flex items-center gap-1.5">
+                    <div className="text-xs font-medium text-[var(--text)] truncate flex items-center gap-1.5">
                       <span className="truncate">{badge.name}</span>
                       {isPresetBadgeId(badge.id) && (
                         <span className="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] shrink-0">
@@ -391,7 +391,7 @@ export function AdminBadgesTab({
                     <div className="text-xs text-[var(--text-secondary)] truncate">
                       {badge.description
                         ? `Tooltip: "${badge.description}"`
-                        : 'Admin-only name · no public tooltip'}
+                        : 'Admin-only name, no public tooltip'}
                     </div>
                   </div>
                 </div>
@@ -403,7 +403,7 @@ export function AdminBadgesTab({
                     onClick={() => void handleMoveRank(idx, -1)}
                     title="Move higher priority"
                     aria-label={`Move ${badge.name} up`}
-                    className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text)] disabled:opacity-35 cursor-pointer"
+                    className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text)] disabled:opacity-35 cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                   >
                     <ArrowUp size={13} />
                   </button>
@@ -413,7 +413,7 @@ export function AdminBadgesTab({
                     onClick={() => void handleMoveRank(idx, 1)}
                     title="Move lower priority"
                     aria-label={`Move ${badge.name} down`}
-                    className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text)] disabled:opacity-35 cursor-pointer"
+                    className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text)] disabled:opacity-35 cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                   >
                     <ArrowDown size={13} />
                   </button>
@@ -433,7 +433,7 @@ export function AdminBadgesTab({
                     }}
                     title="Edit badge"
                     aria-label={`Edit ${badge.name}`}
-                    className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                   >
                     <Edit3 size={13} />
                   </button>
@@ -442,7 +442,7 @@ export function AdminBadgesTab({
                     onClick={() => void handleDeleteBadge(badge)}
                     title="Delete badge"
                     aria-label={`Delete ${badge.name}`}
-                    className="p-1.5 rounded-lg border border-[var(--danger)]/35 bg-[var(--danger)]/10 text-[var(--danger)] hover:bg-[var(--danger)]/20 cursor-pointer"
+                    className="p-1.5 rounded-lg border border-[var(--danger)]/35 bg-[var(--danger)]/10 text-[var(--danger)] hover:bg-[var(--danger)]/20 cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -458,7 +458,7 @@ export function AdminBadgesTab({
         {/* Badge Studio Editor */}
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[var(--text)]">
+            <h3 className="text-sm font-medium text-[var(--text)]">
               {editingId ? 'Edit Badge' : 'Create Badge'}
             </h3>
             <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--panel)] border border-[var(--border)]">
@@ -479,6 +479,7 @@ export function AdminBadgesTab({
                 Badge Name (Admin Only) *
               </label>
               <input
+            aria-label="E.g. Color Architect"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -522,6 +523,7 @@ export function AdminBadgesTab({
                 )}
               </div>
               <input
+            aria-label="Leave empty for icon-only"
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -532,19 +534,19 @@ export function AdminBadgesTab({
             </div>
             <div>
               <label className="block text-xs text-[var(--text-secondary)] mb-1">
-                Icon Color
+                Icon color
               </label>
               <button
                 type="button"
                 onClick={() => openColorPicker(colorHex, (hex) => setColorHex(hex))}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-xs cursor-pointer"
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-xs cursor-pointer min-h-10"
               >
                 <span className="flex items-center gap-2">
                   <span
                     className="w-4 h-4 rounded-sm border border-white/20"
                     style={{ backgroundColor: resolvedColorHex }}
                   />
-                  <span>Pick Color</span>
+                  <span>Pick color</span>
                 </span>
                 <span className="font-mono text-xs text-[var(--text-secondary)] flex items-center gap-1">
                   {colorHex} <Pipette size={11} />
@@ -578,7 +580,7 @@ export function AdminBadgesTab({
                     onClick={() => setIconGridExpanded(false)}
                     aria-label="Collapse icon catalog"
                     title="Collapse icon catalog"
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] text-xs text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] text-xs text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-h-10"
                   >
                     <ChevronUp size={12} /> Collapse
                   </button>
@@ -617,7 +619,7 @@ export function AdminBadgesTab({
                       />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
+                        className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
                       >
                         {hoverText}
                       </span>
@@ -635,7 +637,7 @@ export function AdminBadgesTab({
                     <ChevronDown size={16} />
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
+                      className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
                     >
                       Show all {BADGE_ICON_CATALOG.length} icons
                     </span>
@@ -663,8 +665,8 @@ export function AdminBadgesTab({
                 }`}
               >
                 {parsedCustomSvg
-                  ? `Custom SVG active (${parsedCustomSvg.shapes.length} shape${parsedCustomSvg.shapes.length === 1 ? '' : 's'}) — overriding built-in icon.`
-                  : 'Could not parse valid <svg> shapes — falling back to built-in icon.'}
+                  ? `Custom SVG active (${parsedCustomSvg.shapes.length} shape${parsedCustomSvg.shapes.length === 1 ? '' : 's'}). Overriding built-in icon.`
+                  : 'Could not parse valid <svg> shapes. Falling back to built-in icon.'}
               </p>
             )}
           </div>
@@ -674,7 +676,7 @@ export function AdminBadgesTab({
               type="button"
               disabled={saving}
               onClick={() => void handleSaveBadge()}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-50 min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Check size={14} />
@@ -684,7 +686,7 @@ export function AdminBadgesTab({
               <button
                 type="button"
                 onClick={() => resetForm()}
-                className="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs text-[var(--text)] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs text-[var(--text)] cursor-pointer min-h-10"
               >
                 <RotateCcw size={13} /> Cancel
               </button>
@@ -696,7 +698,7 @@ export function AdminBadgesTab({
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-[var(--text)]">
+              <h3 className="text-sm font-medium text-[var(--text)]">
                 Assign Badges to User (Max {targetBadgeLimit})
               </h3>
               <p className="text-xs text-[var(--text-secondary)]">
@@ -704,7 +706,7 @@ export function AdminBadgesTab({
               </p>
             </div>
             {selectedTargetUser && (
-              <span className="text-xs font-mono font-semibold text-[var(--accent)]">
+              <span className="text-xs font-mono font-medium text-[var(--accent)]">
                 {selectedBadgeIds.length}/{targetBadgeLimit}
               </span>
             )}
@@ -712,6 +714,7 @@ export function AdminBadgesTab({
 
           <div className="relative">
             <input
+            aria-label="Search @username to assign badges"
               type="text"
               value={targetUserSearch}
               onChange={(e) => void handleSearchTargetUsers(e.target.value)}
@@ -725,9 +728,9 @@ export function AdminBadgesTab({
                     key={u.id}
                     type="button"
                     onClick={() => void selectUserForBadges(u)}
-                    className="w-full px-3 py-2 text-left text-xs hover:bg-[var(--surface)] flex items-center justify-between gap-2 cursor-pointer"
+                    className="w-full px-3 py-2 text-left text-xs hover:bg-[var(--surface)] flex items-center justify-between gap-2 cursor-pointer min-h-10"
                   >
-                    <span className="font-semibold text-[var(--text)]">
+                    <span className="font-medium text-[var(--text)]">
                       {u.display_name || u.displayName || u.username}
                     </span>
                     <span className="font-mono text-[var(--text-secondary)]">@{u.username}</span>
@@ -740,7 +743,7 @@ export function AdminBadgesTab({
           {selectedTargetUser && (
             <div className="space-y-3 pt-1">
               <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold text-[var(--text)]">
+                <div className="text-xs font-medium text-[var(--text)]">
                   @{selectedTargetUser.username}
                 </div>
                 <UserIdentityBadges
@@ -764,12 +767,11 @@ export function AdminBadgesTab({
                       key={b.id}
                       type="button"
                       onClick={() => toggleUserBadgeSelection(b.id)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer transition-colors min-h-10 ${
                         selected
-                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)] font-semibold'
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)] font-medium'
                           : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:text-[var(--text)]'
-                      }`}
-                    >
+                      }`}>
                       <BadgeGlyphIcon
                         svgMarkup={b.svgMarkup}
                         iconName={b.iconName}
@@ -788,7 +790,7 @@ export function AdminBadgesTab({
                 type="button"
                 disabled={assignSaving}
                 onClick={() => void handleSaveUserBadges()}
-                className="w-full py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="w-full py-2 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-50 min-h-10"
                 style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 {assignSaving ? 'Saving Badges...' : 'Save Assigned Badges'}

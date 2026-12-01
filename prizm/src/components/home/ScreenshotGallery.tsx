@@ -62,7 +62,7 @@ export function ScreenshotGallery() {
               </button>
               <figcaption className="px-4 py-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[var(--text)]">{shot.title}</div>
+                  <div className="text-sm font-medium text-[var(--text)]">{shot.title}</div>
                   <div className="text-xs text-[var(--text-secondary)] mt-0.5">{shot.caption}</div>
                 </div>
                 {shot.route && shot.route !== 'home' ? (
@@ -87,7 +87,7 @@ export function ScreenshotGallery() {
             type="button"
             onClick={() => setShowAll((v) => !v)}
             aria-expanded={showAll}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect min-h-10"
           >
             {showAll ? 'Show fewer' : `Show all ${PRIZM_SCREENSHOTS.length} screenshots`}
             <ChevronDown

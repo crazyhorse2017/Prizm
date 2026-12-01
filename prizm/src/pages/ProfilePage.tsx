@@ -99,6 +99,7 @@ function AutoGrowBioField({ value, onChange }: { value: string; onChange: (next:
   return (
     <div>
       <textarea
+            aria-label="Bio"
         ref={ref}
         value={value}
         onChange={(e) => onChange(e.target.value.slice(0, BIO_MAX_LENGTH))}
@@ -115,13 +116,13 @@ function AutoGrowBioField({ value, onChange }: { value: string; onChange: (next:
           aria-live="polite"
           className={`font-mono ${
             remaining <= 0
-              ? 'text-[var(--danger)] font-semibold'
+              ? 'text-[var(--danger)] font-medium'
               : remaining <= 20
                 ? 'text-amber-400'
                 : 'text-[var(--text-secondary)]'
           }`}
         >
-          {value.length}/{BIO_MAX_LENGTH} · {Math.max(0, remaining)} left
+          {value.length}/{BIO_MAX_LENGTH}, {Math.max(0, remaining)} left
         </span>
       </div>
     </div>
@@ -261,7 +262,7 @@ export function ProfilePage() {
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
             <User size={26} />
           </div>
-          <h1 className="text-2xl font-bold text-[var(--text)]">Your Prizm Profile</h1>
+          <h1 className="text-2xl font-bold text-[var(--text)]">Your Prizm profile</h1>
           <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
             Sign in to customize your profile, avatar, friends, and published palettes.
           </p>
@@ -269,7 +270,7 @@ export function ProfilePage() {
             <button
               type="button"
               onClick={() => requireAuth('Sign in or create an account to manage your profile.')}
-              className="px-6 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
+              className="px-6 py-2.5 rounded-xl text-sm font-medium cursor-pointer min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               Sign In / Create Account
@@ -330,7 +331,7 @@ export function ProfilePage() {
   const handleGenerateSvgAvatar = () => {
     const svgUrl = generatePromptAvatarSvg(avatarPrompt);
     setAvatarUrl(svgUrl);
-    showToast('Avatar generated — click Save Profile to apply');
+    showToast('Avatar generated. Click Save Profile to apply');
   };
 
   const closeEmailVerificationModal = () => {
@@ -455,7 +456,7 @@ export function ProfilePage() {
       }
       setFriendHandle('');
       if (res.data?.alreadyMutual) {
-        showToast('Friend request accepted — you are now mutual friends!', 'success');
+        showToast('Friend request accepted. You are now mutual friends!', 'success');
       } else if (res.data?.duplicate) {
         showToast('Friend request is already pending.', 'info');
       } else {
@@ -479,7 +480,7 @@ export function ProfilePage() {
         showToast(res.data?.error || 'Could not accept friend request.', 'error');
         return;
       }
-      showToast('Friend request accepted — you are now mutual friends!', 'success');
+      showToast('Friend request accepted. You are now mutual friends!', 'success');
     } finally {
       setBusyRequestId(null);
     }
@@ -565,9 +566,9 @@ export function ProfilePage() {
     const label = isOwner
       ? 'Owner'
       : isAdmin || isMaggie
-        ? 'Staff · Unlimited'
+        ? 'Staff, Unlimited'
         : isModerator
-          ? 'Moderator · Pro'
+          ? 'Moderator, Pro'
           : isPaidTier(planTier)
             ? user.effectivePlanLabel || entitlements.label || 'Paid'
             : 'Free';
@@ -582,9 +583,9 @@ export function ProfilePage() {
     <div data-clarity-mask="true" className="prizm-page-enter space-y-6 pb-12 max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-4 prizm-ui-noselect">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Profile Studio</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Manage identity, custom avatar, plan subscription, vault payment methods, and real @username connections.
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Profile</h1>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">
+            Your name, avatar, plan, saved cards and friends.
           </p>
         </div>
 
@@ -593,16 +594,16 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={() => openUserProfile(user.username)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
           >
-            <Eye size={14} /> View Public Profile
+            <Eye size={14} /> View public profile
           </button>
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
           >
-            <LogOut size={14} /> Sign Out
+            <LogOut size={14} /> Sign out
           </button>
         </div>
       </div>
@@ -625,21 +626,21 @@ export function ProfilePage() {
                 <span className="text-sm font-mono text-[var(--text-secondary)]">@{user.username}</span>
                 {user.verifiedEmail && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-[var(--success)] text-xs font-bold">
-                    <CheckCircle2 size={11} /> Email Verified
+                    <CheckCircle2 size={11} /> Email verified
                   </span>
                 )}
               </div>
 
               <div className="flex flex-wrap gap-2 prizm-ui-noselect">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer">
-                  <Upload size={13} /> Upload Image
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-medium text-[var(--text)] cursor-pointer">
+                  <Upload size={13} /> Upload image
                   <input type="file" accept="image/*" onChange={handleUploadAvatar} className="hidden" />
                 </label>
 
                 <button
                   type="button"
                   onClick={openEmailVerificationModal}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-h-10"
                 >
                   <Mail size={12} /> {user.verifiedEmail ? 'Update Email' : 'Verify Email'}
                 </button>
@@ -649,11 +650,12 @@ export function ProfilePage() {
 
           {/* Prompt SVG Avatar Generator */}
           <div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-2 prizm-ui-noselect">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
               Zero-API AI Geometric Avatar Generator
             </div>
             <div className="flex gap-2">
               <input
+            aria-label="Describe avatar vibe"
                 type="text"
                 autoComplete="off"
                 value={avatarPrompt}
@@ -664,7 +666,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={handleGenerateSvgAvatar}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
               >
                 <Sparkles size={13} className="text-[var(--accent)]" /> Generate SVG
               </button>
@@ -673,10 +675,10 @@ export function ProfilePage() {
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
-                Display Name
+              <label htmlFor="profile-display-name" className="block text-xs font-medium text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
+                Display name
               </label>
-              <input
+              <input id="profile-display-name"
                 type="text"
                 autoComplete="off"
                 value={displayName}
@@ -703,11 +705,11 @@ export function ProfilePage() {
                 ] as const
               ).map((s) => (
                 <div key={s.key}>
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
+                  <label htmlFor={`profile-social-${s.key}`} className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
                     <SocialBrandIcon brand={s.key} size={13} />
                     <span>{s.label}</span>
                   </label>
-                  <input
+                  <input id={`profile-social-${s.key}`}
                     type="text"
                     autoComplete="off"
                     value={socials[s.key]}
@@ -726,7 +728,7 @@ export function ProfilePage() {
             <button
               type="submit"
               disabled={savingProfile}
-              className="px-5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-50 min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               {savingProfile ? 'Saving...' : 'Save Profile Changes'}
@@ -741,7 +743,7 @@ export function ProfilePage() {
             <div className="flex items-center justify-between prizm-ui-noselect">
               <h2 className="text-base font-bold text-[var(--text)] flex items-center gap-2">
                 <Crown size={17} className="text-[var(--crown-gold)]" />
-                Subscription &amp; Plan Tier
+                Subscription &amp; plan tier
               </h2>
               {renderTierBadge()}
             </div>
@@ -749,8 +751,8 @@ export function ProfilePage() {
             {/* Plan Entitlements Summary */}
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="p-2.5 rounded-xl bg-[var(--panel)]">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
-                  Storage Quota
+                <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                  Storage quota
                 </div>
                 <div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">
                   {maxPalettesDisplay} Palettes / {maxColorsDisplay} Colors
@@ -758,8 +760,8 @@ export function ProfilePage() {
               </div>
 
               <div className="p-2.5 rounded-xl bg-[var(--panel)]">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
-                  Daily AI Credits
+                <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                  Daily AI credits
                 </div>
                 <div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">
                   {dailyCreditsDisplay} / day
@@ -767,8 +769,8 @@ export function ProfilePage() {
               </div>
 
               <div className="p-2.5 rounded-xl bg-[var(--panel)]">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
-                  Mood Synthesis
+                <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                  Mood synthesis
                 </div>
                 <div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">
                   {moodSynthDisplay}
@@ -776,8 +778,8 @@ export function ProfilePage() {
               </div>
 
               <div className="p-2.5 rounded-xl bg-[var(--panel)]">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
-                  Token Exports
+                <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                  Token exports
                 </div>
                 <div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">
                   {entitlements.allowFullBundleExports
@@ -792,7 +794,7 @@ export function ProfilePage() {
             {/* Expiration date for recurring plans */}
             {isRecurringTier(planTier) && user.premiumExpiresAt && (
               <div className="text-xs text-[var(--text-secondary)] select-text">
-                Active {entitlements.label} subscription &middot; Renews or ends on{' '}
+                Active {entitlements.label} subscription, Renews or ends on{' '}
                 <strong className="text-[var(--text)]">{new Date(user.premiumExpiresAt).toLocaleDateString()}</strong>.
               </div>
             )}
@@ -808,7 +810,7 @@ export function ProfilePage() {
                       'Choose Prizm Plus or Prizm Pro and wear the Gold Crown badge next to your profile across Prizm.'
                     )
                   }
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold cursor-pointer shadow-sm transition-transform active:scale-[0.99]"
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-medium cursor-pointer shadow-sm transition-transform active:scale-[0.99] min-h-10"
                   style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
                   <CrownBadge label="Pro" size={13} className="border-0 bg-white/20 text-white" />
@@ -822,10 +824,10 @@ export function ProfilePage() {
                     <button
                       type="button"
                       onClick={() => setCancellingSub(true)}
-                      className="w-full py-2 px-3.5 rounded-xl border border-prizm-status-danger prizm-status-danger text-xs font-semibold cursor-pointer transition-colors"
+                      className="w-full py-2 px-3.5 rounded-xl border border-prizm-status-danger prizm-status-danger text-xs font-medium cursor-pointer transition-colors min-h-10"
                       style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 8%, transparent)' }}
                     >
-                      Cancel Subscription
+                      Cancel subscription
                     </button>
                   ) : (
                     <div
@@ -854,7 +856,7 @@ export function ProfilePage() {
                               setCancellingLoading(false);
                             }
                           }}
-                          className="flex-1 py-1.5 px-3 rounded-lg bg-prizm-status-danger text-white text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-50"
+                          className="flex-1 py-1.5 px-3 rounded-lg bg-prizm-status-danger text-white text-xs font-medium cursor-pointer hover:opacity-90 disabled:opacity-50 min-h-10"
                         >
                           {cancellingLoading ? 'Cancelling...' : 'Confirm Cancellation'}
                         </button>
@@ -862,9 +864,9 @@ export function ProfilePage() {
                           type="button"
                           disabled={cancellingLoading}
                           onClick={() => setCancellingSub(false)}
-                          className="py-1.5 px-3 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                          className="py-1.5 px-3 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                         >
-                          Keep Plan
+                          Keep plan
                         </button>
                       </div>
                     </div>
@@ -875,28 +877,28 @@ export function ProfilePage() {
               {(planTier === 'plus_lifetime' || planTier === 'pro_lifetime' || planTier === 'premium_lifetime') && (
                 <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--crown-gold)]/30 text-xs text-[var(--text)] flex items-center gap-2">
                   <CheckCircle2 size={16} className="text-[var(--crown-gold)] shrink-0" />
-                  <span className="font-semibold">{entitlements.label} Active &mdash; Permanent access unlocked.</span>
+                  <span className="font-medium">{entitlements.label} Active &mdash; Permanent access unlocked.</span>
                 </div>
               )}
 
               {isOwner && (
                 <div className="p-3 rounded-xl bg-[var(--owner-badge-soft)] border border-[var(--owner-badge)]/40 text-xs text-[var(--text)] flex items-center gap-2">
                   <ShieldCheck size={15} className="text-[var(--owner-badge)] shrink-0" />
-                  <span className="font-semibold">Permanent Unlimited Studio Access Active.</span>
+                  <span className="font-medium">Permanent Unlimited Studio Access Active.</span>
                 </div>
               )}
 
               {(isAdmin || (isMaggie && !isModerator)) && (
                 <div className="p-3 rounded-xl bg-[var(--admin-badge-soft)] border border-[var(--admin-badge)]/40 text-xs text-[var(--text)] flex items-center gap-2">
                   <ShieldCheck size={15} className="text-[var(--admin-badge)] shrink-0" />
-                  <span className="font-semibold">Unlimited Studio Perks Active via Staff Role.</span>
+                  <span className="font-medium">Unlimited Studio Perks Active via Staff Role.</span>
                 </div>
               )}
 
               {isModerator && (
                 <div className="p-3 rounded-xl bg-[var(--moderator-badge-soft)] border border-[var(--moderator-badge)]/40 text-xs text-[var(--text)] flex items-center gap-2">
                   <ShieldCheck size={15} className="text-[var(--moderator-badge)] shrink-0" />
-                  <span className="font-semibold">
+                  <span className="font-medium">
                     Pro Studio Perks Active via Moderator Role (3,000 credits/day, 50 palettes, 200 colors).
                   </span>
                 </div>
@@ -911,11 +913,11 @@ export function ProfilePage() {
           <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
             <div className="flex items-center justify-between prizm-ui-noselect">
               <h2 className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-                <CreditCard size={16} className="text-[var(--accent)]" /> Payment Methods Vault
+                <CreditCard size={16} className="text-[var(--accent)]" /> Payment methods vault
               </h2>
               {entitlements.allowVault && (
                 <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-secondary)]">
-                  Sandbox Masked
+                  Sandbox masked
                 </span>
               )}
             </div>
@@ -934,7 +936,7 @@ export function ProfilePage() {
                       'Upgrade your account to Prizm Pro to access the saved payment methods sandbox vault.'
                     )
                   }
-                  className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer shadow-sm"
+                  className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer shadow-sm min-h-10"
                   style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
                   <CrownBadge label="Pro" size={11} className="border-0 bg-transparent text-white" />
@@ -944,18 +946,18 @@ export function ProfilePage() {
             ) : (
               <div className="space-y-2">
                 <div className="text-xs text-[var(--text-secondary)] leading-relaxed prizm-ui-noselect">
-                  In-App Sandbox Vault — Masked Metadata Only. Never transmits or stores real card PANs.
+                  In-App Sandbox Vault: Masked Metadata Only. Never transmits or stores real card PANs.
                 </div>
 
                 {savedPaymentMethods.length === 0 ? (
-                  <div className="p-4 rounded-2xl bg-[var(--background)] border border-dashed border-[var(--border)] text-center text-xs text-[var(--text-secondary)] prizm-ui-noselect">
+                  <div className="p-4 rounded-2xl bg-[var(--panel)] border border-dashed border-[var(--border)] text-center text-xs text-[var(--text-secondary)] prizm-ui-noselect">
                     No payment methods saved in sandbox vault. Add a card during checkout with &quot;Save card for future sandbox transactions&quot; checked.
                   </div>
                 ) : (
                   savedPaymentMethods.map((pm) => (
                     <div
                       key={pm.id}
-                      className="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-3 select-text"
+                      className="p-3 rounded-2xl bg-[var(--panel)] flex items-center justify-between gap-3 select-text"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-9 h-9 rounded-xl bg-[var(--panel)] border border-[var(--border)] flex items-center justify-center shrink-0">
@@ -983,14 +985,14 @@ export function ProfilePage() {
                                 await refreshSession();
                                 setDeletingPmId(null);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-prizm-status-danger text-white text-xs font-semibold cursor-pointer hover:opacity-90"
+                              className="px-2.5 py-1 rounded-lg bg-prizm-status-danger text-white text-xs font-medium cursor-pointer hover:opacity-90 min-h-10"
                             >
                               Confirm
                             </button>
                             <button
                               type="button"
                               onClick={() => setDeletingPmId(null)}
-                              className="px-2 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text)] cursor-pointer"
+                              className="px-2 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text)] cursor-pointer min-h-10"
                             >
                               Cancel
                             </button>
@@ -999,7 +1001,7 @@ export function ProfilePage() {
                           <button
                             type="button"
                             onClick={() => setDeletingPmId(pm.id)}
-                            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-prizm-status-danger hover:bg-[var(--panel)] cursor-pointer transition-colors"
+                            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-prizm-status-danger hover:bg-[var(--panel)] cursor-pointer transition-colors min-w-10 min-h-10 inline-flex items-center justify-center"
                             title="Remove saved payment method"
                             aria-label={`Remove card ending in ${pm.last4}`}
                           >
@@ -1026,6 +1028,7 @@ export function ProfilePage() {
               className="flex flex-wrap sm:flex-nowrap gap-2 prizm-ui-noselect"
             >
               <input
+            aria-label="Enter @username"
                 type="text"
                 autoComplete="off"
                 value={friendHandle}
@@ -1036,7 +1039,7 @@ export function ProfilePage() {
               <button
                 type="submit"
                 disabled={sendingRequest}
-                className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-60"
+                className="px-4 py-2 rounded-xl text-xs font-medium cursor-pointer shrink-0 disabled:opacity-60 min-h-10"
                 style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 {sendingRequest ? 'Sending...' : 'Send Friend Request'}
@@ -1061,7 +1064,7 @@ export function ProfilePage() {
                           type="button"
                           disabled={busyRequestId === req.id}
                           onClick={() => handleAcceptRequest(req)}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-60"
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-60 min-h-10"
                           style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                         >
                           Accept
@@ -1070,7 +1073,7 @@ export function ProfilePage() {
                           type="button"
                           disabled={busyRequestId === req.id}
                           onClick={() => handleDenyRequest(req)}
-                          className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-60"
+                          className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-60 min-h-10"
                         >
                           Decline
                         </button>
@@ -1094,14 +1097,14 @@ export function ProfilePage() {
                     >
                       <FriendPeerInfo peer={req} onOpen={openUserProfile} />
                       <div className="flex items-center gap-2 shrink-0 prizm-ui-noselect">
-                        <span className="px-2 py-0.5 rounded-full bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)]">
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--panel)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)]">
                           Pending
                         </span>
                         <button
                           type="button"
                           disabled={busyRequestId === req.id}
                           onClick={() => handleCancelRequest(req)}
-                          className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-60"
+                          className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer disabled:opacity-60 min-h-10"
                         >
                           Cancel
                         </button>
@@ -1129,7 +1132,7 @@ export function ProfilePage() {
                       disabled={busyRequestId === f.id}
                       onClick={() => handleRemoveFriend(f)}
                       aria-label={`Remove ${f.username}`}
-                      className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-prizm-status-danger cursor-pointer disabled:opacity-60 prizm-ui-noselect"
+                      className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-prizm-status-danger cursor-pointer disabled:opacity-60 prizm-ui-noselect min-w-10 min-h-10 inline-flex items-center justify-center"
                     >
                       <Trash2 size={13} />
                     </button>
@@ -1153,7 +1156,7 @@ export function ProfilePage() {
                 {myPosts.map((p) => (
                   <div
                     key={p.id}
-                    className="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-3 select-text"
+                    className="p-3 rounded-2xl bg-[var(--panel)] flex items-center justify-between gap-3 select-text"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[var(--text)] truncate">{p.title}</div>
@@ -1176,7 +1179,7 @@ export function ProfilePage() {
                           setActivePalette(p.colors);
                           navigate('palette-maker');
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0 prizm-ui-noselect"
+                        className="px-2.5 py-1 rounded-lg bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer shrink-0 prizm-ui-noselect min-h-10"
                       >
                         Open
                       </button>
@@ -1198,19 +1201,19 @@ export function ProfilePage() {
           onClick={closeEmailVerificationModal}
         >
           <div
-            className="w-full max-w-sm rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-6 space-y-4 prizm-modal-enter"
+            className="w-full max-w-sm rounded-2xl bg-[var(--panel)] shadow-2xl p-6 space-y-4 prizm-modal-enter"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-sm text-[var(--text)]">
                 <ShieldCheck size={18} className="text-[var(--accent)]" />
-                Verify Email Address
+                Verify email address
               </div>
               <button
                 type="button"
                 onClick={closeEmailVerificationModal}
                 aria-label="Close email verification dialog"
-                className="p-1 text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                className="p-1 text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
               >
                 <X size={15} />
               </button>
@@ -1230,6 +1233,7 @@ export function ProfilePage() {
                   Enter the email address where you want to receive your 6-digit verification code.
                 </p>
                 <input
+            aria-label="You@example.com"
                   type="email"
                   autoComplete="off"
                   value={verifyModal.email}
@@ -1249,7 +1253,7 @@ export function ProfilePage() {
                 <button
                   type="submit"
                   disabled={verifyModal.sending}
-                  className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full py-2.5 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed min-h-10"
                   style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
                   {verifyModal.sending ? 'Sending Code...' : 'Send 6-Digit Code'}
@@ -1308,7 +1312,7 @@ export function ProfilePage() {
                     <div className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">
                       Local Sandbox Code (Email key unset)
                     </div>
-                    <div className="text-2xl font-mono font-extrabold text-[var(--accent)] tracking-widest mt-1 select-text">
+                    <div className="text-2xl font-mono font-bold text-[var(--accent)] tracking-widest mt-1 select-text">
                       {verifyModal.simulatedCode}
                     </div>
                   </div>
@@ -1321,6 +1325,7 @@ export function ProfilePage() {
                   className="space-y-3"
                 >
                   <input
+            aria-label="Enter 6-digit code"
                     type="text"
                     inputMode="numeric"
                     autoComplete="off"
@@ -1340,7 +1345,7 @@ export function ProfilePage() {
                   <button
                     type="submit"
                     disabled={verifyModal.verifying || verifyInput.trim().length !== 6}
-                    className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full py-2.5 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed min-h-10"
                     style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     {verifyModal.verifying ? 'Verifying...' : 'Confirm Verification Code'}

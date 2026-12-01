@@ -190,10 +190,10 @@ export function DmMessageBubble({
           } ${highlighted ? 'ring-2 ring-[var(--accent)]' : ''}`}
         >
           {payload.forwarded ? (
-            <div className="flex items-center gap-1 text-xs font-semibold italic text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
+            <div className="flex items-center gap-1 text-xs font-medium italic text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
               <Forward size={11} />
               <span>
-                Forwarded · originally sent{' '}
+                Forwarded, originally sent{' '}
                 {new Date(payload.forwarded.originalCreatedAt).toLocaleString(undefined, {
                   month: 'short',
                   day: 'numeric',
@@ -208,10 +208,10 @@ export function DmMessageBubble({
             <button
               type="button"
               onClick={() => onJumpToMessage(payload.replyTo!.messageId)}
-              className="w-full text-left mb-1.5 px-2.5 py-1.5 rounded-lg border-l-2 border-[var(--accent)] bg-[var(--background)]/60 hover:bg-[var(--background)] cursor-pointer"
+              className="w-full text-left mb-1.5 px-2.5 py-1.5 rounded-lg border-l-2 border-[var(--accent)] bg-[var(--background)]/60 hover:bg-[var(--background)] cursor-pointer min-h-10"
               title="Go to the original message"
             >
-              <span className="block text-xs font-semibold text-[var(--accent)]">
+              <span className="block text-xs font-medium text-[var(--accent)]">
                 {/* fromSelf is relative to whoever wrote this reply. */}
                 {(isMine ? payload.replyTo.fromSelf : !payload.replyTo.fromSelf) ? 'You' : peerLabel}
               </span>
@@ -277,7 +277,7 @@ export function DmMessageBubble({
             ) : null}
             {record.editedAt ? <span className="italic">edited</span> : null}
             {record.requestStatus === 'pending' ? (
-              <span className="text-amber-300 font-semibold">Pending Request</span>
+              <span className="text-amber-300 font-medium">Pending request</span>
             ) : null}
             <span>{timeLabel}</span>
           </div>
@@ -294,14 +294,13 @@ export function DmMessageBubble({
                 aria-label={`${r.emoji} ${r.count} reaction${r.count === 1 ? '' : 's'}${
                   r.reactedByMe ? ', including yours. Click to remove yours' : '. Click to add yours'
                 }`}
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-xs leading-none shadow-sm cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-xs leading-none shadow-sm cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
                   r.reactedByMe
                     ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--text)]'
                     : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:border-[var(--accent)]/50'
-                }`}
-              >
+                }`}>
                 <span className="text-sm leading-none">{r.emoji}</span>
-                {r.count > 1 ? <span className="text-xs font-semibold">{r.count}</span> : null}
+                {r.count > 1 ? <span className="text-xs font-medium">{r.count}</span> : null}
               </button>
             ))}
           </div>

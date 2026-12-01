@@ -45,7 +45,7 @@ function getCookieConsentSummary(cookieConsent: CookieConsentState | null | unde
   if (!cookieConsent?.decided) {
     return {
       label: 'Pending',
-      detail: 'Not yet configured — essential session cookies only until you choose Accepted, Declined, or Custom.',
+      detail: 'Not yet configured. Essential session cookies only until you choose Accepted, Declined, or Custom.',
     };
   }
   if (cookieConsent.preferences && cookieConsent.analytics) {
@@ -63,7 +63,7 @@ function getCookieConsentSummary(cookieConsent: CookieConsentState | null | unde
   }
   return {
     label: 'Custom',
-    detail: `Preferences: ${cookieConsent.preferences ? 'On' : 'Off'} · Telemetry: ${cookieConsent.analytics ? 'On' : 'Off'}.`,
+    detail: `Preferences: ${cookieConsent.preferences ? 'On' : 'Off'}, Telemetry: ${cookieConsent.analytics ? 'On' : 'Off'}.`,
   };
 }
 
@@ -144,15 +144,15 @@ export function SettingsPage() {
   return (
     <div data-clarity-mask="true" className="prizm-page-enter space-y-6 pb-12 max-w-4xl">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">Settings</h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-0.5">Theme, accent color, contrast, color blindness tools and keyboard shortcuts.</p>
+        <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)] flex items-center gap-2.5">Settings</h1>
+        <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">Theme, accent color, contrast, color blindness tools and keyboard shortcuts.</p>
       </div>
 
       {/* Appearance & Accent Theme Selector */}
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-bold text-[var(--text)]">Theme Mode</h2>
+            <h2 className="text-base font-bold text-[var(--text)]">Theme mode</h2>
             <p className="text-xs text-[var(--text-secondary)]">
               Switch between Prizm Dark Navy (#0B0F19) and Crisp Light Surface (#F4F6FA). Shortcut:{' '}
               <kbd className="px-1.5 py-0.5 rounded bg-[var(--panel)] font-mono">T</kbd>
@@ -161,7 +161,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
           >
             {settings.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             {settings.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
@@ -171,7 +171,7 @@ export function SettingsPage() {
         {/* Accent Theme Selector */}
         <div className="pt-5 border-t border-[var(--border)] space-y-4">
           <div>
-            <h2 className="text-base font-bold text-[var(--text)] mb-1">Accent Theme Selector</h2>
+            <h2 className="text-base font-bold text-[var(--text)] mb-1">Accent theme selector</h2>
             <p className="text-xs text-[var(--text-secondary)]">
               Highlights active focus rings, primary buttons, sliders, and navigation state.
             </p>
@@ -213,7 +213,7 @@ export function SettingsPage() {
                       )}
                     </div>
                   </div>
-                  <div className="text-xs font-semibold text-[var(--text)]">{preset.label}</div>
+                  <div className="text-xs font-medium text-[var(--text)]">{preset.label}</div>
                   <div className="text-xs font-mono text-[var(--text-secondary)]">{preset.hex}</div>
                 </button>
               );
@@ -238,7 +238,7 @@ export function SettingsPage() {
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-bold text-[var(--text)]">
-                    Static Custom Accent Color
+                    Static custom accent color
                   </span>
                   <code className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-xs text-[var(--text)] select-text">
                     {settings.customAccentHex || DEFAULT_CUSTOM_ACCENT_HEX}
@@ -250,8 +250,8 @@ export function SettingsPage() {
                   )}
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Stays locked once chosen — independent of your workspace{' '}
-                  <strong className="text-[var(--text)]">Active Color</strong> — and syncs to your account across devices and cookie resets.
+                  Stays locked once chosen. Independent of your workspace{' '}
+                  <strong className="text-[var(--text)]">Active color</strong>. And syncs to your account across devices and cookie resets.
                 </p>
               </div>
             </div>
@@ -272,9 +272,9 @@ export function SettingsPage() {
                     }
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
               >
-                <Pipette size={13} /> Pick Custom Accent
+                <Pipette size={13} /> Pick custom accent
               </button>
               <button
                 type="button"
@@ -287,7 +287,7 @@ export function SettingsPage() {
                   }));
                   showToast(`Static custom accent (${hex}) enabled`, 'success');
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
                 style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 <Sparkles size={13} />
@@ -306,7 +306,7 @@ export function SettingsPage() {
           <div className="space-y-1 max-w-2xl">
             <div className="flex items-center gap-2">
               <Sliders size={17} className="text-[var(--accent)]" />
-              <h2 className="text-base font-bold text-[var(--text)]">High Contrast Mode</h2>
+              <h2 className="text-base font-bold text-[var(--text)]">High contrast mode</h2>
               <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
                 {highContrastEnabled ? 'WCAG AAA Active' : 'Standard'}
               </span>
@@ -326,12 +326,11 @@ export function SettingsPage() {
               setSettings((prev) => ({ ...prev, highContrast: nextVal }));
               showToast(nextVal ? 'High Contrast Mode enabled' : 'High Contrast Mode disabled');
             }}
-            className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors prizm-ui-noselect ${
+            className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors prizm-ui-noselect min-h-10 ${
               highContrastEnabled
                 ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                 : 'border-[var(--border)] bg-[var(--panel)] text-[var(--text)] hover:border-[var(--accent)]'
-            }`}
-          >
+            }`}>
             <span
               className={`w-9 h-5 rounded-full relative transition-colors ${
                 highContrastEnabled ? 'bg-[var(--accent)]' : 'bg-[var(--border)]'
@@ -438,13 +437,13 @@ export function SettingsPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-success text-xs font-semibold prizm-status-success">
+              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-success text-xs font-medium prizm-status-success">
                 Success
               </span>
-              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-warning text-xs font-semibold prizm-status-warning">
+              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-warning text-xs font-medium prizm-status-warning">
                 Warning
               </span>
-              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-danger text-xs font-semibold prizm-status-danger">
+              <span className="px-2.5 py-1 rounded-lg border border-prizm-status-danger text-xs font-medium prizm-status-danger">
                 Danger
               </span>
             </div>
@@ -505,7 +504,7 @@ export function SettingsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <MessageSquare size={18} className="text-[var(--accent)]" />
               <h2 className="text-base font-bold text-[var(--text)]">
-                Direct Message History Retention
+                Direct message history retention
               </h2>
             </div>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -545,8 +544,8 @@ export function SettingsPage() {
           <div className="space-y-1.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
               <Cookie size={18} className="text-[var(--accent)]" />
-              <h2 className="text-base font-bold text-[var(--text)]">Cookie Preferences</h2>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--accent-soft)] text-[var(--accent)] prizm-ui-noselect">
+              <h2 className="text-base font-bold text-[var(--text)]">Cookie preferences</h2>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent)] prizm-ui-noselect">
                 <ShieldCheck size={12} /> {consentSummary.label}
               </span>
             </div>
@@ -558,38 +557,38 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => reopenCookieBanner()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
           >
-            <Cookie size={14} /> Manage Cookie Preferences
+            <Cookie size={14} /> Manage cookie preferences
           </button>
         </div>
       </section>
 
       {/* Data Management & Reset to Defaults */}
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-        <h2 className="text-base font-bold text-[var(--text)]">Data &amp; Workspace Reset</h2>
+        <h2 className="text-base font-bold text-[var(--text)]">Data &amp; workspace reset</h2>
         <div className="flex flex-wrap gap-3 prizm-ui-noselect">
           <button
             type="button"
             onClick={handleResetDefaults}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
           >
-            <RotateCcw size={14} /> Reset to Defaults
+            <RotateCcw size={14} /> Reset to defaults
           </button>
           {user && (
             <>
               <button
                 type="button"
                 onClick={handleClearSavedColors}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-prizm-status-danger prizm-status-danger text-xs font-semibold hover:opacity-90 cursor-pointer prizm-ui-noselect"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-prizm-status-danger prizm-status-danger text-xs font-medium hover:opacity-90 cursor-pointer prizm-ui-noselect min-h-10"
                 style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 12%, transparent)' }}
               >
-                <Trash2 size={14} /> Clear Saved Colors
+                <Trash2 size={14} /> Clear saved colors
               </button>
               <button
                 type="button"
                 onClick={handleClearSavedPalettes}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-prizm-status-danger prizm-status-danger text-xs font-semibold hover:opacity-90 cursor-pointer prizm-ui-noselect"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-prizm-status-danger prizm-status-danger text-xs font-medium hover:opacity-90 cursor-pointer prizm-ui-noselect min-h-10"
                 style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 12%, transparent)' }}
               >
                 <Trash2 size={14} /> Clear Saved Palettes
@@ -604,12 +603,12 @@ export function SettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Keyboard size={18} className="text-[var(--accent)]" />
-            <h2 className="text-base font-bold text-[var(--text)]">Keyboard Controls Directory</h2>
+            <h2 className="text-base font-bold text-[var(--text)]">Keyboard controls directory</h2>
           </div>
           <button
             type="button"
             onClick={() => setShortcutsOpen(true)}
-            className="text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer prizm-ui-noselect"
+            className="text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer prizm-ui-noselect"
           >
             Open Quick Modal (?)
           </button>
@@ -621,7 +620,7 @@ export function SettingsPage() {
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
                 {cat}
               </div>
-              <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--background)]">
+              <div className="divide-y divide-[var(--border)] rounded-2xl bg-[var(--background)]">
                 {KEYBOARD_SHORTCUTS.filter((s) => s.category === cat).map((item) => (
                   <div
                     key={item.id}

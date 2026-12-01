@@ -80,7 +80,7 @@ export function SiteFooter() {
             <ul>
               <li>
                 <a href={STUDIO_PAGE_TO_PATH.about} onClick={go('about')} aria-current={currentPage === 'about' ? 'page' : undefined}>
-                  About Us
+                  About us
                 </a>
               </li>
               <li>
@@ -126,10 +126,10 @@ export function SiteFooter() {
           <span>© {new Date().getFullYear()} Prizm Studios. Independently developed.</span>
           <nav aria-label="Legal">
             <a href={STUDIO_PAGE_TO_PATH.privacy} onClick={go('privacy')} aria-current={currentPage === 'privacy' ? 'page' : undefined}>
-              Privacy Policy
+              Privacy policy
             </a>
             <a href={STUDIO_PAGE_TO_PATH.terms} onClick={go('terms')} aria-current={currentPage === 'terms' ? 'page' : undefined}>
-              Terms of Service
+              Terms of service
             </a>
           </nav>
         </div>

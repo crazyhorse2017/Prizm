@@ -70,8 +70,8 @@ function buildRichCatalogMeta(
   const designUse =
     catalogMatch?.designUse ||
     (Array.isArray(applicationsList)
-      ? applicationsList.join(' · ')
-      : String(applicationsList || 'UI Accents · Brand Surfaces'));
+      ? applicationsList.join(', ')
+      : String(applicationsList || 'UI Accents, Brand Surfaces'));
 
   return {
     name: catalogMatch?.name || name || norm,
@@ -280,26 +280,26 @@ export function ColorOfTheDayPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">Color of the Day</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">One color for everyone each day, picked at midnight UTC from the whole Prizm catalog.</p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)] flex items-center gap-2.5">Color of the Day</h1>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">One color for everyone each day, picked at midnight UTC from the whole Prizm catalog.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold font-mono bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium font-mono bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
             <Clock size={13} className="text-[var(--accent)]" />
             <span>Next UTC draw in {utcCountdown}</span>
           </span>
           {isOfflinePreview && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)] prizm-ui-noselect">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)] prizm-ui-noselect">
               <AlertCircle size={13} className="text-[var(--warning)]" />
-              Offline Preview
+              Offline preview
             </span>
           )}
           {isViewingArchive && todayPick && (
             <button
               type="button"
               onClick={() => setInspectedPick(null)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)] cursor-pointer prizm-ui-noselect"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] text-xs font-medium text-[var(--accent)] cursor-pointer prizm-ui-noselect min-h-10"
             >
               Back to Today ({todayPick.pickDate})
             </button>
@@ -308,7 +308,7 @@ export function ColorOfTheDayPage() {
             type="button"
             onClick={loadDailyColor}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-50 prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer disabled:opacity-50 prizm-ui-noselect min-h-10"
           >
             <RotateCcw size={14} /> Refresh
           </button>
@@ -326,18 +326,18 @@ export function ColorOfTheDayPage() {
               <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip">
                 {catalogMeta.family} Family
               </span>
-              <span className="px-3 py-1 rounded-full text-xs font-semibold prizm-swatch-chip font-mono">
+              <span className="px-3 py-1 rounded-full text-xs font-medium prizm-swatch-chip font-mono">
                 UTC {displayedPick?.pickDate}
               </span>
-              <span className="px-3 py-1 rounded-full text-xs font-semibold prizm-swatch-chip">
+              <span className="px-3 py-1 rounded-full text-xs font-medium prizm-swatch-chip">
                 {isViewingArchive ? 'Archived Pick' : "Today's Draw"}
               </span>
               {hasResetOrOverride && (
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold prizm-swatch-chip">
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium prizm-swatch-chip">
                   <Sparkles size={11} />
                   {dailyMeta.isManualOverride
                     ? 'Curated Override'
-                    : `Refreshed Pick${dailyMeta.resetCount > 0 ? ` · #${dailyMeta.resetCount}` : ''}${resetTimeLabel ? ` · ${resetTimeLabel}` : ''}`}
+                    : `Refreshed Pick${dailyMeta.resetCount > 0 ? `, #${dailyMeta.resetCount}` : ''}${resetTimeLabel ? `, ${resetTimeLabel}` : ''}`}
                 </span>
               )}
             </div>
@@ -354,7 +354,7 @@ export function ColorOfTheDayPage() {
 
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight select-text">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight select-text">
                 {catalogMeta.name}
               </h2>
               <div className="mt-1 flex flex-wrap items-center gap-3">
@@ -362,13 +362,13 @@ export function ColorOfTheDayPage() {
                   {displayHex}
                 </code>
                 <span className="text-xs opacity-90 font-medium prizm-ui-noselect">
-                  {catalogMeta.temperature} &middot; {catalogMeta.brightness}
+                  {catalogMeta.temperature}, {catalogMeta.brightness}
                 </span>
               </div>
             </div>
 
             <div className="px-3.5 py-2 rounded-2xl prizm-swatch-chip text-xs font-medium prizm-ui-noselect">
-              {eligibleCount} / {totalCount} colors eligible &middot; {cooldownDays}-day non-repeat cooldown
+              {eligibleCount} / {totalCount} colors eligible, {cooldownDays}-day non-repeat cooldown
             </div>
           </div>
         </div>
@@ -382,7 +382,7 @@ export function ColorOfTheDayPage() {
                 setActiveColor(displayHex);
                 navigate('explorer');
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
             >
               <Compass size={14} /> Open in Explorer
             </button>
@@ -392,26 +392,26 @@ export function ColorOfTheDayPage() {
                 setActiveColor(displayHex);
                 showToast(`Active color set to ${displayHex}`, 'success');
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
             >
-              <Pipette size={14} /> Set Active Color
+              <Pipette size={14} /> Set active color
             </button>
             <button
               type="button"
               onClick={() =>
                 openColorMixer([displayHex, activeColor === displayHex ? '#65BFA5' : activeColor])
               }
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
             >
-              <Blend size={14} /> Mix Color
+              <Blend size={14} /> Mix color
             </button>
             <button
               type="button"
               onClick={() => saveColorToAccount(displayHex, catalogMeta.name)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
-              <Bookmark size={14} /> Save Color
+              <Bookmark size={14} /> Save color
             </button>
           </div>
 
@@ -419,7 +419,7 @@ export function ColorOfTheDayPage() {
             {formatRows.map((row) => (
               <div
                 key={row.key}
-                className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"
+                className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[var(--panel)]"
               >
                 <div className="min-w-0">
                   <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
@@ -433,7 +433,7 @@ export function ColorOfTheDayPage() {
                   type="button"
                   onClick={() => copyFormatRow(row.key, row.label, row.value)}
                   aria-label={`Copy ${row.label}`}
-                  className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--panel)] cursor-pointer shrink-0 prizm-ui-noselect"
+                  className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--panel)] cursor-pointer shrink-0 prizm-ui-noselect min-w-10 min-h-10 inline-flex items-center justify-center"
                 >
                   {copiedKey === row.key ? <Check size={14} className="prizm-status-success" /> : <Copy size={14} />}
                 </button>
@@ -448,7 +448,7 @@ export function ColorOfTheDayPage() {
         <div className="lg:col-span-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
           <div className="flex items-center gap-2 prizm-ui-noselect">
             <Sparkles size={17} className="text-[var(--accent)]" />
-            <h2 className="text-base font-bold text-[var(--text)]">Pigment Context &amp; Craft</h2>
+            <h2 className="text-base font-bold text-[var(--text)]">Pigment context &amp; craft</h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -472,7 +472,7 @@ export function ColorOfTheDayPage() {
 
             <div className="p-4 rounded-2xl bg-[var(--panel)] space-y-1.5">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
-                Psychology &amp; Meaning
+                Psychology &amp; meaning
               </div>
               <p className="text-xs text-[var(--text)] leading-relaxed select-text">
                 {catalogMeta.psychology}
@@ -482,7 +482,7 @@ export function ColorOfTheDayPage() {
 
             <div className="p-4 rounded-2xl bg-[var(--panel)] space-y-1.5">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
-                Design Use
+                Design use
               </div>
               <p className="text-xs text-[var(--text)] leading-relaxed select-text">
                 {catalogMeta.designUse}
@@ -493,7 +493,7 @@ export function ColorOfTheDayPage() {
 
         <aside className="lg:col-span-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
           <h2 className="text-base font-bold text-[var(--text)] prizm-ui-noselect">
-            Fair Random Draw Rule
+            Fair random draw rule
           </h2>
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed select-text">
             Every eligible color in the {totalCount}-color catalog has an equal chance each day, with a{' '}
@@ -501,11 +501,11 @@ export function ColorOfTheDayPage() {
           </p>
           <div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-2 text-xs prizm-ui-noselect">
             <div className="flex items-center justify-between">
-              <span className="text-[var(--text-secondary)]">Catalog Pool</span>
+              <span className="text-[var(--text-secondary)]">Catalog pool</span>
               <span className="font-mono font-bold text-[var(--text)]">{totalCount} colors</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[var(--text-secondary)]">Eligible Today</span>
+              <span className="text-[var(--text-secondary)]">Eligible today</span>
               <span className="font-mono font-bold text-[var(--accent)]">{eligibleCount} colors</span>
             </div>
             <div className="flex items-center justify-between">
@@ -521,7 +521,7 @@ export function ColorOfTheDayPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-[var(--text)] prizm-ui-noselect">
-              Recent Daily Archive
+              Recent daily archive
             </h2>
             <p className="text-xs text-[var(--text-secondary)] prizm-ui-noselect">
               Click any previous UTC pick to inspect its metrics or apply it as your Active Color.
@@ -577,7 +577,7 @@ export function ColorOfTheDayPage() {
                       </span>
                     </div>
                     <div className="px-2.5 pt-2.5 pb-1">
-                      <div className="text-xs font-semibold text-[var(--text)] truncate">
+                      <div className="text-xs font-medium text-[var(--text)] truncate">
                         {itemName}
                       </div>
                     </div>
@@ -593,7 +593,7 @@ export function ColorOfTheDayPage() {
                         showToast(`Active color set to ${norm}`);
                       }}
                       aria-label={`Set ${norm} as active color`}
-                      className="px-1.5 py-0.5 rounded bg-[var(--panel)] hover:bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)] cursor-pointer prizm-ui-noselect"
+                      className="px-1.5 py-0.5 rounded bg-[var(--panel)] hover:bg-[var(--accent-soft)] text-xs font-medium text-[var(--accent)] cursor-pointer prizm-ui-noselect min-h-10"
                     >
                       Use
                     </button>

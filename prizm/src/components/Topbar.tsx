@@ -67,7 +67,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
     label: 'Explore',
     sections: [
       {
-        label: 'Explore & Learn',
+        label: 'Explore and learn',
         items: [
           { id: 'home', hue: '#6F86C9', label: 'Home', hint: 'Start here', icon: Home },
           { id: 'explorer', hue: '#3FA7A9', label: 'Color Explorer', hint: 'Inspect any color', icon: Compass },
@@ -77,7 +77,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
         ],
       },
       {
-        label: 'Daily Highlight',
+        label: 'Daily picks',
         items: [
           { id: 'daily-color', hue: '#D9893A', label: 'Color of the Day', hint: "Today's color", icon: Sun },
           { id: 'daily-palette', hue: '#B0679E', label: 'Palette of the Day', hint: "Today's palette", icon: Palette },
@@ -100,7 +100,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
         ],
       },
       {
-        label: 'Validate & Export',
+        label: 'Check and export',
         items: [
           { id: 'contrast', hue: '#7A9E4F', label: 'Contrast Checker', hint: 'WCAG contrast', icon: Contrast },
           { id: 'design-preview', hue: '#A06FC9', label: 'Design Preview', hint: 'See it on a UI', icon: Layout },
@@ -122,7 +122,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
         ],
       },
       {
-        label: 'Your Account',
+        label: 'Your account',
         items: [
           { id: 'saved', hue: '#C7A23F', label: 'Saved Palettes', hint: 'Your library', icon: Bookmark },
           { id: 'profile', hue: '#5F94C9', label: 'Profile', hint: 'Profile & friends', icon: User },
@@ -139,7 +139,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
         items: [
           { id: 'updates', hue: '#8E9A4F', label: 'Updates', hint: "What's new", icon: History },
           { id: 'settings', hue: '#7D8BA6', label: 'Settings', hint: 'Theme & accessibility', icon: Settings },
-          { id: 'about', hue: '#5FA8C9', label: 'About Prizm', hint: 'Our story', icon: Info },
+          { id: 'about', hue: '#5FA8C9', label: 'About Prizm', hint: 'Who builds Prizm', icon: Info },
         ],
       },
     ],
@@ -456,12 +456,11 @@ export function Topbar() {
         data-nav-entry
         onClick={() => go(item.id)}
         aria-current={active ? 'page' : undefined}
-        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect ${
+        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect min-h-10 ${
           active
             ? 'bg-[var(--panel)] text-[var(--text)]'
             : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
-        }`}
-      >
+        }`}>
         <span
           className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border prizm-nav-hue ${
             active ? 'ring-1 ring-[var(--accent)]/50' : ''
@@ -471,7 +470,7 @@ export function Topbar() {
           <Icon size={15} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className={`block text-[13px] truncate ${active ? 'font-semibold' : 'font-medium text-[var(--text)]'}`}>
+          <span className={`block text-[13px] truncate ${active ? 'font-medium' : 'font-medium text-[var(--text)]'}`}>
             {item.label}
           </span>
           {opts.withHint ? (
@@ -532,7 +531,7 @@ export function Topbar() {
           <ArrowUpRight size={15} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-medium text-[var(--text)] truncate">CSS Reference</span>
+          <span className="block text-[13px] font-medium text-[var(--text)] truncate">CSS reference</span>
           <span className="block text-xs truncate">MDN color values</span>
         </span>
         <ArrowUpRight size={13} className="shrink-0 opacity-80" aria-hidden="true" />
@@ -545,7 +544,7 @@ export function Topbar() {
       type="button"
       data-nav-entry
       onClick={openShortcuts}
-      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
+      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect min-h-10"
     >
       <span
         className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border prizm-nav-hue"
@@ -554,7 +553,7 @@ export function Topbar() {
         <Keyboard size={15} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-medium text-[var(--text)] truncate">Keyboard Controls</span>
+        <span className="block text-[13px] font-medium text-[var(--text)] truncate">Keyboard controls</span>
         <span className="block text-xs truncate">Press ? anywhere</span>
       </span>
     </button>
@@ -565,9 +564,9 @@ export function Topbar() {
       type="button"
       data-nav-entry
       onClick={openUpgrade}
-      className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[var(--crown-gold)]/40 bg-[var(--crown-gold-soft)] hover:border-[var(--crown-gold)] transition-colors cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--crown-gold)] prizm-ui-noselect"
+      className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[var(--crown-gold)]/40 bg-[var(--crown-gold-soft)] hover:border-[var(--crown-gold)] transition-colors cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--crown-gold)] prizm-ui-noselect min-h-10"
     >
-      <span className="text-xs font-semibold text-[var(--text)] truncate">Upgrade to Pro</span>
+      <span className="text-xs font-medium text-[var(--text)] truncate">Upgrade to Pro</span>
       <CrownBadge label="Pro" size={12} />
     </button>
   ) : null;
@@ -642,7 +641,7 @@ export function Topbar() {
           aria-label={mobileDrawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={mobileDrawerOpen}
           aria-controls="prizm-compact-nav"
-          className="lg:hidden p-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          className="lg:hidden p-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10 inline-flex items-center justify-center"
         >
           {mobileDrawerOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
@@ -682,14 +681,13 @@ export function Topbar() {
                   onPointerEnter={onTriggerPointerEnter(cat.id)}
                   onClick={() => onTriggerClick(cat.id)}
                   onKeyDown={onTriggerKeyDown(cat.id)}
-                  className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
                     isOpen
                       ? 'bg-[var(--panel)] text-[var(--text)]'
                       : isActive
                         ? 'text-[var(--text)] hover:bg-[var(--panel)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
-                  }`}
-                >
+                  }`}>
                   {cat.label}
                   {cat.id === 'community' && communityAlerts > 0 ? (
                     <span
@@ -750,7 +748,7 @@ export function Topbar() {
             <button
               type="button"
               onClick={openUpgrade}
-              className="hidden xl:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[var(--crown-gold)]/40 bg-[var(--crown-gold-soft)] hover:border-[var(--crown-gold)] text-xs font-semibold text-[var(--text)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--crown-gold)]"
+              className="hidden xl:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[var(--crown-gold)]/40 bg-[var(--crown-gold-soft)] hover:border-[var(--crown-gold)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--crown-gold)] min-h-10"
             >
               Upgrade
               <CrownBadge label="Pro" size={12} />
@@ -764,16 +762,16 @@ export function Topbar() {
             onClick={() => openColorPicker(activeColor, setActiveColor)}
             title="Change active workspace color"
             aria-label={`Active color ${activeColor}. Click to change`}
-            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
           >
             <span
               className="w-3.5 h-3.5 rounded-[4px] border border-[var(--border)] shrink-0"
               style={{ backgroundColor: activeColor }}
             />
             <span className="hidden 2xl:inline text-xs uppercase tracking-wider text-[var(--text-secondary)]">
-              Active Color
+              Active color
             </span>
-            <span className="hidden sm:inline text-xs font-mono font-semibold text-[var(--text)]">{activeColor}</span>
+            <span className="hidden sm:inline text-xs font-mono font-medium text-[var(--text)]">{activeColor}</span>
           </button>
 
           <NotificationBell />
@@ -792,12 +790,11 @@ export function Topbar() {
               aria-expanded={messagesModalOpen}
               aria-current={currentPage === 'messages' ? 'page' : undefined}
               aria-label={totalDmAlerts > 0 ? `Messages, ${totalDmAlerts} new` : 'Messages'}
-              className={`relative p-2 rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+              className={`relative p-2 rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10 inline-flex items-center justify-center ${
                 messagesModalOpen || currentPage === 'messages'
                   ? 'text-[var(--text)] bg-[var(--panel)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
-              }`}
-            >
+              }`}>
               <MessageSquare size={17} />
               {totalDmAlerts > 0 ? (
                 <span
@@ -815,7 +812,7 @@ export function Topbar() {
             onClick={openShortcuts}
             title="Keyboard Controls (?)"
             aria-label="Open keyboard controls"
-            className="hidden sm:inline-flex p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="hidden sm:inline-flex p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10 inline-flex items-center justify-center"
           >
             <Keyboard size={17} />
           </button>
@@ -841,10 +838,9 @@ export function Topbar() {
               onPointerEnter={onTriggerPointerEnter('account')}
               onClick={() => onTriggerClick('account')}
               onKeyDown={onTriggerKeyDown('account')}
-              className={`relative p-1 rounded-[20%] border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+              className={`relative p-1 rounded-[20%] border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10 inline-flex items-center justify-center ${
                 openMenu === 'account' ? 'border-[var(--accent)]' : 'border-transparent hover:border-[var(--border)]'
-              }`}
-            >
+              }`}>
               {avatar('w-8 h-8')}
               {incomingFriendRequestsCount > 0 ? (
                 <span
@@ -868,7 +864,7 @@ export function Topbar() {
                 <div className="flex items-center gap-2.5 px-2.5 pt-1.5 pb-2.5 mb-1 border-b border-[var(--border)]">
                   {avatar('w-9 h-9')}
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[var(--text)] truncate">
+                    <div className="text-xs font-medium text-[var(--text)] truncate">
                       {user ? user.displayName || user.username : sessionRestoring ? 'Signing in…' : 'Guest Mode'}
                     </div>
                     <div className="text-xs text-[var(--text-secondary)] truncate">
@@ -886,12 +882,11 @@ export function Topbar() {
                       data-nav-entry
                       onClick={() => go(id)}
                       aria-current={active ? 'page' : undefined}
-                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
                         active
-                          ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
                           : 'text-[var(--text)] font-medium hover:bg-[var(--panel)]'
-                      }`}
-                    >
+                      }`}>
                       <span
                         className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border prizm-nav-hue"
                         style={hueStyle(ITEM_HUES[id])}

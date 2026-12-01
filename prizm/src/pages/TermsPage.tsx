@@ -8,7 +8,7 @@ import { SUPPORT_EMAIL } from '../utils/contactEmails.ts';
 const LAST_UPDATED = 'November 30, 2026';
 
 const mail = (
-  <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-[var(--accent-text)] underline underline-offset-2">
+  <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-[var(--accent-text)] underline underline-offset-2">
     {SUPPORT_EMAIL}
   </a>
 );
@@ -139,8 +139,8 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <p>
         Our{' '}
-        <a href={STUDIO_PAGE_TO_PATH.privacy} className="font-semibold text-[var(--accent-text)] underline underline-offset-2">
-          Privacy Policy
+        <a href={STUDIO_PAGE_TO_PATH.privacy} className="font-medium text-[var(--accent-text)] underline underline-offset-2">
+          Privacy policy
         </a>{' '}
         explains how we handle your information.
       </p>

@@ -90,7 +90,7 @@ export function BadgeTooltip({
                 top: pos.top,
                 transform: pos.above ? 'translate(-50%, -100%)' : 'translateX(-50%)',
               }}
-              className="pointer-events-none z-[300] px-2 py-0.5 rounded-md text-xs font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg"
+              className="pointer-events-none z-[300] px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg"
             >
               {label}
             </span>,

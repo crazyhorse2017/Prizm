@@ -57,7 +57,7 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wider bg-[var(--warning)]/12 border border-[var(--warning)]/30 text-[var(--warning)]">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium uppercase tracking-wider bg-[var(--warning)]/12 border border-[var(--warning)]/30 text-[var(--warning)]">
             <Wrench size={12} />
             <span>{frozen ? 'Site Freeze' : 'Studio Maintenance'}</span>
           </div>
@@ -79,7 +79,7 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
             <button
               type="button"
               onClick={() => navigate('developer')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition-opacity hover:opacity-90 min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Terminal size={14} />
@@ -95,10 +95,10 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
                     'Sign in with an administrator account to bypass maintenance mode or update site controls.',
                 })
               }
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors min-h-10"
             >
               <Lock size={14} />
-              <span>Admin Sign In</span>
+              <span>Admin sign in</span>
             </button>
           ) : null}
 
@@ -106,10 +106,10 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
             <button
               type="button"
               onClick={() => navigate('home')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors min-h-10"
             >
               <Home size={14} />
-              <span>Return to Home</span>
+              <span>Return to home</span>
             </button>
           ) : null}
 
@@ -118,9 +118,9 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
             <button
               type="button"
               onClick={() => continueToConstructionPage(pageId)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-[var(--warning)]/45 bg-[var(--warning)]/10 hover:bg-[var(--warning)]/20 text-[var(--text)] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium border border-[var(--warning)]/45 bg-[var(--warning)]/10 hover:bg-[var(--warning)]/20 text-[var(--text)] cursor-pointer transition-colors min-h-10"
             >
-              <span>Continue Anyway</span>
+              <span>Continue anyway</span>
               <ArrowRight size={14} />
             </button>
           ) : null}
@@ -148,7 +148,7 @@ export function ConstructionContinueNotice({ pageId }: { pageId: string }) {
       <div className="flex items-center gap-2">
         <Wrench size={14} className="text-[var(--warning)] shrink-0" />
         <span>
-          <strong className="font-semibold">Under Construction:</strong> {pageLabel} may not work as expected
+          <strong className="font-medium">Under Construction:</strong> {pageLabel} may not work as expected
           right now.
         </span>
       </div>

@@ -40,9 +40,9 @@ export function ComingSoonView({ pageId }: ComingSoonProps) {
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wider bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-[var(--accent)]">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium uppercase tracking-wider bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-[var(--accent)]">
             <Sparkles size={12} />
-            <span>{pageLabel} &middot; Coming Soon</span>
+            <span>{pageLabel}, Coming Soon</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-[var(--text)] tracking-tight">{title}</h1>
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto">
@@ -62,7 +62,7 @@ export function ComingSoonView({ pageId }: ComingSoonProps) {
             <button
               type="button"
               onClick={() => navigate('developer')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition-opacity hover:opacity-90 min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Terminal size={14} />
@@ -78,10 +78,10 @@ export function ComingSoonView({ pageId }: ComingSoonProps) {
                     'Sign in with an administrator account to preview Coming Soon pages or adjust site settings.',
                 })
               }
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors min-h-10"
             >
               <Lock size={14} />
-              <span>Admin Sign In</span>
+              <span>Admin sign in</span>
             </button>
           ) : null}
 
@@ -89,10 +89,10 @@ export function ComingSoonView({ pageId }: ComingSoonProps) {
             <button
               type="button"
               onClick={() => navigate('updates')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors min-h-10"
             >
               <History size={14} />
-              <span>View Updates</span>
+              <span>View updates</span>
             </button>
           ) : null}
 
@@ -100,10 +100,10 @@ export function ComingSoonView({ pageId }: ComingSoonProps) {
             <button
               type="button"
               onClick={() => navigate('home')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors min-h-10"
             >
               <Home size={14} />
-              <span>Return to Home</span>
+              <span>Return to home</span>
             </button>
           ) : null}
         </div>
@@ -123,7 +123,7 @@ export function ComingSoonInlineNotice({ pageId }: ComingSoonProps) {
       <div className="flex items-center gap-2">
         <Sparkles size={14} className="text-[var(--accent)] shrink-0" />
         <span>
-          <strong className="font-semibold text-[var(--accent)]">{title}:</strong>{' '}
+          <strong className="font-medium text-[var(--accent)]">{title}:</strong>{' '}
           {pageLabel} is marked as Coming Soon while new updates are prepared.
         </span>
       </div>

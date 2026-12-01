@@ -112,7 +112,7 @@ export function ProfileSearchBar({ className = '' }: { className?: string }) {
                 key={u.id}
                 type="button"
                 onClick={() => pick(u)}
-                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-[var(--panel)] cursor-pointer border-b border-[var(--border)]/50 last:border-b-0"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-[var(--panel)] cursor-pointer border-b border-[var(--border)]/50 last:border-b-0 min-h-10"
               >
                 {u.avatarDataUrl ? (
                   <img
@@ -137,11 +137,11 @@ export function ProfileSearchBar({ className = '' }: { className?: string }) {
                   </div>
                 </div>
                 {u.isFriend ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] shrink-0">
                     <UserCheck size={11} /> Friend
                   </span>
                 ) : u.isFollowing ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-secondary)] shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] shrink-0">
                     <UserPlus size={11} /> Following
                   </span>
                 ) : null}

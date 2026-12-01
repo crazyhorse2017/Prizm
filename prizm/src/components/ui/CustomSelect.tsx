@@ -68,7 +68,7 @@ export function CustomSelect({
         aria-label={ariaLabel || label}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] hover:border-[var(--accent)] transition-colors cursor-pointer text-left prizm-ui-noselect"
+        className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] hover:border-[var(--accent)] transition-colors cursor-pointer text-left prizm-ui-noselect min-h-10"
       >
         <span className="truncate">{current ? current.label : placeholder}</span>
         <ChevronDown
@@ -94,12 +94,11 @@ export function CustomSelect({
                     onChange?.(opt.value);
                     setOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors cursor-pointer prizm-ui-noselect ${
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors cursor-pointer prizm-ui-noselect min-h-10 ${
                     selected
                       ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
                       : 'text-[var(--text)] hover:bg-[var(--surface)]'
-                  }`}
-                >
+                  }`}>
                   <span className="truncate">{opt.label}</span>
                   {selected && <Check size={15} className="shrink-0" />}
                 </button>

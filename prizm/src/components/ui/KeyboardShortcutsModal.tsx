@@ -26,8 +26,8 @@ export function KeyboardShortcutsModal() {
               <Keyboard size={18} />
             </div>
             <div>
-              <h3 id="prizm-shortcuts-title" className="text-base font-semibold text-[var(--text)]">
-                Keyboard Controls
+              <h3 id="prizm-shortcuts-title" className="text-base font-medium text-[var(--text)]">
+                Keyboard controls
               </h3>
               <p className="text-xs text-[var(--text-secondary)]">
                 Press <kbd className="px-1.5 py-0.5 rounded bg-[var(--panel)] border border-[var(--border)] font-mono">?</kbd> anytime outside inputs to toggle this guide
@@ -38,7 +38,7 @@ export function KeyboardShortcutsModal() {
             type="button"
             onClick={() => setShortcutsOpen(false)}
             aria-label="Close keyboard shortcuts"
-            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
           >
             <X size={16} />
           </button>
@@ -47,14 +47,14 @@ export function KeyboardShortcutsModal() {
         <div className="p-6 overflow-y-auto space-y-5">
           {categories.map((cat) => (
             <div key={cat}>
-              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2.5">
+              <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-2.5">
                 {cat}
               </div>
               <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--background)]">
                 {KEYBOARD_SHORTCUTS.filter((s) => s.category === cat).map((item) => (
                   <div key={item.id} className="flex items-center justify-between gap-4 px-4 py-2.5">
                     <span className="text-sm text-[var(--text)]">{item.description}</span>
-                    <kbd className="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] font-mono text-xs font-semibold text-[var(--accent)]">
+                    <kbd className="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] font-mono text-xs font-medium text-[var(--accent)]">
                       {item.keys}
                     </kbd>
                   </div>
@@ -73,12 +73,12 @@ export function KeyboardShortcutsModal() {
             }}
             className="text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
           >
-            Open Settings &amp; Full Directory &rarr;
+            Open settings and all shortcuts
           </button>
           <button
             type="button"
             onClick={() => setShortcutsOpen(false)}
-            className="px-4 py-1.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--panel-hover)] cursor-pointer"
+            className="px-4 py-1.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] cursor-pointer min-h-10"
           >
             Done (Esc)
           </button>

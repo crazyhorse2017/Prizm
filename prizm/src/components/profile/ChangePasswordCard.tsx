@@ -128,13 +128,13 @@ export function ChangePasswordCard() {
     >
       <div className="flex items-center justify-between gap-2 prizm-ui-noselect">
         <h2 id="change-password-title" className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-          <KeyRound size={16} className="text-[var(--accent)]" /> Change Password
+          <KeyRound size={16} className="text-[var(--accent)]" /> Change password
         </h2>
         <button
           type="button"
           onClick={() => setShowPasswords((v) => !v)}
           aria-pressed={showPasswords}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-h-10"
         >
           {showPasswords ? <EyeOff size={12} /> : <Eye size={12} />}
           {showPasswords ? 'Hide' : 'Show'}
@@ -222,7 +222,7 @@ export function ChangePasswordCard() {
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 shrink-0 prizm-ui-noselect"
+            className="px-4 py-2 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-50 shrink-0 prizm-ui-noselect min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             {submitting ? 'Updating…' : 'Update Password'}

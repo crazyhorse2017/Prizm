@@ -582,7 +582,7 @@ export function FeedPage() {
                                 ? `${roleMeta.label}: ${hex} (click to copy)`
                                 : `Click to copy ${hex}`
                             }
-                            className="flex-1 h-full flex flex-col items-center justify-between py-2 font-mono text-xs font-bold cursor-pointer"
+                            className="flex-1 h-full flex flex-col items-center justify-between py-2 font-mono text-xs font-bold cursor-pointer min-h-10"
                             style={{
                               backgroundColor: hex,
                               // Black or white, whichever reads on this swatch (white on gold was 1.9:1).
@@ -649,7 +649,7 @@ export function FeedPage() {
                         type="button"
                         onClick={() => handleDeletePost(post)}
                         aria-label="Delete post"
-                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--panel)] cursor-pointer"
+                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -676,7 +676,7 @@ export function FeedPage() {
                   {/* Webpage Palette Mini Layout Preview */}
                   {postWebpageRoles && (
                     <div
-                      className="rounded-2xl border border-[var(--border)] p-3.5 space-y-2.5"
+                      className="rounded-2xl p-3.5 space-y-2.5 bg-[var(--panel)]"
                       style={{
                         backgroundColor: postWebpageRoles.background,
                         color: postWebpageRoles.text,
@@ -707,10 +707,10 @@ export function FeedPage() {
                         className="p-3 rounded-xl flex items-center justify-between gap-2"
                         style={{ backgroundColor: postWebpageRoles.surface }}
                       >
-                        <div className="text-xs font-semibold">Surface & Buttons</div>
+                        <div className="text-xs font-medium">Surface & buttons</div>
                         <div className="flex items-center gap-1.5">
                           <span
-                            className="px-2 py-0.5 rounded text-xs font-semibold"
+                            className="px-2 py-0.5 rounded text-xs font-medium"
                             style={{
                               backgroundColor: postWebpageRoles.primary,
                               color: recommendedTextColor(postWebpageRoles.primary),
@@ -719,7 +719,7 @@ export function FeedPage() {
                             Primary
                           </span>
                           <span
-                            className="px-2 py-0.5 rounded text-xs font-semibold"
+                            className="px-2 py-0.5 rounded text-xs font-medium"
                             style={{
                               backgroundColor: postWebpageRoles.secondary,
                               color: recommendedTextColor(postWebpageRoles.secondary),
@@ -746,7 +746,7 @@ export function FeedPage() {
 
                   {/* Attached File */}
                   {post.file ? (
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3 flex items-center justify-between gap-3">
+                    <div className="rounded-2xl bg-[var(--panel)] p-3 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
                           <FileText size={17} />
@@ -756,7 +756,7 @@ export function FeedPage() {
                             {post.file.name}
                           </div>
                           <div className="text-xs text-[var(--text-secondary)]">
-                            {describeFileType(post.file.mimeType)} · {formatBytes(post.file.size)}
+                            {describeFileType(post.file.mimeType)}, {formatBytes(post.file.size)}
                           </div>
                         </div>
                       </div>
@@ -764,7 +764,7 @@ export function FeedPage() {
                         type="button"
                         onClick={() => post.file && downloadDataUrl(post.file.dataUrl, post.file.name)}
                         aria-label={`Download ${post.file.name}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer shrink-0 min-h-10"
                       >
                         <Download size={12} /> Download
                       </button>
@@ -782,7 +782,7 @@ export function FeedPage() {
                         formattedDisplay.formatted
                       );
                       return (
-                        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+                        <div className="rounded-2xl outline outline-1 -outline-offset-1 outline-[var(--border)] bg-[var(--background)] overflow-hidden">
                           <div className="px-3.5 py-2 border-b border-[var(--border)] bg-[var(--panel)]/60 flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase text-[var(--accent)]">
@@ -800,9 +800,9 @@ export function FeedPage() {
                                 await copyTextToClipboard(formattedDisplay.formatted);
                                 showToast('Copied formatted code snippet to clipboard', 'success');
                               }}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                             >
-                              <Copy size={11} /> Copy Code
+                              <Copy size={11} /> Copy code
                             </button>
                           </div>
                           <pre className="p-3.5 text-xs font-mono text-[var(--text)] overflow-x-auto max-h-72 leading-relaxed select-text">
@@ -825,7 +825,7 @@ export function FeedPage() {
                                               showToast(`Copied ${tok.hexValue} & set active`);
                                             }}
                                             title={`Copy ${tok.hexValue} & set active`}
-                                            className="inline-flex items-center gap-1 px-1 py-0.2 rounded bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] font-semibold text-[var(--text)] cursor-pointer align-baseline mx-0.5"
+                                            className="inline-flex items-center gap-1 px-1 py-0.2 rounded bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] font-medium text-[var(--text)] cursor-pointer align-baseline mx-0.5"
                                           >
                                             <span
                                               className="w-2.5 h-2.5 rounded-xs border border-white/25 inline-block shrink-0"
@@ -841,7 +841,7 @@ export function FeedPage() {
                                           : tok.type === 'string'
                                             ? 'text-[var(--code-string)]'
                                             : tok.type === 'keyword' || tok.type === 'tag'
-                                              ? 'text-[var(--accent)] font-semibold'
+                                              ? 'text-[var(--accent)] font-medium'
                                               : tok.type === 'property'
                                                 ? 'text-[var(--code-property)]'
                                                 : tok.type === 'number'
@@ -870,7 +870,7 @@ export function FeedPage() {
                           type="button"
                           onClick={() => setSearch(`#${tag}`)}
                           title={`Filter by #${tag}`}
-                          className="px-2 py-0.5 rounded-md bg-[var(--background)] hover:bg-[var(--accent-soft)] border border-[var(--border)] hover:border-[var(--accent)]/40 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                          className="px-2 py-0.5 rounded-md bg-[var(--background)] hover:bg-[var(--accent-soft)] border border-[var(--border)] hover:border-[var(--accent)]/40 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer min-h-10"
                         >
                           #{tag}
                         </button>
@@ -891,12 +891,11 @@ export function FeedPage() {
                   <button
                     type="button"
                     onClick={() => handleLike(post.id)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors min-h-10 ${
                       post.likedByMe
                         ? 'bg-red-500/15 border-red-500/40 text-red-400'
                         : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
-                    }`}
-                  >
+                    }`}>
                     <Heart size={13} fill={post.likedByMe ? 'currentColor' : 'none'} />
                     <span>{post.likeCount}</span>
                   </button>
@@ -904,12 +903,11 @@ export function FeedPage() {
                   <button
                     type="button"
                     onClick={() => handleSavePost(post.id)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors min-h-10 ${
                       post.savedByMe
                         ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
                         : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
-                    }`}
-                  >
+                    }`}>
                     <Bookmark size={13} fill={post.savedByMe ? 'currentColor' : 'none'} />
                     <span>{post.saveCount}</span>
                   </button>
@@ -924,7 +922,7 @@ export function FeedPage() {
                           setActivePalette(post.colors);
                           navigate('palette-maker');
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                       >
                         <Layers size={12} /> Palette
                       </button>
@@ -938,7 +936,7 @@ export function FeedPage() {
                           setActivePalette(post.colors);
                           navigate('design-preview');
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                       >
                         <Layout size={12} /> {postWebpageRoles ? 'Open Webpage' : 'Preview'}
                       </button>
@@ -951,7 +949,7 @@ export function FeedPage() {
                         setActiveColor(post.colors[0]);
                         navigate('explorer');
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                     >
                       <Compass size={12} /> Explore
                     </button>
@@ -969,8 +967,8 @@ export function FeedPage() {
     <div className="prizm-page-enter space-y-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Community Feed</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Community Feed</h1>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">
             Share palettes, webpage themes, code snippets, and screenshots. Type #tag to search tags.
           </p>
         </div>
@@ -989,7 +987,7 @@ export function FeedPage() {
               );
               setComposerOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-semibold hover:opacity-90 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-medium hover:opacity-90 cursor-pointer min-h-10"
           >
             <Layout size={14} />
             Post Webpage Palette
@@ -1001,7 +999,7 @@ export function FeedPage() {
               if (!requireAuth('Sign in to publish your palettes, colors, projects, or notes.')) return;
               setComposerOpen((o) => !o);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer shadow-md"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer shadow-md min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             {composerOpen ? <X size={15} /> : <Plus size={15} />}
@@ -1041,12 +1039,11 @@ export function FeedPage() {
                         );
                       }
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors min-h-10 ${
                       colorMode === k.id
                         ? 'bg-[var(--panel)] text-[var(--accent)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
-                    }`}
-                  >
+                    }`}>
                     {k.label}
                   </button>
                 ))}
@@ -1083,13 +1080,13 @@ export function FeedPage() {
             {colorMode === 'webpage' && (
               <div className="p-4 rounded-2xl bg-[var(--panel)] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--text)]">
+                  <span className="text-xs font-medium text-[var(--text)]">
                     Webpage Role Assignment (click any swatch to customize)
                   </span>
                   <button
                     type="button"
                     onClick={() => setWebpageRoles(assignPaletteRoles(activePalette))}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                   >
                     Reset from Active Palette
                   </button>
@@ -1114,7 +1111,7 @@ export function FeedPage() {
                       <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                         {role.label}
                       </div>
-                      <div className="text-xs font-mono font-semibold text-[var(--text)]">
+                      <div className="text-xs font-mono font-medium text-[var(--text)]">
                         {webpageRoles[role.key]}
                       </div>
                     </button>
@@ -1123,7 +1120,7 @@ export function FeedPage() {
 
                 {/* Live Mini Webpage Preview inside Composer */}
                 <div
-                  className="rounded-2xl border border-[var(--border)] overflow-hidden p-4 space-y-3"
+                  className="rounded-2xl outline outline-1 -outline-offset-1 outline-[var(--border)] overflow-hidden p-4 space-y-3"
                   style={{ backgroundColor: webpageRoles.background, color: webpageRoles.text }}
                 >
                   <div
@@ -1135,7 +1132,7 @@ export function FeedPage() {
                         className="w-3 h-3 rounded-sm"
                         style={{ backgroundColor: webpageRoles.primary }}
                       />
-                      <span>Webpage Preview</span>
+                      <span>Webpage preview</span>
                     </div>
                     <span
                       className="px-2 py-0.5 rounded text-xs font-bold"
@@ -1152,19 +1149,19 @@ export function FeedPage() {
                       className="p-3 rounded-xl space-y-2"
                       style={{ backgroundColor: webpageRoles.surface }}
                     >
-                      <div className="text-xs font-bold">Primary Card Surface</div>
+                      <div className="text-xs font-bold">Primary card surface</div>
                       <div className="flex items-center gap-2">
                         <span
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold"
+                          className="px-2.5 py-1 rounded-lg text-xs font-medium"
                           style={{
                             backgroundColor: webpageRoles.primary,
                             color: recommendedTextColor(webpageRoles.primary),
                           }}
                         >
-                          Primary Action
+                          Primary action
                         </span>
                         <span
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold"
+                          className="px-2.5 py-1 rounded-lg text-xs font-medium"
                           style={{
                             backgroundColor: webpageRoles.secondary,
                             color: recommendedTextColor(webpageRoles.secondary),
@@ -1182,9 +1179,9 @@ export function FeedPage() {
                       }}
                     >
                       <span className="text-xs uppercase font-bold opacity-80">
-                        Secondary Panel
+                        Secondary panel
                       </span>
-                      <span className="text-xs font-semibold">
+                      <span className="text-xs font-medium">
                         6-role semantic layout ready to share
                       </span>
                     </div>
@@ -1197,6 +1194,7 @@ export function FeedPage() {
               <div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <input
+            aria-label="#8B75C9"
                     type="text"
                     value={customHexInput}
                     onChange={(e) => setCustomHexInput(e.target.value)}
@@ -1207,9 +1205,9 @@ export function FeedPage() {
                   <button
                     type="button"
                     onClick={() => handleAddCustomColor(customHexInput)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                   >
-                    <Plus size={13} /> Add Hex
+                    <Plus size={13} /> Add hex
                   </button>
                   <button
                     type="button"
@@ -1219,9 +1217,9 @@ export function FeedPage() {
                         handleAddCustomColor(chosen);
                       })
                     }
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-medium cursor-pointer min-h-10"
                   >
-                    <Palette size={13} /> Color Picker
+                    <Palette size={13} /> Color picker
                   </button>
                   <span className="text-xs text-[var(--text-secondary)]">
                     {customColors.length}/8 colors
@@ -1246,7 +1244,7 @@ export function FeedPage() {
                             setCustomColors((prev) => prev.filter((_, i) => i !== idx))
                           }
                           aria-label={`Remove ${hex}`}
-                          className="p-0.5 rounded hover:bg-[var(--panel)] text-[var(--text-secondary)] hover:text-[var(--danger)] cursor-pointer"
+                          className="p-0.5 rounded hover:bg-[var(--panel)] text-[var(--text-secondary)] hover:text-[var(--danger)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                         >
                           <X size={12} />
                         </button>
@@ -1255,7 +1253,7 @@ export function FeedPage() {
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--text-secondary)]">
-                    No custom colors added — add up to 8 hex swatches or leave empty to publish as a note.
+                    No custom colors added. Add up to 8 hex swatches or leave empty to publish as a note.
                   </p>
                 )}
               </div>
@@ -1265,6 +1263,7 @@ export function FeedPage() {
           {/* Title & Custom #tags Builder */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <input
+            aria-label="Post title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -1281,6 +1280,7 @@ export function FeedPage() {
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
                 />
                 <input
+            aria-label="Add custom #tag"
                   type="text"
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
@@ -1294,7 +1294,7 @@ export function FeedPage() {
                 type="button"
                 onClick={() => addTagFromInput(tagInput)}
                 disabled={!tagInput.trim() || tagList.length >= 10}
-                className="px-3 py-2.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] disabled:opacity-40 cursor-pointer shrink-0"
+                className="px-3 py-2.5 rounded-xl bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] disabled:opacity-40 cursor-pointer shrink-0 min-h-10"
               >
                 Add #tag
               </button>
@@ -1326,6 +1326,7 @@ export function FeedPage() {
 
           {/* Caption */}
           <textarea
+            aria-label="Post text"
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             onPaste={(e) => {
@@ -1357,7 +1358,7 @@ export function FeedPage() {
                 onClick={() => imageInputRef.current?.click()}
                 disabled={processingFiles}
                 title="Attach up to 5 images and 1 file (you can also paste them into the caption)"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--background)] hover:bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--background)] hover:bg-[var(--panel)] border border-[var(--border)] text-xs font-medium text-[var(--text)] cursor-pointer disabled:opacity-50 min-h-10"
               >
                 <ImagePlus size={14} className="text-[var(--accent)]" />
                 {processingFiles ? 'Processing…' : 'Add Images / File'}
@@ -1366,12 +1367,11 @@ export function FeedPage() {
               <button
                 type="button"
                 onClick={() => setShowCodeEditor((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer min-h-10 ${
                   showCodeEditor
                     ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
                     : 'bg-[var(--background)] hover:bg-[var(--panel)] border-[var(--border)] text-[var(--text)]'
-                }`}
-              >
+                }`}>
                 <Code2 size={14} />
                 {showCodeEditor ? 'Hide Code Block' : 'Add Code Block'}
               </button>
@@ -1388,27 +1388,26 @@ export function FeedPage() {
               <div className="p-4 rounded-2xl bg-[var(--panel)] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                      Code Language
+                    <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      Code language
                     </span>
                     <button
                       type="button"
                       onClick={() => setAutoFormatCode((v) => !v)}
-                      className={`px-2 py-0.5 rounded-md text-xs font-mono font-semibold border cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md text-xs font-mono font-medium border cursor-pointer min-h-10 ${
                         autoFormatCode
                           ? 'bg-[var(--accent-soft)] border-[var(--accent)]/40 text-[var(--accent)]'
                           : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)]'
-                      }`}
-                    >
+                      }`}>
                       Auto-format: {autoFormatCode ? 'ON' : 'OFF'}
                     </button>
                     <button
                       type="button"
                       onClick={handleManualFormatCode}
                       disabled={!codeSnippet.trim()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] disabled:opacity-40 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--surface)] hover:bg-[var(--panel)] border border-[var(--border)] text-xs font-medium text-[var(--text)] disabled:opacity-40 cursor-pointer min-h-10"
                     >
-                      <Sparkles size={11} className="text-[var(--accent)]" /> Format Now
+                      <Sparkles size={11} className="text-[var(--accent)]" /> Format now
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -1417,12 +1416,11 @@ export function FeedPage() {
                         key={lang.id}
                         type="button"
                         onClick={() => handleSelectCodeLanguage(lang.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium cursor-pointer min-h-10 ${
                           codeLanguage === lang.id
                             ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                             : 'bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text)]'
-                        }`}
-                      >
+                        }`}>
                         {lang.label}
                       </button>
                     ))}
@@ -1443,6 +1441,7 @@ export function FeedPage() {
                       </span>
                     </div>
                     <input
+            aria-label="Optional custom label"
                       type="text"
                       value={customCodeLanguage}
                       onChange={(e) => setCustomCodeLanguage(e.target.value)}
@@ -1454,6 +1453,7 @@ export function FeedPage() {
                 )}
 
                 <textarea
+            aria-label="Code"
                   value={codeSnippet}
                   onChange={(e) => setCodeSnippet(e.target.value)}
                   onKeyDown={handleCodeTextareaKeyDown}
@@ -1483,7 +1483,7 @@ export function FeedPage() {
             <button
               type="submit"
               disabled={publishing || processingFiles}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-50 min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Send size={14} /> {publishing ? 'Publishing...' : 'Publish to Feed'}
@@ -1500,6 +1500,7 @@ export function FeedPage() {
             className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
           />
           <input
+            aria-label="Search the feed"
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -1509,15 +1510,15 @@ export function FeedPage() {
           {search && (
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
               {isTagSearch && (
-                <span className="px-2 py-0.5 rounded-md bg-[var(--accent-soft)] border border-[var(--accent)]/40 text-xs font-mono font-semibold text-[var(--accent)]">
-                  Tag Search
+                <span className="px-2 py-0.5 rounded-md bg-[var(--accent-soft)] border border-[var(--accent)]/40 text-xs font-mono font-medium text-[var(--accent)]">
+                  Tag search
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Clear search"
-                className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
               >
                 <X size={14} />
               </button>
@@ -1537,12 +1538,11 @@ export function FeedPage() {
                 }
                 setFilter(f.id);
               }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer min-h-10 ${
                 filter === f.id
                   ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
                   : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]'
-              }`}
-            >
+              }`}>
               {f.label}
             </button>
           ))}
@@ -1589,7 +1589,7 @@ export function FeedPage() {
               type="button"
               onClick={() => void loadMore()}
               disabled={loadingMore}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-60 disabled:cursor-wait focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer disabled:opacity-60 disabled:cursor-wait focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
             >
               {loadingMore ? 'Loading more posts…' : 'Load more posts'}
             </button>

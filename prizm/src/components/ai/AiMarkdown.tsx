@@ -126,7 +126,7 @@ function renderInline(src: string, onColorClick?: (hex: string) => void): ReactN
       );
     } else if (m[2]) {
       out.push(
-        <strong key={k++} className="font-semibold">
+        <strong key={k++} className="font-medium">
           {m[2].slice(2, -2)}
         </strong>
       );
@@ -166,7 +166,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1400);
           }}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] cursor-pointer"
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
           {copied ? 'Copied' : 'Copy'}

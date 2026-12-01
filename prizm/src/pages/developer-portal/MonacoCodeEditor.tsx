@@ -188,19 +188,19 @@ function defineTheme(monaco: any) {
       { token: 'attribute.value', foreground: '0F7B5F' },
     ],
     colors: {
-      'editor.background': '#FDFEFF',
+      'editor.background': 'var(--portal-surface)',
       'editor.lineHighlightBackground': '#F4F2FB',
       'editor.lineHighlightBorder': '#00000000',
       'editorLineNumber.foreground': '#9AA3B2',
       'editorLineNumber.activeForeground': '#3B4252',
       'editor.selectionBackground': '#D9D0F5',
-      'editor.inactiveSelectionBackground': '#ECE7FA',
+      'editor.inactiveSelectionBackground': 'var(--portal-surface-muted)',
       'editorIndentGuide.background1': '#E6E9F0',
       'editorIndentGuide.activeBackground1': '#C3BAE6',
       'editorCursor.foreground': '#6B4FBB',
       'editorWidget.background': '#FFFFFF',
       'editorWidget.border': '#DDE1EA',
-      'editorSuggestWidget.selectedBackground': '#ECE7FA',
+      'editorSuggestWidget.selectedBackground': 'var(--portal-surface-muted)',
     },
   });
 }
@@ -381,7 +381,7 @@ export function MonacoCodeEditor({
         <div className="absolute inset-0 flex flex-col">
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 px-3.5 py-2 border-b border-amber-200 bg-amber-50 text-[11px] text-amber-900"
+            className="flex items-center justify-between gap-3 px-3.5 py-2 border-b border-[var(--portal-border)] bg-[var(--portal-surface-muted)] text-xs text-amber-900"
           >
             <span>
               The full editor couldn't load (offline or blocked network). You're on the basic editor; your
@@ -390,7 +390,7 @@ export function MonacoCodeEditor({
             <button
               type="button"
               onClick={() => setAttempt((n) => n + 1)}
-              className="shrink-0 px-2.5 py-1 rounded-md border border-amber-300 bg-white font-semibold hover:bg-amber-100 cursor-pointer"
+              className="shrink-0 px-2.5 py-1 rounded-md border border-amber-300 bg-[var(--portal-surface)] font-medium hover:bg-[var(--portal-surface-muted)] cursor-pointer min-h-10"
             >
               Try again
             </button>

@@ -151,10 +151,9 @@ export function NotificationBell() {
         aria-haspopup="dialog"
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} new` : 'Notifications'}
         title="Notifications"
-        className={`relative p-2 rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+        className={`relative p-2 rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10 inline-flex items-center justify-center ${
           open ? 'text-[var(--text)] bg-[var(--panel)]' : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
-        }`}
-      >
+        }`}>
         <Bell size={17} />
         {unreadCount > 0 ? (
           <span
@@ -173,12 +172,12 @@ export function NotificationBell() {
           className="absolute right-0 top-full w-[22rem] max-w-[calc(100vw-1.5rem)] rounded-b-2xl rounded-tl-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl overflow-hidden z-50"
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)] prizm-ui-noselect">
-            <span className="text-sm font-semibold text-[var(--text)]">Notifications</span>
+            <span className="text-sm font-medium text-[var(--text)]">Notifications</span>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close notifications"
-              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
             >
               <X size={14} />
             </button>
@@ -205,10 +204,9 @@ export function NotificationBell() {
                       <button
                         type="button"
                         onClick={() => openItem(item)}
-                        className={`w-full flex items-start gap-3 px-4 py-2.5 text-left hover:bg-[var(--panel)] transition-colors cursor-pointer ${
+                        className={`w-full flex items-start gap-3 px-4 py-2.5 text-left hover:bg-[var(--panel)] transition-colors cursor-pointer min-h-10 ${
                           item.unread ? 'bg-[var(--accent-soft)]/40' : ''
-                        }`}
-                      >
+                        }`}>
                         <span className="relative shrink-0">
                           {item.actor.avatarDataUrl ? (
                             <img
@@ -229,11 +227,11 @@ export function NotificationBell() {
                         </span>
                         <span className="flex-1 min-w-0">
                           <span className="block text-xs text-[var(--text)] leading-snug">
-                            <span className="font-semibold">{name}</span> {meta.verb}
+                            <span className="font-medium">{name}</span> {meta.verb}
                             {showsPostTitle && item.postTitle ? (
                               <>
                                 {' '}
-                                <span className="font-semibold">{item.postTitle}</span>
+                                <span className="font-medium">{item.postTitle}</span>
                               </>
                             ) : null}
                           </span>

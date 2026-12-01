@@ -113,7 +113,7 @@ export function CustomSlider({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onKeyDown={handleKeyDown}
-        className={`group relative h-7 flex items-center touch-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect ${
+        className={`group relative h-10 flex items-center touch-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect ${
           disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
         }`}
       >
@@ -125,7 +125,7 @@ export function CustomSlider({
         >
           {!trackBackground && (
             <div
-              className="h-full rounded-full transition-[width] duration-75"
+              className="h-full rounded-full"
               style={{
                 width: `${pct}%`,
                 backgroundColor: 'var(--accent)',
@@ -134,7 +134,7 @@ export function CustomSlider({
           )}
         </div>
         <div
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex items-center justify-center w-5 h-5 pointer-events-none transition-[left] duration-75 motion-reduce:transition-none"
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex items-center justify-center w-5 h-5 pointer-events-none"
           style={{
             left: `${pct}%`,
           }}

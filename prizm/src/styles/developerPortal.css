@@ -1,42 +1,61 @@
 /* =====================================================================
-   Prizm Developer Portal — Standalone Daylight Light-Mode Stylesheet
-   Scoped to .prizm-portal-theme so Studio dark/high-contrast modes never bleed in.
+   Prizm Developer Portal: standalone light stylesheet in the Grid theme (see DESIGN.md).
+   Scoped to .prizm-portal-theme with fixed light values, so the Studio's dark and high-contrast
+   modes never bleed in, even when <html> carries the .dark class.
    ===================================================================== */
 
 .prizm-portal-theme {
-  --portal-bg: #F8FAFC;
-  --portal-surface: #FFFFFF;
-  --portal-surface-muted: #F1F5F9;
-  --portal-border: #CBD5E1;
-  --portal-ink: #0F172A;
-  --portal-muted: #475569;
-  --portal-accent: #6D28D9;
-  --portal-cyan: #0EA5E9;
-  --portal-emerald: #10B981;
-  --portal-rose: #F43F5E;
+  /* Grid, light: white poster stock, blue-black ink, the ultramarine field, the Swiss-red mark. */
+  --portal-bg: oklch(97.5% 0.005 90);
+  --portal-surface: oklch(99.2% 0.003 90);
+  --portal-surface-muted: oklch(94.2% 0.006 90);
+  --portal-border: oklch(87.5% 0.008 90);
+  --portal-ink: oklch(19% 0.022 266);
+  --portal-muted: oklch(45% 0.016 266);
+  --portal-accent: oklch(44% 0.2 266);
+  --portal-cyan: oklch(44% 0.2 266);
+  --portal-emerald: oklch(45% 0.12 155);
+  --portal-rose: oklch(52% 0.2 29);
 
-  /* Re-bind shared tokens within portal root to ensure crisp daylight consistency */
+  /* Grid tokens, pinned to their light values inside the portal. */
+  --color-paper: var(--portal-bg);
+  --color-paper-2: var(--portal-surface-muted);
+  --color-paper-3: oklch(90.5% 0.008 90);
+  --color-sheet: var(--portal-surface);
+  --color-ink: var(--portal-ink);
+  --color-ink-2: oklch(31% 0.02 266);
+  --color-muted: var(--portal-muted);
+  --color-rule: var(--portal-border);
+  --color-field: var(--portal-accent);
+  --color-field-ink: oklch(97.5% 0.005 90);
+  --color-mark: oklch(57% 0.215 29);
+  --color-mark-ink: oklch(97.5% 0.005 90);
+  --color-focus: oklch(46% 0.2 266);
+
+  /* Re-bind shared tokens within the portal root. */
   --background: var(--portal-bg);
   --surface: var(--portal-surface);
   --panel: var(--portal-surface-muted);
-  --panel-hover: #E2E8F0;
+  --panel-hover: var(--color-paper-3);
   --border: var(--portal-border);
   --text: var(--portal-ink);
   --text-secondary: var(--portal-muted);
   --accent: var(--portal-accent);
-  --accent-contrast: #FFFFFF;
-  --accent-soft: rgba(109, 40, 217, 0.12);
-  --success: #059669;
-  --warning: #D97706;
-  --danger: #E11D48;
+  --accent-contrast: oklch(97.5% 0.005 90);
+  --accent-soft: oklch(44% 0.2 266 / 0.1);
+  --accent-text: var(--portal-accent);
+  --success: var(--portal-emerald);
+  --warning: oklch(48% 0.12 70);
+  --danger: var(--portal-rose);
 
   background-color: var(--portal-bg);
   color: var(--portal-ink);
   color-scheme: light;
+  scrollbar-color: var(--portal-muted) var(--portal-surface-muted);
 }
 
 .prizm-portal-theme :focus-visible {
-  outline: 2px solid var(--portal-accent);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -45,7 +64,7 @@
 .prizm-portal-editor {
   user-select: text;
   -webkit-user-select: text;
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-code);
 }
 
 .prizm-portal-editor {
@@ -53,23 +72,29 @@
   line-height: 1.6;
 }
 
-/* Kinetic animations */
-@keyframes portalHeroShimmer {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
+/* The hero sits on the plain paper well (no moving colour wash). */
+.portal-hero-shimmer {
+  background: var(--portal-surface-muted);
 }
 
-@keyframes portalStaggerIn {
+/* Cards answer the pointer with one signal: the border turns ink. No lift, no glow. */
+.portal-card-hover {
+  transition: border-color var(--dur-short) var(--ease-out);
+}
+
+.portal-card-hover:hover {
+  border-color: var(--portal-ink);
+}
+
+/* Grid keeps pages still: lists appear at once. */
+.portal-stagger-in {
+  animation: none;
+}
+
+@keyframes portalModalEnter {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -77,65 +102,16 @@
   }
 }
 
-@keyframes portalModalEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.portal-hero-shimmer {
-  background-image: linear-gradient(
-    120deg,
-    rgba(109, 40, 217, 0.08) 0%,
-    rgba(14, 165, 233, 0.09) 35%,
-    rgba(16, 185, 129, 0.08) 70%,
-    rgba(244, 63, 94, 0.07) 100%
-  );
-  background-size: 220% 220%;
-  animation: portalHeroShimmer 12s ease infinite;
-}
-
-.portal-card-hover {
-  transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.portal-card-hover:hover {
-  transform: translateY(-3px);
-  border-color: var(--portal-accent);
-  box-shadow:
-    0 12px 26px -12px rgba(15, 23, 42, 0.14),
-    0 0 0 1px rgba(109, 40, 217, 0.14);
-}
-
-.portal-stagger-in {
-  animation: portalStaggerIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--portal-stagger, 0) * 32ms);
-}
-
 .portal-modal-enter {
-  animation: portalModalEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: portalModalEnter 180ms var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .portal-hero-shimmer,
-  .portal-stagger-in,
   .portal-modal-enter {
     animation: none !important;
   }
 
   .portal-card-hover {
     transition: none !important;
-  }
-
-  .portal-card-hover:hover {
-    transform: none !important;
   }
 }

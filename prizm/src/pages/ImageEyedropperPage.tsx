@@ -672,8 +672,8 @@ export function ImageEyedropperPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] flex items-center gap-2.5">Image Eyedropper</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">Pick colors with a pixel loupe and pull the 5 main colors from any image. Images are read on your device; links that some sites block are fetched through Prizm and not stored.</p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)] flex items-center gap-2.5">Image Eyedropper</h1>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">Pick colors with a pixel loupe and pull the 5 main colors from any image. Images are read on your device; links that some sites block are fetched through Prizm and not stored.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
@@ -681,9 +681,9 @@ export function ImageEyedropperPage() {
             <button
               type="button"
               onClick={handleNativeEyeDropper}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)] cursor-pointer prizm-ui-noselect"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] text-xs font-medium text-[var(--accent)] cursor-pointer prizm-ui-noselect min-h-10"
             >
-              <Pipette size={14} /> Native Screen EyeDropper
+              <Pipette size={14} /> Native screen EyeDropper
             </button>
           ) : (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text-secondary)] prizm-ui-noselect">
@@ -695,18 +695,18 @@ export function ImageEyedropperPage() {
           <button
             type="button"
             onClick={loadSampleArtwork}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
           >
-            <Image size={14} /> Load Sample Artwork
+            <Image size={14} /> Load sample artwork
           </button>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
-            <Upload size={14} /> Choose Image
+            <Upload size={14} /> Choose image
           </button>
           <input
             ref={fileInputRef}
@@ -758,7 +758,7 @@ export function ImageEyedropperPage() {
               <button
                 type="submit"
                 disabled={!urlDraft.trim() || urlLoading}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-50 prizm-ui-noselect min-h-10"
                 style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 {urlLoading ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" /> : <Image size={14} />}
@@ -768,21 +768,21 @@ export function ImageEyedropperPage() {
                 type="button"
                 onClick={() => void pasteFromClipboard()}
                 title={`Paste an image or image link (${PASTE_SHORTCUT})`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
               >
                 <ClipboardPaste size={14} /> Paste
               </button>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
               >
-                <Upload size={14} /> Browse File
+                <Upload size={14} /> Browse file
               </button>
             </form>
 
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              <span className="font-semibold text-[var(--text)]">No need to save the image first:</span> press{' '}
+              <span className="font-medium text-[var(--text)]">No need to save the image first:</span> press{' '}
               <kbd className="px-1.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] font-mono text-xs text-[var(--text)]">
                 {PASTE_SHORTCUT}
               </kbd>{' '}
@@ -791,7 +791,7 @@ export function ImageEyedropperPage() {
             </p>
 
             <div className="text-xs text-[var(--text-secondary)] truncate border-t border-[var(--border)]/70 pt-2.5">
-              Active canvas: <span className="font-semibold text-[var(--text)]">{imageMeta.name}</span> ({imageMeta.width}&times;{imageMeta.height}px, capped &le; {MAX_CANVAS_SIDE}px)
+              Active canvas: <span className="font-medium text-[var(--text)]">{imageMeta.name}</span> ({imageMeta.width}&times;{imageMeta.height}px, capped &le; {MAX_CANVAS_SIDE}px)
             </div>
           </div>
 
@@ -830,15 +830,15 @@ export function ImageEyedropperPage() {
           {/* Interactive Canvas Stage */}
           <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)] prizm-ui-noselect">
-              <span>Move cursor to inspect 9&times;9 pixel loupe &middot; Click anywhere to sample color</span>
+              <span>Move cursor to inspect 9&times;9 pixel loupe, Click anywhere to sample color</span>
               {loupe.active && (
-                <span className="font-mono font-semibold text-[var(--text)]">
-                  px ({loupe.px}, {loupe.py}) &middot; {loupe.hex}
+                <span className="font-mono font-medium text-[var(--text)]">
+                  px ({loupe.px}, {loupe.py}), {loupe.hex}
                 </span>
               )}
             </div>
 
-            <div className="rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--background)] flex items-center justify-center p-2">
+            <div className="rounded-2xl overflow-hidden outline outline-1 -outline-offset-1 outline-[var(--border)] bg-[var(--background)] flex items-center justify-center p-2">
               <div className="relative inline-block max-w-full">
                 <canvas
                   ref={canvasRef}
@@ -852,7 +852,7 @@ export function ImageEyedropperPage() {
                 {/* 9x9 Magnified Pixel Loupe Overlay */}
                 {loupe.active && loupe.cells.length === LOUPE_GRID_SIZE * LOUPE_GRID_SIZE && (
                   <div
-                    className="pointer-events-none absolute z-20 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/95 p-2 shadow-2xl prizm-ui-noselect"
+                    className="pointer-events-none absolute z-20 rounded-2xl bg-[var(--panel)]/95 p-2 shadow-2xl prizm-ui-noselect"
                     style={{
                       left: Math.max(8, loupe.relX + (loupeFlipX ? -144 : 18)),
                       top: Math.max(8, loupe.relY + (loupeFlipY ? -156 : 18)),
@@ -907,9 +907,9 @@ export function ImageEyedropperPage() {
                   <button
                     type="button"
                     onClick={() => setRecentSamples([])}
-                    className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                    className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
                   >
-                    Clear Strip
+                    Clear strip
                   </button>
                 )}
               </div>
@@ -925,12 +925,11 @@ export function ImageEyedropperPage() {
                       key={hex}
                       type="button"
                       onClick={() => setSelectedHex(hex)}
-                      className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs font-mono cursor-pointer transition-all prizm-ui-noselect ${
+                      className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs font-mono cursor-pointer transition-all prizm-ui-noselect min-h-10 ${
                         selectedHex === hex
                           ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)] font-bold'
                           : 'border-[var(--border)] bg-[var(--background)] text-[var(--text)] hover:border-[var(--accent)]'
-                      }`}
-                    >
+                      }`}>
                       <span
                         className="w-4 h-4 rounded-md border border-white/15 shrink-0"
                         style={{ backgroundColor: hex }}
@@ -953,10 +952,10 @@ export function ImageEyedropperPage() {
               style={{ backgroundColor: selectedHex, color: recommendedTextColor(selectedHex) }}
             >
               <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider prizm-ui-noselect">
-                <span>Selected Pixel</span>
+                <span>Selected pixel</span>
                 <span className="px-2 py-0.5 rounded-full prizm-swatch-chip">{nearestCatalogMatch}</span>
               </div>
-              <div className="text-2xl font-mono font-extrabold tracking-tight select-text">
+              <div className="text-2xl font-mono font-bold tracking-tight select-text">
                 {selectedHex}
               </div>
             </div>
@@ -985,7 +984,7 @@ export function ImageEyedropperPage() {
                       type="button"
                       onClick={() => copyRow(row.key, row.label, row.value)}
                       aria-label={`Copy ${row.label}`}
-                      className="p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer shrink-0 prizm-ui-noselect"
+                      className="p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer shrink-0 prizm-ui-noselect min-w-10 min-h-10 inline-flex items-center justify-center"
                     >
                       {copiedKey === row.key ? <Check size={13} className="prizm-status-success" /> : <Copy size={13} />}
                     </button>
@@ -1000,7 +999,7 @@ export function ImageEyedropperPage() {
                     setActiveColor(selectedHex);
                     navigate('explorer');
                   }}
-                  className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                  className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
                 >
                   <Compass size={13} /> Explore
                 </button>
@@ -1010,14 +1009,14 @@ export function ImageEyedropperPage() {
                     setActiveColor(selectedHex);
                     showToast(`Active color set to ${selectedHex}`);
                   }}
-                  className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                  className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
                 >
-                  <Pipette size={13} /> Set Active
+                  <Pipette size={13} /> Set active
                 </button>
                 <button
                   type="button"
                   onClick={() => saveColorToAccount(selectedHex, nearestCatalogMatch)}
-                  className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
+                  className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
                   style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
                   <Bookmark size={13} /> Save
@@ -1044,7 +1043,7 @@ export function ImageEyedropperPage() {
                   showToast('Re-extracted K-Means palette');
                 }}
                 title="Re-extract dominant colors"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
               >
                 <RotateCcw size={13} /> Re-extract
               </button>
@@ -1061,7 +1060,7 @@ export function ImageEyedropperPage() {
                   return (
                     <div
                       key={`${cluster.hex}_${idx}`}
-                      className="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2"
+                      className="p-3 rounded-2xl bg-[var(--panel)] space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -1069,7 +1068,7 @@ export function ImageEyedropperPage() {
                             type="button"
                             onClick={() => pushSampledColor(cluster.hex)}
                             aria-label={`Select cluster color ${cluster.hex}`}
-                            className="w-8 h-8 rounded-xl border border-white/15 shrink-0 cursor-pointer prizm-ui-noselect"
+                            className="w-10 h-10 outline outline-1 -outline-offset-1 outline-[var(--border)] shrink-0 cursor-pointer prizm-ui-noselect"
                             style={{ backgroundColor: cluster.hex }}
                           />
                           <div className="min-w-0">
@@ -1077,7 +1076,7 @@ export function ImageEyedropperPage() {
                               {cluster.hex}
                             </code>
                             <span className="text-xs text-[var(--text-secondary)] prizm-ui-noselect">
-                              Cluster #{idx + 1} &middot; {pct}% share
+                              Cluster #{idx + 1}, {pct}% share
                             </span>
                           </div>
                         </div>
@@ -1086,7 +1085,7 @@ export function ImageEyedropperPage() {
                           type="button"
                           onClick={() => copyRow(`kmeans_${idx}`, 'HEX', cluster.hex)}
                           aria-label={`Copy ${cluster.hex}`}
-                          className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--panel)] cursor-pointer prizm-ui-noselect"
+                          className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--panel)] cursor-pointer prizm-ui-noselect min-w-10 min-h-10 inline-flex items-center justify-center"
                         >
                           {copiedKey === `kmeans_${idx}` ? (
                             <Check size={13} className="prizm-status-success" />
@@ -1114,9 +1113,9 @@ export function ImageEyedropperPage() {
             <div>
               <label
                 htmlFor="eyedropper-palette-title"
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1 prizm-ui-noselect"
+                className="block text-xs font-medium text-[var(--text-secondary)] mb-1 prizm-ui-noselect"
               >
-                Palette Name
+                Palette name
               </label>
               <input
                 id="eyedropper-palette-title"
@@ -1141,7 +1140,7 @@ export function ImageEyedropperPage() {
                       'Upgrade to Prizm Pro to save up to 50 palettes and 200 colors.'
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/50 text-xs font-semibold text-[var(--text)] hover:border-[var(--crown-gold)] cursor-pointer prizm-ui-noselect"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/50 text-xs font-medium text-[var(--text)] hover:border-[var(--crown-gold)] cursor-pointer prizm-ui-noselect min-h-10"
                 >
                   <CrownBadge label="Pro" size={12} />
                   <span>Upgrade for 50 Saved Palettes</span>
@@ -1157,9 +1156,9 @@ export function ImageEyedropperPage() {
                   setActivePalette(extractedHexes);
                   showToast('Loaded extracted palette to workspace', 'success');
                 }}
-                className="w-full py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-50 prizm-ui-noselect"
+                className="w-full py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer disabled:opacity-50 prizm-ui-noselect min-h-10"
               >
-                Load Active Palette
+                Load active palette
               </button>
               <button
                 type="button"
@@ -1168,7 +1167,7 @@ export function ImageEyedropperPage() {
                   setActivePalette(extractedHexes);
                   navigate('palette-maker');
                 }}
-                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-50 prizm-ui-noselect"
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer disabled:opacity-50 prizm-ui-noselect min-h-10"
               >
                 <Sliders size={13} /> Open in Palette Maker
               </button>
@@ -1176,7 +1175,7 @@ export function ImageEyedropperPage() {
                 type="button"
                 disabled={extractedHexes.length < 2 || savingPalette}
                 onClick={handleSaveExtractedPalette}
-                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 prizm-ui-noselect"
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-50 prizm-ui-noselect min-h-10"
                 style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 <Bookmark size={13} /> {savingPalette ? 'Saving...' : 'Save Palette'}

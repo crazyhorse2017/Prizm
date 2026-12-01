@@ -118,7 +118,7 @@ function ColorDetailModal({
   const displayHex = simulateColorblindness(item.hex, cvdMode);
   const cvdLabel = CVD_MODES.find((m) => m.value === cvdMode)?.label || cvdMode;
   const applicationsText = Array.isArray(item.applications)
-    ? item.applications.join(' · ')
+    ? item.applications.join(', ')
     : String(item.applications || '');
 
   const formatRows: FormatRow[] = [
@@ -157,11 +157,11 @@ function ColorDetailModal({
               <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip">
                 {item.family}
               </span>
-              <span className="px-2.5 py-1 rounded-full text-xs font-semibold prizm-swatch-chip">
-                {item.temperature} &middot; {item.brightness}
+              <span className="px-2.5 py-1 rounded-full text-xs font-medium prizm-swatch-chip">
+                {item.temperature}, {item.brightness}
               </span>
               {cvdMode !== 'normal' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold prizm-swatch-chip">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium prizm-swatch-chip">
                   <Eye size={12} />
                   <span>
                     {cvdLabel}: {displayHex}
@@ -175,7 +175,7 @@ function ColorDetailModal({
               type="button"
               onClick={onClose}
               aria-label="Close color details"
-              className="p-2 rounded-xl bg-black/20 hover:bg-black/35 transition-colors cursor-pointer shrink-0 prizm-ui-noselect"
+              className="p-2 rounded-xl bg-black/20 hover:bg-black/35 transition-colors cursor-pointer shrink-0 prizm-ui-noselect min-w-10 min-h-10 inline-flex items-center justify-center"
             >
               <X size={16} />
             </button>
@@ -189,7 +189,7 @@ function ColorDetailModal({
               {item.name}
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-3">
-              <span className="font-mono text-sm font-semibold opacity-95 select-text">
+              <span className="font-mono text-sm font-medium opacity-95 select-text">
                 {item.hex}
               </span>
               {cvdMode !== 'normal' && (
@@ -210,7 +210,7 @@ function ColorDetailModal({
           {/* Copyable HEX / RGB / HSL / OKLCH Rows */}
           <div>
             <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
-              Color Formats
+              Color formats
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {formatRows.map((row) => {
@@ -224,7 +224,7 @@ function ColorDetailModal({
                       <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
                         {row.label}
                       </div>
-                      <code className="block font-mono text-xs font-semibold text-[var(--text)] truncate select-text mt-0.5">
+                      <code className="block font-mono text-xs font-medium text-[var(--text)] truncate select-text mt-0.5">
                         {row.value}
                       </code>
                     </div>
@@ -232,7 +232,7 @@ function ColorDetailModal({
                       type="button"
                       onClick={() => handleCopyFormat(row)}
                       aria-label={`Copy ${row.label} value`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0 prizm-ui-noselect"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] border border-[var(--border)] text-xs font-medium text-[var(--text)] cursor-pointer shrink-0 prizm-ui-noselect min-h-10"
                     >
                       {copied ? (
                         <>
@@ -265,7 +265,7 @@ function ColorDetailModal({
 
             <div>
               <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
-                History &amp; Heritage
+                History &amp; heritage
               </div>
               <p className="text-[var(--text)] text-xs sm:text-sm leading-relaxed select-text">
                 {item.history}
@@ -275,19 +275,19 @@ function ColorDetailModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-3.5 rounded-xl bg-[var(--panel)]">
                 <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
-                  Psychology &amp; Mood
+                  Psychology &amp; mood
                 </div>
                 <p className="text-[var(--text)] select-text">{item.psychology}</p>
                 {item.meaning && (
                   <p className="text-[var(--text-secondary)] mt-1.5 select-text">
-                    <span className="font-semibold text-[var(--text)]">Symbolism:</span> {item.meaning}
+                    <span className="font-medium text-[var(--text)]">Symbolism:</span> {item.meaning}
                   </p>
                 )}
               </div>
 
               <div className="p-3.5 rounded-xl bg-[var(--panel)]">
                 <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
-                  Design Applications
+                  Design applications
                 </div>
                 <p className="text-[var(--text)] select-text">{applicationsText}</p>
               </div>
@@ -327,7 +327,7 @@ function ColorDetailModal({
             <button
               type="button"
               onClick={() => onOpenExplorer(item.hex)}
-              className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+              className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
             >
               <Compass size={14} /> Open in Explorer
             </button>
@@ -338,18 +338,18 @@ function ColorDetailModal({
                 const partner = activeColor && activeColor !== item.hex ? activeColor : '#65BFA5';
                 onMixColor([item.hex, partner]);
               }}
-              className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+              className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
             >
-              <Blend size={14} /> Mix Color
+              <Blend size={14} /> Mix color
             </button>
 
             <button
               type="button"
               onClick={() => onSaveColor(item.hex, item.name)}
-              className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl font-semibold cursor-pointer prizm-ui-noselect"
+              className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl font-medium cursor-pointer prizm-ui-noselect min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
-              <Bookmark size={14} /> Save Color
+              <Bookmark size={14} /> Save color
             </button>
           </div>
         </div>

@@ -170,22 +170,22 @@ export function CssGeneratorPage() {
     <div className="prizm-page-enter space-y-6 pb-12 max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-4 prizm-ui-noselect">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">CSS and Token Generator</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">Turn your palette into CSS custom properties, SCSS variables, Tailwind v4 <code className="font-mono">@theme</code> tokens or W3C JSON.</p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">CSS and token generator</h1>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">Turn your palette into CSS custom properties, SCSS variables, Tailwind v4 <code className="font-mono">@theme</code> tokens or W3C JSON.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => navigate('palette-maker')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-h-10"
           >
-            <Sliders size={14} /> Edit Palette
+            <Sliders size={14} /> Edit palette
           </button>
           <button
             type="button"
             onClick={handleDownloadFreeCss}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium cursor-pointer min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             title="Download pure CSS Custom Properties (Free)"
           >
@@ -194,7 +194,7 @@ export function CssGeneratorPage() {
           <button
             type="button"
             onClick={handleDownloadBundle}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer border transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer border transition-colors min-h-10 ${
               canBundle
                 ? 'bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] border-[var(--border)]'
                 : 'bg-[var(--crown-gold-soft)] border-[var(--crown-gold)]/40 text-[var(--text)] hover:border-[var(--crown-gold)]'
@@ -206,7 +206,7 @@ export function CssGeneratorPage() {
             }
           >
             <Layers size={14} className={canBundle ? 'text-[var(--accent)]' : 'text-[var(--crown-gold)]'} />
-            <span>Download Bundle</span>
+            <span>Download bundle</span>
             {!canBundle && <CrownBadge label="Pro" size={12} />}
           </button>
         </div>
@@ -234,12 +234,11 @@ export function CssGeneratorPage() {
               key={m.id}
               type="button"
               onClick={() => setNamingMode(m.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer min-h-10 ${
                 namingMode === m.id
                   ? 'bg-[var(--panel)] text-[var(--accent)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
-              }`}
-            >
+              }`}>
               {m.label}
             </button>
           ))}
@@ -278,7 +277,7 @@ export function CssGeneratorPage() {
                     }
                     copyBlock(block.title, block.code);
                   }}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors min-h-10 ${
                     block.unlocked
                       ? 'bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--accent)]'
                       : 'bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] hover:bg-[var(--crown-gold-soft)]/80'
@@ -297,7 +296,7 @@ export function CssGeneratorPage() {
                       showToast(`Downloaded ${block.filename}`, 'success');
                     }}
                     aria-label={`Download ${block.filename}`}
-                    className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                    className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                     title={`Download ${block.filename}`}
                   >
                     <Download size={13} />
@@ -311,7 +310,7 @@ export function CssGeneratorPage() {
             </p>
 
             {block.unlocked ? (
-              <pre className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--text)] overflow-x-auto leading-relaxed select-text min-h-[170px] max-h-[320px]">
+              <pre className="p-4 rounded-2xl bg-[var(--panel)] font-mono text-xs text-[var(--text)] overflow-x-auto leading-relaxed select-text min-h-[170px] max-h-[320px]">
                 {block.code}
               </pre>
             ) : (
@@ -319,14 +318,14 @@ export function CssGeneratorPage() {
                 {/* Truncated 3-line blurred stub in DOM so full tokens are never exposed while locked */}
                 <pre
                   aria-hidden="true"
-                  className="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--text)] leading-relaxed overflow-hidden select-none filter blur-[3px] opacity-35 max-h-[170px]"
+                  className="p-4 rounded-2xl bg-[var(--background)] outline outline-1 -outline-offset-1 outline-[var(--border)] font-mono text-xs text-[var(--text)] leading-relaxed overflow-hidden select-none filter blur-[3px] opacity-35 max-h-[170px]"
                 >
                   {block.code.split('\n').slice(0, 3).join('\n') +
                     `\n/* ${plan === 'plus' ? 'Unlock with Plus or Pro' : 'Unlock with Pro'} to see the full tokens... */`}
                 </pre>
 
                 {/* Locked overlay: names the same plan as the card's badge */}
-                <div className="absolute inset-0 rounded-2xl bg-[var(--surface)]/85 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center space-y-2.5 prizm-ui-noselect border border-[var(--border)]">
+                <div className="absolute inset-0 rounded-2xl bg-[var(--panel)]/85 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center space-y-2.5 prizm-ui-noselect">
                   <CrownBadge label={`${planName} Format`} size={14} />
                   <div className="text-xs font-bold text-[var(--text)]">{includedIn}</div>
                   <p className="text-xs text-[var(--text-secondary)] max-w-xs leading-normal">
@@ -337,7 +336,7 @@ export function CssGeneratorPage() {
                   <button
                     type="button"
                     onClick={() => handleUnlock(plan, block.title)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer shadow-sm min-h-10"
                     style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     Unlock with {planName}

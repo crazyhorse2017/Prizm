@@ -150,7 +150,7 @@ export function AnnouncementBanner({
                     <div className="flex flex-wrap items-center gap-2">
                       {item.badgeLabel ? (
                         <span
-                          className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold uppercase tracking-wider border"
+                          className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium uppercase tracking-wider border"
                           style={{
                             backgroundColor: `${accentColor}24`,
                             borderColor: `${accentColor}55`,
@@ -160,7 +160,7 @@ export function AnnouncementBanner({
                           {item.badgeLabel}
                         </span>
                       ) : null}
-                      <h3 className={`font-semibold leading-snug ${titleClass}`}>{item.title}</h3>
+                      <h3 className={`font-medium leading-snug ${titleClass}`}>{item.title}</h3>
                     </div>
                     {item.body ? (
                       <p className="text-xs sm:text-sm mt-0.5 leading-relaxed" style={{ color: mutedTextColor }}>
@@ -190,7 +190,7 @@ export function AnnouncementBanner({
                       href={item.ctaUrl.trim()}
                       target={isExternalCta ? '_blank' : undefined}
                       rel={isExternalCta ? 'noopener noreferrer' : undefined}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-opacity hover:opacity-90"
                       style={{
                         backgroundColor: accentColor,
                         color: '#0D0E12',
@@ -205,7 +205,7 @@ export function AnnouncementBanner({
                       type="button"
                       onClick={() => handleDismiss(item)}
                       aria-label={`Dismiss ${item.title}`}
-                      className="p-1.5 rounded-lg border border-white/15 hover:bg-white/10 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-lg border border-white/15 hover:bg-white/10 transition-colors cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                       style={{ color: mutedTextColor }}
                     >
                       <X size={14} />
@@ -229,7 +229,7 @@ export function AnnouncementBanner({
               <div className="min-w-0 flex-1 space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold uppercase tracking-wider border"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium uppercase tracking-wider border"
                     style={{
                       backgroundColor: `${accentColor}24`,
                       borderColor: `${accentColor}55`,
@@ -247,7 +247,7 @@ export function AnnouncementBanner({
                 </div>
 
                 <h3
-                  className={`font-semibold tracking-tight leading-snug ${titleClass} ${
+                  className={`font-medium tracking-tight leading-snug ${titleClass} ${
                     layout === 'changelog' ? 'font-mono' : ''
                   }`}
                 >
@@ -276,7 +276,7 @@ export function AnnouncementBanner({
                         type="button"
                         onClick={() => handleSwatchClick(hex)}
                         title={`Copy ${hex} & apply to studio`}
-                        className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-mono transition-transform hover:scale-[1.03] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-mono transition-transform hover:scale-[1.03] cursor-pointer min-h-10"
                         style={{
                           borderColor: `${borderColor}`,
                           backgroundColor: 'rgba(0, 0, 0, 0.22)',
@@ -310,7 +310,7 @@ export function AnnouncementBanner({
                           />
                         ) : (
                           <div
-                            className="w-7 h-7 rounded-[20%] flex items-center justify-center text-xs font-semibold border border-white/15 shrink-0"
+                            className="w-7 h-7 rounded-[20%] flex items-center justify-center text-xs font-medium border border-white/15 shrink-0"
                             style={{
                               backgroundColor: `${accentColor}29`,
                               color: textColor,
@@ -338,7 +338,7 @@ export function AnnouncementBanner({
                         href={item.ctaUrl.trim()}
                         target={isExternalCta ? '_blank' : undefined}
                         rel={isExternalCta ? 'noopener noreferrer' : undefined}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-opacity hover:opacity-90"
                         style={{
                           backgroundColor: accentColor,
                           color: '#0D0E12',
@@ -357,7 +357,7 @@ export function AnnouncementBanner({
                   type="button"
                   onClick={() => handleDismiss(item)}
                   aria-label={`Dismiss ${item.title}`}
-                  className="p-1.5 rounded-lg border border-white/15 hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+                  className="p-1.5 rounded-lg border border-white/15 hover:bg-white/10 transition-colors shrink-0 cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                   style={{ color: mutedTextColor }}
                 >
                   <X size={15} />

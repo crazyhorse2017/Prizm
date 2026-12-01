@@ -135,12 +135,11 @@ export function MessageContextMenu({
             onClose();
             item.onSelect();
           }}
-          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-xs font-medium cursor-pointer focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed ${
+          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-xs font-medium cursor-pointer focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed min-h-10 ${
             item.danger
               ? 'text-[var(--danger)] hover:bg-[var(--danger)]/10 focus:bg-[var(--danger)]/10'
               : 'text-[var(--text)] hover:bg-[var(--panel)] focus:bg-[var(--panel)]'
-          }`}
-        >
+          }`}>
           <span className="w-4 flex items-center justify-center shrink-0">{item.icon}</span>
           <span>{item.label}</span>
         </button>

@@ -89,7 +89,7 @@ function BugReportMenu({
       style={{ position: 'fixed', top: anchor.bottom + 6, left, width: MENU_WIDTH }}
       className="z-[300] rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl p-1.5 prizm-ui-noselect prizm-modal-enter"
     >
-      <div className="px-2.5 pt-1 pb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+      <div className="px-2.5 pt-1 pb-1.5 text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
         Send bug report with
       </div>
       {PROVIDER_OPTIONS.map((opt) => (
@@ -101,7 +101,7 @@ function BugReportMenu({
             onClose();
             openBugReportEmail(ctx, opt.id);
           }}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[var(--panel)] focus:bg-[var(--panel)] focus:outline-none cursor-pointer"
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[var(--panel)] focus:bg-[var(--panel)] focus:outline-none cursor-pointer min-h-10"
         >
           {opt.id === 'default' ? (
             <Mail size={14} className="text-[var(--text-secondary)] shrink-0" />
@@ -109,7 +109,7 @@ function BugReportMenu({
             <ExternalLink size={14} className="text-[var(--text-secondary)] shrink-0" />
           )}
           <span className="min-w-0">
-            <span className="block text-xs font-semibold text-[var(--text)]">{opt.label}</span>
+            <span className="block text-xs font-medium text-[var(--text)]">{opt.label}</span>
             <span className="block text-xs text-[var(--text-secondary)]">{opt.hint}</span>
           </span>
         </button>
@@ -126,7 +126,7 @@ function useBugReportContext(pageLabelOverride?: string): BugReportContext {
   const pageLabel =
     pageLabelOverride ||
     (currentPage === 'profile' && viewedProfileUsername
-      ? `Profile · @${viewedProfileUsername}`
+      ? `Profile, @${viewedProfileUsername}`
       : routeLabel === 'This Page'
         ? currentPage || 'Prizm'
         : routeLabel);
@@ -198,7 +198,7 @@ export function BugReportButton({ className = '' }: { className?: string }) {
             <span
               aria-hidden="true"
               style={{ position: 'fixed', left: tip.left, top: tip.top, transform: 'translateX(-50%)' }}
-              className="pointer-events-none z-[300] px-2 py-0.5 rounded-md text-xs font-semibold tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg"
+              className="pointer-events-none z-[300] px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg"
             >
               {TOOLTIP_LABEL}
             </span>,
@@ -240,7 +240,7 @@ export function BugReportLink({
         onClick={() =>
           setMenuAnchor((prev) => (prev ? null : ref.current?.getBoundingClientRect() || null))
         }
-        className={`font-semibold text-[var(--accent)] hover:underline cursor-pointer bg-transparent border-0 p-0 ${className}`}
+        className={`font-medium text-[var(--accent)] hover:underline cursor-pointer bg-transparent border-0 p-0 ${className}`}
       >
         {children}
       </button>

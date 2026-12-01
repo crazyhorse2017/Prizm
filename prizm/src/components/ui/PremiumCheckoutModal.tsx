@@ -145,7 +145,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
 
       await refreshSession();
       const targetDef = PLAN_CATALOG[targetPlanId];
-      showToast(`Activated ${targetDef.label} — your Gold Crown is now live!`, 'success');
+      showToast(`Activated ${targetDef.label}. Your Gold Crown is now live!`, 'success');
       handleClose();
     } catch {
       setError('An unexpected error occurred while starting checkout.');
@@ -164,7 +164,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
       return (
         <div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-[var(--text)]">
+            <span className="text-3xl font-bold text-[var(--text)]">
               {formatDollars(plan.firstMonthPriceCents)}
             </span>
             <span className="text-sm font-medium text-[var(--text-secondary)] line-through">
@@ -173,7 +173,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
             <span className="text-xs font-medium text-[var(--text-secondary)]">first month</span>
           </div>
           <div className="text-xs text-[var(--text-secondary)] mt-1">
-            then <strong className="text-[var(--text)]">{formatDollars(plan.priceCents)}/mo</strong> &middot; cancel anytime
+            then <strong className="text-[var(--text)]">{formatDollars(plan.priceCents)}/mo</strong>, cancel anytime
           </div>
         </div>
       );
@@ -183,7 +183,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
       return (
         <div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-[var(--text)]">
+            <span className="text-3xl font-bold text-[var(--text)]">
               {formatDollars(plan.priceCents)}
             </span>
             <span className="text-sm font-medium text-[var(--text-secondary)] line-through">
@@ -192,7 +192,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
             <span className="text-xs font-medium text-[var(--text-secondary)]">/ year</span>
           </div>
           <div className="text-xs text-[var(--text-secondary)] mt-1">
-            Effective <strong className="text-[var(--text)]">{formatDollars(plan.effectiveMonthlyCents)}/mo</strong> &middot; Save {formatDollars(plan.annualSavingsCents)}/yr
+            Effective <strong className="text-[var(--text)]">{formatDollars(plan.effectiveMonthlyCents)}/mo</strong>, Save {formatDollars(plan.annualSavingsCents)}/yr
           </div>
         </div>
       );
@@ -201,13 +201,13 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
     return (
       <div>
         <div className="flex items-baseline gap-2">
-          <span className="text-3xl font-extrabold text-[var(--text)]">
+          <span className="text-3xl font-bold text-[var(--text)]">
             {formatDollars(plan.priceCents)}
           </span>
           <span className="text-xs font-medium text-[var(--text-secondary)]">one-time payment</span>
         </div>
         <div className="text-xs text-[var(--text-secondary)] mt-1">
-          Pay once, own forever &middot; Breaks even in {plan.breakEvenMonths} months
+          Pay once, own forever, Breaks even in {plan.breakEvenMonths} months
         </div>
       </div>
     );
@@ -218,9 +218,9 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
       return `${plan.discountPercent}% OFF 1ST MONTH`;
     }
     if (plan.billingInterval === 'year') {
-      return `${plan.discountPercent}% OFF · SAVE ${formatDollars(plan.annualSavingsCents)}/YR`;
+      return `${plan.discountPercent}% OFF, SAVE ${formatDollars(plan.annualSavingsCents)}/YR`;
     }
-    return `14-MO BREAK-EVEN · LIFETIME`;
+    return `14-MO BREAK-EVEN, LIFETIME`;
   };
 
   return (
@@ -246,7 +246,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="checkout-modal-title" className="text-lg sm:text-xl font-bold text-[var(--text)]">
-                  Upgrade Your Prizm Studio
+                  Upgrade your Prizm studio
                 </h2>
                 <CrownBadge label="Gold Crown Flex" size={12} />
               </div>
@@ -258,7 +258,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
           <button
             type="button"
             onClick={handleClose}
-            className="p-1.5 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="p-1.5 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10 inline-flex items-center justify-center"
             aria-label="Close checkout modal"
           >
             <X size={18} />
@@ -275,14 +275,13 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                   key={opt.id}
                   type="button"
                   onClick={() => setIntervalTab(opt.id)}
-                  className={`px-3.5 py-2 rounded-xl text-left sm:text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  className={`px-3.5 py-2 rounded-xl text-left sm:text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
                     active
                       ? 'bg-[var(--surface)] border border-[var(--accent)] shadow-sm text-[var(--text)]'
                       : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text)]'
-                  }`}
-                >
+                  }`}>
                   <div className="text-xs font-bold">{opt.label}</div>
-                  <div className="text-xs font-semibold text-[var(--crown-gold)] mt-0.5">
+                  <div className="text-xs font-medium text-[var(--crown-gold)] mt-0.5">
                     {opt.tag}
                   </div>
                 </button>
@@ -301,10 +300,10 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
             <button
               type="button"
               onClick={handleSignInRedirect}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium cursor-pointer shrink-0 min-h-10"
             >
               <Lock size={13} />
-              <span>Sign In</span>
+              <span>Sign in</span>
             </button>
           </div>
         )}
@@ -319,7 +318,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                   <h3 className="text-base font-bold text-[var(--text)]">Prizm Plus</h3>
                   <CrownBadge label={plusPlan.badge} size={11} />
                 </div>
-                <span className="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+                <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
                   {renderDiscountPill(plusPlan)}
                 </span>
               </div>
@@ -354,12 +353,12 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
               type="button"
               disabled={loadingPlan !== null || planTier === plusPlanId}
               onClick={() => handleSelectPlan(plusPlanId)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[var(--accent)] bg-[var(--surface)] hover:bg-[var(--accent-soft)] text-xs font-bold text-[var(--text)] transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[var(--accent)] bg-[var(--surface)] hover:bg-[var(--accent-soft)] text-xs font-bold text-[var(--text)] transition-colors cursor-pointer disabled:opacity-50 min-h-10"
             >
               {loadingPlan === plusPlanId ? (
                 <span>Redirecting to Checkout...</span>
               ) : planTier === plusPlanId ? (
-                <span>Current Plan</span>
+                <span>Current plan</span>
               ) : (
                 <>
                   <span>Continue with Plus</span>
@@ -377,7 +376,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                   <h3 className="text-base font-bold text-[var(--text)]">Prizm Pro</h3>
                   <CrownBadge label={proPlan.badge} size={11} />
                 </div>
-                <span className="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/30">
+                <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/30">
                   {renderDiscountPill(proPlan)}
                 </span>
               </div>
@@ -399,7 +398,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                 </li>
                 <li className="flex items-center gap-2">
                   <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
-                  <span><strong className="text-[var(--text)]">All Exports</strong>: SCSS, Tailwind v4, W3C JSON, .txt &amp; Full Bundle</span>
+                  <span><strong className="text-[var(--text)]">All exports</strong>: SCSS, Tailwind v4, W3C JSON, .txt &amp; Full Bundle</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
@@ -410,15 +409,15 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="font-semibold text-[var(--accent)] underline decoration-[var(--accent)]/70 underline-offset-2 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-sm"
+                      className="font-medium text-[var(--accent)] underline decoration-[var(--accent)]/70 underline-offset-2 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-sm"
                     >
-                      Developer Tools
+                      Developer tools
                     </a>
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
-                  <span>Public <strong className="text-[var(--crown-gold)]">Gold Pro Crown</strong> profile flex badge</span>
+                  <span>Public <strong className="text-[var(--crown-gold)]">Gold Pro crown</strong> profile flex badge</span>
                 </li>
               </ul>
             </div>
@@ -427,12 +426,12 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
               type="button"
               disabled={loadingPlan !== null || planTier === proPlanId}
               onClick={() => handleSelectPlan(proPlanId)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer shadow-md disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer shadow-md disabled:opacity-50 min-h-10"
             >
               {loadingPlan === proPlanId ? (
                 <span>Redirecting to Checkout...</span>
               ) : planTier === proPlanId ? (
-                <span>Current Plan</span>
+                <span>Current plan</span>
               ) : (
                 <>
                   <Crown size={14} fill="currentColor" fillOpacity={0.22} />
@@ -456,7 +455,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
           <div className="flex items-center gap-2">
             <ShieldCheck size={15} className="text-[var(--accent)] shrink-0" />
             <span>
-              Secured by <strong className="text-[var(--text)]">Stripe Checkout</strong> &middot; Card, Apple Pay, Google Pay, Link &amp; Cash App Pay supported
+              Secured by <strong className="text-[var(--text)]">Stripe checkout</strong>, Card, Apple Pay, Google Pay, Link &amp; Cash App Pay supported
             </span>
           </div>
           <span>Cancel recurring plans anytime from Profile Studio</span>

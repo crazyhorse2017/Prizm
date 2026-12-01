@@ -110,7 +110,7 @@ export function ToolHub() {
             <path key={c} d={`M 22 21 L 38 ${15 + i * 4} L 38 ${17.5 + i * 4} Z`} fill={c} />
           ))}
         </svg>
-        <span className="text-xs font-extrabold tracking-wide text-[var(--text)]">Prizm</span>
+        <span className="text-xs font-bold tracking-wide text-[var(--text)]">Prizm</span>
       </div>
     </div>
   );
@@ -347,7 +347,7 @@ export function NameChain() {
     {
       label: 'Prizm',
       art: (
-        <span className="text-2xl font-black tracking-tight prizm-about-wordmark">Prizm</span>
+        <span className="text-2xl font-bold tracking-tight prizm-about-wordmark">Prizm</span>
       ),
     },
   ];

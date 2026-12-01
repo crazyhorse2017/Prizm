@@ -318,7 +318,7 @@ export function AuthPromptModal() {
               )}
             </div>
             <div>
-              <h3 id="prizm-auth-title" className="text-base font-semibold text-[var(--text)]">
+              <h3 id="prizm-auth-title" className="text-base font-medium text-[var(--text)]">
                 {modalTitle}
               </h3>
               <p className="text-xs text-[var(--text-secondary)] mt-0.5">{modalSubtitle}</p>
@@ -328,7 +328,7 @@ export function AuthPromptModal() {
             type="button"
             onClick={close}
             aria-label="Close sign in dialog"
-            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
           >
             <X size={16} />
           </button>
@@ -354,7 +354,7 @@ export function AuthPromptModal() {
               className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
             >
               <ArrowLeft size={13} />
-              <span>Back to Sign In</span>
+              <span>Back to sign in</span>
             </button>
 
             <form
@@ -366,6 +366,7 @@ export function AuthPromptModal() {
               {forgotStep === 'request' ? (
                 <>
                   <input
+            aria-label="Email or @username"
                     type="text"
                     autoComplete="off"
                     value={forgotIdentifier}
@@ -379,7 +380,7 @@ export function AuthPromptModal() {
                   <button
                     type="submit"
                     disabled={submitting || !backendStatus.d1Bound || resendCooldown > 0}
-                    className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer min-h-10"
                     style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     {submitting
@@ -401,19 +402,20 @@ export function AuthPromptModal() {
                     <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/35 flex items-center justify-between gap-3">
                       <div className="text-xs text-[var(--text)]">
                         Sandbox delivery: Code{' '}
-                        <span className="font-mono font-semibold tracking-wider">{simulatedResetCode}</span>
+                        <span className="font-mono font-medium tracking-wider">{simulatedResetCode}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setResetCode(simulatedResetCode)}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold shrink-0 cursor-pointer hover:opacity-90"
+                        className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium shrink-0 cursor-pointer hover:opacity-90 min-h-10"
                       >
-                        Fill Code
+                        Fill code
                       </button>
                     </div>
                   )}
 
                   <input
+            aria-label="6-digit recovery code"
                     type="text"
                     inputMode="numeric"
                     autoComplete="off"
@@ -427,6 +429,7 @@ export function AuthPromptModal() {
 
                   <div className="relative">
                     <input
+            aria-label="New Password"
                       type={showNewPassword ? 'text' : 'password'}
                       autoComplete="new-password"
                       value={newPassword}
@@ -480,7 +483,7 @@ export function AuthPromptModal() {
                   <button
                     type="submit"
                     disabled={submitting || !backendStatus.d1Bound}
-                    className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer min-h-10"
                     style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
                     {submitting ? 'Updating password...' : 'Reset Password'}
@@ -495,24 +498,22 @@ export function AuthPromptModal() {
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer min-h-10 ${
                   mode === 'login'
                     ? 'bg-[var(--panel)] text-[var(--text)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
-                }`}
-              >
-                Sign In
+                }`}>
+                Sign in
               </button>
               <button
                 type="button"
                 onClick={() => switchMode('register')}
-                className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer min-h-10 ${
                   mode === 'register'
                     ? 'bg-[var(--panel)] text-[var(--text)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
-                }`}
-              >
-                Create Account
+                }`}>
+                Create account
               </button>
             </div>
 
@@ -530,6 +531,7 @@ export function AuthPromptModal() {
             >
               {mode === 'login' ? (
                 <input
+            aria-label="Username, email, or phone"
                   type="text"
                   autoComplete="off"
                   value={identifier}
@@ -541,16 +543,18 @@ export function AuthPromptModal() {
               ) : (
                 <>
                   <input
+            aria-label="Choose @username"
                     type="text"
                     autoComplete="off"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Choose @username (3–24 chars)"
+                    placeholder="Choose @username (3 to 24 chars)"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
                     required
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input
+            aria-label="Display name"
                       type="text"
                       autoComplete="off"
                       value={displayName}
@@ -559,6 +563,7 @@ export function AuthPromptModal() {
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
                     />
                     <input
+            aria-label="Email"
                       type="email"
                       autoComplete="off"
                       value={email}
@@ -619,7 +624,7 @@ export function AuthPromptModal() {
                 disabled={
                   submitting || !backendStatus.d1Bound || (mode === 'register' && turnstileRequired && !turnstileToken)
                 }
-                className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                className="w-full py-2.5 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer min-h-10"
                 style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
               >
                 {submitting
@@ -641,7 +646,7 @@ export function AuthPromptModal() {
                 }}
                 className="text-xs text-[var(--accent)] hover:underline cursor-pointer"
               >
-                Open full Profile & Verification view &rarr;
+                Open your profile and verification
               </button>
             </div>
           </>

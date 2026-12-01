@@ -93,8 +93,8 @@ export function AdminSafetyAlertsPanel({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Bell size={16} className="text-[var(--accent)]" />
-              <h2 className="text-sm font-semibold text-[var(--text)]">
-                Watchlist &amp; Safety Notifications
+              <h2 className="text-sm font-medium text-[var(--text)]">
+                Watchlist &amp; safety notifications
               </h2>
               {unreadCount > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-bold">
@@ -106,9 +106,9 @@ export function AdminSafetyAlertsPanel({
               <button
                 type="button"
                 onClick={() => void handleMarkAllRead()}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] cursor-pointer min-h-10"
               >
-                <Check size={12} /> Mark All Read
+                <Check size={12} /> Mark all read
               </button>
             )}
           </div>
@@ -131,7 +131,7 @@ export function AdminSafetyAlertsPanel({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--text)] flex items-center gap-1.5">
+                    <span className="font-medium text-[var(--text)] flex items-center gap-1.5">
                       <AlertTriangle
                         size={12}
                         className={n.isRead ? 'text-[var(--text-secondary)]' : 'text-amber-400'}
@@ -156,7 +156,7 @@ export function AdminSafetyAlertsPanel({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <KeyRound size={16} className="text-amber-400" />
-              <h2 className="text-sm font-semibold text-[var(--text)]">
+              <h2 className="text-sm font-medium text-[var(--text)]">
                 Flagged Username Keywords ({keywords.length})
               </h2>
             </div>
@@ -176,7 +176,7 @@ export function AdminSafetyAlertsPanel({
                   key={kw.id}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs"
                 >
-                  <span className="font-mono font-semibold text-amber-300">{kw.keyword}</span>
+                  <span className="font-mono font-medium text-amber-300">{kw.keyword}</span>
                   <span className="text-xs text-[var(--text-secondary)]">
                     from @{kw.sourceUsername} ({kw.extractedBy})
                   </span>
@@ -196,7 +196,7 @@ export function AdminSafetyAlertsPanel({
 
           {bannedIds.length > 0 && (
             <div className="pt-2 border-t border-[var(--border)]">
-              <div className="text-xs font-semibold text-[var(--text-secondary)] mb-1.5 flex items-center gap-1.5">
+              <div className="text-xs font-medium text-[var(--text-secondary)] mb-1.5 flex items-center gap-1.5">
                 <ShieldAlert size={12} className="text-[var(--danger)]" />
                 <span>Permanently Banned Identifiers (No Appeals)</span>
               </div>
@@ -408,7 +408,7 @@ export function UserDossierModerationPanel({
         <div className="flex items-center gap-2 text-xs">
           <Eye size={14} className={isWatchlisted ? 'text-amber-400' : 'text-[var(--text-secondary)]'} />
           <div>
-            <div className="font-semibold text-[var(--text)]">Staff-Only Watchlist</div>
+            <div className="font-medium text-[var(--text)]">Staff-Only Watchlist</div>
             <div className="text-xs text-[var(--text-secondary)]">
               Logs posts, DMs, comments &amp; friends with admin notifications.
             </div>
@@ -428,7 +428,7 @@ export function UserDossierModerationPanel({
           type="button"
           disabled={busy}
           onClick={() => void handleFreezeToggle()}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-sky-400/40 bg-sky-500/10 text-xs text-sky-300 cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-sky-400/40 bg-sky-500/10 text-xs text-sky-300 cursor-pointer disabled:opacity-50 min-h-10"
         >
           <Snowflake size={12} />
           <span>{isFrozen ? 'Unfreeze Account' : 'Freeze Account'}</span>
@@ -438,7 +438,7 @@ export function UserDossierModerationPanel({
           type="button"
           disabled={busy}
           onClick={() => void handlePermanentBan()}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-red-500/50 bg-red-600/20 text-xs font-semibold text-red-300 cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-red-500/50 bg-red-600/20 text-xs font-medium text-red-300 cursor-pointer disabled:opacity-50 min-h-10"
         >
           <Ban size={12} />
           <span>Permanently Ban (No Appeals)</span>
@@ -449,7 +449,7 @@ export function UserDossierModerationPanel({
       {canManageBadges && catalogBadges.length > 0 && (
         <div className="p-2.5 rounded-xl bg-[var(--panel)] space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[var(--text)] flex items-center gap-1.5">
+            <span className="text-xs font-medium text-[var(--text)] flex items-center gap-1.5">
               <Award size={13} className="text-[var(--accent)]" />
               Assigned Badges ({assignedIds.length}/{badgeLimit})
             </span>
@@ -476,12 +476,11 @@ export function UserDossierModerationPanel({
                   key={b.id}
                   type="button"
                   onClick={() => toggleBadge(b.id)}
-                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs cursor-pointer min-h-10 ${
                     active
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)] font-semibold'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)] font-medium'
                       : 'border-[var(--border)] bg-[var(--panel)] text-[var(--text-secondary)]'
-                  }`}
-                >
+                  }`}>
                   <BadgeGlyphIcon
                     svgMarkup={b.svgMarkup}
                     iconName={b.iconName}
@@ -498,9 +497,9 @@ export function UserDossierModerationPanel({
             type="button"
             disabled={busy}
             onClick={() => void saveAssignedBadges()}
-            className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium cursor-pointer disabled:opacity-50 min-h-10"
           >
-            Save User Badges
+            Save user badges
           </button>
         </div>
       )}

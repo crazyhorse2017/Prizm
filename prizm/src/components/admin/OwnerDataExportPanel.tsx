@@ -134,16 +134,16 @@ export function OwnerDataExportPanel() {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1 min-w-0">
-          <h2 id="owner-data-export-title" className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
+          <h2 id="owner-data-export-title" className="flex items-center gap-2 text-sm font-medium text-[var(--text)]">
             <FileSpreadsheet size={16} className="text-[var(--crown-gold)]" />
-            Owner Data Export
+            Owner data export
           </h2>
           <p className="text-xs text-[var(--text-secondary)] max-w-2xl leading-relaxed">
             Every table, redacted: no passwords, codes, session tokens, billing ids, message contents or image
             data. Only you can see this panel.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 text-xs font-semibold text-emerald-400 prizm-ui-noselect">
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 text-xs font-medium text-emerald-400 prizm-ui-noselect">
           <ShieldCheck size={11} />
           Owner only
         </span>
@@ -162,7 +162,7 @@ export function OwnerDataExportPanel() {
             type="button"
             onClick={() => void downloadExcel()}
             disabled={downloading}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-50 min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             {downloading ? <RefreshCw size={14} className="animate-spin motion-reduce:animate-none" /> : <Download size={14} />}
@@ -173,7 +173,7 @@ export function OwnerDataExportPanel() {
         {/* Live Google Sheet */}
         <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-3">
           <div>
-            <h3 className="text-xs font-bold text-[var(--text)]">Live Google Sheet</h3>
+            <h3 className="text-xs font-bold text-[var(--text)]">Live Google sheet</h3>
             <p className="mt-1 text-xs text-[var(--text-secondary)] leading-relaxed">
               A private sheet in your Google Drive that refreshes itself every hour. It uses a read-only token
               that can only read this export, and you can revoke it at any time.
@@ -182,11 +182,11 @@ export function OwnerDataExportPanel() {
           <div className="text-xs text-[var(--text-secondary)] space-y-0.5">
             <div>
               Status:{' '}
-              <span className={status?.active ? 'font-semibold text-emerald-400' : 'font-semibold text-[var(--text)]'}>
+              <span className={status?.active ? 'font-medium text-emerald-400' : 'font-medium text-[var(--text)]'}>
                 {status === null ? 'Loading…' : status.active ? 'On' : 'Off'}
               </span>
               {status?.active && status.tokenPrefix ? (
-                <span className="font-mono"> · {status.tokenPrefix}…</span>
+                <span className="font-mono">, {status.tokenPrefix}…</span>
               ) : null}
             </div>
             {status?.active ? (
@@ -201,7 +201,7 @@ export function OwnerDataExportPanel() {
               type="button"
               onClick={() => void createToken()}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-50 min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <KeyRound size={13} />
@@ -212,7 +212,7 @@ export function OwnerDataExportPanel() {
                 type="button"
                 onClick={() => void revokeToken()}
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--danger)]/40 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger)]/10 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--danger)]/40 text-xs font-medium text-[var(--danger)] hover:bg-[var(--danger)]/10 cursor-pointer disabled:opacity-50 min-h-10"
               >
                 <Trash2 size={13} />
                 Revoke
@@ -222,7 +222,7 @@ export function OwnerDataExportPanel() {
               type="button"
               onClick={() => setShowSteps((v) => !v)}
               aria-expanded={showSteps}
-              className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+              className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-h-10"
             >
               {showSteps ? 'Hide setup steps' : 'Setup steps'}
             </button>
@@ -244,7 +244,7 @@ export function OwnerDataExportPanel() {
             <button
               type="button"
               onClick={() => void copy('token', freshToken)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer shrink-0 min-h-10"
             >
               {copied === 'token' ? <Check size={13} /> : <Copy size={13} />}
               {copied === 'token' ? 'Copied' : 'Copy'}
@@ -278,7 +278,7 @@ export function OwnerDataExportPanel() {
             <button
               type="button"
               onClick={() => void copy('script', script)}
-              className="absolute top-2 right-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+              className="absolute top-2 right-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer"
             >
               {copied === 'script' ? <Check size={12} /> : <Copy size={12} />}
               {copied === 'script' ? 'Copied' : 'Copy script'}

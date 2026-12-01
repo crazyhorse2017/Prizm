@@ -43,7 +43,7 @@ export function ProfileAvatar({
         />
       ) : (
         <div
-          className={`${sizeClass} rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center font-extrabold ${textClass} ${frameClass}`}
+          className={`${sizeClass} rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center font-bold ${textClass} ${frameClass}`}
         >
           {initial}
         </div>

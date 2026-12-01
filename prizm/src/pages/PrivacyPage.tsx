@@ -10,7 +10,7 @@ import { SUPPORT_EMAIL } from '../utils/contactEmails.ts';
 const LAST_UPDATED = 'November 30, 2026';
 
 const mail = (
-  <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-[var(--accent-text)] underline underline-offset-2">
+  <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-[var(--accent-text)] underline underline-offset-2">
     {SUPPORT_EMAIL}
   </a>
 );

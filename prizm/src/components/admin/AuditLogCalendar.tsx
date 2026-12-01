@@ -25,8 +25,8 @@ export function formatDayHeading(key: string): string {
     day: 'numeric',
     year: 'numeric',
   });
-  if (key === todayKey) return `Today · ${label}`;
-  if (key === dateToDayKey(yesterday)) return `Yesterday · ${label}`;
+  if (key === todayKey) return `Today, ${label}`;
+  if (key === dateToDayKey(yesterday)) return `Yesterday, ${label}`;
   return label;
 }
 
@@ -182,12 +182,11 @@ export function AuditLogCalendar({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => (open ? setOpen(false) : openPanel())}
-        className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors prizm-ui-noselect ${
+        className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors prizm-ui-noselect min-h-10 ${
           value
             ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
             : 'border-[var(--border)] bg-[var(--background)] text-[var(--text)] hover:border-[var(--accent)]'
-        }`}
-      >
+        }`}>
         <CalendarDays size={14} />
         <span>{triggerLabel}</span>
       </button>
@@ -197,7 +196,7 @@ export function AuditLogCalendar({
           onClick={() => onChange(null)}
           aria-label="Show all dates"
           title="Show all dates"
-          className="p-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+          className="p-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
         >
           <X size={13} />
         </button>
@@ -217,7 +216,7 @@ export function AuditLogCalendar({
                   type="button"
                   onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1))}
                   aria-label="Previous month"
-                  className="p-1.5 rounded-lg hover:bg-[var(--panel)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                  className="p-1.5 rounded-lg hover:bg-[var(--panel)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                 >
                   <ChevronLeft size={15} />
                 </button>
@@ -233,7 +232,7 @@ export function AuditLogCalendar({
                   type="button"
                   onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1))}
                   aria-label="Next month"
-                  className="p-1.5 rounded-lg hover:bg-[var(--panel)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                  className="p-1.5 rounded-lg hover:bg-[var(--panel)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                 >
                   <ChevronRight size={15} />
                 </button>
@@ -241,7 +240,7 @@ export function AuditLogCalendar({
 
               <div className="grid grid-cols-7 gap-0.5 text-center" aria-hidden="true">
                 {WEEKDAYS.map((w) => (
-                  <div key={w} className="text-xs font-semibold text-[var(--text-secondary)] py-1">
+                  <div key={w} className="text-xs font-medium text-[var(--text-secondary)] py-1">
                     {w}
                   </div>
                 ))}
@@ -294,14 +293,14 @@ export function AuditLogCalendar({
                 <button
                   type="button"
                   onClick={() => pick(null)}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-h-10"
                 >
                   All dates
                 </button>
                 <button
                   type="button"
                   onClick={() => pick(todayKey)}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)] cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)] cursor-pointer min-h-10"
                 >
                   Today
                 </button>

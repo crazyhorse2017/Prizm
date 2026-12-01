@@ -8518,6 +8518,49 @@ export function register(test: any, assert: any): void {
     }
   });
 
+  test('Per-IP rate limits: auth writes use AUTH_LIMITER, other writes API_LIMITER, reads and the Stripe webhook are never limited', async () => {
+    const db = createMockD1();
+    const calls: string[] = [];
+    const makeLimiter = (name: string, allow: boolean) => ({
+      limit: async ({ key }: { key: string }) => {
+        calls.push(`${name}:${key}`);
+        return { success: allow };
+      },
+    });
+    const env: any = {
+      DB: db,
+      SESSION_SECRET: 'test-secret-key',
+      AUTH_LIMITER: makeLimiter('AUTH', false),
+      API_LIMITER: makeLimiter('API', false),
+    };
+    const req = (path: string, method = 'POST') =>
+      new Request(`https://prizm.example${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.7' },
+        body: method === 'GET' ? undefined : JSON.stringify({ identifier: 'nobody', password: 'x' }),
+      });
+
+    const login = await handleApiRequest(req('/api/auth/login'), env);
+    assert.equal(login.status, 429);
+    assert.equal((await login.json()).code, 'RATE_LIMITED');
+
+    const post = await handleApiRequest(req('/api/posts'), env);
+    assert.equal(post.status, 429);
+
+    const read = await handleApiRequest(req('/api/site-status', 'GET'), env);
+    assert.equal(read.status, 200);
+
+    const webhook = await handleApiRequest(req('/api/billing/webhook'), env);
+    assert.notEqual(webhook.status, 429);
+
+    assert.deepEqual(calls, ['AUTH:auth:203.0.113.7', 'API:api:203.0.113.7']);
+
+    // A limiter that throws never locks people out.
+    env.AUTH_LIMITER = { limit: async () => { throw new Error('limiter down'); } };
+    const fallback = await handleApiRequest(req('/api/auth/login'), env);
+    assert.notEqual(fallback.status, 429);
+  });
+
   test('Username keyword extractor flags evasion variants (ghostrider279 -> ghostrider278 & riderghost279) while excluding common name Maggie', async () => {
     const kwMod = await import('../../src/worker/keywordModeration.ts');
 

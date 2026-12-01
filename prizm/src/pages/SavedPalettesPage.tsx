@@ -70,7 +70,7 @@ export function SavedPalettesPage() {
             <button
               type="button"
               onClick={() => requireAuth('Sign in to access your saved colors and palettes.')}
-              className="px-6 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
+              className="px-6 py-2.5 rounded-xl text-sm font-medium cursor-pointer min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               Sign In / Create Account
@@ -78,7 +78,7 @@ export function SavedPalettesPage() {
             <button
               type="button"
               onClick={() => navigate('palette-maker')}
-              className="px-5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] cursor-pointer"
+              className="px-5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] cursor-pointer min-h-10"
             >
               Open Palette Maker
             </button>
@@ -236,10 +236,10 @@ export function SavedPalettesPage() {
       {/* Top Header & Quota Progress */}
       <div className="flex flex-wrap items-center justify-between gap-4 prizm-ui-noselect">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Saved Library</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Saved library</h1>
           <div className="flex flex-wrap items-center gap-2.5 mt-1.5">
             <span className="text-xs text-[var(--text-secondary)]">
-              Synced cloud workspace for @{user.username} &middot;
+              Synced cloud workspace for @{user.username},
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-mono font-medium text-[var(--text)]">
               <span>Palettes: <strong>{savedPalettes.length}</strong> / {maxPalettesDisplay}</span>
@@ -254,7 +254,7 @@ export function SavedPalettesPage() {
                     'Storage quota reached. Upgrade to Prizm Pro for 50 palettes and 200 saved colors.'
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--crown-gold-soft)] border border-[var(--crown-gold)]/40 text-[var(--text)] text-xs font-semibold hover:border-[var(--crown-gold)] cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--crown-gold-soft)] border border-[var(--crown-gold)]/40 text-[var(--text)] text-xs font-medium hover:border-[var(--crown-gold)] cursor-pointer transition-colors min-h-10"
                 title="Upgrade to Prizm Pro"
               >
                 <CrownBadge label="Pro" size={11} />
@@ -271,7 +271,7 @@ export function SavedPalettesPage() {
               <button
                 type="button"
                 onClick={handleBatchCssExport}
-                className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer border transition-colors ${
+                className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium cursor-pointer border transition-colors min-h-10 ${
                   canExportBundle
                     ? 'bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--panel)]'
                     : 'bg-[var(--crown-gold-soft)] border-[var(--crown-gold)]/35 text-[var(--text)] hover:border-[var(--crown-gold)]'
@@ -286,14 +286,14 @@ export function SavedPalettesPage() {
                   size={13}
                   className={canExportBundle ? 'text-[var(--accent)]' : 'text-[var(--crown-gold)]'}
                 />
-                <span>Export Library CSS</span>
+                <span>Export library CSS</span>
                 {!canExportBundle && <CrownBadge label="Pro" size={11} />}
               </button>
 
               <button
                 type="button"
                 onClick={handleBatchBundleExport}
-                className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer border transition-colors ${
+                className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium cursor-pointer border transition-colors min-h-10 ${
                   canExportBundle
                     ? 'bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--panel)]'
                     : 'bg-[var(--crown-gold-soft)] border-[var(--crown-gold)]/35 text-[var(--text)] hover:border-[var(--crown-gold)]'
@@ -308,7 +308,7 @@ export function SavedPalettesPage() {
                   size={13}
                   className={canExportBundle ? 'text-[var(--accent)]' : 'text-[var(--crown-gold)]'}
                 />
-                <span>Export Bundle</span>
+                <span>Export bundle</span>
                 {!canExportBundle && <CrownBadge label="Pro" size={11} />}
               </button>
             </div>
@@ -316,6 +316,7 @@ export function SavedPalettesPage() {
 
           <form onSubmit={handleSaveCurrent} className="flex gap-2">
             <input
+            aria-label="Name active palette"
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -324,10 +325,10 @@ export function SavedPalettesPage() {
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium cursor-pointer min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
-              <Plus size={14} /> Save Current
+              <Plus size={14} /> Save current
             </button>
           </form>
         </div>
@@ -355,7 +356,7 @@ export function SavedPalettesPage() {
                 'Storage quota reached. Upgrade to Prizm Pro for 50 palettes and 200 saved colors.'
               )
             }
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-prizm-status-danger text-white text-xs font-semibold cursor-pointer shrink-0 hover:opacity-95 shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-prizm-status-danger text-white text-xs font-medium cursor-pointer shrink-0 hover:opacity-95 shadow-sm min-h-10"
           >
             <CrownBadge label="Pro" size={11} className="border-0 bg-white/20 text-white" />
             <span>Re-upgrade</span>
@@ -371,7 +372,7 @@ export function SavedPalettesPage() {
 
         {savedPalettes.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--text-secondary)] prizm-ui-noselect">
-            No saved palettes yet. Click <strong>Save Current</strong> above or save from Palette Maker, Quick Create, or Prizm AI.
+            No saved palettes yet. Click <strong>Save current</strong> above or save from Palette Maker, Quick Create, or Prizm AI.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -406,7 +407,7 @@ export function SavedPalettesPage() {
                         <button
                           type="button"
                           onClick={() => handleRenameSave(pal)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer prizm-ui-noselect"
+                          className="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
                           style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                         >
                           Save
@@ -426,7 +427,7 @@ export function SavedPalettesPage() {
                           setEditDraft(pal.name);
                         }}
                         aria-label="Rename palette"
-                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                       >
                         <Edit3 size={13} />
                       </button>
@@ -434,7 +435,7 @@ export function SavedPalettesPage() {
                         type="button"
                         onClick={() => handleDeletePalette(pal)}
                         aria-label="Delete palette"
-                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-prizm-status-danger hover:bg-[var(--panel)] cursor-pointer"
+                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-prizm-status-danger hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -448,7 +449,7 @@ export function SavedPalettesPage() {
                         setActivePalette(pal.colors);
                         navigate('palette-maker');
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-semibold text-[var(--text)] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-medium text-[var(--text)] cursor-pointer min-h-10"
                     >
                       <Sliders size={12} /> Maker
                     </button>
@@ -458,7 +459,7 @@ export function SavedPalettesPage() {
                         setActivePalette(pal.colors);
                         navigate('design-preview');
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-semibold text-[var(--text)] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-medium text-[var(--text)] cursor-pointer min-h-10"
                     >
                       <Layout size={12} /> Preview
                     </button>
@@ -468,7 +469,7 @@ export function SavedPalettesPage() {
                         setActivePalette(pal.colors);
                         navigate('css-generator');
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-semibold text-[var(--text)] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-medium text-[var(--text)] cursor-pointer min-h-10"
                     >
                       <Code2 size={12} /> CSS
                     </button>
@@ -478,7 +479,7 @@ export function SavedPalettesPage() {
                         await copyTextToClipboard(pal.colors.join(', '));
                         showToast('Copied HEX array');
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--text)] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--text)] cursor-pointer min-h-10"
                     >
                       <Copy size={12} /> Copy
                     </button>
@@ -494,7 +495,7 @@ export function SavedPalettesPage() {
                         );
                         showToast(`Downloaded ${pal.name}.css`, 'success');
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-h-10"
                       title="Download CSS custom properties (Free)"
                     >
                       <Download size={12} /> .css
@@ -517,7 +518,7 @@ export function SavedPalettesPage() {
                         );
                         showToast(`Downloaded ${pal.name}.txt`, 'success');
                       }}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border cursor-pointer min-h-10 ${
                         canExportTxt
                           ? 'bg-[var(--background)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--panel)]'
                           : 'bg-[var(--crown-gold-soft)] border-[var(--crown-gold)]/40 text-[var(--text)] hover:border-[var(--crown-gold)]'
@@ -532,7 +533,7 @@ export function SavedPalettesPage() {
                     <button
                       type="button"
                       onClick={() => handleSharePalette(pal)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-medium cursor-pointer min-h-10"
                     >
                       <Share2 size={12} /> Share
                     </button>
@@ -572,7 +573,7 @@ export function SavedPalettesPage() {
                 />
                 <div className="p-2.5 flex items-center justify-between gap-1">
                   <div className="min-w-0 select-text">
-                    <div className="text-xs font-semibold text-[var(--text)] truncate select-text">
+                    <div className="text-xs font-medium text-[var(--text)] truncate select-text">
                       {col.name}
                     </div>
                     <div className="text-xs font-mono text-[var(--text-secondary)] select-text">
@@ -587,7 +588,7 @@ export function SavedPalettesPage() {
                         showToast(`Copied ${col.hex}`);
                       }}
                       aria-label="Copy HEX"
-                      className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+                      className="p-1 text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                     >
                       <Copy size={12} />
                     </button>
@@ -595,7 +596,7 @@ export function SavedPalettesPage() {
                       type="button"
                       onClick={() => handleDeleteColor(col)}
                       aria-label="Delete color"
-                      className="p-1 text-[var(--text-secondary)] hover:text-prizm-status-danger cursor-pointer"
+                      className="p-1 text-[var(--text-secondary)] hover:text-prizm-status-danger cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
                     >
                       <Trash2 size={12} />
                     </button>

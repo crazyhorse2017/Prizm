@@ -52,7 +52,7 @@ export function ClampedPostContent({
             type="button"
             onClick={onShowMore}
             aria-label={`Show more of “${postTitle}”`}
-            className="bg-transparent border-0 p-0 m-0 text-xs font-semibold text-[var(--accent)] hover:underline focus:outline-none focus-visible:underline focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-sm cursor-pointer prizm-ui-noselect"
+            className="bg-transparent border-0 p-0 m-0 text-xs font-medium text-[var(--accent)] hover:underline focus:outline-none focus-visible:underline focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-sm cursor-pointer prizm-ui-noselect"
           >
             Show more
           </button>

@@ -67,7 +67,7 @@ export function DesignPreviewPage() {
   // Preset colors get their names in the role pickers ("Prismarine · Aqua").
   const presetNames = new Map<string, string>();
   if (activePreset) {
-    DESIGN_ROLE_ORDER.forEach((k) => presetNames.set(activePreset.roles[k], `${activePreset.name} · ${activePreset.roleNames[k]}`));
+    DESIGN_ROLE_ORDER.forEach((k) => presetNames.set(activePreset.roles[k], `${activePreset.name}, ${activePreset.roleNames[k]}`));
   }
 
   const roleValues = Object.values(roles);
@@ -88,24 +88,24 @@ export function DesignPreviewPage() {
     <div className="prizm-page-enter space-y-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Design Preview</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">See your colors on a sample webpage, then share it as a Webpage Palette.</p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Design Preview</h1>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">See your colors on a sample webpage, then share it as a Webpage Palette.</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setRoles(assignPaletteRoles(activePalette))}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-h-10"
           >
             <RotateCcw size={14} /> Auto-Map Roles
           </button>
           <button
             type="button"
             onClick={() => navigate('palette-maker')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
           >
-            <Sliders size={14} /> Edit Swatches
+            <Sliders size={14} /> Edit swatches
           </button>
           <button
             type="button"
@@ -115,14 +115,14 @@ export function DesignPreviewPage() {
               }
               shareWebpagePaletteToFeed(roles);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-semibold hover:opacity-90 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-medium hover:opacity-90 cursor-pointer min-h-10"
           >
             <Share2 size={14} /> Post Webpage Palette
           </button>
           <button
             type="button"
             onClick={() => navigate('css-generator')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium cursor-pointer min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             <Code2 size={14} /> Generate CSS
@@ -140,7 +140,7 @@ export function DesignPreviewPage() {
             <button
               type="button"
               onClick={undoPreset}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] cursor-pointer min-h-10"
             >
               <Undo2 size={12} /> Undo
             </button>
@@ -227,10 +227,10 @@ export function DesignPreviewPage() {
             <span>Billing</span>
           </div>
           <span
-            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold"
+            className="px-3.5 py-1.5 rounded-lg text-xs font-medium"
             style={{ backgroundColor: roles.primary, color: recommendedTextColor(roles.primary) }}
           >
-            Deploy App
+            Deploy app
           </span>
         </header>
 
@@ -247,7 +247,7 @@ export function DesignPreviewPage() {
               >
                 Release 4.2 Ready
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight">
+              <h2 className="text-2xl sm:text-3xl font-bold leading-tight">
                 Ship coherent product systems with verified contrast.
               </h2>
               <p className="text-sm opacity-80 leading-relaxed max-w-xl">
@@ -255,23 +255,23 @@ export function DesignPreviewPage() {
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <span
-                  className="px-5 py-2.5 rounded-xl text-xs font-semibold shadow-sm"
+                  className="px-5 py-2.5 rounded-xl text-xs font-medium shadow-sm"
                   style={{
                     backgroundColor: roles.primary,
                     color: recommendedTextColor(roles.primary),
                   }}
                 >
-                  Start Free Trial
+                  Start Free trial
                 </span>
                 <span
-                  className="px-5 py-2.5 rounded-xl text-xs font-semibold border"
+                  className="px-5 py-2.5 rounded-xl text-xs font-medium border"
                   style={{
                     backgroundColor: roles.secondary,
                     color: recommendedTextColor(roles.secondary),
                     borderColor: 'rgba(148,163,184,0.25)',
                   }}
                 >
-                  View Architecture
+                  View architecture
                 </span>
               </div>
             </div>
@@ -282,9 +282,9 @@ export function DesignPreviewPage() {
               style={{ backgroundColor: roles.surface, borderColor: 'rgba(148,163,184,0.2)' }}
             >
               <div className="text-xs font-bold uppercase tracking-wider opacity-70">
-                Weekly Throughput
+                Weekly throughput
               </div>
-              <div className="text-3xl font-mono font-extrabold" style={{ color: roles.accent }}>
+              <div className="text-3xl font-mono font-bold" style={{ color: roles.accent }}>
                 99.98%
               </div>
               <div className="grid grid-cols-3 gap-2">

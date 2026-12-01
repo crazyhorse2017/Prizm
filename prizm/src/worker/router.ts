@@ -1346,10 +1346,58 @@ function mapDirectMessageRow(row: any, reactions?: ReactionSummary[]) {
   };
 }
 
+/** Sign-in, sign-up and account-recovery endpoints: the tight per-IP limit (AUTH_LIMITER). */
+const AUTH_RATE_LIMITED_PATHS = new Set([
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
+  '/api/auth/request-code',
+  '/api/auth/verify-code',
+  '/api/auth/change-password',
+]);
+
+/**
+ * Cloudflare Workers rate limiting, keyed by the visitor's IP (CF-Connecting-IP).
+ * Only requests that change data are counted; reads are free. The Stripe webhook is exempt.
+ * Bindings come from wrangler.jsonc ("ratelimits"); without them (tests, local preview) nothing is limited.
+ * Returns a 429 response when the caller is over the limit, otherwise null.
+ */
+export async function checkIpRateLimit(env: any, request: Request, path: string, method: string): Promise<Response | null> {
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null;
+  if (!path.startsWith('/api/') || path === '/api/billing/webhook') return null;
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (!ip) return null;
+  const isAuth = AUTH_RATE_LIMITED_PATHS.has(path);
+  const limiter = isAuth ? env?.AUTH_LIMITER : env?.API_LIMITER;
+  if (!limiter || typeof limiter.limit !== 'function') return null;
+  try {
+    const { success } = await limiter.limit({ key: `${isAuth ? 'auth' : 'api'}:${ip}` });
+    if (success) return null;
+  } catch {
+    return null; // never lock people out because the limiter itself failed
+  }
+  return json(
+    {
+      ok: false,
+      code: 'RATE_LIMITED',
+      error: isAuth
+        ? 'Too many attempts from your connection. Wait a minute, then try again.'
+        : 'You are doing that too fast. Wait a minute, then try again.',
+      retryAfterSeconds: 60,
+    },
+    429
+  );
+}
+
 export async function handleApiRequest(request: Request, env: Env = {} as Env, ctx?: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method.toUpperCase();
+
+  // Per-IP rate limits on requests that change data (security review: IP-based rate limiting).
+  const limited = await checkIpRateLimit(env, request, path, method);
+  if (limited) return limited;
 
   if (env?.DB) {
     try {

@@ -23,6 +23,14 @@
   },
   // Keep any other variables set in the dashboard (e.g. GEMINI_MODEL) instead of deleting them on deploy.
   "keep_vars": true,
+  // Per-IP rate limits for requests that change data (src/worker/router.ts, checkIpRateLimit).
+  // Limits apply per Cloudflare location; period must be 10 or 60 seconds.
+  "ratelimits": [
+    // Sign-in, sign-up and account recovery: 10 a minute from one IP.
+    { "name": "AUTH_LIMITER", "namespace_id": "2791", "simple": { "limit": 10, "period": 60 } },
+    // Every other write (posts, likes, messages, saves): 120 a minute from one IP.
+    { "name": "API_LIMITER", "namespace_id": "2792", "simple": { "limit": 120, "period": 60 } }
+  ],
   "d1_databases": [
     {
       "binding": "DB",

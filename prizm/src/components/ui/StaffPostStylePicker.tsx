@@ -200,11 +200,11 @@ export function StaffPostStylePicker({
         <div className="flex items-center gap-2">
           <Palette size={15} className="text-[var(--accent)]" />
           <div>
-            <div className="text-xs font-semibold text-[var(--text)]">
-              Staff Custom Post Colors
+            <div className="text-xs font-medium text-[var(--text)]">
+              Staff custom post colors
             </div>
             <div className="text-xs text-[var(--text-secondary)]">
-              Available to Owners, Admins &amp; Mods — style this post like an announcement card.
+              Available to Owners, Admins &amp; Mods. Style this post like an announcement card.
             </div>
           </div>
         </div>
@@ -225,7 +225,7 @@ export function StaffPostStylePicker({
                 key={preset.id}
                 type="button"
                 onClick={() => onChange({ ...preset.style })}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer transition-transform hover:scale-[1.02]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-transform hover:scale-[1.02] min-h-10"
                 style={{
                   background: `linear-gradient(135deg, ${preset.style.surfaceBg}, ${preset.style.gradientEnd})`,
                   borderColor: preset.style.borderColor,
@@ -242,7 +242,7 @@ export function StaffPostStylePicker({
             <button
               type="button"
               onClick={() => onChange(null)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] text-xs text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--panel)] text-xs text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer min-h-10"
             >
               <RotateCcw size={11} /> Reset
             </button>
@@ -259,7 +259,7 @@ export function StaffPostStylePicker({
                   onClick={() =>
                     openColorPicker(hex, (picked) => updateField(sw.key, picked))
                   }
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                 >
                   <span
                     className="w-3.5 h-3.5 rounded-sm border border-white/20"
@@ -274,6 +274,7 @@ export function StaffPostStylePicker({
             })}
 
             <input
+            aria-label="Badge label"
               type="text"
               value={value.badgeLabel || ''}
               onChange={(e) => updateField('badgeLabel', e.target.value.slice(0, 24))}
@@ -288,7 +289,7 @@ export function StaffPostStylePicker({
             className="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2"
             style={getStaffPostCardStyle(value)}
           >
-            <div className="text-xs font-semibold truncate">
+            <div className="text-xs font-medium truncate">
               Preview: Custom Community Card Appearance
             </div>
             <StaffPostStyleBadge style={value} />

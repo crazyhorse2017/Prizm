@@ -128,15 +128,15 @@ export function ColorPickerModal() {
             <div className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
               <Pipette size={16} />
             </div>
-            <h3 id="prizm-picker-title" className="text-base font-semibold text-[var(--text)]">
-              Prizm Color Picker
+            <h3 id="prizm-picker-title" className="text-base font-medium text-[var(--text)]">
+              Prizm color picker
             </h3>
           </div>
           <button
             type="button"
             onClick={close}
             aria-label="Close color picker"
-            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
           >
             <X size={16} />
           </button>
@@ -200,6 +200,7 @@ export function ColorPickerModal() {
               RGB (Single Unified Input)
             </label>
             <input
+            aria-label="Rgb"
               type="text"
               value={rgbDraft}
               onChange={(e) => handleRgbChange(e.target.value)}
@@ -220,14 +221,14 @@ export function ColorPickerModal() {
               setHexDraft(initialHex);
               setRgbDraft(formatRgb(rgb));
             }}
-            className="flex items-center justify-center text-xs font-mono font-semibold cursor-pointer"
+            className="flex items-center justify-center text-xs font-mono font-medium cursor-pointer"
             style={{ backgroundColor: initialHex, color: recommendedTextColor(initialHex) }}
             title="Reset to previous color"
           >
             Prev: {initialHex}
           </button>
           <div
-            className="flex items-center justify-center text-xs font-mono font-semibold"
+            className="flex items-center justify-center text-xs font-mono font-medium"
             style={{ backgroundColor: currentHex, color: recommendedTextColor(currentHex) }}
           >
             New: {currentHex}
@@ -238,17 +239,17 @@ export function ColorPickerModal() {
           <button
             type="button"
             onClick={close}
-            className="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] hover:bg-[var(--panel-hover)] cursor-pointer min-h-10"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleApply}
-            className="px-5 py-2 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 cursor-pointer"
+            className="px-5 py-2 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 cursor-pointer min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
-            Apply Color
+            Apply color
           </button>
         </div>
       </div>

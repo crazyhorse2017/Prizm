@@ -92,17 +92,17 @@ export function QuickCreatePage() {
     <div className="prizm-page-enter space-y-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] prizm-ui-noselect">Quick Create</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5 select-text">Get 5 matching colors from any base color. Click a card to flip it, then copy or save.</p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)] prizm-ui-noselect">Quick Create</h1>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl select-text">Get 5 matching colors from any base color. Click a card to flip it, then copy or save.</p>
         </div>
 
         <div className="flex flex-wrap gap-2 prizm-ui-noselect">
           <button
             type="button"
             onClick={randomizeActiveColor}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer prizm-ui-noselect min-h-10"
           >
-            <Shuffle size={14} /> Randomize Base
+            <Shuffle size={14} /> Randomize base
           </button>
           <button
             type="button"
@@ -110,17 +110,17 @@ export function QuickCreatePage() {
               setActivePalette(swatches);
               navigate('palette-maker');
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] cursor-pointer prizm-ui-noselect min-h-10"
           >
             <Wand2 size={14} /> Edit in Palette Maker
           </button>
           <button
             type="button"
             onClick={() => savePaletteToAccount(swatches, `Quick ${mode} (${activeColor})`)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
-            <Bookmark size={14} /> Save Palette
+            <Bookmark size={14} /> Save palette
           </button>
         </div>
       </div>
@@ -128,18 +128,18 @@ export function QuickCreatePage() {
       {/* Controls Bar */}
       <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
         <div className="md:col-span-4">
-          <div className="text-xs font-medium text-[var(--text-secondary)] mb-1.5 prizm-ui-noselect">Base Color</div>
+          <div className="text-xs font-medium text-[var(--text-secondary)] mb-1.5 prizm-ui-noselect">Base color</div>
           <button
             type="button"
             onClick={() => openColorPicker(activeColor, setActiveColor)}
-            className="w-full flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] cursor-pointer prizm-ui-noselect"
+            className="w-full flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] cursor-pointer prizm-ui-noselect min-h-10"
           >
             <div className="flex items-center gap-2.5">
               <span
                 className="w-6 h-6 rounded-lg border border-white/15"
                 style={{ backgroundColor: activeColor }}
               />
-              <span className="font-mono text-sm font-semibold text-[var(--text)]">{activeColor}</span>
+              <span className="font-mono text-sm font-medium text-[var(--text)]">{activeColor}</span>
             </div>
             <Pipette size={14} className="text-[var(--text-secondary)]" />
           </button>
@@ -161,7 +161,7 @@ export function QuickCreatePage() {
           <button
             type="button"
             onClick={() => setAdvancedOpen((o) => !o)}
-            className="flex-1 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+            className="flex-1 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
           >
             {advancedOpen ? 'Hide Input' : 'Advanced Input'}
           </button>
@@ -170,7 +170,7 @@ export function QuickCreatePage() {
             onClick={() => setFlipped({})}
             title="Reset flipped cards"
             aria-label="Reset flipped cards"
-            className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
+            className="w-10 h-10 inline-flex items-center justify-center border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer prizm-ui-noselect"
           >
             <RotateCcw size={15} />
           </button>
@@ -198,12 +198,11 @@ export function QuickCreatePage() {
                     );
                     setManualErr('');
                   }}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold uppercase cursor-pointer prizm-ui-noselect ${
+                  className={`px-3 py-1 rounded-lg text-xs font-medium uppercase cursor-pointer prizm-ui-noselect min-h-10 ${
                     inputMode === tab
                       ? 'bg-[var(--panel)] text-[var(--accent)]'
                       : 'text-[var(--text-secondary)]'
-                  }`}
-                >
+                  }`}>
                   {tab}
                 </button>
               ))}
@@ -217,10 +216,10 @@ export function QuickCreatePage() {
             />
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
+              className="px-4 py-2 rounded-xl text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
-              Apply Base
+              Apply base
             </button>
             {manualErr && <div className="text-xs text-[var(--danger)] select-text">{manualErr}</div>}
           </form>
@@ -245,7 +244,7 @@ export function QuickCreatePage() {
                 >
                   <div className="flex items-center justify-between w-full text-xs font-bold uppercase tracking-wider">
                     <span>Swatch {idx + 1}</span>
-                    <span>Tap to Flip</span>
+                    <span>Tap to flip</span>
                   </div>
                   <div>
                     <div className="text-2xl font-mono font-bold tracking-tight">{hex}</div>
@@ -268,9 +267,9 @@ export function QuickCreatePage() {
                     <button
                       type="button"
                       onClick={() => toggleFlip(idx)}
-                      className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                      className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
                     >
-                      Flip Back
+                      Flip back
                     </button>
                   </div>
 
@@ -278,17 +277,17 @@ export function QuickCreatePage() {
                     <button
                       type="button"
                       onClick={() => handleCopyHex(hex)}
-                      className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                      className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
                     >
                       <Copy size={13} /> Copy HEX
                     </button>
                     <button
                       type="button"
                       onClick={() => saveColorToAccount(hex, hex)}
-                      className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold cursor-pointer prizm-ui-noselect"
+                      className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
                       style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                     >
-                      <Bookmark size={13} /> Save Color
+                      <Bookmark size={13} /> Save color
                     </button>
                     <button
                       type="button"
@@ -296,7 +295,7 @@ export function QuickCreatePage() {
                         setActiveColor(hex);
                         navigate('explorer');
                       }}
-                      className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-[var(--panel)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect"
+                      className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-[var(--panel)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
                     >
                       <Compass size={12} /> Inspect
                     </button>

@@ -390,7 +390,7 @@ export function PaletteMakerPage() {
         <section aria-labelledby="palette-grade-title" className="lg:col-span-5 space-y-5">
           <div className="flex items-baseline justify-between gap-4 border-b border-[var(--border)] pb-3">
             <h2 id="palette-grade-title" className="text-xl font-bold text-[var(--text)]">
-              Palette Grader
+              Palette grader
             </h2>
             <p className="flex items-baseline gap-2">
               <span className="font-[family-name:var(--font-display)] text-5xl font-bold leading-none text-[var(--text)]">{grade.grade}</span>
@@ -475,7 +475,7 @@ export function PaletteMakerPage() {
 
           <div className="p-6 space-y-5 outline outline-1 -outline-offset-1 outline-[var(--border)]" style={{ backgroundColor: roles.background, color: roles.text }}>
             <div className="flex items-center justify-between">
-              <span className="font-bold text-sm">Example Studio</span>
+              <span className="font-bold text-sm">Example studio</span>
               <span className="flex items-center gap-3 text-sm">
                 <span className="opacity-75">Docs</span>
                 <span
