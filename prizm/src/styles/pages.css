@@ -1,0 +1,339 @@
+/* Document pages in the Grid theme: About, Privacy Policy, Terms of Service, and the 404 screen.
+   A section is a head on columns 1 to 4 that stays in view, and running text on 5 to 11.
+   Tokens only (src/styles/tokens.css); shared controls (.hm-btn, .hm-link, .hm-close) in home.css. */
+
+.doc-top {
+  padding-block: var(--space-3xl) var(--space-2xl);
+}
+.doc .doc-top__title {
+  grid-column: 1 / span 10;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: var(--text-poster);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  margin: 0;
+  max-width: 12ch;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.doc .doc-top__lede {
+  grid-column: 1 / span 6;
+  margin-top: var(--space-xl);
+  font-size: var(--text-lead);
+  line-height: 1.45;
+  max-width: 40ch;
+}
+.doc .doc-top__meta {
+  grid-column: 1 / span 6;
+  margin-top: var(--space-md);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.doc-toc {
+  grid-column: 8 / -1;
+  grid-row: 2 / span 2;
+  align-self: end;
+}
+.doc-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2xs);
+}
+.doc-toc a {
+  display: inline-block;
+  padding-block: var(--space-2xs);
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule-hair);
+  text-underline-offset: 0.3em;
+  transition: color var(--dur-short) var(--ease-out);
+}
+.doc-toc a:hover {
+  color: var(--color-mark);
+}
+.doc-toc a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.doc-sec {
+  padding-block: var(--section-gap-s);
+  scroll-margin-top: 72px;
+}
+.doc-sec + .doc-sec:not(.doc-sec--field) {
+  padding-top: 0;
+}
+.doc-sec--field {
+  background: var(--color-field);
+  color: var(--color-field-ink);
+  --color-focus: var(--color-field-ink);
+}
+.doc-sec.doc-sec--field + .doc-sec:not(.doc-sec--field) {
+  padding-top: var(--section-gap-s);
+}
+.doc .doc-sec__head {
+  grid-column: 1 / span 4;
+  align-self: start;
+  position: sticky;
+  top: 88px;
+  font-size: var(--text-title);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  max-width: 14ch;
+}
+.doc-sec__body {
+  grid-column: 5 / span 7;
+  display: grid;
+  gap: var(--space-lg);
+  font-size: var(--text-body);
+  line-height: 1.65;
+}
+.doc-sec__body > p {
+  max-width: 65ch;
+}
+.doc-sec__body a {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.doc-sec__body a:hover {
+  color: var(--color-mark);
+}
+
+/* Figures: real numbers from the owner's story, set large, parted by vertical hairlines. */
+.doc-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--space-md) 0;
+}
+.doc-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-xs);
+  padding-inline: var(--space-lg);
+  border-left: var(--rule-hair) solid var(--color-rule);
+}
+.doc-figures > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.doc-figures dt {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-muted);
+}
+.doc-figures dd {
+  margin: 0;
+  font: var(--display-weight) var(--text-display-s) / 1 var(--font-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.doc-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-columns);
+}
+.doc-steps li {
+  counter-increment: step;
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+.doc-steps li::before {
+  content: counter(step);
+  display: block;
+  margin-bottom: var(--space-xs);
+  font: var(--display-weight) var(--text-section) / 1 var(--font-display);
+  color: var(--color-mark);
+}
+.doc-steps strong {
+  display: block;
+  font-weight: 700;
+}
+
+/* Tables: horizontal hairlines only, no box. */
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+}
+.doc-table th,
+.doc-table td {
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  text-align: start;
+  vertical-align: top;
+}
+.doc-table thead th {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.doc-table tbody th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.doc-quote {
+  margin: 0;
+  padding: 0;
+  font: 400 var(--text-title) / 1.3 var(--font-display);
+  letter-spacing: -0.01em;
+  max-width: 34ch;
+}
+
+.doc-team {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.doc-team li {
+  display: grid;
+  grid-template-columns: minmax(0, 16ch) minmax(0, 1fr);
+  grid-template-areas: "name role" "name does";
+  column-gap: var(--space-lg);
+  align-items: baseline;
+  padding-block: var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.doc-team__logo {
+  display: inline-block;
+  vertical-align: -0.2em;
+  width: 32px;
+  height: 32px;
+  margin-right: var(--space-xs);
+  border-radius: 20%;
+}
+.doc-team__name {
+  grid-area: name;
+  font: var(--display-weight) var(--text-title) / 1.1 var(--font-display);
+  letter-spacing: -0.015em;
+}
+.doc-team__role {
+  grid-area: role;
+  font-weight: 500;
+}
+.doc-team__does {
+  grid-area: does;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.doc-rows {
+  margin: 0;
+}
+.doc-rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 14ch) minmax(0, 1fr);
+  gap: var(--space-lg);
+  padding-block: var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.doc-rows dt {
+  font-weight: 700;
+}
+.doc-rows dd {
+  margin: 0;
+}
+
+/* The name as a chain set at display size, on the ultramarine. */
+.doc-chain {
+  list-style: none;
+  margin: var(--space-md) 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  font: var(--display-weight) var(--text-section) / 1 var(--font-display);
+  letter-spacing: -0.035em;
+}
+.doc-chain li:last-child {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+}
+
+/* Privacy and Terms: a contents column and plain lists. */
+.doc-sec__body ul {
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: disc;
+  display: grid;
+  gap: var(--space-xs);
+}
+.doc-contact {
+  padding-block: var(--space-2xl) var(--section-gap-s);
+}
+.doc .doc-contact p {
+  grid-column: 5 / span 7;
+  font-size: var(--text-lead);
+}
+
+/* 404 */
+.nf {
+  padding-block: var(--space-3xl) var(--section-gap-s);
+}
+.nf .doc-top__title {
+  max-width: 14ch;
+}
+.nf__path {
+  font-family: var(--font-code);
+  font-size: 0.95em;
+  overflow-wrap: anywhere;
+}
+.nf__tools {
+  grid-column: 1 / -1;
+  margin-top: var(--space-2xl);
+}
+.nf__tools ul {
+  list-style: none;
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-xl);
+}
+
+@media (max-width: 60rem) {
+  .doc .doc-top__title,
+  .doc .doc-top__lede,
+  .doc .doc-top__meta,
+  .doc-toc,
+  .doc .doc-sec__head,
+  .doc-sec__body,
+  .doc .doc-contact p {
+    grid-column: 1 / -1;
+  }
+  .doc-toc {
+    grid-row: auto;
+    margin-top: var(--space-xl);
+  }
+  .doc .doc-sec__head {
+    position: static;
+    margin-bottom: var(--space-lg);
+  }
+  .doc-steps,
+  .doc-figures {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+  }
+  .doc-figures > div {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc-toc a {
+    transition: none;
+  }
+}

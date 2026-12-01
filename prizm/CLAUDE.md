@@ -7,7 +7,7 @@
 ---
 
 ## 1. Windows Host Environment & Verification Commands (CRITICAL)
-- **No Local Node / Git / `.venv`:** `node`, `npm`, `npx`, `pnpm`, and `git` are NOT installed on this Windows machine. **Never** run MSI/UAC installers, **never** create `.venv` folders, and **never** download or execute unsigned local binaries (blocked by Windows Smart App Control `os error 4551`).
+- **Node.js Allowed / No Git / No `.venv`:** Node.js (`node`, `npm`, `npx`) is **allowed** as of 2026-12-01 (Alex's decision; he installs it himself; check `node --version` first). `pnpm` and `git` are NOT installed. **Never** run MSI/UAC installers yourself, **never** create `.venv` folders, and **never** download or execute unsigned local binaries (blocked by Windows Smart App Control `os error 4551`).
 - **Always Verify With CPython 3.12:** After every change, run both verification scripts using signed CPython 3.12:
   1. Static repo, SQLite D1 schema/query compiler & AST/JSX integrity audit:
      ```powershell
@@ -62,7 +62,8 @@ When working on a subsystem, read the corresponding spec in `docs/superpowers/sp
 - **Avatar Shape Invariant:** All user profile pictures (`<img>` or initial avatars) must remain **rounded squares (`rounded-[20%]`)**—never circular (`rounded-full` is forbidden on avatars).
 - **Selection Discipline (`.prizm-ui-noselect`):** Keep `prizm-ui-noselect` on navigation/display chrome (sidebar, hero banner, tabs, selector buttons), and **NEVER** put `prizm-ui-noselect` or `user-select: none` on copyable values, paragraphs, inputs, `<textarea>`, or IDE code editors.
 - **Theme, Contrast & Crown Tokens:**
-  - Dark Mode default (`#0B0F19` background, `#121826` surface, `#181F2E` panel, `#283244` border, `#8B75C9` Orchid Purple default accent).
+  - **Hallmark "Grid" redesign (started 2026-12-01, owner-approved full redesign; only the idea is fixed).** Colours, faces and the scale live in `src/styles/tokens.css` (OKLCH: paper, ink, muted, rule, the ultramarine field, the Swiss-red mark, print inks), light on `:root` and re-derived on `html.dark`; `index.css` maps the older names (`--background`, `--surface`, `--panel`, `--border`, `--text`, `--text-secondary`) onto them. Faces: Radio Canada Big (display) over Radio Canada (body), JetBrains Mono only for code and colour codes. Tailwind's radius, shadow and tracking scales are zeroed in `@theme`; `uppercase` and positive tracking are switched off site-wide (Hallmark gate 67). The CSS stamp on line 1 of `index.css` records the run; marketing pages use `src/styles/home.css` (`.hm-*`, `.ft-*`). Backup of the pre-redesign project: `C:\Users\Ghost\.claude\prizm-backup-before-hallmark-2026-12-01`.
+  - Dark Mode stays the default mode (now Grid's derived dark), with the `#8B75C9` Orchid Purple accent preset as the default accent.
   - Fixed Crown Gold (`--crown-gold: #E0AF68`) always stays gold regardless of active accent preset.
   - Support Light Mode, WCAG 2.2 AAA High Contrast (`data-high-contrast="true"`), and all 4 CVD modes (`protanopia`, `deuteranopia`, `tritanopia`, `achromatopsia`), plus `@media (prefers-reduced-motion: reduce)`.
 

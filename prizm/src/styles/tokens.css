@@ -1,0 +1,95 @@
+/* Prizm design tokens (Hallmark theme: Grid). The one place colours, faces and the scale live.
+   Light values on :root; html.dark (the default mode) re-derives them: same hues, paper and ink
+   swapped by recipe, elevation by lightness. index.css maps the app's older names (--background,
+   --surface, --text...) onto these. */
+
+:root {
+  /* Paper and ink (Grid: white poster stock, blue-black ink) */
+  --color-paper: oklch(97.5% 0.005 90);
+  --color-paper-2: oklch(94.2% 0.006 90);
+  --color-paper-3: oklch(90.5% 0.008 90);
+  --color-sheet: oklch(99.2% 0.003 90);
+  --color-ink: oklch(19% 0.022 266);
+  --color-ink-2: oklch(31% 0.02 266);
+  --color-muted: oklch(47% 0.016 266);
+  --color-rule: oklch(87.5% 0.008 90);
+
+  /* Field: the ultramarine a sheet is printed on. Mark: the Swiss red for the one chosen thing. */
+  --color-field: oklch(44% 0.2 266);
+  --color-field-ink: oklch(97.5% 0.005 90);
+  --color-mark: oklch(57% 0.215 29);
+  --color-mark-ink: oklch(97.5% 0.005 90);
+  --color-focus: oklch(46% 0.2 266);
+
+  /* Print inks for type laid over a colour the visitor did not choose (today's colour, a swatch).
+     Fixed in both modes: the page picks whichever reads better on that colour. */
+  --color-print-dark: oklch(19% 0.022 266);
+  --color-print-light: oklch(97.5% 0.005 90);
+
+  /* Faces: one neo-grotesque in two optical cuts; mono only for code and colour codes. */
+  --font-display: "Radio Canada Big", "Radio Canada", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Radio Canada", ui-sans-serif, system-ui, sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --display-weight: 700;
+  --tracking-display: -0.035em;
+
+  /* Type scale (1.25 from a 16px body) */
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-body: 1.0625rem;
+  --text-lead: clamp(1.1875rem, 1rem + 0.45vw, 1.3125rem);
+  --text-title: clamp(1.3125rem, 1.1rem + 0.5vw, 1.5625rem);
+  --text-section: clamp(2.25rem, 1.4rem + 2.4vw, 3.25rem);
+  --text-display-s: clamp(2.75rem, 1.6rem + 3.2vw, 3.75rem);
+  --text-poster: clamp(3.5rem, 1rem + 8.6vw, 9.5rem);
+
+  /* Spacing */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --section-gap-s: clamp(72px, 6vw + 32px, 120px);
+  --section-gap: clamp(88px, 7vw + 40px, 144px);
+  --section-gap-l: clamp(104px, 8vw + 48px, 176px);
+
+  /* Canvas: one capped container on twelve columns */
+  --container: 1440px;
+  --gutter: clamp(16px, 4.4vw, 64px);
+  --gap-columns: clamp(16px, 2.2vw, 32px);
+
+  /* Surfaces: no radius, no shadow; depth is scale and colour */
+  --radius-card: 0;
+  --rule-hair: 1px;
+
+  /* Motion: state only */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+/* Dark: parity, never inversion. Hues never move; elevation steps lighter. */
+html.dark {
+  --color-paper: oklch(15.5% 0.009 90);
+  --color-paper-2: oklch(19% 0.01 90);
+  --color-paper-3: oklch(22.5% 0.011 90);
+  --color-sheet: oklch(18% 0.01 90);
+  --color-ink: oklch(94.5% 0.008 266);
+  --color-ink-2: oklch(84% 0.012 266);
+  --color-muted: oklch(73% 0.014 266);
+  --color-rule: oklch(31% 0.012 90);
+
+  --color-field: oklch(52% 0.17 266);
+  --color-field-ink: oklch(97.5% 0.005 90);
+  --color-mark: oklch(63% 0.19 29);
+  --color-mark-ink: oklch(15.5% 0.009 90);
+  --color-focus: oklch(68% 0.16 266);
+}

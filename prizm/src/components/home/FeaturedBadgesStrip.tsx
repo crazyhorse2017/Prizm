@@ -60,7 +60,7 @@ function LogoCircle({ children }: { children: ReactNode }) {
   );
 }
 
-const FEATURED_BADGES: readonly FeaturedBadge[] = [
+export const FEATURED_BADGES: readonly FeaturedBadge[] = [
   {
     id: 'product-hunt',
     kind: 'pill',

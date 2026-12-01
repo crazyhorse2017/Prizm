@@ -61,6 +61,8 @@ export function TurnstileWidget({ onToken, onRequiredChange }: TurnstileWidgetPr
   const holder = useRef<HTMLDivElement | null>(null);
   const [siteKey, setSiteKey] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  // In interaction-only mode the widget stays invisible unless Cloudflare needs the visitor to click.
+  const [needsInteraction, setNeedsInteraction] = useState(false);
   // Keep the latest callbacks without re-rendering the widget.
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
@@ -95,6 +97,11 @@ export function TurnstileWidget({ onToken, onRequiredChange }: TurnstileWidgetPr
         theme: dark ? 'dark' : 'light',
         size: 'flexible',
         action: 'register',
+        // The widget's inside is Cloudflare's cross-origin frame and can't be restyled, so keep it
+        // hidden: it checks in the background and only appears when it really needs a click.
+        appearance: 'interaction-only',
+        'before-interactive-callback': () => setNeedsInteraction(true),
+        'after-interactive-callback': () => setNeedsInteraction(false),
         callback: (token: string) => onTokenRef.current(token),
         'expired-callback': () => onTokenRef.current(''),
         'error-callback': () => onTokenRef.current(''),
@@ -116,7 +123,15 @@ export function TurnstileWidget({ onToken, onRequiredChange }: TurnstileWidgetPr
   if (!siteKey) return null;
   return (
     <div>
-      <div ref={holder} className="min-h-[65px]" />
+      {/* Collapses to nothing while the check runs invisibly; when a click is needed, the frame
+          is shown with rounded corners to sit closer to the form's inputs. */}
+      <div
+        ref={holder}
+        className={needsInteraction ? 'rounded-xl overflow-hidden [&_iframe]:block' : '[&_iframe]:block'}
+      />
+      {needsInteraction && (
+        <p className="mt-1.5 text-xs text-[var(--text-secondary)]">Quick security check: tick the box to continue.</p>
+      )}
       {loadFailed && (
         <p className="mt-1 text-xs text-[var(--danger)]">
           The security check couldn&apos;t load. Check your connection or ad blocker, then reopen this window.

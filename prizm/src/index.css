@@ -1,4 +1,37 @@
+/* Hallmark · v2.0.0 · redesign: full · theme: grid (deal: manual, Node unavailable) · genre: modern-minimal · posture: full-palette · modes: light+dark · hero: Poster, the overprint sheet (/) · nav: the project's mega-menu bar, restyled by tokens · footer: mast · imagery: screenshots 13 (existing captures of the product) · job: try · signature: today's Color of the Day printed as the hero field */
+/* Hallmark · pre-emit critique: P4 H4 E3 S5 R4 V4 · weakest: E, sloplint and the render tier need Node, which this machine cannot run, so every gate was walked by hand and the stamp says so */
+/* Hallmark · dropped from the home page: the scrolling badge strip (its directory links moved to the footer's Listed on row; the Google search and Microsoft Clarity pills left out because neither is a listing), the ripple canvas and the 8 icon cards · the owner asked for a full redesign that keeps only the idea */
+/* Hallmark · hero-review: in-thread (no subagent) · 4 findings: overprint out of register, field too far right, caption touching the field edge, tabs wrapping to an orphan · 4 resolved */
+/* Hallmark · pages: /about, /privacy, /terms and the 404 screen as Grid documents (src/styles/pages.css) · /about dropped its drawn illustrations (gate 80), the scroll reveals and the boxed cards; its text is the owner's, lightly edited for AI tells, with the closing line 'this is only the beginning' cut · legal wording unchanged · top bar: category dots and tinted icon tiles removed, current section marked in the mark red */
 @import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/home.css";
+@import "./styles/pages.css";
+
+/* Tailwind's own scale, set to the theme: square corners, no drop shadows, untracked labels,
+   Radio Canada as the sans. (Avatars keep their rounded-[20%] square; pills keep rounded-full.) */
+@theme {
+  --font-sans: "Radio Canada", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
+  --tracking-wide: 0em;
+  --tracking-wider: 0em;
+  --tracking-widest: 0em;
+}
 
 @layer base {
   :root {
@@ -8,14 +41,15 @@
 
   :root,
   html.dark {
-    --background: #0B0F19;
-    --surface: #121826;
-    --panel: #181F2E;
-    --panel-hover: #1F283B;
-    --border: #283244;
+    /* The app's surface names, mapped onto the Grid tokens (src/styles/tokens.css). */
+    --background: var(--color-paper);
+    --surface: var(--color-sheet);
+    --panel: var(--color-paper-2);
+    --panel-hover: var(--color-paper-3);
+    --border: var(--color-rule);
 
-    --text: #E5E7EB;
-    --text-secondary: #94A3B8;
+    --text: var(--color-ink);
+    --text-secondary: var(--color-muted);
 
     --success: #22C55E;
     --warning: #F59E0B;
@@ -65,14 +99,14 @@
   }
 
   html:not(.dark) {
-    --background: #F4F6FA;
-    --surface: #FFFFFF;
-    --panel: #EBEEF5;
-    --panel-hover: #E2E7F0;
-    --border: #D5DCE8;
+    --background: var(--color-paper);
+    --surface: var(--color-sheet);
+    --panel: var(--color-paper-2);
+    --panel-hover: var(--color-paper-3);
+    --border: var(--color-rule);
 
-    --text: #0F172A;
-    --text-secondary: #475569;
+    --text: var(--color-ink);
+    --text-secondary: var(--color-muted);
 
     /* Deep enough to read as text on light surfaces and on their own 10–15% tints (≥ 4.5:1). */
     --success: #166534;
@@ -292,33 +326,35 @@
     border-color: var(--border);
   }
 
-  /* A local stand-in sized to match Inter's measurements, so text doesn't reflow (and the page
-     doesn't jump) when the real Inter font finishes loading. */
-  @font-face {
-    font-family: 'Inter Fallback';
-    src: local('Arial'), local('Helvetica'), local('Liberation Sans');
-    size-adjust: 107.06%;
-    ascent-override: 90.49%;
-    descent-override: 22.56%;
-    line-gap-override: 0%;
+  /* Never sideways scroll; clip (not hidden) keeps sticky and fixed elements working. */
+  html,
+  body {
+    overflow-x: clip;
   }
 
   body {
     margin: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
     background-color: var(--background);
     color: var(--text);
-    font-family: 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-body);
+    font-synthesis: none;
     -webkit-font-smoothing: antialiased;
   }
 
   code, pre, .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--font-code);
   }
 
+  /* Instant focus ring (never animated). */
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-mark);
+    color: var(--color-mark-ink);
   }
 
   button[role="switch"] {
@@ -713,29 +749,12 @@ html:not(.dark)[data-high-contrast="true"] .prizm-prodo-badge { --badge-fg: #0F4
 /* Navigation item colors: each destination's icon tile gets its own soft hue (--nav-hue, set
    inline). Lightened on dark backgrounds, darkened on light ones so the icon stays legible;
    High Contrast mode drops the tint for maximum clarity. */
+/* Menu icons (Grid): plain line icons in the text colour, no coloured tile (Hallmark 3, F5).
+   The per-item --nav-hue is no longer painted. */
 .prizm-nav-hue {
-  color: color-mix(in srgb, var(--nav-hue) 82%, #fff);
-  background-color: color-mix(in srgb, var(--nav-hue) 16%, transparent);
-  border-color: color-mix(in srgb, var(--nav-hue) 34%, transparent);
-}
-.prizm-nav-dot {
-  background-color: color-mix(in srgb, var(--nav-hue) 85%, #fff);
-}
-html:not(.dark) .prizm-nav-hue {
-  color: color-mix(in srgb, var(--nav-hue) 70%, #000);
-  background-color: color-mix(in srgb, var(--nav-hue) 13%, #fff);
-  border-color: color-mix(in srgb, var(--nav-hue) 30%, #fff);
-}
-html:not(.dark) .prizm-nav-dot {
-  background-color: color-mix(in srgb, var(--nav-hue) 80%, #000);
-}
-html[data-high-contrast="true"] .prizm-nav-hue {
   color: inherit;
   background-color: transparent;
-  border-color: currentColor;
-}
-html[data-high-contrast="true"] .prizm-nav-dot {
-  background-color: currentColor;
+  border-color: transparent;
 }
 
 .prizm-rose-badge:hover svg,
@@ -931,4 +950,14 @@ html:not(.dark) .prizm-about-wordmark {
   .prizm-about-arrow,
   .prizm-about-float,
   .prizm-about-road { animation: none !important; stroke-dashoffset: 0 !important; }
+}
+
+/* Labels in the body face, sentence case, untracked (Hallmark gate 67). Tailwind's `uppercase` and
+   positive arbitrary tracking are switched off site-wide; colour codes set in mono keep their caps. */
+.uppercase:not(.font-mono) {
+  text-transform: none;
+}
+[class*="tracking-[0."],
+[class*="tracking-[."] {
+  letter-spacing: 0;
 }

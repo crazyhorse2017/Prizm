@@ -622,7 +622,13 @@ export function AuthPromptModal() {
                 className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
               >
-                {submitting ? 'Working...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+                {submitting
+                  ? 'Working...'
+                  : mode === 'login'
+                    ? 'Sign In'
+                    : turnstileRequired && !turnstileToken
+                      ? 'Verifying you’re human…'
+                      : 'Create Account'}
               </button>
             </form>
 

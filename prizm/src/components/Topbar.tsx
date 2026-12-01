@@ -57,24 +57,6 @@ type CategoryId = 'explore' | 'create' | 'community' | 'workspace';
 type MenuId = CategoryId | 'account';
 type NavCategory = { id: CategoryId; label: string; sections: NavSection[] };
 
-/** A small colored dot beside each top-level menu name. */
-const CATEGORY_HUES: Record<CategoryId, string> = {
-  explore: '#3FA7A9',
-  create: '#7C6FD0',
-  community: '#C9804F',
-  workspace: '#7D8BA6',
-};
-
-function CategoryDot({ id }: { id: CategoryId }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="w-1.5 h-1.5 rounded-full shrink-0 prizm-nav-dot"
-      style={hueStyle(CATEGORY_HUES[id])}
-    />
-  );
-}
-
 /**
  * Every Studio destination, grouped into the topbar's categories. Each route appears exactly
  * once here; the account menu (Profile / Settings / Saved Palettes) is extra quick access.
@@ -476,7 +458,7 @@ export function Topbar() {
         aria-current={active ? 'page' : undefined}
         className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect ${
           active
-            ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+            ? 'bg-[var(--panel)] text-[var(--text)]'
             : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
         }`}
       >
@@ -502,7 +484,7 @@ export function Topbar() {
   };
 
   const sectionHeading = (label: string) => (
-    <div className="px-2.5 mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)] prizm-ui-noselect">
+    <div className="px-2.5 mb-2 text-xs font-medium text-[var(--text-secondary)] prizm-ui-noselect">
       {label}
     </div>
   );
@@ -650,7 +632,7 @@ export function Topbar() {
     <header
       ref={headerRef}
       onBlur={onHeaderBlur}
-      className="sticky top-0 z-40 w-full h-14 lg:h-16 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--border)] prizm-ui-noselect"
+      className="sticky top-0 z-40 w-full h-14 lg:h-16 bg-[var(--background)] border-b border-[var(--border)] prizm-ui-noselect"
     >
       <div className="h-full max-w-[1600px] mx-auto px-3 sm:px-5 flex items-center gap-2 lg:gap-4">
         {/* Compact navigation toggle (below desktop) */}
@@ -704,11 +686,10 @@ export function Topbar() {
                     isOpen
                       ? 'bg-[var(--panel)] text-[var(--text)]'
                       : isActive
-                        ? 'text-[var(--accent)] hover:bg-[var(--panel)]'
+                        ? 'text-[var(--text)] hover:bg-[var(--panel)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
                   }`}
                 >
-                  <CategoryDot id={cat.id} />
                   {cat.label}
                   {cat.id === 'community' && communityAlerts > 0 ? (
                     <span
@@ -726,7 +707,7 @@ export function Topbar() {
                   {isActive ? (
                     <span
                       aria-hidden="true"
-                      className="absolute left-3 right-3 -bottom-[13px] h-[2px] rounded-full bg-[var(--accent)]"
+                      className="absolute left-3 right-3 -bottom-[13px] h-[2px] bg-[var(--color-mark)]"
                     />
                   ) : null}
                   {isActive ? <span className="sr-only">(current section)</span> : null}
@@ -957,7 +938,6 @@ export function Topbar() {
                       className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left cursor-pointer rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                     >
                       <span className={`inline-flex items-center gap-2 text-sm font-bold ${isActive ? 'text-[var(--accent)]' : 'text-[var(--text)]'}`}>
-                        <CategoryDot id={cat.id} />
                         {cat.label}
                         {isActive ? <span className="sr-only"> (current section)</span> : null}
                       </span>

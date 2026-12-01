@@ -351,6 +351,10 @@ function AppShell() {
     }
   }, [currentPage, viewedProfileUsername]);
 
+  // Pages composed as full-width sheets (Hallmark Grid redesign); everything else keeps the boxed column.
+  const isFullSheetPage =
+    ['home', 'about', 'privacy', 'terms', NOT_FOUND_PAGE].includes(currentPage) && !underConstruction && !comingSoonLocked;
+
   const isScreenCvdActive = Boolean(
     settings?.cvdMode &&
       settings.cvdMode !== 'normal' &&
@@ -371,11 +375,12 @@ function AppShell() {
         {/* Horizontal topbar: categorized mega menus, account menu, compact nav below desktop */}
         <Topbar />
 
-        {/* Same max width and side padding as the topbar so content lines up with the navigation. */}
-        <main className="flex-1 min-w-0 w-full px-3 sm:px-5 pt-6 sm:pt-8">
-          <div className="max-w-[1600px] mx-auto">
+        {/* Same max width and side padding as the topbar so content lines up with the navigation.
+            Full-sheet pages (the home page) run edge to edge and set their own container. */}
+        <main className={isFullSheetPage ? 'flex-1 min-w-0 w-full' : 'flex-1 min-w-0 w-full px-3 sm:px-5 pt-6 sm:pt-8'}>
+          <div className={isFullSheetPage ? '' : 'max-w-[1600px] mx-auto'}>
             {/* Desktop page title (bug report + active color now live in the topbar) */}
-            <div className="hidden lg:flex items-center gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
+            <div className={`${isFullSheetPage ? 'hidden' : 'hidden lg:flex'} items-center gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect`}>
               <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] truncate">
                 {currentPage === 'profile' && viewedProfileUsername
                   ? `Profile · @${viewedProfileUsername}`
