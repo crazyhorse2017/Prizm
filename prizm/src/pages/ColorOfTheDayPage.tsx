@@ -167,7 +167,7 @@ export function ColorOfTheDayPage() {
         return;
       }
     } catch {
-      // Fallback seamlessly to deterministic offline preview
+      // Use the deterministic offline preview when the live request is unavailable.
     }
 
     if (!mountedRef.current || reqSeq !== fetchSeqRef.current) return;

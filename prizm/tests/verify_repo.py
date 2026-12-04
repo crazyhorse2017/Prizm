@@ -1044,6 +1044,27 @@ def verify_source_modules():
                 raise AssertionError(f"Native <select> element found in {rel_path}; use CustomSelect")
             if re.search(r"<input[^>]+type\s*=\s*['\"](?:color|range)['\"]", text):
                 raise AssertionError(f"Native color/range input found in {rel_path}; use CustomSlider/ColorPickerModal")
+            if re.search(r"<img\b[^>]*className\s*=\s*[{'\\\"][^}'\\\"]*rounded-full", text, flags=re.DOTALL):
+                raise AssertionError(
+                    f"Circular profile image found in {rel_path}; avatars must use rounded-[20%]"
+                )
+
+            banned_copy = (
+                "welcome to the future",
+                "unlock your potential",
+                "take your experience to the next level",
+                "where innovation meets",
+                "designed with you in mind",
+                "everything you need, all in one place",
+                "experience the difference",
+                "built for the modern world",
+            )
+            lower_text = text.lower()
+            found_copy = [phrase for phrase in banned_copy if phrase in lower_text]
+            if found_copy:
+                raise AssertionError(
+                    f"Generic AI marketing copy found in {rel_path}: {found_copy}"
+                )
 
         # Validate lucide-react imports avoid removed v1 brand icons
         for m in re.finditer(r"import\s+(?:type\s+)?\{([^}]+)\}\s*from\s*['\"]lucide-react['\"]", text):

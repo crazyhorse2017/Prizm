@@ -711,9 +711,7 @@ html:not(.dark)[data-high-contrast="true"] .prizm-prodo-badge { --badge-fg: #0F4
   .prizm-image-badge, .prizm-image-badge:hover { transition: none; transform: none; }
 }
 
-/* "As featured on" strip: endlessly scrolling row of badges. The track holds two identical halves
-   and slides left by exactly one half, so the loop is seamless. Hover or keyboard focus pauses it
-   so badges are easy to click; edges fade out. */
+/* "As featured on" strip: continuously scrolling badges, split into matching halves. */
 .prizm-badge-marquee {
   overflow: hidden;
   padding: 6px 0 10px; /* room for the badges' hover lift and shadow */

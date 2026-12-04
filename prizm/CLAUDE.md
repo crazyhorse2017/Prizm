@@ -26,9 +26,20 @@
 
 - **Always Sync the Upload Copy:** The owner uploads to GitHub from `C:\Users\Ghost\.claude\College_and_Career\Obsidian\03_Software_and_Web_Development\Prizm_Studios\Development\prizm`. After every change (once the checks pass), sync this project into it: dry-run `robocopy <this folder> <that folder> /MIR /L /XD node_modules .git /XF prizm-users.txt` and stop if it lists `Older`/`EXTRA` files; otherwise copy with `/E` (never `/MIR`) and the same excludes. Never copy `prizm-users.txt`.
 
+## 2. Permanent Design, Copy & Engineering Standard
+- Apply senior web developer, UI/UX, frontend architecture, accessibility, performance, security, and maintainability judgment to every change. First understand the product, audience, existing implementation, user journeys, technical constraints, and information architecture.
+- Use the `/hallmark` and `/humanizer` principles when those skills are available. If they are unavailable, apply the equivalent standards below. Use Wikipedia's "Signs of AI writing" as editorial context, not as a rigid checklist.
+- Remove generic AI writing patterns: empty marketing claims, repeated rhetorical contrasts, artificial three-part lists, manufactured drama, inflated explanations, elaborate synonyms, excessive headings, repeated conclusions, and artificial enthusiasm. Keep copy specific, direct, accurate, and in Prizm's own voice.
+- Build around Prizm's actual purpose and existing Hallmark/Grid identity rather than familiar AI-generated website templates. Do not default to centered hero patterns, purple or blue gradients, floating shapes, glassmorphism, repeated cards, identical feature grids, dashboard layouts, generic testimonials, decorative counters, stock imagery, or pill-shaped controls. A pattern is justified only when it serves the product.
+- Make intentional decisions about typography, composition, hierarchy, spacing, color, imagery, navigation, component structure, responsiveness, and interaction. Do not make every section look identical or confuse visual consistency with template repetition.
+- Never invent users, testimonials, ratings, statistics, business history, certifications, guarantees, pricing, partnerships, product capabilities, or imagery. Omit unavailable facts or clearly label placeholders that need confirmation.
+- Every control must perform its stated action. Test navigation, forms, validation, loading and error states, keyboard access, focus visibility, touch behavior, unusual viewports, and reduced-motion preferences. Do not add fake functionality merely to make a demonstration appear complete.
+- Avoid unnecessary abstractions, dependencies, state management, component fragmentation, duplicated logic, generic helpers, or comments that explain obvious code. Use erasable TypeScript meaningfully and never suppress type or compiler errors.
+- Before completion, explicitly review user-facing copy, actual rendered design, mobile and desktop layouts, and functionality. Continue refining until the result is coherent and deliberately made. Run the project verification commands and do not claim success without evidence.
+
 ---
 
-## 2. Canonical Spec & File Map (Read Before Major Changes)
+## 3. Canonical Spec & File Map (Read Before Major Changes)
 When working on a subsystem, read the corresponding spec in `docs/superpowers/specs/` for full edge-case details:
 - **Core V1 & 77-Section Baseline:** `docs/superpowers/specs/README.md` & `2026-11-12-prizm-design.md`
 - **V2 Features, Quotas, Cooldown & Gradients:** `docs/superpowers/specs/2026-11-13-prizm-v2-design.md`
@@ -46,7 +57,7 @@ When working on a subsystem, read the corresponding spec in `docs/superpowers/sp
 
 ---
 
-## 3. TypeScript & Security Boundaries
+## 4. TypeScript & Security Boundaries
 - **Strictly Erasable TypeScript Only:** `tests/ts_strip.py` strips TypeScript types directly for V8 execution. Use `import type`, `export type`, `interface`, `type`, `: Type`, and `as Type`. **NEVER** use `enum`, `namespace`, or constructor parameter properties (`constructor(private x: number)`).
 - **AI & Cloud Dependencies:** Prizm AI uses Google Gemini through the REST API (`GEMINI_API_KEY` secret, optional `GEMINI_MODEL` variable, default `gemini-3.8-flash`; see `src/worker/aiBrain.ts`) with Prizm Core as the fallback; approved by the owner on 2026-11-17. Do not add SDK packages for it (no `@google/genai`), and never introduce OpenAI keys, Firebase keys, third-party Stripe iframe embeds, or Cloudflare R2 dependencies.
 - **Server-Only Portal Catalog Isolation:** `src/worker/portalCatalog.ts` holds paid Developer Portal source files (`$5–$10` a la carte / free with Pro). **NEVER** import `portalCatalog.ts` from any client file (`src/pages/**`, `src/components/**`, `src/context/**`, `src/utils/**`), and never return locked item `files` in `GET /api/portal/catalog`.
@@ -58,7 +69,7 @@ When working on a subsystem, read the corresponding spec in `docs/superpowers/sp
 
 ---
 
-## 4. UI & UX Design System Rules (Enforced by `verify_repo.py`)
+## 5. UI & UX Design System Rules (Enforced by `verify_repo.py`)
 - **Zero Native Browser Dialogs or Form Controls:** **NEVER** use `alert()`, `confirm()`, `prompt()`, `<select>`, `<input type="color">`, or `<input type="range">`. Always use `CustomSelect`, `CustomSlider`, `ColorPickerModal`, `ColorMixerModal`, `ConfirmModal`, `AuthPromptModal`, `ToastContainer`, and `PremiumCheckoutModal`.
 - **Avatar Shape Invariant:** All user profile pictures (`<img>` or initial avatars) must remain **rounded squares (`rounded-[20%]`)**—never circular (`rounded-full` is forbidden on avatars).
 - **Selection Discipline (`.prizm-ui-noselect`):** Keep `prizm-ui-noselect` on navigation/display chrome (sidebar, hero banner, tabs, selector buttons), and **NEVER** put `prizm-ui-noselect` or `user-select: none` on copyable values, paragraphs, inputs, `<textarea>`, or IDE code editors.
@@ -70,7 +81,7 @@ When working on a subsystem, read the corresponding spec in `docs/superpowers/sp
 
 ---
 
-## 5. Routes, Roles, Quotas & State Invariants
+## 6. Routes, Roles, Quotas & State Invariants
 - **Exact Studio Route Count (`26` Routes):** `src/App.tsx` page switch must contain exactly `26` routes (enforced by `verify_repo.py`; latest additions: `'privacy'` / `PrivacyPage.tsx` at `/privacy` and `'terms'` / `TermsPage.tsx` at `/terms`, both on `components/legal/LegalPage.tsx` and linked from the footer's bottom bar; keep their text in step with what the site really collects and charges. Unknown URLs resolve to `NOT_FOUND_PAGE` (`'not-found'`, PrizmContext) and render `NotFoundPage.tsx` *before* the switch, so it is not a counted route; its SEO entry is noindex. Before that `'about'` / `AboutPage.tsx` at `/about`, linked from the site footer `src/components/SiteFooter.tsx`; before that `'photo-editor'` / `PhotoEditorPage.tsx`, engine in `src/utils/photoEditor.ts`) (`'theory'` / `ColorTheoryPage.tsx` was permanently removed; legacy `'theory'` aliases map to `'home'`).
 - **Standalone `/developer-portal` Route:** Renders via `window.location.pathname === '/developer-portal'` outside `<AppShell />` in an isolated daylight-first light theme (`.prizm-portal-theme`). Never include it in the Studio topbar routes and never let it overwrite main Studio dark mode preferences.
 - **Terminology Separation:** Internal admin tools are always labeled **"Administrator Tools"** / **"Administration"** in UI copy (never `"Developer Console"`), while keeping internal route ID `'developer'` and `/api/admin/*` endpoints intact.

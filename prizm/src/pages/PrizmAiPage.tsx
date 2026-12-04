@@ -268,7 +268,7 @@ export function PrizmAiPage() {
         return;
       }
     } catch {
-      // Fallback seamlessly to local deterministic engine
+      // Use the local deterministic engine when the AI request is unavailable.
     } finally {
       setBaseLoading(false);
     }
