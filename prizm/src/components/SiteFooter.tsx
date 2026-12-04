@@ -93,11 +93,6 @@ export function SiteFooter() {
                   Settings
                 </a>
               </li>
-              <li>
-                <a href="https://www.buymeacoffee.com/PrizmStudios2026" target="_blank" rel="noopener noreferrer">
-                  Buy Me a Coffee
-                </a>
-              </li>
             </ul>
           </nav>
         </div>
@@ -119,6 +114,15 @@ export function SiteFooter() {
                 </a>
               </li>
             ))}
+            <li>
+              <a
+                href="https://www.buymeacoffee.com/PrizmStudios2026"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Buy Me a Coffee
+              </a>
+            </li>
           </ul>
         </nav>
 

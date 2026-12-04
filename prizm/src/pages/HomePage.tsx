@@ -191,23 +191,13 @@ export function HomePage() {
       {/* 4. A working contrast check on the ultramarine field. */}
       <ContrastField go={go} />
 
-      {/* 5. One statement. */}
-      <section className="hm-statement" aria-label="Accounts">
-        <div className="hm-container hm-cols">
-          <p>Most tools work without an account. You sign in to save palettes and post to the feed.</p>
-        </div>
-      </section>
-
-      {/* 6. The close: the red field. */}
+      {/* 5. The close: the red field. */}
       <section className="hm-close" aria-labelledby="hm-close-title">
         <div className="hm-container hm-cols">
           <h2 id="hm-close-title">Start with one color</h2>
           <div className="hm-actions">
             <a className="hm-btn hm-btn--primary" href={STUDIO_PAGE_TO_PATH['palette-maker']} onClick={go('palette-maker')}>
               Open the Palette Maker
-            </a>
-            <a className="hm-link" href="https://www.buymeacoffee.com/PrizmStudios2026" target="_blank" rel="noopener noreferrer">
-              Support Prizm on Buy Me a Coffee
             </a>
           </div>
         </div>

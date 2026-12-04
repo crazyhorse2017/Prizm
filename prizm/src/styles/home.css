@@ -403,18 +403,7 @@
   font: 400 var(--text-md) / 1.5 var(--font-body);
 }
 
-/* 5. A statement hung from column 4. */
-.hm-statement {
-  padding-block: var(--section-gap-l) var(--section-gap);
-}
-.hm-statement p {
-  grid-column: 4 / span 8;
-  font: 400 var(--text-display-s) / 1.06 var(--font-display);
-  letter-spacing: -0.03em;
-  max-width: 22ch;
-}
-
-/* 6. The close: the one red field on the page. */
+/* 5. The close: the one red field on the page. */
 .hm-close {
   background: var(--color-mark);
   color: var(--color-mark-ink);
@@ -468,7 +457,6 @@
   .hm-tabs,
   .hm-check__intro,
   .hm-check__result,
-  .hm-statement p,
   .hm-close h2,
   .hm-close .hm-actions {
     grid-column: 1 / -1;
