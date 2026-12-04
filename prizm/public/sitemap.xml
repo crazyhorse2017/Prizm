@@ -5,19 +5,13 @@
     <loc>https://prizmstudios.app/</loc><lastmod>2026-11-17</lastmod><changefreq>weekly</changefreq><priority>1.0</priority>
     <!-- Screenshots shown in the home page gallery (Google Images) -->
     <image:image><image:loc>https://prizmstudios.app/screenshots/homepage-1.webp</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-explorer-1.webp</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-catalog-1.webp</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-catalog-2.webp</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-of-the-day-1.webp</image:loc></image:image>
     <image:image><image:loc>https://prizmstudios.app/screenshots/palette-maker-1.webp</image:loc></image:image>
     <image:image><image:loc>https://prizmstudios.app/screenshots/gradient-generator-1.webp</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-mixer-dual.webp</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/color-mixer-rgb-simulator.webp</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/design-preview-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/color-harmony-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/contrast-checker-1.webp</image:loc></image:image>
     <image:image><image:loc>https://prizmstudios.app/screenshots/css-generator-1.webp</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/developer-portal-ide.webp</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/developer-portal-marketplace.webp</image:loc></image:image>
-    <image:image><image:loc>https://prizmstudios.app/screenshots/profile-system-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/tools-overview-1.webp</image:loc></image:image>
+    <image:image><image:loc>https://prizmstudios.app/screenshots/footer-1.webp</image:loc></image:image>
   </url>
   <url><loc>https://prizmstudios.app/explorer</loc><lastmod>2026-11-16</lastmod><priority>0.9</priority></url>
   <url><loc>https://prizmstudios.app/harmony</loc><lastmod>2026-11-16</lastmod><priority>0.8</priority></url>

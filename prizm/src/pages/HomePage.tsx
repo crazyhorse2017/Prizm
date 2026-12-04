@@ -64,9 +64,9 @@ const TOOL_GROUPS: { title: string; tools: [string, string][] }[] = [
 const SCREEN_FILES = [
   'palette-maker-1.webp',
   'gradient-generator-1.webp',
-  'color-explorer-1.webp',
-  'color-catalog-2.webp',
-  'developer-portal-ide.webp',
+  'color-harmony-1.webp',
+  'contrast-checker-1.webp',
+  'css-generator-1.webp',
 ];
 const SCREENS = SCREEN_FILES.map((file) => PRIZM_SCREENSHOTS.find((s) => s.file === file)).filter(
   (s): s is (typeof PRIZM_SCREENSHOTS)[number] => Boolean(s)
