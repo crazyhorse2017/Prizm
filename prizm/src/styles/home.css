@@ -1,5 +1,5 @@
 /* Home page (src/pages/HomePage.tsx) in the Grid theme: composed sheets, no strokes between
-   sections, square corners, colour fields that run to the edge. Tokens only (src/styles/tokens.css). */
+   sections, mostly square corners, colour fields that run to the edge. Tokens only (src/styles/tokens.css). */
 
 .hm {
   color: var(--color-ink);
@@ -305,8 +305,9 @@
 .hm-shot__frame {
   aspect-ratio: 16 / 9;
   background: var(--color-paper-3);
-  outline: 1px solid color-mix(in oklch, var(--color-ink) 9%, transparent);
-  outline-offset: -1px;
+  border: 1px solid color-mix(in oklch, var(--color-ink) 16%, transparent);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px color-mix(in oklch, var(--color-ink) 10%, transparent);
   overflow: hidden;
 }
 .hm-shot__frame img {
@@ -325,6 +326,15 @@
   margin-top: var(--space-md);
   font-size: var(--text-md);
   color: var(--color-muted);
+}
+
+/* 4–5. Blend the contrast field into the closing red sheet. */
+.hm-end-gradient {
+  background: linear-gradient(180deg, var(--color-field) 0%, var(--color-mark) 100%);
+}
+.hm-end-gradient > .hm-check,
+.hm-end-gradient > .hm-close {
+  background: transparent;
 }
 
 /* 4. A field that holds a control: the contrast check, live, on the ultramarine. */

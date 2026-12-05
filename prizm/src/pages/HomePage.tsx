@@ -188,20 +188,22 @@ export function HomePage() {
       {/* 3. The product, one screen at a time. */}
       <ScreensSwitcher go={go} />
 
-      {/* 4. A working contrast check on the ultramarine field. */}
-      <ContrastField go={go} />
+      <div className="hm-end-gradient">
+        {/* 4. A working contrast check on the ultramarine field. */}
+        <ContrastField go={go} />
 
-      {/* 5. The close: the red field. */}
-      <section className="hm-close" aria-labelledby="hm-close-title">
-        <div className="hm-container hm-cols">
-          <h2 id="hm-close-title">Start with one color</h2>
-          <div className="hm-actions">
-            <a className="hm-btn hm-btn--primary" href={STUDIO_PAGE_TO_PATH['palette-maker']} onClick={go('palette-maker')}>
-              Open the Palette Maker
-            </a>
+        {/* 5. The close: the red field. */}
+        <section className="hm-close" aria-labelledby="hm-close-title">
+          <div className="hm-container hm-cols">
+            <h2 id="hm-close-title">Start with one color</h2>
+            <div className="hm-actions">
+              <a className="hm-btn hm-btn--primary" href={STUDIO_PAGE_TO_PATH['palette-maker']} onClick={go('palette-maker')}>
+                Open the Palette Maker
+              </a>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
