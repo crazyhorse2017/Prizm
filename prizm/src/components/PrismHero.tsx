@@ -89,7 +89,13 @@ const SHARD_SHAPES = [
   { w: 99, h: 37 },
   { w: 93, h: 19 },
 ] as const;
-const DEFAULT_SHARDS = ['/shard-1.svg', '/shard-2.svg', '/shard-3.svg', '/shard-4.svg'] as const;
+const ASSET_ROOT = '/prizm-hero';
+const DEFAULT_SHARDS = [
+  `${ASSET_ROOT}/shard-1.svg`,
+  `${ASSET_ROOT}/shard-2.svg`,
+  `${ASSET_ROOT}/shard-3.svg`,
+  `${ASSET_ROOT}/shard-4.svg`,
+] as const;
 
 const BEAM = {
   delayMs: 450,
@@ -518,8 +524,12 @@ function SweepRail({
   );
 }
 
+const UNCLAMPED = { maxWidth: 'none', maxHeight: 'none', minWidth: 0, minHeight: 0 } as const;
+const FILL = { ...UNCLAMPED, width: '100%', height: '100%' } as const;
+
 function placed(box: { x: number; y: number; w: number; h: number }) {
   return {
+    ...UNCLAMPED,
     left: pct(box.x, FRAME.w),
     top: pct(box.y, FRAME.h),
     width: pct(box.w, FRAME.w),
@@ -530,16 +540,16 @@ function placed(box: { x: number; y: number; w: number; h: number }) {
 export default function PrismHero({
   children,
   className = '',
-  prismSrc = '/prism.svg',
-  beamSrc = '/beam.svg',
-  splashSrc = '/splash.svg',
-  fanSrc = '/fan.svg',
-  holeSrc = '/hole.svg',
-  holeMaskSrc = '/hole-mask.svg',
-  dustSrc = '/dust.svg',
-  rainbowSrc = '/rainbow.svg',
-  backdropSrc = '/galaxy.svg',
-  sceneSrc = '/prizm-studios.png',
+  prismSrc = `${ASSET_ROOT}/prism.svg`,
+  beamSrc = `${ASSET_ROOT}/beam.svg`,
+  splashSrc = `${ASSET_ROOT}/splash.svg`,
+  fanSrc = `${ASSET_ROOT}/fan.svg`,
+  holeSrc = `${ASSET_ROOT}/hole.svg`,
+  holeMaskSrc = `${ASSET_ROOT}/hole-mask.svg`,
+  dustSrc = `${ASSET_ROOT}/dust.svg`,
+  rainbowSrc = `${ASSET_ROOT}/rainbow.svg`,
+  backdropSrc = `${ASSET_ROOT}/galaxy.svg`,
+  sceneSrc = `${ASSET_ROOT}/prizm-studios.png`,
   title = 'Prizm Studios',
   shardSrcs = DEFAULT_SHARDS,
 }: PrismHeroProps) {
@@ -1433,7 +1443,7 @@ export default function PrismHero({
         draggable={false}
         decoding="async"
         className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-        style={{ transform: 'translateZ(0)' }}
+        style={{ ...FILL, transform: 'translateZ(0)' }}
       />
       <div
         ref={stageRef}
@@ -1452,6 +1462,7 @@ export default function PrismHero({
           decoding="async"
           className="absolute inset-0 block h-full w-full object-cover"
           style={{
+            ...FILL,
             maskImage: sceneEdge,
             WebkitMaskImage: sceneEdge,
             willChange: 'transform',
@@ -1461,7 +1472,7 @@ export default function PrismHero({
         />
         <svg
           className="absolute inset-0 block h-full w-full overflow-visible"
-          style={{ willChange: 'transform' }}
+          style={{ ...FILL, willChange: 'transform' }}
           viewBox={`0 0 ${FRAME.w} ${FRAME.h}`}
           focusable="false"
         >
@@ -1537,7 +1548,7 @@ export default function PrismHero({
         </div>
         <svg
           className="absolute inset-0 block h-full w-full overflow-visible"
-          style={{ willChange: 'transform', mixBlendMode: 'screen' }}
+          style={{ ...FILL, willChange: 'transform', mixBlendMode: 'screen' }}
           viewBox={`0 0 ${FRAME.w} ${FRAME.h}`}
           focusable="false"
         >
@@ -1564,7 +1575,7 @@ export default function PrismHero({
         />
         <svg
           className="absolute inset-0 block h-full w-full overflow-visible"
-          style={{ willChange: 'transform' }}
+          style={{ ...FILL, willChange: 'transform' }}
           viewBox={`0 0 ${FRAME.w} ${FRAME.h}`}
           focusable="false"
         >
@@ -1666,7 +1677,7 @@ export default function PrismHero({
           className="absolute block"
           style={{ ...placed(DUST_BOX), ...composited(DUST_BOX), transform: `rotate(${DUST_BACK_TURN}deg)` }}
         />
-        <canvas ref={shardCanvasRef} className="absolute block" />
+        <canvas ref={shardCanvasRef} className="absolute block" style={UNCLAMPED} />
         <img
           ref={dustRef}
           src={dustSrc}
