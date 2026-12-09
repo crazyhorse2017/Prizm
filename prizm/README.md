@@ -8,7 +8,7 @@
 
 A free online color studio for designers and developers: build palettes, make CSS gradients, check WCAG contrast, and pick colors from any image, all in one browser tab.
 
-[Live site](https://prizmstudios.app) · [What's inside](#whats-inside) · [What runs where](#what-runs-where) · [Deploying](DEPLOY.md)
+[Live site](https://prizmstudios.app) · [What's inside](#whats-inside) · [What runs where](#what-runs-where) · [Deployments](DEPLOY.md)
 
 <a href="https://prizmstudios.app"><img src="docs/readme/open-prizm-button.svg" alt="Open Prizm Studios" width="236" height="48" /></a>
 
