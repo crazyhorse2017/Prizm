@@ -39,7 +39,6 @@ import type { LucideIcon } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { PrizmLogo } from './ui/PrizmLogo.tsx';
 import { NotificationBell } from './ui/NotificationBell.tsx';
-import { BugReportButton } from './ui/BugReportButton.tsx';
 import { MessagesQuickModal } from './messages/MessagesQuickModal.tsx';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 
@@ -734,9 +733,6 @@ export function Topbar() {
 
         {/* Right cluster */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Workspace tools */}
-          <BugReportButton />
-
           <NotificationBell />
 
           {user ? (

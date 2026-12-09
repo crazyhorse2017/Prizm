@@ -1,4 +1,5 @@
 import {
+  Bug,
   Check,
   Cookie,
   Eye,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { CustomSelect } from '../components/ui/CustomSelect.tsx';
+import { BugReportLink } from '../components/ui/BugReportButton.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { KEYBOARD_SHORTCUTS } from '../utils/keyboardShortcuts.ts';
 import {
@@ -595,6 +597,24 @@ export function SettingsPage() {
               </button>
             </>
           )}
+        </div>
+      </section>
+
+      {/* Support */}
+      <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="flex items-center gap-2">
+              <Bug size={18} className="text-[var(--accent)]" />
+              <h2 className="text-base font-bold text-[var(--text)]">Report a bug</h2>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Tell us what went wrong. Your report includes the current page and browser context.
+            </p>
+          </div>
+          <BugReportLink className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs hover:no-underline hover:border-[var(--accent)]">
+            <Bug size={14} /> Report a bug
+          </BugReportLink>
         </div>
       </section>
 
