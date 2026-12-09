@@ -1,25 +1,18 @@
-import { useEffect, useId, useState } from 'react';
-import type { CSSProperties, MouseEvent } from 'react';
+import { useId, useState } from 'react';
+import type { MouseEvent } from 'react';
 import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
-import { apiClient } from '../utils/apiClient.ts';
 import { contrastRatio, normalizeHex } from '../utils/colorMath.ts';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 import { PRIZM_SCREENSHOTS, screenshotUrl } from '../data/screenshots.ts';
+import PrismHero from '../components/PrismHero.tsx';
 
 /*
  * Home page, Hallmark "Grid" theme (styles in src/styles/home.css, tokens in src/styles/tokens.css).
- * Sheets in order: today's colour as the hero field, the tools as an index, the product screen by
+ * Sheets in order: the animated prism hero, the tools as an index, the product screen by
  * screen, a live contrast check on the ultramarine, one statement, and the red close.
  */
 
-/* Approximate sRGB of the two print inks (tokens --color-print-dark / --color-print-light), used
-   only to decide which one reads better on today's colour. The colour itself always comes from a token. */
-const PRINT_DARK_HEX = '#141A2B';
-const PRINT_LIGHT_HEX = '#F6F5F1';
-
-function readsDark(hex: string): boolean {
-  return contrastRatio(hex, PRINT_DARK_HEX) >= contrastRatio(hex, PRINT_LIGHT_HEX);
-}
+const HERO = `${import.meta.env.BASE_URL}prizm-hero`;
 
 const TOOL_GROUPS: { title: string; tools: [string, string][] }[] = [
   {
@@ -72,32 +65,8 @@ const SCREENS = SCREEN_FILES.map((file) => PRIZM_SCREENSHOTS.find((s) => s.file 
   (s): s is (typeof PRIZM_SCREENSHOTS)[number] => Boolean(s)
 );
 
-interface TodayPick {
-  hex: string;
-  name: string;
-}
-
-function useTodayColor(): TodayPick | null {
-  const [pick, setPick] = useState<TodayPick | null>(null);
-  useEffect(() => {
-    let live = true;
-    apiClient
-      .getDailyColor()
-      .then((res: any) => {
-        const hex = normalizeHex(res?.data?.today?.hex);
-        if (live && res?.ok && hex) setPick({ hex, name: String(res.data.today.name || '') });
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, []);
-  return pick;
-}
-
 export function HomePage() {
   const { navigate, siteStatus } = usePrizm();
-  const today = useTodayColor();
 
   // Real links (crawlable, middle-click opens a tab), routed in-app on a normal click.
   const go = (page: string) => (e: MouseEvent<HTMLAnchorElement>) => {
@@ -106,58 +75,26 @@ export function HomePage() {
     navigate(page);
   };
 
-  const heroStyle = (
-    today
-      ? {
-          '--hero-field': today.hex,
-          '--hero-print': readsDark(today.hex) ? 'var(--color-print-dark)' : 'var(--color-print-light)',
-        }
-      : {}
-  ) as CSSProperties;
-
   return (
     <div className="hm prizm-page-enter">
-      {/* 1. Hero: today's colour printed as the field; the head overprints it. */}
-      <section className="hm-hero" aria-labelledby="hm-title" style={heroStyle}>
-        <div className="hm-hero__field" aria-hidden="true" />
-        <div className="hm-container hm-hero__inner">
-          <div className="hm-hero__head">
-            <h1 id="hm-title" className="hm-hero__title">
-              Every color,
-              <br />
-              fully unfolded.
-            </h1>
-            {/* The same head again, clipped to the field and set in the print ink (an overprint). */}
-            <div className="hm-hero__title hm-hero__overprint" aria-hidden="true">
-              Every color,
-              <br />
-              fully unfolded.
-            </div>
-          </div>
-
-          <div className="hm-cols hm-hero__foot">
-            <div className="hm-hero__lede">
-              <p>A free color studio in your browser, for designers and developers.</p>
-              <div className="hm-actions">
-                <a className="hm-btn hm-btn--primary" href={STUDIO_PAGE_TO_PATH['palette-maker']} onClick={go('palette-maker')}>
-                  Make a palette
-                </a>
-                <a className="hm-link" href={STUDIO_PAGE_TO_PATH['daily-color']} onClick={go('daily-color')}>
-                  See today&rsquo;s color
-                </a>
-              </div>
-            </div>
-
-            {today ? (
-              <p className="hm-hero__today" aria-live="polite">
-                <span className="hm-label">Color of the day</span>
-                <span className="hm-hero__name">{today.name || today.hex}</span>
-                <span className="hm-hero__hex">{today.hex}</span>
-              </p>
-            ) : null}
-          </div>
-        </div>
-      </section>
+      <PrismHero
+        prismSrc={`${HERO}/prism.svg`}
+        beamSrc={`${HERO}/beam.svg`}
+        splashSrc={`${HERO}/splash.svg`}
+        fanSrc={`${HERO}/fan.svg`}
+        holeSrc={`${HERO}/hole.svg`}
+        holeMaskSrc={`${HERO}/hole-mask.svg`}
+        dustSrc={`${HERO}/dust.svg`}
+        rainbowSrc={`${HERO}/rainbow.svg`}
+        backdropSrc={`${HERO}/galaxy.svg`}
+        sceneSrc={`${HERO}/prizm-studios.png`}
+        shardSrcs={[
+          `${HERO}/shard-1.svg`,
+          `${HERO}/shard-2.svg`,
+          `${HERO}/shard-3.svg`,
+          `${HERO}/shard-4.svg`,
+        ]}
+      />
 
       {/* 2. Every tool, as an index. */}
       <section className="hm-tools" aria-labelledby="hm-tools-title">

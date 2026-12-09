@@ -1120,9 +1120,12 @@ def verify_source_modules():
                         f"Missing default export from '{spec}' imported in {rel_path}"
                     )
 
-    # Also check HomePage does NOT import/embed Explorer widgets & preserves exact headline
+    # Also check HomePage uses the supplied PrismHero and does NOT embed Explorer widgets.
     home_src = (src_dir / "pages" / "HomePage.tsx").read_text(encoding="utf-8")
-    assert "Every color," in home_src and "fully unfolded." in home_src, "Homepage headline mismatch"
+    assert "import PrismHero from '../components/PrismHero.tsx'" in home_src, "Homepage must import PrismHero"
+    assert "prismSrc={`${HERO}/prism.svg`}" in home_src, "Homepage must provide the prism asset"
+    assert "sceneSrc={`${HERO}/prizm-studios.png`}" in home_src, "Homepage must provide the scene asset"
+    assert "Every color," not in home_src, "Replaced homepage headline must not remain"
     assert "ColorExplorerPage" not in home_src, "Homepage must not embed Color Explorer"
 
     # Verify every navigate('...') page target & Sidebar route resolves inside App.tsx switch

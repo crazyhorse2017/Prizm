@@ -114,94 +114,6 @@
   outline-offset: 3px;
 }
 
-/* 1. Hero: the overprint sheet. Today's colour is the field from column 7 to the edge; the head
-   runs across it and turns to the print ink where it crosses. */
-.hm-hero {
-  position: relative;
-  isolation: isolate;
-  min-height: min(calc(100dvh - 72px), 980px);
-  display: flex;
-  background: var(--color-paper);
-}
-.hm-hero__field {
-  position: absolute;
-  inset-block: 0;
-  right: 0;
-  left: calc(
-    (100% - min(100%, var(--container))) / 2 + var(--gutter) +
-      6 * (min(100%, var(--container)) - 2 * var(--gutter) + var(--gap-columns)) / 12
-  );
-  z-index: -1;
-  background: var(--hero-field, var(--color-field));
-  transition: background-color var(--dur-long) var(--ease-out);
-}
-.hm-hero__inner {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-2xl);
-  padding-block: var(--space-2xl) var(--space-xl);
-}
-.hm-hero__head {
-  position: relative;
-}
-.hm .hm-hero__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  font-size: var(--text-poster);
-  line-height: 0.92;
-  letter-spacing: -0.04em;
-  overflow-wrap: break-word;
-  min-width: 0;
-}
-.hm-hero__overprint {
-  position: absolute;
-  inset: 0;
-  color: var(--hero-print, var(--color-print-light));
-  clip-path: inset(0 0 0 calc(6 * (100% + var(--gap-columns)) / 12));
-  pointer-events: none;
-}
-.hm-hero__foot {
-  align-items: end;
-  row-gap: var(--space-xl);
-}
-.hm-hero__lede {
-  grid-column: 1 / span 6;
-  display: grid;
-  gap: var(--space-lg);
-}
-.hm-hero__lede p {
-  font-size: var(--text-lead);
-  line-height: 1.4;
-  max-width: 34ch;
-}
-.hm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-md) var(--space-lg);
-}
-.hm-hero__today {
-  grid-column: 7 / span 6;
-  padding-inline-start: var(--space-lg);
-  color: var(--hero-print, var(--color-print-light));
-  display: grid;
-  gap: var(--space-2xs);
-}
-.hm-hero__today .hm-label {
-  color: inherit;
-}
-.hm-hero__name {
-  font: var(--display-weight) var(--text-display-s) / 1 var(--font-display);
-  letter-spacing: -0.03em;
-  overflow-wrap: break-word;
-  min-width: 0;
-}
-.hm-hero__hex {
-  font: 500 var(--text-lead) / 1.2 var(--font-code);
-}
-
 /* 2. The tools, as an index set at title size in four columns. */
 .hm-tools {
   padding-block: var(--section-gap) var(--section-gap-s);
@@ -445,23 +357,8 @@
   text-decoration-thickness: 2px;
 }
 
-/* Under 60rem every sheet stacks in reading order; the field drops beneath the head. */
+/* Under 60rem every remaining sheet stacks in reading order. */
 @media (max-width: 60rem) {
-  .hm-hero {
-    min-height: 0;
-    flex-direction: column;
-  }
-  .hm-hero__field {
-    display: none;
-  }
-  .hm-hero__overprint {
-    display: none;
-  }
-  .hm-hero__inner {
-    gap: var(--space-xl);
-    padding-block: var(--space-xl) 0;
-  }
-  .hm-hero__lede,
   .hm-tools__head,
   .hm-screens__top h2,
   .hm-tabs,
@@ -470,12 +367,6 @@
   .hm-close h2,
   .hm-close .hm-actions {
     grid-column: 1 / -1;
-  }
-  .hm-hero__today {
-    grid-column: 1 / -1;
-    margin-inline: calc(-1 * var(--gutter));
-    padding: var(--space-xl) var(--gutter);
-    background: var(--hero-field, var(--color-field));
   }
   .hm-tabs {
     justify-self: start;
@@ -495,8 +386,7 @@
   .hm-btn,
   .hm-link,
   .hm-tool,
-  .hm-tab,
-  .hm-hero__field {
+  .hm-tab {
     transition: none;
   }
   .hm-btn--primary:active,
