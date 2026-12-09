@@ -745,13 +745,22 @@ def verify_sqlite_schema_and_worker_queries():
     all_sources.append(moderation_path)
     all_sql_matches = collect_worker_dml_queries(all_sources)
 
-    # 1. Fresh standalone 0001_init.sql -> 0003 -> 0004 -> 0005 check (11 -> 16 -> 19 -> 28 empty tables)
+    # 1. Fresh 0001 -> 0002 -> 0003 -> 0004 -> 0005 check (8 -> 11 -> 16 -> 19 -> 28 empty tables)
     fresh_db = sqlite3.connect(":memory:")
     try:
         fresh_db.executescript(init_sql)
-        _assert_v2_schema_and_queries(fresh_db, "fresh 0001_init.sql", router_sql_matches)
+        fresh_tables = fresh_db.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+        ).fetchone()[0]
+        assert fresh_tables == 8, f"Expected 8 base tables after 0001_init.sql, got {fresh_tables}"
+        fresh_user_cols = {r[1] for r in fresh_db.execute("PRAGMA table_info(users)").fetchall()}
+        assert not {"plan_tier", "preferences_json", "premium_expires_at"} & fresh_user_cols, (
+            "0001_init.sql must leave V2 user columns for the 0002 migration"
+        )
+        fresh_db.executescript(v2_sql)
+        _assert_v2_schema_and_queries(fresh_db, "fresh 0001_init.sql + 0002_v2_features.sql", router_sql_matches)
         fresh_db.executescript(v3_sql)
-        _assert_v3_schema_and_queries(fresh_db, "0001_init.sql + 0003_developer_console.sql", all_sql_matches)
+        _assert_v3_schema_and_queries(fresh_db, "0001..0003_developer_console.sql", all_sql_matches)
         fresh_db.executescript(v4_sql)
         _assert_v4_schema_and_queries(
             fresh_db,

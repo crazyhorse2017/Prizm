@@ -5,7 +5,6 @@ import { apiClient } from '../utils/apiClient.ts';
 import { contrastRatio, normalizeHex } from '../utils/colorMath.ts';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 import { PRIZM_SCREENSHOTS, screenshotUrl } from '../data/screenshots.ts';
-import { PrismAnimation } from '../components/home/PrismAnimation.tsx';
 
 /*
  * Home page, Hallmark "Grid" theme (styles in src/styles/home.css, tokens in src/styles/tokens.css).
@@ -121,7 +120,6 @@ export function HomePage() {
       {/* 1. Hero: today's colour printed as the field; the head overprints it. */}
       <section className="hm-hero" aria-labelledby="hm-title" style={heroStyle}>
         <div className="hm-hero__field" aria-hidden="true" />
-        <PrismAnimation />
         <div className="hm-container hm-hero__inner">
           <div className="hm-hero__head">
             <h1 id="hm-title" className="hm-hero__title">
