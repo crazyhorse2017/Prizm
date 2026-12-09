@@ -38,11 +38,9 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { PrizmLogo } from './ui/PrizmLogo.tsx';
-import { CrownBadge } from './ui/CrownBadge.tsx';
 import { NotificationBell } from './ui/NotificationBell.tsx';
 import { BugReportButton } from './ui/BugReportButton.tsx';
 import { MessagesQuickModal } from './messages/MessagesQuickModal.tsx';
-import { isPaidTier, hasProAccess } from '../utils/plans.ts';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 
 /** `hue`: the item's own soft color, used for its icon tile (see .prizm-nav-hue in index.css). */
@@ -176,8 +174,6 @@ const ACCOUNT_LABELS: Record<string, string> = {
 };
 
 const CSS_REFERENCE_URL = 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value';
-const UPGRADE_MESSAGE =
-  'Upgrade to unlock Plus (1,000 daily AI credits) or Pro (3,000 daily AI credits, 50 palettes, 200 colors, unlimited moods, and full export bundles).';
 
 const HOVER_CLOSE_DELAY_MS = 220;
 const HOVER_CLICK_GRACE_MS = 450;
@@ -214,20 +210,12 @@ export function Topbar() {
     navigate,
     user,
     friendRequests,
-    planTier,
-    isAdmin,
-    isModerator,
-    entitlements,
-    openCheckoutModal,
     setShortcutsOpen,
     mobileDrawerOpen,
     setMobileDrawerOpen,
     unreadMessagesCount,
     pendingMessageRequestsCount,
     siteStatus,
-    activeColor,
-    openColorPicker,
-    setActiveColor,
     sessionRestoring,
   } = usePrizm();
 
@@ -235,6 +223,9 @@ export function Topbar() {
   const [messagesModalOpen, setMessagesModalOpen] = useState(false);
   const closeMessagesModal = useCallback(() => setMessagesModalOpen(false), []);
   const [mobileExpanded, setMobileExpanded] = useState<CategoryId | null>(null);
+  const [isScrolled, setIsScrolled] = useState(
+    () => typeof window !== 'undefined' && window.scrollY > 16
+  );
   const headerRef = useRef<HTMLElement>(null);
   const triggerRefs = useRef<Partial<Record<MenuId, HTMLButtonElement | null>>>({});
   const panelRefs = useRef<Partial<Record<MenuId, HTMLDivElement | null>>>({});
@@ -243,16 +234,19 @@ export function Topbar() {
 
   const totalDmAlerts = user ? (unreadMessagesCount || 0) + (pendingMessageRequestsCount || 0) : 0;
   const incomingFriendRequestsCount = user ? (friendRequests?.incoming?.length || 0) : 0;
-  const isOwner = Boolean(user && (user.isOwner || planTier === 'owner'));
-  const isMaggie = Boolean(
-    user && !isOwner && (user.customBadge === 'maggie_rose' || user.customBadge === 'custom_shark')
-  );
-  const isStaff = isAdmin || isModerator || isMaggie;
-  const isPaid = Boolean(user && !isOwner && isPaidTier(planTier));
-  const hasPro = hasProAccess(entitlements);
-  const showUpgradeCta = !isOwner && !isStaff && !isPaid && !hasPro;
   const showAdmin = Boolean(user?.adminAccess);
   const activeCategory = categoryOf(currentPage);
+  const isTransparent = currentPage === 'home' && !isScrolled && !openMenu && !mobileDrawerOpen;
+
+  useEffect(() => {
+    const syncScrollState = () => {
+      const next = window.scrollY > 16;
+      setIsScrolled((current) => (current === next ? current : next));
+    };
+    syncScrollState();
+    window.addEventListener('scroll', syncScrollState, { passive: true });
+    return () => window.removeEventListener('scroll', syncScrollState);
+  }, [currentPage]);
 
   const cancelClose = useCallback(() => {
     if (closeTimer.current !== null) {
@@ -341,12 +335,6 @@ export function Topbar() {
     closeMenus();
     setMobileDrawerOpen(false);
     navigate(pageId);
-  };
-
-  const openUpgrade = () => {
-    closeMenus();
-    setMobileDrawerOpen(false);
-    openCheckoutModal(UPGRADE_MESSAGE);
   };
 
   const openShortcuts = () => {
@@ -559,18 +547,6 @@ export function Topbar() {
     </button>
   );
 
-  const upgradeEntry = showUpgradeCta ? (
-    <button
-      type="button"
-      data-nav-entry
-      onClick={openUpgrade}
-      className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[var(--crown-gold)]/40 bg-[var(--crown-gold-soft)] hover:border-[var(--crown-gold)] transition-colors cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--crown-gold)] prizm-ui-noselect min-h-10"
-    >
-      <span className="text-xs font-medium text-[var(--text)] truncate">Upgrade to Pro</span>
-      <CrownBadge label="Pro" size={12} />
-    </button>
-  ) : null;
-
   /** Columns for a category's mega menu / mobile accordion (Workspace adds Resources & Administration). */
   const categoryColumns = (cat: NavCategory, withHint: boolean) => {
     const columns = cat.sections.map((section) => (
@@ -631,7 +607,24 @@ export function Topbar() {
     <header
       ref={headerRef}
       onBlur={onHeaderBlur}
-      className="sticky top-0 z-40 w-full h-14 lg:h-16 bg-[var(--background)] border-b border-[var(--border)] prizm-ui-noselect"
+      className={`sticky top-0 z-40 w-full h-14 lg:h-16 border-b prizm-ui-noselect transition-colors duration-300 motion-reduce:transition-none ${
+        currentPage === 'home' ? '-mb-14 lg:-mb-16' : ''
+      } ${
+        isTransparent
+          ? 'bg-transparent border-transparent text-white'
+          : 'bg-[var(--background)] border-[var(--border)]'
+      }`}
+      style={
+        isTransparent
+          ? ({
+              '--background': 'transparent',
+              '--border': 'rgba(255, 255, 255, 0.24)',
+              '--panel': 'rgba(255, 255, 255, 0.12)',
+              '--text': '#FFFFFF',
+              '--text-secondary': 'rgba(255, 255, 255, 0.82)',
+            } as CSSProperties)
+          : undefined
+      }
     >
       <div className="h-full max-w-[1600px] mx-auto px-3 sm:px-5 flex items-center gap-2 lg:gap-4">
         {/* Compact navigation toggle (below desktop) */}
@@ -733,9 +726,6 @@ export function Topbar() {
               >
                 {openColumns}
               </div>
-              {openCategory.id === 'workspace' && upgradeEntry ? (
-                <div className="px-5 pb-5 -mt-1 max-w-xs">{upgradeEntry}</div>
-              ) : null}
             </div>
           ) : null}
         </nav>
@@ -744,35 +734,8 @@ export function Topbar() {
 
         {/* Right cluster */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {showUpgradeCta ? (
-            <button
-              type="button"
-              onClick={openUpgrade}
-              className="hidden xl:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[var(--crown-gold)]/40 bg-[var(--crown-gold-soft)] hover:border-[var(--crown-gold)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--crown-gold)] min-h-10"
-            >
-              Upgrade
-              <CrownBadge label="Pro" size={12} />
-            </button>
-          ) : null}
-
-          {/* Workspace tools: bug report + active color (moved up from the page header) */}
+          {/* Workspace tools */}
           <BugReportButton />
-          <button
-            type="button"
-            onClick={() => openColorPicker(activeColor, setActiveColor)}
-            title="Change active workspace color"
-            aria-label={`Active color ${activeColor}. Click to change`}
-            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
-          >
-            <span
-              className="w-3.5 h-3.5 rounded-[4px] border border-[var(--border)] shrink-0"
-              style={{ backgroundColor: activeColor }}
-            />
-            <span className="hidden 2xl:inline text-xs uppercase tracking-wider text-[var(--text-secondary)]">
-              Active color
-            </span>
-            <span className="hidden sm:inline text-xs font-mono font-medium text-[var(--text)]">{activeColor}</span>
-          </button>
 
           <NotificationBell />
 
@@ -960,7 +923,6 @@ export function Topbar() {
                   </div>
                 );
               })}
-              {upgradeEntry ? <div className="pt-1">{upgradeEntry}</div> : null}
             </div>
           </nav>
         </>
