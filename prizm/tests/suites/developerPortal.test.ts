@@ -11,6 +11,12 @@ import {
   normalizeDraftFiles,
 } from '../../src/pages/developer-portal/defaultIdeTemplates.ts';
 import type { PortalCatalogItemSummary, PortalIdeDraft } from '../../src/types/prizm.ts';
+import { PORTAL_CATALOG_ITEMS } from '../../src/worker/portalCatalog.ts';
+import {
+  MARKETPLACE_CATEGORIES,
+  MARKETPLACE_LIVE_ITEM_IDS,
+  MARKETPLACE_PRODUCTS,
+} from '../../src/data/marketplaceCatalog.ts';
 
 const EXPECTED_CATALOG_IDS = [
   'prizm-swatch-studio',
@@ -176,6 +182,25 @@ async function signStripeWebhook(payloadStr: string, secret: string, timestampSe
 }
 
 export function register(test: any, assert: any): void {
+  test('marketplace catalog has exactly 120 unique products, 15 per category, linked only to real bundles', () => {
+    assert.equal(MARKETPLACE_PRODUCTS.length, 120);
+    assert.equal(MARKETPLACE_CATEGORIES.length, 8);
+    for (const c of MARKETPLACE_CATEGORIES) {
+      assert.equal(MARKETPLACE_PRODUCTS.filter((p) => p.category === c.id).length, 15, c.id);
+    }
+    assert.equal(new Set(MARKETPLACE_PRODUCTS.map((p) => p.id)).size, 120, 'ids unique');
+    assert.equal(new Set(MARKETPLACE_PRODUCTS.map((p) => p.name)).size, 120, 'names unique');
+    assert.equal(MARKETPLACE_PRODUCTS.find((p) => p.name === 'Bézier Curve Utility')?.id, 'bezier-curve-utility');
+    const bundleIds = new Set(PORTAL_CATALOG_ITEMS.map((item) => item.id));
+    for (const p of MARKETPLACE_PRODUCTS) {
+      assert.ok(p.description.length > 40, `${p.id} has its description`);
+      // Only products backed by a real bundle may claim to be available.
+      assert.equal(p.status === 'published', Boolean(p.liveItemId), `${p.id} status matches bundle`);
+      if (p.liveItemId) assert.ok(bundleIds.has(p.liveItemId), `${p.id} -> ${p.liveItemId} exists`);
+    }
+    assert.equal(MARKETPLACE_LIVE_ITEM_IDS.size, 6);
+  });
+
   test('all /api/portal/* endpoints enforce 401 AUTH_REQUIRED when signed out', async () => {
     const env = makeEnv();
     const endpoints = [

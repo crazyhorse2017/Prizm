@@ -993,7 +993,15 @@ export interface LiveSheetSyncStatus {
   exportPath: string;
 }
 
-export type PortalCategory = 'component' | 'template' | 'snippet' | 'cli';
+export type PortalCategory =
+  | 'component'
+  | 'template'
+  | 'snippet'
+  | 'cli'
+  | 'library'
+  | 'design-system'
+  | 'extension'
+  | 'asset';
 
 export type PortalIdeDraftMode = 'web' | 'stylesheet';
 

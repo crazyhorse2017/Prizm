@@ -22,6 +22,13 @@ import {
 import { apiClient } from '../../utils/apiClient.ts';
 import { copyTextToClipboard, downloadTextFile } from '../../utils/exportHelpers.ts';
 import type { LoadedPortalAsset } from './DeveloperPortalIde.tsx';
+import {
+  MARKETPLACE_CATEGORIES,
+  MARKETPLACE_LIVE_ITEM_IDS,
+  MARKETPLACE_PRODUCTS,
+  MARKETPLACE_STATUS_LABELS,
+} from '../../data/marketplaceCatalog.ts';
+import type { MarketplaceProduct } from '../../data/marketplaceCatalog.ts';
 import type {
   PortalCatalogItemSource,
   PortalCatalogItemSummary,
@@ -39,22 +46,39 @@ export interface DeveloperPortalCatalogProps {
   showToast: (message: string, type?: string) => void;
 }
 
-type CategoryFilter = 'all' | PortalCategory;
+type CategoryFilter = 'all' | PortalCategory | 'earlier';
+type Availability = 'available' | 'everything';
+type SortOrder = 'catalog' | 'name';
+
+/** A card on the page: a bundle you can unlock today, or a catalog product that is not out yet. */
+type CatalogRow =
+  | { kind: 'live'; item: PortalCatalogItemSummary; product?: MarketplaceProduct }
+  | { kind: 'planned'; product: MarketplaceProduct };
 
 const CATEGORY_FILTERS: ReadonlyArray<{ id: CategoryFilter; label: string }> = [
   { id: 'all', label: 'All' },
-  { id: 'component', label: 'Components' },
-  { id: 'template', label: 'Templates' },
-  { id: 'snippet', label: 'Snippets' },
-  { id: 'cli', label: 'CLI Tools' },
+  ...MARKETPLACE_CATEGORIES.map((c) => ({ id: c.id, label: c.label })),
+  { id: 'earlier', label: 'Earlier releases' },
 ];
 
-const CATEGORY_LABELS: Record<PortalCategory, string> = {
-  component: 'Component',
-  template: 'Template',
-  snippet: 'Snippet',
-  cli: 'CLI Tool',
-};
+const CATEGORY_LABELS = Object.fromEntries(
+  MARKETPLACE_CATEGORIES.map((c) => [c.id, c.singular])
+) as Record<PortalCategory, string>;
+
+function rowName(row: CatalogRow): string {
+  return row.product?.name ?? (row.kind === 'live' ? row.item.title : '');
+}
+
+function rowMatches(row: CatalogRow, q: string): boolean {
+  if (!q) return true;
+  const parts: string[] = [];
+  if (row.product) parts.push(row.product.name, row.product.description);
+  if (row.kind === 'live') {
+    const { item } = row;
+    parts.push(item.title, item.tagline, item.description, item.badge, ...item.techStack, ...item.tags);
+  }
+  return parts.join(' ').toLowerCase().includes(q);
+}
 
 function formatDollarsFromCents(cents: number): string {
   return `$${(Number(cents || 0) / 100).toFixed(2)}`;
@@ -88,6 +112,8 @@ export function DeveloperPortalCatalog({
   const [loadError, setLoadError] = useState<string>('');
 
   const [category, setCategory] = useState<CategoryFilter>('all');
+  const [availability, setAvailability] = useState<Availability>('available');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('catalog');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
 
@@ -158,26 +184,49 @@ export function DeveloperPortalCatalog({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [inspectedItem]);
 
-  const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
-      if (category !== 'all' && item.category !== category) {
-        return false;
-      }
-      if (!q) return true;
-      const haystack = [
-        item.title,
-        item.tagline,
-        item.description,
-        item.badge,
-        ...item.techStack,
-        ...item.tags,
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(q);
+  // The 120 catalog products (joined to their live bundle when one exists) plus earlier bundles.
+  const { catalogRows, earlierRows } = useMemo(() => {
+    const liveById = new Map(items.map((item) => [item.id, item]));
+    const catalog: CatalogRow[] = MARKETPLACE_PRODUCTS.map((product) => {
+      const item = product.liveItemId ? liveById.get(product.liveItemId) : undefined;
+      return item ? { kind: 'live', item, product } : { kind: 'planned', product };
     });
-  }, [items, category, searchQuery]);
+    const earlier: CatalogRow[] = items
+      .filter((item) => !MARKETPLACE_LIVE_ITEM_IDS.has(item.id))
+      .map((item) => ({ kind: 'live', item }));
+    return { catalogRows: catalog, earlierRows: earlier };
+  }, [items]);
+
+  const rowsFor = useCallback(
+    (filter: CategoryFilter): CatalogRow[] => {
+      const rows =
+        filter === 'all'
+          ? [...catalogRows, ...earlierRows]
+          : filter === 'earlier'
+            ? earlierRows
+            : catalogRows.filter((row) => row.product?.category === filter);
+      return availability === 'available' ? rows.filter((row) => row.kind === 'live') : rows;
+    },
+    [catalogRows, earlierRows, availability]
+  );
+
+  const filteredRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const rows = rowsFor(category).filter((row) => rowMatches(row, q));
+    return sortOrder === 'name' ? [...rows].sort((a, b) => rowName(a).localeCompare(rowName(b))) : rows;
+  }, [rowsFor, category, searchQuery, sortOrder]);
+
+  // In "All", group cards under category headings so 120+ products stay scannable.
+  const groupedRows = useMemo(() => {
+    if (category !== 'all') return [{ id: category, label: '', rows: filteredRows }];
+    const groups = MARKETPLACE_CATEGORIES.map((c) => ({
+      id: c.id as CategoryFilter,
+      label: c.label,
+      rows: filteredRows.filter((row) => row.product?.category === c.id),
+    }));
+    groups.push({ id: 'earlier', label: 'Earlier releases', rows: filteredRows.filter((row) => !row.product) });
+    return groups.filter((g) => g.rows.length > 0);
+  }, [category, filteredRows]);
 
   const handleFetchSourceAndAct = async (
     item: PortalCatalogItemSummary,
@@ -309,7 +358,8 @@ export function DeveloperPortalCatalog({
               Developer marketplace
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-[var(--portal-muted)] leading-relaxed">
-              Documented components, templates, snippets and CLIs for color-driven interfaces. Items marked
+              {MARKETPLACE_PRODUCTS.length} products across eight categories, from components and CLIs to design
+              systems and assets. Products not out yet are listed under Everything. Items marked
               {' '}<span className="font-medium text-[var(--portal-ink)]">Runs in IDE</span>{' '}open in the Sandbox;
               everything downloads as plain source you own.
             </p>
@@ -340,8 +390,8 @@ export function DeveloperPortalCatalog({
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter catalog by category">
           {CATEGORY_FILTERS.map((f) => {
             const active = category === f.id;
-            const count =
-              f.id === 'all' ? items.length : items.filter((item) => item.category === f.id).length;
+            const count = rowsFor(f.id).length;
+            if (f.id === 'earlier' && earlierRows.length === 0) return null;
             return (
               <button
                 key={f.id}
@@ -384,6 +434,53 @@ export function DeveloperPortalCatalog({
           />
         </div>
       </div>
+
+      <div className="px-5 sm:px-6 py-3 border-t border-[var(--portal-border)] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+        {(
+          [
+            {
+              label: 'Show',
+              value: availability,
+              set: (v: string) => setAvailability(v as Availability),
+              options: [
+                { id: 'available', label: 'Available now' },
+                { id: 'everything', label: 'Everything' },
+              ],
+            },
+            {
+              label: 'Sort',
+              value: sortOrder,
+              set: (v: string) => setSortOrder(v as SortOrder),
+              options: [
+                { id: 'catalog', label: 'Catalog order' },
+                { id: 'name', label: 'Name A–Z' },
+              ],
+            },
+          ]
+        ).map((group) => (
+          <div key={group.label} className="flex items-center gap-2" role="group" aria-label={group.label}>
+            <span className="text-[var(--portal-muted)]">{group.label}</span>
+            {group.options.map((opt) => {
+              const active = group.value === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => group.set(opt.id)}
+                  className={`px-3 py-1.5 rounded-xl font-medium transition-colors cursor-pointer min-h-10 border ${
+                    active
+                      ? 'bg-[var(--portal-ink)] text-[var(--color-field-ink)] border-transparent'
+                      : 'bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] hover:text-[var(--portal-ink)] border-[var(--portal-border)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
       </div>
 
       {/* Loading / Error / Grid States */}
@@ -412,17 +509,50 @@ export function DeveloperPortalCatalog({
             <span>Retry</span>
           </button>
         </div>
-      ) : filteredItems.length === 0 ? (
+      ) : filteredRows.length === 0 ? (
         <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-8 text-center space-y-2">
           <Package size={24} className="mx-auto text-[var(--portal-muted)]" />
-          <div className="text-sm font-bold text-[var(--portal-ink)]">No matching developer tools</div>
+          <div className="text-sm font-bold text-[var(--portal-ink)]">Nothing matches</div>
           <p className="text-xs text-[var(--portal-muted)]">
-            Try clearing your search query or switching back to All categories.
+            {availability === 'available'
+              ? 'Nothing here is out yet. Switch Show to Everything to see what is planned.'
+              : 'Try a shorter search or switch back to All.'}
           </p>
         </div>
       ) : (
+        <div className="space-y-8">
+          {groupedRows.map((group) => (
+        <section key={group.id} aria-label={group.label || undefined} className="space-y-3">
+          {group.label && (
+            <h2 className="text-sm font-bold text-[var(--portal-ink)]">
+              {group.label}{' '}
+              <span className="font-medium text-[var(--portal-muted)] tabular-nums">{group.rows.length}</span>
+            </h2>
+          )}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filteredItems.map((item, idx) => {
+          {group.rows.map((row, idx) => {
+            if (row.kind === 'planned') {
+              const { product } = row;
+              return (
+                <article
+                  key={product.id}
+                  className="rounded-2xl border border-dashed border-[var(--portal-border)] bg-[var(--portal-surface)] p-5 flex flex-col gap-3"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--portal-muted)]">
+                    <span>{CATEGORY_LABELS[product.category]}</span>
+                    <span className="px-2 py-0.5 rounded-md border border-[var(--portal-border)] bg-[var(--portal-surface-muted)]">
+                      {MARKETPLACE_STATUS_LABELS[product.status]}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="text-[15px] font-bold text-[var(--portal-ink)] leading-snug">{product.name}</h3>
+                    <p className="mt-1 text-xs text-[var(--portal-muted)] leading-relaxed">{product.description}</p>
+                  </div>
+                  <p className="mt-auto text-xs text-[var(--portal-muted)]">Not available yet. No price set.</p>
+                </article>
+              );
+            }
+            const { item, product } = row;
             const isBusy = busyItemId === item.id;
             const formattedPrice = formatDollarsFromCents(item.priceCents);
             const staggerStyle = { '--portal-stagger': Math.min(idx, 12) } as CSSProperties;
@@ -455,16 +585,24 @@ export function DeveloperPortalCatalog({
                       ) : (
                         <Code2 size={12} className="text-[var(--portal-accent)]" />
                       )}
-                      {CATEGORY_LABELS[item.category]}
+                      {CATEGORY_LABELS[product?.category ?? item.category]}
                     </span>
                     {item.version && <span className="font-mono normal-case">v{item.version}</span>}
                   </div>
 
                   <div>
-                    <h3 className="text-[15px] font-bold text-[var(--portal-ink)] leading-snug">{item.title}</h3>
-                    <p className="mt-1 text-xs text-[var(--portal-muted)] leading-relaxed line-clamp-3" title={item.description}>
-                      {item.tagline} {item.description}
+                    <h3 className="text-[15px] font-bold text-[var(--portal-ink)] leading-snug">{product?.name ?? item.title}</h3>
+                    <p
+                      className="mt-1 text-xs text-[var(--portal-muted)] leading-relaxed line-clamp-3"
+                      title={product?.description ?? item.description}
+                    >
+                      {product ? product.description : `${item.tagline} ${item.description}`}
                     </p>
+                    {product?.gaps && (
+                      <p className="mt-1.5 text-xs text-[var(--portal-ink)]">
+                        <span className="font-medium">Not in yet:</span> {product.gaps}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-auto flex flex-wrap items-center gap-1.5 text-xs font-medium">
@@ -560,6 +698,9 @@ export function DeveloperPortalCatalog({
               </article>
             );
           })}
+        </div>
+        </section>
+          ))}
         </div>
       )}
 
