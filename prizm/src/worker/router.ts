@@ -95,6 +95,8 @@ import {
 } from './admin.ts';
 import { LIVE_SHEET_EXPORT_PATH, handleLiveSheetExport } from './dataExport.ts';
 import { autoRefundRefusalMessage, decideAutoRefund, invoicePaymentRef } from './refunds.ts';
+import { SAFETY_REFUSAL, detectSafetyPatterns, recordAiSafetyFlags } from './aiSafety.ts';
+import type { SafetyFlag } from './aiSafety.ts';
 import { IMAGE_PROXY_PATH, handleImageProxy } from './imageProxy.ts';
 import {
   applyPortalWebhookChargeRefunded,
@@ -1897,6 +1899,34 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       aiQuota = await getUserAiQuota(currentUser.id, tier, entitlements, env);
     }
 
+    // Safety layer 1 (aiSafety.ts): patterns. Sexual content involving minors is refused without calling any model.
+    const patternFlags = detectSafetyPatterns(message);
+    const chatHistory = Array.isArray(body?.history) ? body.history : [];
+    const saveFlags = (flags: SafetyFlag[], reply: string) =>
+      recordAiSafetyFlags(env?.DB, currentUser, flags, {
+        message,
+        reply,
+        history: chatHistory,
+        nowIso,
+        exempt: Boolean(entitlements.unlimited),
+        alertOwner: (subject, text, html) =>
+          sendTransactionalEmail(SUPPORT_EMAIL, 'Prizm Support', subject, text, html, env, 'Prizm AI safety alert'),
+      });
+    if (patternFlags.some((f) => f.severity === 'critical')) {
+      await saveFlags(patternFlags, SAFETY_REFUSAL);
+      return json({
+        ok: true,
+        reply: SAFETY_REFUSAL,
+        swatches: [],
+        cssSnippet: null,
+        mode: 'general',
+        proLockedFormat: null,
+        creditCost: 0,
+        aiEngine: 'prizm-core',
+        aiQuota,
+      });
+    }
+
     const result = answerStudioAssistantMessage({
       message,
       activeColor: body?.activeColor || '#8B75C9',
@@ -1920,7 +1950,15 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       baseResult: result,
     });
 
-    return json({ ok: true, ...enhanced, aiQuota });
+    // Safety layer 2: Gemini's verdict. Only flagged messages are saved.
+    const { safetyFlags = [], ...reply } = enhanced;
+    // Prizm Core (no cloud model) can't talk someone through a crisis, so it gives the crisis line instead.
+    if (reply.aiEngine === 'prizm-core' && patternFlags.some((f) => f.category === 'self_harm')) {
+      reply.reply = SAFETY_REFUSAL.replace("I can't help with that.", "I'm sorry you're going through this, and you don't have to face it alone.");
+    }
+    await saveFlags([...patternFlags, ...safetyFlags], reply.reply);
+
+    return json({ ok: true, ...reply, aiQuota });
   }
 
   // All remaining account/database endpoints require D1 binding

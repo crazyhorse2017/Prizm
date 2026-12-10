@@ -7,6 +7,8 @@
 
 import { normalizeHex } from '../utils/colorMath.ts';
 import type { Env } from '../types/prizm.ts';
+import { SAFETY_REFUSAL, geminiSafetySignal } from './aiSafety.ts';
+import type { SafetyFlag } from './aiSafety.ts';
 
 export interface EnhanceCloudAiInput {
   env?: Env;
@@ -35,6 +37,8 @@ export interface EnhancedCloudAiResult {
   creditCost: number;
   aiEngine: 'gemini' | 'workers-ai' | 'prizm-core';
   extractedImageColors?: string[];
+  /** Gemini's safety verdict for this request (internal; the router strips it before replying). */
+  safetyFlags?: SafetyFlag[];
 }
 
 function parseDataUrlImage(dataUrl: string | null | undefined): { mimeType: string; base64Data: string } | null {
@@ -279,12 +283,24 @@ export async function enhanceAssistantReplyWithCloudAi(
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents: buildGeminiContents({ message, history, contextText, image: parsedImage }),
             generationConfig: { temperature: 0.5, maxOutputTokens: 2048 },
+            safetySettings: [
+              'HARM_CATEGORY_HARASSMENT',
+              'HARM_CATEGORY_HATE_SPEECH',
+              'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+              'HARM_CATEGORY_DANGEROUS_CONTENT',
+            ].map((category) => ({ category, threshold: 'BLOCK_MEDIUM_AND_ABOVE' })),
           }),
         }
       );
       if (res.ok) {
-        const geminiText = extractTextFromGeminiPayload(await res.json());
-        if (geminiText) return finishModelReply(geminiText, 'gemini');
+        const payload = await res.json();
+        const safety = geminiSafetySignal(payload);
+        // A request Gemini blocks for safety gets a refusal, never another model's answer.
+        if (safety.blocked) {
+          return { ...fallbackResult, reply: SAFETY_REFUSAL, swatches: [], cssSnippet: null, aiEngine: 'gemini', safetyFlags: safety.flags };
+        }
+        const geminiText = extractTextFromGeminiPayload(payload);
+        if (geminiText) return { ...finishModelReply(geminiText, 'gemini'), safetyFlags: safety.flags };
       }
     } catch {
       // Fall through to Workers AI or Prizm Core

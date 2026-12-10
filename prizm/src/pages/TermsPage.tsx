@@ -140,6 +140,16 @@ const SECTIONS: readonly LegalSection[] = [
           your account being suspended or closed.
         </p>
         <p>
+          Prizm AI conversations are not saved, except messages our automated checks flag as possibly breaking these
+          terms. Flagged messages are kept for 90 days, reviewed by our team, and may lead to the actions above or, where
+          the law requires it, be reported to the authorities. Messages that mention suicide or self-harm are never
+          saved as text and never lead to action against your account. The{' '}
+          <a href={STUDIO_PAGE_TO_PATH.privacy} className="font-medium text-[var(--accent-text)] underline underline-offset-2">
+            Privacy Policy
+          </a>{' '}
+          explains what is kept.
+        </p>
+        <p>
           If you are thinking about suicide or self-harm, please reach out now. In the US, call or text 988 to reach the
           Suicide &amp; Crisis Lifeline. In an emergency, call 911 or your local emergency number.
         </p>

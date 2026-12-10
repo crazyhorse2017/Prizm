@@ -97,6 +97,20 @@ const DDL_STATEMENTS: readonly string[] = [
     ')',
   'CREATE UNIQUE INDEX IF NOT EXISTS idx_marketplace_claims_user_item ON marketplace_claims(user_id, item_id)',
   'CREATE INDEX IF NOT EXISTS idx_marketplace_claims_user_time ON marketplace_claims(user_id, claimed_at)',
+  // V11: Prizm AI safety flags (mirrors migrations/0011_ai_safety_flags.sql)
+  'CREATE TABLE IF NOT EXISTS ai_safety_flags (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  user_id TEXT,\n' +
+    '  category TEXT NOT NULL,\n' +
+    '  severity TEXT NOT NULL,\n' +
+    '  source TEXT NOT NULL,\n' +
+    '  message_text TEXT,\n' +
+    '  reply_text TEXT,\n' +
+    '  context_json TEXT,\n' +
+    '  created_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_ai_safety_flags_user_time ON ai_safety_flags(user_id, created_at)',
+  'CREATE INDEX IF NOT EXISTS idx_ai_safety_flags_time ON ai_safety_flags(created_at)',
   'CREATE TABLE IF NOT EXISTS admin_users (\n' +
     '  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n' +
     "  role TEXT NOT NULL CHECK (role IN ('owner', 'co_owner', 'admin', 'moderator')),\n" +

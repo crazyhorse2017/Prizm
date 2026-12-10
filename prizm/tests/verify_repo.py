@@ -118,8 +118,15 @@ V9_TOKENS = (
 V10_TOKENS = ("marketplace_activity", "marketplace_claims")
 
 
+V11_TOKENS = ("ai_safety_flags",)
+
+
+def _is_v11_stmt(stmt: str) -> bool:
+    return any(tok in stmt.lower() for tok in V11_TOKENS)
+
+
 def _is_v10_stmt(stmt: str) -> bool:
-    return any(tok in stmt.lower() for tok in V10_TOKENS)
+    return any(tok in stmt.lower() for tok in V10_TOKENS) or _is_v11_stmt(stmt)
 
 
 def _is_v9_stmt(stmt: str) -> bool:
@@ -709,6 +716,27 @@ def _assert_v10_marketplace_activity(db: sqlite3.Connection, label: str, v10_sql
     for needle in ("CREATE TABLE IF NOT EXISTS marketplace_activity", "CREATE TABLE IF NOT EXISTS marketplace_claims"):
         assert needle in schema_ts, f"src/worker/schema.ts must mirror 0010 ({needle})"
     for idx, stmt in enumerate(sql_matches, 1):
+        if _is_v11_stmt(stmt):
+            continue
+        try:
+            db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
+        except Exception as exc:
+            raise AssertionError(f"[{label}] SQL statement #{idx} failed SQLite compile: {stmt}\nError: {exc}")
+
+
+def _assert_v11_ai_safety_flags(db: sqlite3.Connection, label: str, v11_sql: str, sql_matches: list[str]):
+    """0011 adds ai_safety_flags (flagged Prizm AI messages); every Worker query must compile after it."""
+    db.executescript(v11_sql)
+    tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+    assert "ai_safety_flags" in tables and len(tables) == 34, f"[{label}] unexpected tables after 0011: {tables}"
+    cols = [r[1] for r in db.execute("PRAGMA table_info(ai_safety_flags)").fetchall()]
+    assert cols == [
+        "id", "user_id", "category", "severity", "source", "message_text", "reply_text", "context_json", "created_at"
+    ], f"[{label}] ai_safety_flags columns {cols}"
+    assert db.execute("SELECT COUNT(*) FROM ai_safety_flags").fetchone()[0] == 0, f"[{label}] must start empty"
+    schema_ts = (ROOT / "src" / "worker" / "schema.ts").read_text(encoding="utf-8")
+    assert "CREATE TABLE IF NOT EXISTS ai_safety_flags" in schema_ts, "src/worker/schema.ts must mirror 0011"
+    for idx, stmt in enumerate(sql_matches, 1):
         try:
             db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
         except Exception as exc:
@@ -758,6 +786,9 @@ def verify_sqlite_schema_and_worker_queries():
     v10_migration_file = ROOT / "migrations" / "0010_marketplace_activity.sql"
     assert v10_migration_file.exists(), "Missing migrations/0010_marketplace_activity.sql"
     v10_sql = v10_migration_file.read_text(encoding="utf-8")
+    v11_migration_file = ROOT / "migrations" / "0011_ai_safety_flags.sql"
+    assert v11_migration_file.exists(), "Missing migrations/0011_ai_safety_flags.sql"
+    v11_sql = v11_migration_file.read_text(encoding="utf-8")
 
     router_path = ROOT / "src" / "worker" / "router.ts"
     schema_path = ROOT / "src" / "worker" / "schema.ts"
@@ -780,6 +811,7 @@ def verify_sqlite_schema_and_worker_queries():
     all_sources.append(portal_path)
     all_sources.append(moderation_path)
     all_sources.append(ROOT / "src" / "worker" / "marketplaceWatch.ts")
+    all_sources.append(ROOT / "src" / "worker" / "aiSafety.ts")
     all_sql_matches = collect_worker_dml_queries(all_sources)
 
     # 1. Fresh 0001 -> 0002 -> 0003 -> 0004 -> 0005 check (8 -> 11 -> 16 -> 19 -> 28 empty tables)
@@ -820,6 +852,7 @@ def verify_sqlite_schema_and_worker_queries():
         _assert_v8_reactions_and_attachments(fresh_db, "0001..0008", v8_sql, all_sql_matches)
         _assert_v9_comment_threads(fresh_db, "0001..0009", v9_sql, all_sql_matches)
         _assert_v10_marketplace_activity(fresh_db, "0001..0010", v10_sql, all_sql_matches)
+        _assert_v11_ai_safety_flags(fresh_db, "0001..0011", v11_sql, all_sql_matches)
     finally:
         fresh_db.close()
 
@@ -965,6 +998,7 @@ CREATE TABLE IF NOT EXISTS post_saves (
         _assert_v8_reactions_and_attachments(upgraded_db, "V1..0008", v8_sql, all_sql_matches)
         _assert_v9_comment_threads(upgraded_db, "V1..0009", v9_sql, all_sql_matches)
         _assert_v10_marketplace_activity(upgraded_db, "V1..0010", v10_sql, all_sql_matches)
+        _assert_v11_ai_safety_flags(upgraded_db, "V1..0011", v11_sql, all_sql_matches)
     finally:
         upgraded_db.close()
 

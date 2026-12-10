@@ -7,7 +7,7 @@ import { SUPPORT_EMAIL } from '../utils/contactEmails.ts';
  * service or kind of data is added (e.g. a new analytics tool or email provider).
  */
 
-const LAST_UPDATED = 'November 30, 2026';
+const LAST_UPDATED = 'December 10, 2026';
 
 const mail = (
   <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-[var(--accent-text)] underline underline-offset-2">
@@ -55,6 +55,17 @@ const SECTIONS: readonly LegalSection[] = [
             <>
               <LegalTerm>Usage and safety records:</LegalTerm> daily Prizm AI usage counts, sign-in security records
               (for example, wrong-password attempts), and reports or moderation actions.
+            </>,
+            <>
+              <LegalTerm>Flagged Prizm AI messages:</LegalTerm> we do not save your Prizm AI conversations. When a
+              message is flagged as possibly breaking our Terms of Service (for example, asking for help with weapons,
+              illegal drugs, hacking or violence, or for sexual content involving minors), we save that message, the
+              reply, and the two messages before it, so our team can review it. When a message mentions suicide or
+              self-harm, we record only that it happened, never what was said.
+            </>,
+            <>
+              <LegalTerm>Developer Portal activity:</LegalTerm> which marketplace items you view, open, download or copy,
+              kept for 3 days to detect bulk downloading, and the project name you give when you add an item.
             </>,
           ]}
         />
@@ -159,9 +170,10 @@ const SECTIONS: readonly LegalSection[] = [
     title: 'How long we keep it',
     body: (
       <p>
-        We keep your account information for as long as your account exists. If you ask us to delete your account, we
-        delete your profile and the content linked to it, except where we must keep limited records for legal, payment,
-        or safety reasons (for example, records of purchases or of accounts banned for abuse).
+        We keep your account information for as long as your account exists. Flagged Prizm AI messages are deleted
+        after 90 days, and Developer Portal activity after 3 days. If you ask us to delete your account, we delete your
+        profile and the content linked to it, including any flagged messages, except where we must keep limited records
+        for legal, payment, or safety reasons (for example, records of purchases or of accounts banned for abuse).
       </p>
     ),
   },
