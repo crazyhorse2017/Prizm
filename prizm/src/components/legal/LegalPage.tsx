@@ -27,13 +27,20 @@ export function LegalPage({ title, intro, lastUpdated, sections }: LegalPageProp
       <header className="doc-top">
         <div className="hm-container hm-cols">
           <h1 className="doc-top__title">{title}</h1>
-          <div className="doc-top__lede">{intro}</div>
-          <p className="doc-top__meta">Last updated: {lastUpdated}</p>
-          <nav className="doc-toc" aria-label={`${title} sections`}>
+          <div className="doc-top__intro">
+            <div className="doc-top__lede">{intro}</div>
+            <p className="doc-top__meta">Last updated: {lastUpdated}</p>
+          </div>
+          <nav className="doc-toc doc-toc--index" aria-label={`${title} sections`}>
             <ol>
-              {sections.map((s) => (
+              {sections.map((s, i) => (
                 <li key={s.id}>
-                  <a href={`#${s.id}`}>{s.title}</a>
+                  <a href={`#${s.id}`}>
+                    <span className="doc-toc__num" aria-hidden="true">
+                      {i + 1}
+                    </span>
+                    {s.title}
+                  </a>
                 </li>
               ))}
             </ol>

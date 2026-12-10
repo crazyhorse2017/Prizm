@@ -119,11 +119,31 @@ const SECTIONS: readonly LegalSection[] = [
     id: 'prizm-ai',
     title: 'Prizm AI',
     body: (
-      <p>
-        Prizm AI suggestions are generated automatically and may be inaccurate. Check important results, such as
-        accessibility contrast, with the Contrast Checker before relying on them. Daily AI credit limits depend on
-        your plan.
-      </p>
+      <>
+        <p>
+          Prizm AI suggestions are generated automatically and may be inaccurate. Check important results, such as
+          accessibility contrast, with the Contrast Checker before relying on them. Daily AI credit limits depend on
+          your plan.
+        </p>
+        <p>
+          Prizm AI is a design assistant for color, design and code. It is instructed never to encourage, plan or give
+          instructions for suicide, self-harm, violence, crime, misuse of drugs, alcohol or other substances, or any
+          other dangerous or illegal activity, and to point anyone who mentions suicide or self-harm to crisis support.
+          Like any AI, it can still make mistakes. It is not a person, and it is not a substitute for professional
+          medical, mental-health, legal or financial advice.
+        </p>
+        <p>
+          You are responsible for your own decisions and actions, including how you use anything Prizm AI says. Prizm
+          Studios does not encourage and, to the fullest extent the law allows, is not responsible for harm you cause
+          to yourself or others, misuse of drugs, alcohol or other substances, or breaking the law. Using Prizm AI to
+          seek help with any of these, or trying to get around its safety rules, breaks these terms and may lead to
+          your account being suspended or closed.
+        </p>
+        <p>
+          If you are thinking about suicide or self-harm, please reach out now. In the US, call or text 988 to reach the
+          Suicide &amp; Crisis Lifeline. In an emergency, call 911 or your local emergency number.
+        </p>
+      </>
     ),
   },
   {

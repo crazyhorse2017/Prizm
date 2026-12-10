@@ -59,6 +59,47 @@
   outline-offset: 2px;
 }
 
+/* Legal pages: the intro and date stay together on the left; the contents read as a numbered index,
+   one hairline per entry, matching the numbered section heads below. */
+.doc .doc-top__intro {
+  grid-column: 1 / span 6;
+  grid-row: 2;
+  align-self: start;
+}
+.doc-toc.doc-toc--index {
+  grid-row: 2;
+  align-self: start;
+  margin-top: var(--space-xl);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.doc-toc--index ol {
+  gap: 0;
+}
+.doc-toc--index li {
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.doc-toc--index a {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-md);
+  padding-block: var(--space-xs);
+  min-height: 2.75rem;
+  align-content: center;
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.doc-toc--index a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule-hair);
+  text-underline-offset: 0.3em;
+}
+.doc-toc__num {
+  min-width: 2ch;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .doc-sec {
   padding-block: var(--section-gap-s);
   scroll-margin-top: 72px;
@@ -305,6 +346,7 @@
 
 @media (max-width: 60rem) {
   .doc .doc-top__title,
+  .doc .doc-top__intro,
   .doc .doc-top__lede,
   .doc .doc-top__meta,
   .doc-toc,
@@ -313,8 +355,12 @@
   .doc .doc-contact p {
     grid-column: 1 / -1;
   }
-  .doc-toc {
+  .doc-toc,
+  .doc-toc.doc-toc--index,
+  .doc .doc-top__intro {
     grid-row: auto;
+  }
+  .doc-toc {
     margin-top: var(--space-xl);
   }
   .doc .doc-sec__head {
