@@ -134,6 +134,9 @@ const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
   'about',
   'privacy',
   'terms',
+  'pricing',
+  'faq',
+  'credits',
 ]);
 
 /**
@@ -169,6 +172,9 @@ export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.free
   about: '/about',
   privacy: '/privacy',
   terms: '/terms',
+  pricing: '/pricing',
+  faq: '/faq',
+  credits: '/credits',
 });
 
 export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.freeze({
@@ -223,6 +229,12 @@ export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.free
   '/terms': 'terms',
   '/terms-of-service': 'terms',
   '/tos': 'terms',
+  '/pricing': 'pricing',
+  '/plans': 'pricing',
+  '/faq': 'faq',
+  '/questions': 'faq',
+  '/credits': 'credits',
+  '/acknowledgements': 'credits',
 });
 
 export function resolveStudioTargetPage(pageId: string | null | undefined): string {

@@ -37,6 +37,12 @@ const GROUPS: { title: string; links: [string, string][] }[] = [
   },
 ];
 
+const STUDIO_LINKS: [string, string][] = [
+  ['pricing', 'Pricing'],
+  ['faq', 'Questions'],
+  ['credits', 'Credits'],
+];
+
 export function SiteFooter() {
   const { navigate, currentPage } = usePrizm();
 
@@ -83,6 +89,13 @@ export function SiteFooter() {
                   About us
                 </a>
               </li>
+              {STUDIO_LINKS.map(([page, label]) => (
+                <li key={page}>
+                  <a href={STUDIO_PAGE_TO_PATH[page]} onClick={go(page)} aria-current={currentPage === page ? 'page' : undefined}>
+                    {label}
+                  </a>
+                </li>
+              ))}
               <li>
                 <a href="/developer-portal" target="_blank" rel="noopener noreferrer">
                   Developer Portal

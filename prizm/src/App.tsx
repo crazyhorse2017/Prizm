@@ -62,6 +62,9 @@ const PAGE_LOADERS = {
   about: () => import('./pages/AboutPage.tsx').then((m) => ({ default: m.AboutPage })),
   privacy: () => import('./pages/PrivacyPage.tsx').then((m) => ({ default: m.PrivacyPage })),
   terms: () => import('./pages/TermsPage.tsx').then((m) => ({ default: m.TermsPage })),
+  pricing: () => import('./pages/PricingPage.tsx').then((m) => ({ default: m.PricingPage })),
+  faq: () => import('./pages/FaqPage.tsx').then((m) => ({ default: m.FaqPage })),
+  credits: () => import('./pages/CreditsPage.tsx').then((m) => ({ default: m.CreditsPage })),
   notFound: () => import('./pages/NotFoundPage.tsx').then((m) => ({ default: m.NotFoundPage })),
 };
 
@@ -90,6 +93,9 @@ const DeveloperPage = lazy(PAGE_LOADERS.developer);
 const AboutPage = lazy(PAGE_LOADERS.about);
 const PrivacyPage = lazy(PAGE_LOADERS.privacy);
 const TermsPage = lazy(PAGE_LOADERS.terms);
+const PricingPage = lazy(PAGE_LOADERS.pricing);
+const FaqPage = lazy(PAGE_LOADERS.faq);
+const CreditsPage = lazy(PAGE_LOADERS.credits);
 const NotFoundPage = lazy(PAGE_LOADERS.notFound);
 const DeveloperPortalPage = lazy(() =>
   import('./pages/developer-portal/DeveloperPortalPage.tsx').then((m) => ({
@@ -259,6 +265,12 @@ function PageSwitch({ currentPage }: { currentPage: string }) {
       return <PrivacyPage />;
     case 'terms':
       return <TermsPage />;
+    case 'pricing':
+      return <PricingPage />;
+    case 'faq':
+      return <FaqPage />;
+    case 'credits':
+      return <CreditsPage />;
     default:
       return <HomePage />;
   }
@@ -353,7 +365,7 @@ function AppShell() {
 
   // Pages composed as full-width sheets (Hallmark Grid redesign); everything else keeps the boxed column.
   const isFullSheetPage =
-    ['home', 'about', 'privacy', 'terms', NOT_FOUND_PAGE].includes(currentPage) && !underConstruction && !comingSoonLocked;
+    ['home', 'about', 'privacy', 'terms', 'pricing', 'faq', 'credits', NOT_FOUND_PAGE].includes(currentPage) && !underConstruction && !comingSoonLocked;
 
   const isScreenCvdActive = Boolean(
     settings?.cvdMode &&

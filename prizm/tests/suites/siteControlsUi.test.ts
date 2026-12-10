@@ -195,8 +195,8 @@ export function register(test: any, assert: any): void {
   test('SEO: every page has a unique Google title/description, private pages are noindex, head tags update', () => {
     // (verify_repo.py checks that every App.tsx route has an entry here.)
     const routes = Object.keys(SEO_PAGES);
-    // 26 Studio pages + the 'not-found' (404) screen.
-    assert.equal(routes.length, 27, 'one entry per Studio page, plus the 404 screen');
+    // 29 Studio pages + the 'not-found' (404) screen.
+    assert.equal(routes.length, 30, 'one entry per Studio page, plus the 404 screen');
     assert.equal(SEO_PAGES['not-found'].index, false, '404 screen is noindex');
     const titles = new Set<string>();
     const descriptions = new Set<string>();

@@ -1132,7 +1132,7 @@ def verify_source_modules():
     app_src = (src_dir / "App.tsx").read_text(encoding="utf-8")
     app_routes = set(re.findall(r"case\s+'([a-z-]+)'\s*:", app_src))
     assert "theory" not in app_routes, "Legacy 'theory' route must be removed from App.tsx"
-    assert len(app_routes) == 26, f"Expected 26 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
+    assert len(app_routes) == 29, f"Expected 29 page routes in App.tsx, got {len(app_routes)}: {sorted(app_routes)}"
 
     # Every page needs Google title/description metadata (src/data/seoPages.ts), with the same path
     # as the router (PrizmContext STUDIO_PAGE_TO_PATH).
@@ -1187,7 +1187,7 @@ def verify_source_modules():
                     continue
                 assert tag in known_components, f"Unresolved JSX component <{tag}> in {rel_path}"
 
-    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 26 routes)")
+    print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 29 routes)")
 
 
 if __name__ == "__main__":

@@ -167,6 +167,27 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     path: '/terms',
     index: true,
   },
+  pricing: {
+    title: 'Pricing: Free, Plus and Pro Plans — Prizm',
+    description:
+      'Prizm’s color tools are free. Compare Free, Plus and Pro: saved palettes, AI credits, export formats, Developer Marketplace access, cancelling and refunds.',
+    path: '/pricing',
+    index: true,
+  },
+  faq: {
+    title: 'Questions and Answers — Prizm',
+    description:
+      'Answers about Prizm accounts, plans and cancelling, Developer Marketplace purchases, the desktop app, privacy, Prizm AI and getting help.',
+    path: '/faq',
+    index: true,
+  },
+  credits: {
+    title: 'Credits: Open-Source Code, Fonts and Services — Prizm',
+    description:
+      'The open-source libraries, fonts and services Prizm Studios is built with, what each one does for the site, and the license it is released under.',
+    path: '/credits',
+    index: true,
+  },
   // Shown for URLs that don't exist (not a route; see NOT_FOUND_PAGE in PrizmContext).
   'not-found': {
     title: 'Page Not Found — Prizm',

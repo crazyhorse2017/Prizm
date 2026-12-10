@@ -33,6 +33,9 @@ Most tools work without an account. Signing in is only needed to save palettes, 
 - [About Us](https://prizmstudios.app/about): Who builds Prizm Studios, how it started, and what's ahead.
 - [Privacy Policy](https://prizmstudios.app/privacy): What Prizm collects, which services help run it, and your choices.
 - [Terms of Service](https://prizmstudios.app/terms): Rules for accounts, content, paid plans and Developer Portal licenses.
+- [Pricing](https://prizmstudios.app/pricing): Free, Plus and Pro plans, marketplace items, cancelling and refunds.
+- [Questions](https://prizmstudios.app/faq): Short answers about accounts, plans, the marketplace and your data.
+- [Credits](https://prizmstudios.app/credits): Open-source code, fonts and services Prizm is built with.
 
 ## Developers
 
