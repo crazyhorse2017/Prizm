@@ -203,7 +203,7 @@ export function PricingPage() {
             </p>
             <p>
               Automatic refunds are available for up to 7 days after your first subscription payment fully processes.
-              After those 7 days, refund requests must be sent to our support team. Every refund is judged case by case,
+              Each account can receive one automatic refund. After those 7 days, or for any later refund, requests must be sent to our support team. Every refund is judged case by case,
               and no outcome is guaranteed.
             </p>
             <p>
