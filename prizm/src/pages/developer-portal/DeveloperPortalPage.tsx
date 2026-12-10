@@ -146,7 +146,7 @@ export function DeveloperPortalPage() {
           setCatalogRefreshKey((prev) => prev + 1);
           if (res.ok) {
             showToast(
-              'Prizm Pro unlocked! Every Developer Marketplace item is now available.',
+              'Prizm Pro is active. Add up to 5 Developer Marketplace items to your library every 30 days.',
               'success',
             );
           } else {
@@ -190,7 +190,7 @@ export function DeveloperPortalPage() {
 
   const handleOpenProUpgrade = useCallback(() => {
     openCheckoutModal(
-      'Upgrade to Prizm Pro ($10/mo) to unlock every Developer Marketplace component, template, snippet, and CLI tool.',
+      'Prizm Pro ($10/mo) adds 5 Developer Marketplace items to your library every 30 days, and they stay yours.',
       {
         initialTier: 'pro_monthly',
         returnPath: '/developer-portal',

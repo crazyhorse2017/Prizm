@@ -1,6 +1,7 @@
 import type {
   DatabaseExport,
   LiveSheetSyncStatus,
+  PortalAllowance,
   PortalCatalogResponse,
   PortalCheckoutResponse,
   PortalDraftResponse,
@@ -601,10 +602,23 @@ export const apiClient = {
     requestJson(`/api/admin/updates/${encodeURIComponent(updateId)}`, { method: 'DELETE' }),
   getPortalCatalog: (): Promise<ApiResponse<PortalCatalogResponse>> =>
     requestJson<PortalCatalogResponse>('/api/portal/catalog', { method: 'GET' }),
-  getPortalItemSource: (itemId: string): Promise<ApiResponse<PortalItemSourceResponse>> =>
-    requestJson<PortalItemSourceResponse>(`/api/portal/items/${encodeURIComponent(itemId)}/source`, {
-      method: 'GET',
+  getPortalItemSource: (itemId: string, intent: 'view' | 'ide' = 'view'): Promise<ApiResponse<PortalItemSourceResponse>> =>
+    requestJson<PortalItemSourceResponse>(
+      `/api/portal/items/${encodeURIComponent(itemId)}/source${intent === 'ide' ? '?intent=ide' : ''}`,
+      { method: 'GET' }
+    ),
+  /** Reports an IDE load, download or copy done in the browser (marketplace bulk-access detection). */
+  logPortalActivity: (itemId: string, action: 'ide' | 'download' | 'copy') =>
+    requestJson(`/api/portal/items/${encodeURIComponent(itemId)}/activity`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
     }),
+  /** Adds an item to a Pro member's library from the monthly allowance, for a named project. */
+  claimPortalItem: (itemId: string, projectName: string) =>
+    requestJson<{ ok: boolean; licenceId?: string; alreadyUnlocked?: boolean; allowance?: PortalAllowance | null }>(
+      `/api/portal/items/${encodeURIComponent(itemId)}/claim`,
+      { method: 'POST', body: JSON.stringify({ projectName }) }
+    ),
   createPortalCheckout: (
     itemId: string,
     options: { sandbox?: boolean } = {}

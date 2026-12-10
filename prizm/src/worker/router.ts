@@ -1540,7 +1540,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
   // Developer Portal Engine Delegation
   if (path === '/api/portal' || path.startsWith('/api/portal/')) {
-    return handlePortalRequest(request, url, env, currentUser, adminAccess);
+    return handlePortalRequest(request, url, env, currentUser, adminAccess, (subject, text, html) =>
+      sendTransactionalEmail(SUPPORT_EMAIL, 'Prizm Support', subject, text, html, env, 'marketplace bulk-access alert')
+    );
   }
 
   // 2. Daily Color Endpoint (GET /api/daily-color)
@@ -3639,6 +3641,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const subId = String(billing.stripeSubscriptionId || '');
     const refuse = (code: string, status = 400) =>
       json({ ok: false, code, error: autoRefundRefusalMessage(code, SUPPORT_EMAIL) }, status);
+    // Watchlisted accounts (including marketplace bulk-access flags) get no automatic refund.
+    if (currentUser.watchlisted_at) return refuse('WATCHLISTED', 403);
     if (!stripeKey || !subId || !isRecurringTier(currentUser.plan_tier)) return refuse('NO_FIRST_PAYMENT');
 
     const stripeGet = async (pathAndQuery: string): Promise<any> => {

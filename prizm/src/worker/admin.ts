@@ -763,6 +763,8 @@ async function purgeUserRecords(db: any, targetUserId: string): Promise<void> {
     db.prepare(`DELETE FROM saved_payment_methods WHERE user_id = ?`).bind(targetUserId).run(),
     db.prepare(`DELETE FROM developer_purchases WHERE user_id = ?`).bind(targetUserId).run(),
     db.prepare(`DELETE FROM developer_ide_drafts WHERE user_id = ?`).bind(targetUserId).run(),
+    db.prepare(`DELETE FROM marketplace_claims WHERE user_id = ?`).bind(targetUserId).run(),
+    db.prepare(`DELETE FROM marketplace_activity WHERE user_id = ?`).bind(targetUserId).run(),
     db.prepare(`DELETE FROM admin_users WHERE user_id = ?`).bind(targetUserId).run(),
     db.prepare(`DELETE FROM users WHERE id = ?`).bind(targetUserId).run(),
   ]);

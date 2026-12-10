@@ -77,6 +77,26 @@ const USER_V9_COLUMNS: readonly TableColumnDef[] = [
 const COMMENT_V9_INDEX ='CREATE INDEX IF NOT EXISTS idx_post_comments_parent ON post_comments(parent_id)';
 
 const DDL_STATEMENTS: readonly string[] = [
+  // V10: Developer Marketplace activity log (mirrors migrations/0010_marketplace_activity.sql)
+  'CREATE TABLE IF NOT EXISTS marketplace_activity (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  user_id TEXT NOT NULL,\n' +
+    '  item_id TEXT NOT NULL,\n' +
+    '  action TEXT NOT NULL,\n' +
+    '  created_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE INDEX IF NOT EXISTS idx_marketplace_activity_user_time ON marketplace_activity(user_id, created_at)',
+  'CREATE INDEX IF NOT EXISTS idx_marketplace_activity_time ON marketplace_activity(created_at)',
+  'CREATE TABLE IF NOT EXISTS marketplace_claims (\n' +
+    '  id TEXT PRIMARY KEY,\n' +
+    '  user_id TEXT NOT NULL,\n' +
+    '  item_id TEXT NOT NULL,\n' +
+    '  project_name TEXT NOT NULL,\n' +
+    '  licence_id TEXT NOT NULL,\n' +
+    '  claimed_at TEXT NOT NULL\n' +
+    ')',
+  'CREATE UNIQUE INDEX IF NOT EXISTS idx_marketplace_claims_user_item ON marketplace_claims(user_id, item_id)',
+  'CREATE INDEX IF NOT EXISTS idx_marketplace_claims_user_time ON marketplace_claims(user_id, claimed_at)',
   'CREATE TABLE IF NOT EXISTS admin_users (\n' +
     '  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n' +
     "  role TEXT NOT NULL CHECK (role IN ('owner', 'co_owner', 'admin', 'moderator')),\n" +

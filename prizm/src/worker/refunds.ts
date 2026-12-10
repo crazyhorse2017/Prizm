@@ -34,6 +34,8 @@ export function decideAutoRefund(invoices: any[], nowMs: number, alreadyUsedAt: 
 /** Message shown to the member for each refusal; every one points to support. */
 export function autoRefundRefusalMessage(code: string, supportEmail: string): string {
   switch (code) {
+    case 'WATCHLISTED':
+      return `You're on Prizm's watchlist, so refunds are currently unavailable. Email ${supportEmail} for support.`;
     case 'WINDOW_PASSED':
     case 'RENEWED':
       return `Automatic refunds cover the first 7 days after your first payment. Email ${supportEmail} to request one.`;

@@ -12,6 +12,8 @@ import { apiClient, createApiError, ApiError } from '../../src/utils/apiClient.t
 import { ensureDeveloperSchema, syncPermanentOwnerAdminRow, syncDefaultTeamAdminRows } from '../../src/worker/schema.ts';
 import { DEFAULT_ADMIN_USERNAME } from '../../src/utils/plans.ts';
 import { decideAutoRefund, invoicePaymentRef } from '../../src/worker/refunds.ts';
+import { evaluateBulkRules, recordMarketplaceActivity, summarizeActivity } from '../../src/worker/marketplaceWatch.ts';
+import { allowanceState, cleanProjectName, licenceIdFor, stampLicenceHeader } from '../../src/worker/marketplaceAllowance.ts';
 import {
   DEFAULT_SITE_CONTROLS,
   getSiteControls,
@@ -43,6 +45,7 @@ export function createMockD1() {
     site_settings: [],
     developer_purchases: [],
     developer_ide_drafts: [],
+    marketplace_claims: [],
   };
 
   const TABLE_COLUMNS: Record<string, { cid: number; name: string; type: string; notnull: number; dflt_value: any; pk: number }[]> = {
@@ -1032,6 +1035,9 @@ export function createMockD1() {
           }
           return { results: rows };
         }
+        if (q.startsWith('SELECT item_id, project_name, licence_id, claimed_at FROM marketplace_claims')) {
+          return { results: store.marketplace_claims.filter((r: any) => r.user_id === params[0]) };
+        }
         if (q.startsWith('SELECT') && q.includes('FROM developer_purchases')) {
           let rows = [...store.developer_purchases];
           if (q.includes('WHERE user_id = ? AND item_id = ?')) {
@@ -1085,6 +1091,18 @@ export function createMockD1() {
         return { results: [] };
       },
       async run() {
+        if (q.startsWith('INSERT OR IGNORE INTO marketplace_claims')) {
+          const [id, user_id, item_id, project_name, licence_id, claimed_at, , windowStart, limit] = params;
+          const recent = store.marketplace_claims.filter((r: any) => r.user_id === user_id && r.claimed_at > windowStart);
+          const dup = store.marketplace_claims.some((r: any) => r.user_id === user_id && r.item_id === item_id);
+          if (dup || recent.length >= limit) return { meta: { changes: 0 } };
+          store.marketplace_claims.push({ id, user_id, item_id, project_name, licence_id, claimed_at });
+          return { meta: { changes: 1 } };
+        }
+        if (q.startsWith('DELETE FROM marketplace_claims WHERE user_id = ?')) {
+          store.marketplace_claims = store.marketplace_claims.filter((r: any) => r.user_id !== params[0]);
+          return { meta: { changes: 1 } };
+        }
         if (q.startsWith('UPDATE users SET notifications_seen_at = ? WHERE id = ?')) {
           const u = (store.users || []).find((x: any) => x.id === params[1]);
           if (u) u.notifications_seen_at = params[0];
@@ -2210,6 +2228,122 @@ export function createMockD1() {
 }
 
 export function register(test: any, assert: any): void {
+  test('Pro allowance: 5 claims in any 30 days, licence IDs are stable, stamps keep code runnable', async () => {
+    const now = Date.parse('2026-12-10T12:00:00Z');
+    const daysAgo = (d: number) => new Date(now - d * 86400000).toISOString();
+    assert.deepEqual(allowanceState([], now), { limit: 5, used: 0, remaining: 5, nextFreeAt: null });
+    assert.equal(allowanceState([daysAgo(1), daysAgo(2), daysAgo(40)], now).remaining, 3, 'claims older than 30 days free up');
+    const full = allowanceState([daysAgo(29), daysAgo(10), daysAgo(5), daysAgo(3), daysAgo(1)], now);
+    assert.equal(full.remaining, 0);
+    assert.equal(full.nextFreeAt, new Date(now + 86400000).toISOString(), 'the oldest claim frees a slot first');
+
+    assert.equal(cleanProjectName('  Client  site */ for Acme '), 'Client site for Acme');
+    assert.equal(cleanProjectName(''), null);
+    assert.equal(cleanProjectName('x'.repeat(81)), null);
+
+    const a = await licenceIdFor('u1', 'item');
+    assert.match(a, /^PZL-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
+    assert.equal(a, await licenceIdFor('u1', 'item'));
+    assert.notEqual(a, await licenceIdFor('u2', 'item'));
+
+    const lines = ['Licence PZL-1', 'Evil */ breakout -->'];
+    assert.match(stampLicenceHeader('a.css', 'body{}', lines), /^\/\*\n \* Licence PZL-1\n \* Evil  breakout \n \*\/\nbody\{\}$/);
+    assert.match(stampLicenceHeader('index.html', '<!doctype html>\n<html>', lines), /^<!doctype html>\n<!--\n  Licence PZL-1/);
+    assert.match(stampLicenceHeader('cli.mjs', '#!/usr/bin/env node\nrun()', lines), /^#!\/usr\/bin\/env node\n\/\*/);
+    assert.equal(stampLicenceHeader('package.json', '{"a":1}', lines), '{"a":1}', 'JSON stays valid');
+  });
+
+  test('Marketplace bulk access: rules count IDE opens, downloads and copies, never views or bought items', () => {
+    const now = Date.parse('2026-12-10T12:00:00Z');
+    const at = (minsAgo: number) => new Date(now - minsAgo * 60000).toISOString();
+    const rows = (n: number, action: string, minsApart: number) =>
+      Array.from({ length: n }, (_, i) => ({ item_id: `item_${i}`, action, created_at: at(i * minsApart) }));
+
+    assert.equal(evaluateBulkRules(rows(7, 'download', 5), now), null, '7 in an hour is fine');
+    assert.equal(evaluateBulkRules(rows(8, 'download', 5), now)?.id, 'hour', '8 in an hour trips');
+    assert.equal(evaluateBulkRules(rows(30, 'view', 1), now), null, 'views never count');
+    const mixed = [...rows(4, 'ide', 1), ...rows(8, 'copy', 1).slice(4)];
+    assert.equal(evaluateBulkRules(mixed, now)?.id, 'hour', 'IDE opens and copies add up');
+    const sameItem = Array.from({ length: 12 }, (_, i) => ({ item_id: 'one', action: 'download', created_at: at(i) }));
+    assert.equal(evaluateBulkRules(sameItem, now), null, 'the same item counts once');
+    assert.equal(evaluateBulkRules(rows(8, 'download', 5), now, new Set(['item_0', 'item_1'])), null, 'bought items excluded');
+    assert.equal(evaluateBulkRules(rows(24, 'download', 55), now), null, '7 per hour, 24 a day, is fine');
+    assert.equal(evaluateBulkRules(rows(25, 'download', 55), now)?.id, 'day', '25 in a day trips');
+
+    const s = summarizeActivity([...rows(4, 'ide', 1), ...rows(5, 'download', 1), ...rows(9, 'view', 1)]);
+    assert.deepEqual(s.counts, { view: 9, ide: 4, download: 5, copy: 0 });
+    assert.match(s.line, /Opened in the IDE 4, downloaded 5, copied 0, viewed 9/);
+  });
+
+  test('Marketplace bulk access: the 8th item marks the watchlist, notifies and emails once, exempt staff never log', async () => {
+    const tables: any = { marketplace_activity: [], admin_notifications: [], admin_audit_logs: [] };
+    const user: any = { id: 'u_bulk', username: 'bulky', email: 'b@example.com', watchlisted_at: null };
+    const db = {
+      prepare(sql: string) {
+        let params: any[] = [];
+        const stmt = {
+          bind(...p: any[]) { params = p; return stmt; },
+          async run() {
+            if (sql.startsWith('INSERT INTO marketplace_activity')) {
+              tables.marketplace_activity.push({ id: params[0], user_id: params[1], item_id: params[2], action: params[3], created_at: params[4] });
+            } else if (sql.startsWith('DELETE FROM marketplace_activity')) {
+              tables.marketplace_activity = tables.marketplace_activity.filter((r: any) => r.created_at >= params[0]);
+            } else if (sql.startsWith('UPDATE users SET watchlisted_at')) {
+              user.db_watchlisted_at = params[0]; user.db_reason = params[1];
+            } else if (sql.startsWith('INSERT INTO admin_notifications')) {
+              tables.admin_notifications.push({ kind: params[1], target_id: params[5], summary: params[6], created_at: params[8] });
+            } else if (sql.startsWith('INSERT INTO admin_audit_logs')) {
+              tables.admin_audit_logs.push({ action: params[3] });
+            }
+            return {};
+          },
+          async all() {
+            return { results: tables.marketplace_activity.filter((r: any) => r.user_id === params[0] && r.created_at >= params[1]) };
+          },
+          async first() {
+            return tables.admin_notifications.find((n: any) => n.kind === params[0] && n.target_id === params[1] && n.created_at >= params[2]) || null;
+          },
+        };
+        return stmt;
+      },
+    };
+    const emails: string[] = [];
+    const alertOwner = async (subject: string, text: string) => { emails.push(`${subject}\n${text}`); };
+    const base = Date.parse('2026-12-10T12:00:00Z');
+    const opts = (i: number, extra: any = {}) => ({
+      nowIso: new Date(base + i * 60000).toISOString(),
+      purchasedItemIds: new Set<string>(),
+      exempt: false,
+      alertOwner,
+      ...extra,
+    });
+
+    for (let i = 0; i < 7; i++) await recordMarketplaceActivity(db, user, `item_${i}`, 'download', opts(i));
+    await recordMarketplaceActivity(db, user, 'item_x', 'view', opts(7));
+    assert.equal(user.db_watchlisted_at, undefined, 'not flagged after 7 downloads and a view');
+    const eighth = await recordMarketplaceActivity(db, user, 'item_7', 'ide', opts(8));
+    assert.equal(eighth.flagged, true);
+    assert.ok(user.db_watchlisted_at, 'put on the watchlist');
+    assert.match(user.db_reason, /Marketplace bulk access: 8 or more items within 1 hour/);
+    assert.equal(tables.admin_notifications.length, 1);
+    assert.equal(tables.admin_audit_logs.length, 1);
+    assert.equal(emails.length, 1);
+    assert.match(emails[0], /@bulky/);
+    assert.match(emails[0], /Opened in the IDE 1, downloaded 7, copied 0, viewed 1/);
+
+    await recordMarketplaceActivity(db, user, 'item_8', 'copy', opts(9));
+    assert.equal(emails.length, 1, 'one email per account per day');
+    assert.equal(tables.marketplace_activity.length, 10, 'every action is logged');
+
+    const before = tables.marketplace_activity.length;
+    await recordMarketplaceActivity(db, { id: 'u_staff', username: 'staff' }, 'item_0', 'download', opts(10, { exempt: true }));
+    assert.equal(tables.marketplace_activity.length, before, 'exempt staff are not logged');
+
+    // Rows older than 3 days are pruned on the next write.
+    await recordMarketplaceActivity(db, user, 'item_9', 'view', opts(4 * 24 * 60));
+    assert.equal(tables.marketplace_activity.length, 1);
+  });
+
   test('7-day auto refund: decision rules for the first subscription payment', () => {
     const now = Date.parse('2026-12-10T12:00:00Z');
     const day = 86400;
@@ -2298,6 +2432,13 @@ export function register(test: any, assert: any): void {
         env
       );
     try {
+      row.watchlisted_at = '2026-12-09T00:00:00Z';
+      const blocked = await post();
+      assert.equal(blocked.status, 403);
+      assert.match((await blocked.json()).error, /watchlist, so refunds are currently unavailable/);
+      assert.equal(calls.length, 0, 'no Stripe call for a watchlisted account');
+      row.watchlisted_at = null;
+
       const res = await post();
       const body = await res.json();
       assert.equal(res.status, 200, JSON.stringify(body));

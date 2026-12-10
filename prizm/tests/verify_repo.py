@@ -114,9 +114,17 @@ V9_TOKENS = (
 )
 
 
+# Tokens introduced by migrations/0010_marketplace_activity.sql (validated by _assert_v10).
+V10_TOKENS = ("marketplace_activity", "marketplace_claims")
+
+
+def _is_v10_stmt(stmt: str) -> bool:
+    return any(tok in stmt.lower() for tok in V10_TOKENS)
+
+
 def _is_v9_stmt(stmt: str) -> bool:
     lowered = stmt.lower()
-    return any(tok in lowered for tok in V9_TOKENS)
+    return any(tok in lowered for tok in V9_TOKENS) or _is_v10_stmt(stmt)
 
 
 def _is_v8_stmt(stmt: str) -> bool:
@@ -676,6 +684,31 @@ def _assert_v9_comment_threads(db: sqlite3.Connection, label: str, v9_sql: str, 
     assert "'parent_id'" in schema_ts, "src/worker/schema.ts must mirror 0009 (post_comments.parent_id)"
     assert "'notifications_seen_at'" in schema_ts, "src/worker/schema.ts must mirror 0009 (users.notifications_seen_at)"
     for idx, stmt in enumerate(sql_matches, 1):
+        if _is_v10_stmt(stmt):
+            continue
+        try:
+            db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
+        except Exception as exc:
+            raise AssertionError(f"[{label}] SQL statement #{idx} failed SQLite compile: {stmt}\nError: {exc}")
+
+
+def _assert_v10_marketplace_activity(db: sqlite3.Connection, label: str, v10_sql: str, sql_matches: list[str]):
+    """0010 adds the marketplace_activity log; every Worker query must compile after it."""
+    db.executescript(v10_sql)
+    tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+    assert "marketplace_activity" in tables and "marketplace_claims" in tables and len(tables) == 33, (
+        f"[{label}] unexpected tables after 0010: {tables}"
+    )
+    claim_cols = [r[1] for r in db.execute("PRAGMA table_info(marketplace_claims)").fetchall()]
+    assert claim_cols == ["id", "user_id", "item_id", "project_name", "licence_id", "claimed_at"], f"[{label}] claims {claim_cols}"
+    assert db.execute("SELECT COUNT(*) FROM marketplace_claims").fetchone()[0] == 0, f"[{label}] claims must start empty"
+    cols = [r[1] for r in db.execute("PRAGMA table_info(marketplace_activity)").fetchall()]
+    assert cols == ["id", "user_id", "item_id", "action", "created_at"], f"[{label}] marketplace_activity columns {cols}"
+    assert db.execute("SELECT COUNT(*) FROM marketplace_activity").fetchone()[0] == 0, f"[{label}] must start empty"
+    schema_ts = (ROOT / "src" / "worker" / "schema.ts").read_text(encoding="utf-8")
+    for needle in ("CREATE TABLE IF NOT EXISTS marketplace_activity", "CREATE TABLE IF NOT EXISTS marketplace_claims"):
+        assert needle in schema_ts, f"src/worker/schema.ts must mirror 0010 ({needle})"
+    for idx, stmt in enumerate(sql_matches, 1):
         try:
             db.execute(f"EXPLAIN {stmt.strip()}", ("test",) * stmt.count("?"))
         except Exception as exc:
@@ -722,6 +755,9 @@ def verify_sqlite_schema_and_worker_queries():
     v9_migration_file = ROOT / "migrations" / "0009_comment_threads.sql"
     assert v9_migration_file.exists(), "Missing migrations/0009_comment_threads.sql"
     v9_sql = v9_migration_file.read_text(encoding="utf-8")
+    v10_migration_file = ROOT / "migrations" / "0010_marketplace_activity.sql"
+    assert v10_migration_file.exists(), "Missing migrations/0010_marketplace_activity.sql"
+    v10_sql = v10_migration_file.read_text(encoding="utf-8")
 
     router_path = ROOT / "src" / "worker" / "router.ts"
     schema_path = ROOT / "src" / "worker" / "schema.ts"
@@ -743,6 +779,7 @@ def verify_sqlite_schema_and_worker_queries():
         all_sources.append(admin_path)
     all_sources.append(portal_path)
     all_sources.append(moderation_path)
+    all_sources.append(ROOT / "src" / "worker" / "marketplaceWatch.ts")
     all_sql_matches = collect_worker_dml_queries(all_sources)
 
     # 1. Fresh 0001 -> 0002 -> 0003 -> 0004 -> 0005 check (8 -> 11 -> 16 -> 19 -> 28 empty tables)
@@ -782,6 +819,7 @@ def verify_sqlite_schema_and_worker_queries():
         _assert_v7_co_owner_upgrade(fresh_db, "0001..0007_co_owner_role.sql", v7_sql, all_sql_matches)
         _assert_v8_reactions_and_attachments(fresh_db, "0001..0008", v8_sql, all_sql_matches)
         _assert_v9_comment_threads(fresh_db, "0001..0009", v9_sql, all_sql_matches)
+        _assert_v10_marketplace_activity(fresh_db, "0001..0010", v10_sql, all_sql_matches)
     finally:
         fresh_db.close()
 
@@ -926,6 +964,7 @@ CREATE TABLE IF NOT EXISTS post_saves (
         _assert_v7_co_owner_upgrade(upgraded_db, "V1..0007_co_owner_role.sql", v7_sql, all_sql_matches)
         _assert_v8_reactions_and_attachments(upgraded_db, "V1..0008", v8_sql, all_sql_matches)
         _assert_v9_comment_threads(upgraded_db, "V1..0009", v9_sql, all_sql_matches)
+        _assert_v10_marketplace_activity(upgraded_db, "V1..0010", v10_sql, all_sql_matches)
     finally:
         upgraded_db.close()
 

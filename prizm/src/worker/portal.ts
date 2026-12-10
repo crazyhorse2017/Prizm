@@ -4,6 +4,17 @@ import type {
   PortalIdeDraftMode,
 } from '../types/prizm.ts';
 import { hasProAccess, resolveUserIdentitySummary } from '../utils/plans.ts';
+import { isMarketplaceAction, recordMarketplaceActivity } from './marketplaceWatch.ts';
+import type { MarketplaceAction, OwnerAlert } from './marketplaceWatch.ts';
+import {
+  ALLOWANCE_WINDOW_MS,
+  PRO_ITEMS_PER_WINDOW,
+  allowanceState,
+  cleanProjectName,
+  licenceIdFor,
+  licenceLines,
+  stampLicenceHeader,
+} from './marketplaceAllowance.ts';
 import { getAdminAccessForUser } from './admin.ts';
 import { randomHex } from './auth.ts';
 import {
@@ -130,14 +141,53 @@ async function resolvePortalEntitlementContext(
   const identity = resolveUserIdentitySummary(currentUser, env, nowIso, {
     adminRole: resolvedAdmin?.role || null,
   });
-  const proAllUnlocked = hasProAccess(identity.entitlements);
+  // Only staff with unlimited entitlements open every item; Pro members claim items from their allowance.
+  const proAllUnlocked = Boolean(identity.entitlements.unlimited);
+  const hasPro = hasProAccess(identity.entitlements);
   const purchasedSet = await listPaidPortalItemIds(env?.DB, String(currentUser.id));
+  const claims = await listPortalClaims(env?.DB, String(currentUser.id));
+  const ownedSet = new Set<string>([...purchasedSet, ...claims.keys()]);
+  const allowance =
+    hasPro && !proAllUnlocked
+      ? allowanceState(
+          [...claims.values()].map((c) => c.claimed_at),
+          Date.parse(nowIso) || Date.now()
+        )
+      : null;
 
   return {
     identity,
     proAllUnlocked,
+    hasPro,
     purchasedSet,
+    claims,
+    ownedSet,
+    allowance,
   };
+}
+
+type PortalClaimRow = { item_id: string; project_name: string; licence_id: string; claimed_at: string };
+
+async function listPortalClaims(db: any, userId: string): Promise<Map<string, PortalClaimRow>> {
+  const out = new Map<string, PortalClaimRow>();
+  if (!db) return out;
+  try {
+    const res = await db
+      .prepare(`SELECT item_id, project_name, licence_id, claimed_at FROM marketplace_claims WHERE user_id = ?`)
+      .bind(userId)
+      .all();
+    for (const row of res?.results || []) {
+      out.set(String(row.item_id), {
+        item_id: String(row.item_id),
+        project_name: String(row.project_name || ''),
+        licence_id: String(row.licence_id || ''),
+        claimed_at: String(row.claimed_at || ''),
+      });
+    }
+  } catch {
+    // Table missing before the schema guard runs: no claims yet.
+  }
+  return out;
 }
 
 function validateDraftPayload(body: any):
@@ -230,7 +280,8 @@ export async function handlePortalRequest(
   url: URL,
   env: Env,
   currentUser: any,
-  adminAccess?: AdminAccessSummary | null
+  adminAccess?: AdminAccessSummary | null,
+  alertOwner?: OwnerAlert
 ): Promise<Response> {
   if (!currentUser) {
     return portalJson(
@@ -254,26 +305,28 @@ export async function handlePortalRequest(
 
   // 1. GET /api/portal/catalog
   if (path === '/api/portal/catalog' && method === 'GET') {
-    const { identity, proAllUnlocked, purchasedSet } = await resolvePortalEntitlementContext(
-      env,
-      currentUser,
-      adminAccess,
-      nowIso
-    );
-    const items = PORTAL_CATALOG_ITEMS.map((item) =>
-      toPublicCatalogSummary(item, proAllUnlocked || purchasedSet.has(item.id))
-    );
+    const { identity, proAllUnlocked, hasPro, purchasedSet, ownedSet, allowance } =
+      await resolvePortalEntitlementContext(env, currentUser, adminAccess, nowIso);
+    const items = PORTAL_CATALOG_ITEMS.map((item) => {
+      const unlocked = proAllUnlocked || ownedSet.has(item.id);
+      return {
+        ...toPublicCatalogSummary(item, unlocked),
+        claimable: !unlocked && hasPro && item.freeWithPro,
+      };
+    });
     const purchasedItemIds = Array.from(purchasedSet);
     const unlockedCount = items.filter((item) => item.unlocked).length;
 
     return portalJson({
       ok: true,
       items,
-      hasProAccess: proAllUnlocked,
+      allowance,
+      unlimited: proAllUnlocked,
+      hasProAccess: hasPro,
       purchasedItemIds,
       effectivePlanLabel: identity.effectivePlanLabel,
       entitlements: {
-        hasProAccess: proAllUnlocked,
+        hasProAccess: hasPro,
         effectiveTier: identity.effectiveTier,
         effectivePlanLabel: identity.effectivePlanLabel,
         unlockedCount,
@@ -301,13 +354,20 @@ export async function handlePortalRequest(
       return portalJson({ ok: false, code: 'ITEM_NOT_FOUND', error: 'Catalog item not found.' }, 404);
     }
 
-    const { proAllUnlocked, purchasedSet } = await resolvePortalEntitlementContext(
-      env,
-      currentUser,
-      adminAccess,
-      nowIso
-    );
-    if (!proAllUnlocked && !purchasedSet.has(item.id)) {
+    const { identity, proAllUnlocked, hasPro, purchasedSet, claims, ownedSet, allowance } =
+      await resolvePortalEntitlementContext(env, currentUser, adminAccess, nowIso);
+    if (!proAllUnlocked && !ownedSet.has(item.id)) {
+      if (hasPro && item.freeWithPro) {
+        return portalJson(
+          {
+            ok: false,
+            code: 'CLAIM_REQUIRED',
+            error: 'Add this item to your library to open its code. It uses one of your Pro items.',
+            allowance,
+          },
+          403
+        );
+      }
       return portalJson(
         {
           ok: false,
@@ -318,12 +378,139 @@ export async function handlePortalRequest(
       );
     }
 
-    const unlockedItem = toUnlockedCatalogSource(item);
+    // Bulk-download detection (marketplaceWatch.ts): viewing is logged, an IDE open also counts.
+    await recordMarketplaceActivity(env?.DB, currentUser, item.id, url.searchParams.get('intent') === 'ide' ? 'ide' : 'view', {
+      nowIso,
+      purchasedItemIds: purchasedSet,
+      exempt: Boolean(identity.entitlements.unlimited),
+      alertOwner,
+    });
+
+    const claim = claims.get(item.id) || null;
+    const licence = {
+      id: claim?.licence_id || (await licenceIdFor(userId, item.id)),
+      holder: String(currentUser.username || ''),
+      project: claim?.project_name || null,
+      kind: (claim ? 'pro' : purchasedSet.has(item.id) ? 'purchase' : 'staff') as 'pro' | 'purchase' | 'staff',
+    };
+    const lines = licenceLines({ licenceId: licence.id, username: licence.holder, project: licence.project, kind: licence.kind });
+    const base = toUnlockedCatalogSource(item);
+    const files: Record<string, string> = {};
+    for (const [name, content] of Object.entries(base.files)) files[name] = stampLicenceHeader(name, content, lines);
+    const unlockedItem = { ...base, files, licence };
     return portalJson({
       ok: true,
       item: unlockedItem,
-      files: unlockedItem.files,
+      files,
+      licence,
     });
+  }
+
+  // 2b. POST /api/portal/items/:id/activity  { action: 'ide' | 'download' | 'copy' }
+  // Downloads, copies and "Load in IDE" happen in the browser on code it already fetched, so the
+  // portal reports them here for bulk-download detection. Logged only for entitled accounts.
+  const activityMatch = path.match(/^\/api\/portal\/items\/([^/]+)\/activity$/);
+  if (activityMatch && method === 'POST') {
+    let itemId = '';
+    try {
+      itemId = decodeURIComponent(activityMatch[1]);
+    } catch {
+      return portalJson({ ok: false, code: 'INVALID_ITEM_ID', error: 'Malformed catalog item identifier.' }, 400);
+    }
+    const item = getPortalCatalogItem(itemId);
+    if (!item) {
+      return portalJson({ ok: false, code: 'ITEM_NOT_FOUND', error: 'Catalog item not found.' }, 404);
+    }
+    const body: any = await request.json().catch(() => ({}));
+    const action = body?.action;
+    if (!isMarketplaceAction(action) || action === 'view') {
+      return portalJson({ ok: false, code: 'INVALID_ACTION', error: 'Unknown activity action.' }, 400);
+    }
+    const { identity, proAllUnlocked, purchasedSet, ownedSet } = await resolvePortalEntitlementContext(
+      env,
+      currentUser,
+      adminAccess,
+      nowIso
+    );
+    if (!proAllUnlocked && !ownedSet.has(item.id)) {
+      return portalJson({ ok: false, code: 'ENTITLEMENT_REQUIRED', error: 'This item is locked.' }, 403);
+    }
+    await recordMarketplaceActivity(env?.DB, currentUser, item.id, action as MarketplaceAction, {
+      nowIso,
+      purchasedItemIds: purchasedSet,
+      exempt: Boolean(identity.entitlements.unlimited),
+      alertOwner,
+    });
+    return portalJson({ ok: true });
+  }
+
+  // 2c. POST /api/portal/items/:id/claim  { projectName }
+  // A Pro member adds an item to their library from the allowance (5 in any 30 days). Permanent once made.
+  const claimMatch = path.match(/^\/api\/portal\/items\/([^/]+)\/claim$/);
+  if (claimMatch && method === 'POST') {
+    let itemId = '';
+    try {
+      itemId = decodeURIComponent(claimMatch[1]);
+    } catch {
+      return portalJson({ ok: false, code: 'INVALID_ITEM_ID', error: 'Malformed catalog item identifier.' }, 400);
+    }
+    const item = getPortalCatalogItem(itemId);
+    if (!item) {
+      return portalJson({ ok: false, code: 'ITEM_NOT_FOUND', error: 'Catalog item not found.' }, 404);
+    }
+    const body = await parsePortalJsonBody(request);
+    const projectName = cleanProjectName(body?.projectName);
+    if (!projectName) {
+      return portalJson(
+        { ok: false, code: 'PROJECT_NAME_REQUIRED', error: 'Name the project you will use this item in (up to 80 characters).' },
+        400
+      );
+    }
+    const { proAllUnlocked, hasPro, ownedSet, allowance } = await resolvePortalEntitlementContext(
+      env,
+      currentUser,
+      adminAccess,
+      nowIso
+    );
+    if (proAllUnlocked || ownedSet.has(item.id)) {
+      return portalJson({ ok: true, alreadyUnlocked: true, allowance });
+    }
+    if (!hasPro || !item.freeWithPro || !allowance) {
+      return portalJson(
+        { ok: false, code: 'ENTITLEMENT_REQUIRED', error: 'Adding items to your library needs an active Pro plan.' },
+        403
+      );
+    }
+    if (allowance.remaining <= 0) {
+      return portalJson(
+        {
+          ok: false,
+          code: 'ALLOWANCE_USED',
+          error: `You've added ${PRO_ITEMS_PER_WINDOW} items in the last 30 days. Buy this one, or wait for a free slot.`,
+          allowance,
+        },
+        403
+      );
+    }
+    if (!env?.DB) {
+      return portalJson({ ok: false, code: 'DB_UNAVAILABLE', error: 'Database unavailable.' }, 503);
+    }
+    const licenceId = await licenceIdFor(userId, item.id);
+    const windowStart = new Date((Date.parse(nowIso) || Date.now()) - ALLOWANCE_WINDOW_MS).toISOString();
+    // One statement re-checks the allowance, so two claims at once cannot go past the limit.
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO marketplace_claims (id, user_id, item_id, project_name, licence_id, claimed_at) SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM marketplace_claims WHERE user_id = ? AND claimed_at > ?) < ?`
+    )
+      .bind(`claim_${randomHex(12)}`, userId, item.id, projectName, licenceId, nowIso, userId, windowStart, PRO_ITEMS_PER_WINDOW)
+      .run();
+    const after = await resolvePortalEntitlementContext(env, currentUser, adminAccess, nowIso);
+    if (!after.ownedSet.has(item.id)) {
+      return portalJson(
+        { ok: false, code: 'ALLOWANCE_USED', error: 'Your Pro allowance is used up for now.', allowance: after.allowance },
+        403
+      );
+    }
+    return portalJson({ ok: true, licenceId, projectName, allowance: after.allowance });
   }
 
   // 3. POST /api/portal/checkout
@@ -335,13 +522,13 @@ export async function handlePortalRequest(
       return portalJson({ ok: false, code: 'ITEM_NOT_FOUND', error: 'Catalog item not found.' }, 404);
     }
 
-    const { proAllUnlocked, purchasedSet } = await resolvePortalEntitlementContext(
+    const { proAllUnlocked, ownedSet } = await resolvePortalEntitlementContext(
       env,
       currentUser,
       adminAccess,
       nowIso
     );
-    if (proAllUnlocked || purchasedSet.has(item.id)) {
+    if (proAllUnlocked || ownedSet.has(item.id)) {
       return portalJson(
         {
           ok: false,

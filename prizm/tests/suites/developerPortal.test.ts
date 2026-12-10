@@ -850,7 +850,7 @@ export function register(test: any, assert: any): void {
     assert.equal(restoredSrc.status, 200);
   });
 
-  test('pro_monthly, moderator, admin, and owner unlock all 16 items; plus_monthly stays locked', async () => {
+  test('admin and owner unlock all 16 items; Pro and moderators claim 5 a month; plus_monthly stays locked', async () => {
     const env = makeEnv();
     const futureIso = new Date(Date.now() + 86400_000 * 30).toISOString();
 
@@ -877,7 +877,77 @@ export function register(test: any, assert: any): void {
       premiumExpiresAt: futureIso,
     });
 
-    for (const actor of [pro, mod, adm, own]) {
+    for (const actor of [pro, mod]) {
+      const cat = await apiJson(env, '/api/portal/catalog', { cookie: actor.cookie });
+      assert.equal(cat.status, 200);
+      assert.equal(cat.json?.entitlements?.hasProAccess, true);
+      assert.deepEqual(cat.json?.allowance, { limit: 5, used: 0, remaining: 5, nextFreeAt: null });
+      for (const item of cat.json.items) {
+        assert.equal(item.unlocked, false, `${actor.userRow.username} must claim ${item.id} first`);
+        assert.equal(item.claimable, true);
+      }
+      const locked = await apiJson(env, '/api/portal/items/prizm-swatch-studio/source', { cookie: actor.cookie });
+      assert.equal(locked.status, 403);
+      assert.equal(locked.json?.code, 'CLAIM_REQUIRED');
+      const noName = await apiJson(env, '/api/portal/items/prizm-swatch-studio/claim', {
+        method: 'POST',
+        cookie: actor.cookie,
+        body: { projectName: '   ' },
+      });
+      assert.equal(noName.status, 400);
+
+      const ids = cat.json.items.map((i: any) => i.id);
+      for (const id of ids.slice(0, 5)) {
+        const claim = await apiJson(env, `/api/portal/items/${id}/claim`, {
+          method: 'POST',
+          cookie: actor.cookie,
+          body: { projectName: 'Client site for Acme' },
+        });
+        assert.equal(claim.status, 200, JSON.stringify(claim.json));
+      }
+      const sixth = await apiJson(env, `/api/portal/items/${ids[5]}/claim`, {
+        method: 'POST',
+        cookie: actor.cookie,
+        body: { projectName: 'Another project' },
+      });
+      assert.equal(sixth.status, 403);
+      assert.equal(sixth.json?.code, 'ALLOWANCE_USED');
+      assert.ok(sixth.json?.allowance?.nextFreeAt, 'tells them when the next slot frees up');
+
+      const again = await apiJson(env, `/api/portal/items/${ids[0]}/claim`, {
+        method: 'POST',
+        cookie: actor.cookie,
+        body: { projectName: 'Client site for Acme' },
+      });
+      assert.equal(again.json?.alreadyUnlocked, true, 're-claiming an owned item is free');
+
+      const src = await apiJson(env, `/api/portal/items/${ids[0]}/source`, { cookie: actor.cookie });
+      assert.equal(src.status, 200);
+      assert.equal(src.json?.licence?.project, 'Client site for Acme');
+      assert.equal(src.json?.licence?.kind, 'pro');
+      const stamped = Object.entries(src.json.files).find(([n]) => /\.(css|js|ts|html|md)$/.test(n as string));
+      assert.ok(String(stamped?.[1] || '').includes(src.json.licence.id), 'files carry the licence ID');
+      assert.ok(String(stamped?.[1] || '').includes('Client site for Acme'));
+
+      const ownedCheckout = await apiJson(env, '/api/portal/checkout', {
+        method: 'POST',
+        cookie: actor.cookie,
+        body: { itemId: ids[0] },
+      });
+      assert.equal(ownedCheckout.json?.code, 'ALREADY_UNLOCKED');
+      const after = await apiJson(env, '/api/portal/catalog', { cookie: actor.cookie });
+      assert.equal(after.json.items.filter((i: any) => i.unlocked).length, 5);
+      assert.equal(after.json.allowance.remaining, 0);
+    }
+
+    // A claimed item stays unlocked after Pro ends; unclaimed ones lock without the claim option.
+    env.DB._store.users.find((u: any) => u.id === pro.userId).plan_tier = 'free';
+    const lapsed = await apiJson(env, '/api/portal/catalog', { cookie: pro.cookie });
+    assert.equal(lapsed.json.items.filter((i: any) => i.unlocked).length, 5);
+    assert.equal(lapsed.json.items.some((i: any) => i.claimable), false);
+    assert.equal(lapsed.json.allowance, null);
+
+    for (const actor of [adm, own]) {
       const cat = await apiJson(env, '/api/portal/catalog', { cookie: actor.cookie });
       assert.equal(cat.status, 200);
       assert.equal(cat.json?.entitlements?.hasProAccess, true);
@@ -918,9 +988,9 @@ export function register(test: any, assert: any): void {
     const futureIso = new Date(Date.now() + 86400_000 * 30).toISOString();
     const pro = await createUserSession(env, {
       username: 'catalog_auditor',
-      planTier: 'pro_monthly',
-      premiumExpiresAt: futureIso,
+      adminRole: 'admin',
     });
+    void futureIso;
 
     const cat = await apiJson(env, '/api/portal/catalog', { cookie: pro.cookie });
     assert.equal(cat.status, 200);

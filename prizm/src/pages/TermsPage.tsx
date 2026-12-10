@@ -95,11 +95,24 @@ const SECTIONS: readonly LegalSection[] = [
     id: 'developer-portal',
     title: 'Developer Portal license',
     body: (
-      <p>
-        Components and code you unlock in the Developer Portal may be used in your own personal and commercial
-        projects, including client work. You may not resell, share, or publish the source files themselves as a
-        standalone product or collection.
-      </p>
+      <>
+        <p>
+          Prizm Pro includes up to 5 Developer Portal items every 30 days. You choose them by adding them to your
+          library, and you name the project you will use each one in; that name is recorded on its license. Unused
+          items do not carry over. An item you add with Pro or buy stays unlocked and licensed to you after a Pro plan
+          ends. Items you have not added lock again when Pro ends.
+        </p>
+        <p>
+          Components and code you unlock in the Developer Portal may be used in your own personal and commercial
+          projects, including client work. You may not resell, share, or publish the source files themselves as a
+          standalone product or collection. Files you receive carry a license notice that identifies your account.
+        </p>
+        <p>
+          If you break this license, for example by publishing or reselling the source files, we may warn you,
+          restrict or remove your access to the Developer Portal, suspend or close your account, ask services hosting
+          the copies to remove them, and end the license for the items concerned. To contest a decision, email {mail}.
+        </p>
+      </>
     ),
   },
   {

@@ -30,6 +30,7 @@ import {
 } from '../../data/marketplaceCatalog.ts';
 import type { MarketplaceProduct } from '../../data/marketplaceCatalog.ts';
 import type {
+  PortalAllowance,
   PortalCatalogItemSource,
   PortalCatalogItemSummary,
   PortalCategory,
@@ -108,6 +109,10 @@ export function DeveloperPortalCatalog({
   const [hasProAccess, setHasProAccess] = useState<boolean>(false);
   const [effectivePlanLabel, setEffectivePlanLabel] = useState<string>('Free');
   const [unlockedCount, setUnlockedCount] = useState<number>(0);
+  const [allowance, setAllowance] = useState<PortalAllowance | null>(null);
+  const [claimItem, setClaimItem] = useState<PortalCatalogItemSummary | null>(null);
+  const [projectName, setProjectName] = useState<string>('');
+  const [claiming, setClaiming] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string>('');
 
@@ -153,6 +158,7 @@ export function DeveloperPortalCatalog({
       onItemsCountRef.current?.(nextItems.length);
       setHasProAccess(Boolean(res.data.hasProAccess || res.data.entitlements?.hasProAccess));
       setEffectivePlanLabel(res.data.effectivePlanLabel || 'Free');
+      setAllowance(res.data.allowance || null);
       setUnlockedCount(
         typeof res.data.entitlements?.unlockedCount === 'number'
           ? res.data.entitlements.unlockedCount
@@ -171,6 +177,15 @@ export function DeveloperPortalCatalog({
   useEffect(() => {
     fetchCatalog();
   }, [fetchCatalog, user.id, user.planTier, refreshTrigger]);
+
+  useEffect(() => {
+    if (!claimItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !claiming) setClaimItem(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [claimItem, claiming]);
 
   useEffect(() => {
     if (!inspectedItem) return;
@@ -234,9 +249,13 @@ export function DeveloperPortalCatalog({
   ) => {
     setBusyItemId(item.id);
     try {
-      const res = await apiClient.getPortalItemSource(item.id);
+      const res = await apiClient.getPortalItemSource(item.id, action === 'ide' ? 'ide' : 'view');
       if (!mountedRef.current) return;
       if (!res.ok || !res.data?.files || !res.data?.item) {
+        if (res.code === 'CLAIM_REQUIRED') {
+          openClaim(item);
+          return;
+        }
         if (res.code === 'ENTITLEMENT_REQUIRED') {
           await fetchCatalog();
           if (!mountedRef.current) return;
@@ -268,6 +287,36 @@ export function DeveloperPortalCatalog({
       if (mountedRef.current) {
         setBusyItemId(null);
       }
+    }
+  };
+
+  const openClaim = (item: PortalCatalogItemSummary) => {
+    setProjectName('');
+    setClaimItem(item);
+  };
+
+  const handleClaim = async () => {
+    if (!claimItem || claiming) return;
+    const name = projectName.trim();
+    if (!name) {
+      showToast('Name the project you will use it in.', 'error');
+      return;
+    }
+    setClaiming(true);
+    try {
+      const res = await apiClient.claimPortalItem(claimItem.id, name);
+      if (!mountedRef.current) return;
+      if (!res.ok) {
+        showToast(res.error?.message || 'Could not add this item.', 'error');
+        return;
+      }
+      showToast(`Added "${claimItem.title}" to your library`, 'success');
+      setClaimItem(null);
+      await fetchCatalog();
+    } catch {
+      if (mountedRef.current) showToast('Network error adding this item.', 'error');
+    } finally {
+      if (mountedRef.current) setClaiming(false);
     }
   };
 
@@ -332,12 +381,14 @@ export function DeveloperPortalCatalog({
         category: item.category,
         badge: item.badge,
         installCommand: item.installCommand || null,
+        licence: item.licence || null,
         files: item.files,
       },
       null,
       2
     );
     downloadTextFile(`${item.id}-bundle.json`, bundlePayload, 'application/json;charset=utf-8');
+    void apiClient.logPortalActivity(item.id, 'download');
     showToast(`Downloaded ${item.id}-bundle.json`, 'success');
   };
 
@@ -373,6 +424,16 @@ export function DeveloperPortalCatalog({
                 <span className="text-[var(--portal-muted)] font-medium">· {effectivePlanLabel}</span>
               </span>
             )}
+            {allowance && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-border)] text-xs font-medium text-[var(--portal-ink)] tabular-nums">
+                {allowance.remaining} of {allowance.limit} Pro items left
+                {allowance.nextFreeAt && (
+                  <span className="text-[var(--portal-muted)]">
+                    , next on {new Date(allowance.nextFreeAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                  </span>
+                )}
+              </span>
+            )}
             {!hasProAccess && (
               <button
                 type="button"
@@ -380,7 +441,7 @@ export function DeveloperPortalCatalog({
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--portal-accent)] text-[var(--color-field-ink)] text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer shadow-sm min-h-10"
               >
                 <Crown size={14} />
-                <span>Get everything with Pro, $10/mo</span>
+                <span>5 items a month with Pro, $10/mo</span>
               </button>
             )}
           </div>
@@ -646,7 +707,7 @@ export function DeveloperPortalCatalog({
                     <>
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--portal-emerald)]">
                         <Check size={12} />
-                        {hasProAccess ? 'Included with Pro' : 'Unlocked'}
+                        In your library
                       </span>
                       <div className="flex items-center gap-1.5">
                         <button
@@ -671,17 +732,44 @@ export function DeveloperPortalCatalog({
                         )}
                       </div>
                     </>
+                  ) : item.claimable && allowance && allowance.remaining > 0 ? (
+                    <>
+                      <div className="leading-tight">
+                        <div className="text-sm font-bold text-[var(--portal-ink)]">Included with Pro</div>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handlePurchaseItem(item)}
+                          className="text-xs font-medium text-[var(--portal-accent)] hover:underline cursor-pointer disabled:opacity-50"
+                        >
+                          or buy it for {formattedPrice}
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => openClaim(item)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--portal-accent)] text-[var(--color-field-ink)] text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-50 min-h-10"
+                      >
+                        <Unlock size={12} />
+                        <span>Add to library</span>
+                      </button>
+                    </>
                   ) : (
                     <>
                       <div className="leading-tight">
                         <div className="text-sm font-bold text-[var(--portal-ink)] tabular-nums">{formattedPrice}</div>
-                        <button
-                          type="button"
-                          onClick={onOpenProUpgrade}
-                          className="text-xs font-medium text-[var(--portal-accent)] hover:underline cursor-pointer"
-                        >
-                          one-time, or included with Pro
-                        </button>
+                        {item.claimable ? (
+                          <span className="text-xs font-medium text-[var(--portal-muted)]">Your Pro items are used up for now</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={onOpenProUpgrade}
+                            className="text-xs font-medium text-[var(--portal-accent)] hover:underline cursor-pointer"
+                          >
+                            one-time, or 5 a month with Pro
+                          </button>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -701,6 +789,69 @@ export function DeveloperPortalCatalog({
         </div>
         </section>
           ))}
+        </div>
+      )}
+
+      {/* Add-to-library dialog (Pro allowance) */}
+      {claimItem && allowance && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="portal-claim-title"
+          onClick={() => !claiming && setClaimItem(null)}
+          className="fixed inset-0 z-[76] flex items-center justify-center p-3 sm:p-5 bg-slate-900/55 backdrop-blur-xs"
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleClaim();
+            }}
+            className="portal-modal-enter w-full max-w-md rounded-3xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-2xl p-5 sm:p-6 space-y-4"
+          >
+            <div className="space-y-1.5">
+              <h3 id="portal-claim-title" className="text-base sm:text-lg font-bold text-[var(--portal-ink)]">
+                Add {claimItem.title} to your library?
+              </h3>
+              <p className="text-sm text-[var(--portal-muted)] leading-relaxed">
+                This uses 1 of your {allowance.remaining} remaining Pro items. It stays yours if Pro ends, and opening
+                it again is free.
+              </p>
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-xs font-medium text-[var(--portal-ink)]">Project you will use it in</span>
+              <input
+                type="text"
+                autoComplete="off"
+                autoFocus
+                maxLength={80}
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                placeholder="Client site for Acme"
+                className="w-full px-3 py-2 rounded-xl bg-[var(--portal-bg)] border border-[var(--portal-border)] text-sm text-[var(--portal-ink)] placeholder:text-[var(--portal-muted)] focus:border-[var(--portal-accent)] focus:outline-none"
+              />
+              <span className="block text-xs text-[var(--portal-muted)]">
+                It goes on the licence stamped into the files.
+              </span>
+            </label>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={claiming}
+                onClick={() => setClaimItem(null)}
+                className="px-3.5 py-2 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-xs font-medium text-[var(--portal-ink)] cursor-pointer disabled:opacity-50 min-h-10"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={claiming || !projectName.trim()}
+                className="px-3.5 py-2 rounded-lg bg-[var(--portal-accent)] text-[var(--color-field-ink)] text-xs font-medium hover:opacity-95 cursor-pointer disabled:opacity-50 min-h-10"
+              >
+                {claiming ? 'Adding...' : 'Add to library'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
@@ -741,6 +892,7 @@ export function DeveloperPortalCatalog({
                   <button
                     type="button"
                     onClick={() => {
+                      void apiClient.logPortalActivity(inspectedItem.id, 'ide');
                       onLoadInIde({
                         itemId: inspectedItem.id,
                         title: inspectedItem.title,
@@ -831,13 +983,10 @@ export function DeveloperPortalCatalog({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() =>
-                      handleCopyValue(
-                        `file-${currentInspectedFile}`,
-                        currentInspectedCode,
-                        currentInspectedFile
-                      )
-                    }
+                    onClick={() => {
+                      void apiClient.logPortalActivity(inspectedItem.id, 'copy');
+                      void handleCopyValue(`file-${currentInspectedFile}`, currentInspectedCode, currentInspectedFile);
+                    }}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-xs font-medium text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer min-h-10"
                   >
                     {copiedKey === `file-${currentInspectedFile}` ? (
@@ -856,6 +1005,7 @@ export function DeveloperPortalCatalog({
                         currentInspectedCode,
                         getMimeForFilename(baseFilename)
                       );
+                      void apiClient.logPortalActivity(inspectedItem.id, 'download');
                       showToast(`Downloaded ${baseFilename}`, 'success');
                     }}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] text-xs font-medium text-[var(--portal-ink)] hover:border-[var(--portal-accent)] cursor-pointer min-h-10"

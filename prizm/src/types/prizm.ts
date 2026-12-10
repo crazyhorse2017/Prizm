@@ -1026,15 +1026,35 @@ export interface PortalCatalogItemSummary {
   fileList: string[];
   installCommand?: string;
   unlocked: boolean;
+  /** Locked, but a Pro member can add it from their monthly allowance. */
+  claimable?: boolean;
+}
+
+export interface PortalLicence {
+  id: string;
+  holder: string;
+  project: string | null;
+  kind: 'pro' | 'purchase' | 'staff';
+}
+
+export interface PortalAllowance {
+  limit: number;
+  used: number;
+  remaining: number;
+  nextFreeAt: string | null;
 }
 
 export interface PortalCatalogItemSource extends PortalCatalogItemSummary {
   files: Record<string, string>;
+  licence?: PortalLicence;
 }
 
 export interface PortalCatalogResponse {
   ok: boolean;
   items: PortalCatalogItemSummary[];
+  /** Pro members only (null for staff and free accounts). */
+  allowance?: PortalAllowance | null;
+  unlimited?: boolean;
   hasProAccess: boolean;
   purchasedItemIds: string[];
   effectivePlanLabel: string;

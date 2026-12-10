@@ -57,7 +57,7 @@ const ROWS: ReadonlyArray<{ label: string; value: (plan: PlanDefinition) => stri
   { label: 'Exports', value: exportsLine },
   {
     label: 'Developer Marketplace',
-    value: (p) => (p.allowDeveloperPortal ? 'Every item included' : 'Buy items one at a time'),
+    value: (p) => (p.allowDeveloperPortal ? '5 items every 30 days' : 'Buy items one at a time'),
   },
   { label: 'Gold crown badge', value: (p) => (p.tierGroup === 'free' ? 'No' : 'Yes') },
 ];
@@ -174,9 +174,9 @@ export function PricingPage() {
           </h2>
           <div className="doc-sec__body">
             <p>
-              Items in the Developer Marketplace cost $5 to $10 each, paid once. Pro includes every item. An item you buy
-              on its own stays unlocked on your account whether or not you ever subscribe. If a Pro plan ends, the items
-              you didn&apos;t buy separately lock again.
+              Items in the Developer Marketplace cost $5 to $10 each, paid once. Pro adds up to 5 items to your library
+              every 30 days, and you can buy more on top. Items you add with Pro or buy stay unlocked on your account,
+              even after Pro ends. Items you haven&apos;t added lock again when Pro ends.
             </p>
             <p>
               You can use unlocked code in personal and commercial projects, client work included. Reselling or

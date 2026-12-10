@@ -63,8 +63,9 @@ const SECTIONS: readonly LegalSection[] = [
     title: 'Do I keep marketplace items?',
     body: (
       <p>
-        Items you buy on their own stay unlocked on your account. Items that came with Pro lock again if the Pro plan
-        ends. You may use unlocked code in personal and commercial work, but not resell the source files.
+        Yes. Items you buy, and items you add to your library with Pro, stay unlocked on your account even after Pro
+        ends. Pro adds up to 5 items every 30 days. You may use unlocked code in personal and commercial work, but not
+        resell or share the source files.
       </p>
     ),
   },

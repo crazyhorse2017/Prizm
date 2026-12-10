@@ -414,6 +414,7 @@ export function DeveloperPortalIde({
   };
 
   const handleCopyFile = async () => {
+    if (activeItemId !== '__scratch__') void apiClient.logPortalActivity(activeItemId, 'copy');
     const ok = await copyTextToClipboard(currentCode);
     if (ok) {
       setCopiedFile(true);
@@ -427,6 +428,7 @@ export function DeveloperPortalIde({
 
   const handleDownloadFile = () => {
     downloadTextFile(resolvedActiveFile, currentCode, getMimeForFile(resolvedActiveFile));
+    if (activeItemId !== '__scratch__') void apiClient.logPortalActivity(activeItemId, 'download');
     showToast(`Downloaded ${resolvedActiveFile}`, 'success');
   };
 
