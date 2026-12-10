@@ -608,24 +608,10 @@ export function Topbar() {
     <header
       ref={headerRef}
       onBlur={onHeaderBlur}
-      className={`sticky top-0 z-40 w-full h-14 lg:h-16 border-b prizm-ui-noselect transition-colors duration-300 motion-reduce:transition-none ${
-        currentPage === 'home' ? '-mb-14 lg:-mb-16' : ''
-      } ${
-        isTransparent
-          ? 'bg-transparent border-transparent text-white'
-          : 'bg-[var(--background)] border-[var(--border)]'
-      }`}
-      style={
-        isTransparent
-          ? ({
-              '--background': 'transparent',
-              '--border': 'rgba(255, 255, 255, 0.24)',
-              '--panel': 'rgba(255, 255, 255, 0.12)',
-              '--text': '#FFFFFF',
-              '--text-secondary': 'rgba(255, 255, 255, 0.82)',
-            } as CSSProperties)
-          : undefined
-      }
+      // Overlay look (see-through, white text) only while the hero really sits under the bar: index.css
+      // applies it with :has(), so freeze, coming-soon and banner screens always get the solid bar.
+      data-overlay={isTransparent ? 'true' : undefined}
+      className="prizm-topbar sticky top-0 z-40 w-full h-14 lg:h-16 border-b prizm-ui-noselect bg-[var(--background)] border-[var(--border)] transition-colors motion-reduce:transition-none"
     >
       <div className="h-full max-w-[1600px] mx-auto px-3 sm:px-5 flex items-center gap-2 lg:gap-4">
         {/* Compact navigation toggle (below desktop) */}
