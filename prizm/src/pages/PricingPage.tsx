@@ -36,7 +36,7 @@ function priceLine(plan: PlanDefinition): { price: string; note: string } {
 }
 
 function exportsLine(plan: PlanDefinition): string {
-  if (plan.allowFullBundleExports) return 'Every format, including W3C tokens JSON and the full bundle';
+  if (plan.allowFullBundleExports) return 'All formats, including W3C JSON and full bundles';
   if (plan.allowProExports) return 'PNG, CSS, SCSS and Tailwind v4';
   return 'PNG and CSS';
 }

@@ -361,10 +361,13 @@
   overflow-x: auto;
 }
 .pr-table {
-  min-width: 640px;
+  min-width: 520px;
 }
 .pr-table th[scope='row'] {
   width: 22%;
+}
+.doc-table.pr-table tbody th {
+  white-space: normal;
 }
 .pr-table__plan {
   font-family: var(--font-display);
