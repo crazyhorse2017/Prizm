@@ -394,7 +394,7 @@ function AppShell() {
             {/* Desktop page title (bug report + active color now live in the topbar) */}
             {/* Hidden on every page (Grid redesign): each screen opens with its own h1, so this label only
                 repeated it (Hallmark 54). Kept in the markup for the profile handle it can show. */}
-            <div className="prizm-page-label hidden items-center gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
+            <div className="hidden items-center gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
               <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] truncate">
                 {currentPage === 'profile' && viewedProfileUsername
                   ? `Profile · @${viewedProfileUsername}`
@@ -402,94 +402,101 @@ function AppShell() {
               </div>
             </div>
 
-            {/* Non-admins get the full-page freeze screen on every page; staff see this reminder. */}
-            {siteStatus?.siteFrozen && user?.adminAccess ? (
-              <div className="mb-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[var(--text)]">
-                  <AlertTriangle size={16} className="text-[var(--danger)] shrink-0" />
-                  <span>
-                    <strong className="font-semibold">Site Freeze Active:</strong> Visitors see the
-                    &ldquo;{siteStatus.freezeTitle || 'Site Temporarily Frozen'}&rdquo; screen on every page. You
-                    still have full access.
-                  </span>
-                </div>
-                {user?.adminAccess ? (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-xs font-semibold text-[var(--accent)]">
-                      Admin Mode Active
+            {/* Every notice above the page in one block: over the home hero, index.css floats it just
+                under the topbar so the see-through bar still sits on the hero. */}
+            <div className="prizm-page-notices">
+              {/* Non-admins get the full-page freeze screen on every page; staff see this reminder. */}
+              {siteStatus?.siteFrozen && user?.adminAccess ? (
+                <div className="mb-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[var(--text)]">
+                    <AlertTriangle size={16} className="text-[var(--danger)] shrink-0" />
+                    <span>
+                      <strong className="font-semibold">Site Freeze Active:</strong> Visitors see the
+                      &ldquo;{siteStatus.freezeTitle || 'Site Temporarily Frozen'}&rdquo; screen on every page. You
+                      still have full access.
                     </span>
-                    {currentPage !== 'developer' ? (
-                      <button
-                        type="button"
-                        onClick={() => navigate('developer')}
-                        className="px-3 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
-                      >
-                        Manage Controls
-                      </button>
-                    ) : null}
                   </div>
-                ) : !user ? (
+                  {user?.adminAccess ? (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-xs font-semibold text-[var(--accent)]">
+                        Admin Mode Active
+                      </span>
+                      {currentPage !== 'developer' ? (
+                        <button
+                          type="button"
+                          onClick={() => navigate('developer')}
+                          className="px-3 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+                        >
+                          Manage Controls
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : !user ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAuthModal({ open: true, reason: 'Sign in to access Prizm.' })
+                      }
+                      className="px-3 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer shrink-0"
+                    >
+                      Sign In
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {!underConstruction && isBypassActive ? (
+                <div className="mb-4 rounded-xl border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text)]">
+                  <div className="flex items-center gap-2">
+                    <Shield size={14} className="text-[var(--warning)] shrink-0" />
+                    <span>
+                      <strong>Maintenance Preview Bypass Active:</strong> Visitors currently see the Under Construction screen on this page.
+                    </span>
+                  </div>
                   <button
                     type="button"
-                    onClick={() =>
-                      setAuthModal({ open: true, reason: 'Sign in to access Prizm.' })
-                    }
-                    className="px-3 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer shrink-0"
+                    onClick={() => navigate('developer')}
+                    className="text-[var(--accent)] font-semibold hover:underline cursor-pointer"
                   >
-                    Sign In
+                    Administrator Tools
                   </button>
-                ) : null}
-              </div>
-            ) : null}
+                </div>
+              ) : !underConstruction && !comingSoonLocked && isComingSoonBypassActive ? (
+                <div className="mb-4 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text)]">
+                  <div className="flex items-center gap-2">
+                    <Shield size={14} className="text-[var(--accent)] shrink-0" />
+                    <span>
+                      <strong>Coming Soon Preview Bypass Active:</strong> Visitors currently see the Coming Soon screen for this page.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('developer')}
+                    className="text-[var(--accent)] font-semibold hover:underline cursor-pointer"
+                  >
+                    Administrator Tools
+                  </button>
+                </div>
+              ) : null}
 
-            {!underConstruction && isBypassActive ? (
-              <div className="mb-4 rounded-xl border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text)]">
-                <div className="flex items-center gap-2">
-                  <Shield size={14} className="text-[var(--warning)] shrink-0" />
-                  <span>
-                    <strong>Maintenance Preview Bypass Active:</strong> Visitors currently see the Under Construction screen on this page.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('developer')}
-                  className="text-[var(--accent)] font-semibold hover:underline cursor-pointer"
-                >
-                  Administrator Tools
-                </button>
-              </div>
-            ) : !underConstruction && !comingSoonLocked && isComingSoonBypassActive ? (
-              <div className="mb-4 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text)]">
-                <div className="flex items-center gap-2">
-                  <Shield size={14} className="text-[var(--accent)] shrink-0" />
-                  <span>
-                    <strong>Coming Soon Preview Bypass Active:</strong> Visitors currently see the Coming Soon screen for this page.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('developer')}
-                  className="text-[var(--accent)] font-semibold hover:underline cursor-pointer"
-                >
-                  Administrator Tools
-                </button>
-              </div>
-            ) : null}
+              {!underConstruction && !comingSoonLocked ? (
+                <>
+                  {continuedPastConstruction ? <ConstructionContinueNotice pageId={canonicalPage} /> : null}
+                  <AnnouncementBanner />
+                  {comingSoonMarked && siteStatus?.comingSoonLockAccess === false ? (
+                    <ComingSoonInlineNotice pageId={canonicalPage} />
+                  ) : null}
+                  <FrozenAccountBanner />
+                </>
+              ) : null}
+            </div>
 
             {underConstruction ? (
               <UnderConstructionView pageId={canonicalPage} />
             ) : comingSoonLocked ? (
               <ComingSoonView pageId={canonicalPage} />
             ) : (
-              <>
-                {continuedPastConstruction ? <ConstructionContinueNotice pageId={canonicalPage} /> : null}
-                <AnnouncementBanner />
-                {comingSoonMarked && siteStatus?.comingSoonLockAccess === false ? (
-                  <ComingSoonInlineNotice pageId={canonicalPage} />
-                ) : null}
-                <FrozenAccountBanner />
-                <PageView />
-              </>
+              <PageView />
             )}
           </div>
         </main>

@@ -934,22 +934,41 @@ button[role="switch"]::after {
   position: absolute;
   inset: -10px -2px;
 }
-/* Topbar over the home hero. The hero is pulled up under the bar only when it directly follows the
-   hidden page label, i.e. no freeze, coming-soon, construction or banner screen sits in between. */
-.prizm-page-label + .hm {
+/* Topbar over the home hero. Staff and announcement notices live in .prizm-page-notices; on the home
+   page they float just under the bar, so the hero still starts at the top of the page. Freeze,
+   coming-soon and construction screens replace the hero, so they keep the solid bar. */
+.prizm-page-notices:has(+ .hm) {
+  position: absolute;
+  inset-inline: 0;
+  top: 3.5rem;
+  z-index: 30;
+  padding: var(--space-sm) var(--space-md) 0;
+}
+/* Solid behind each notice so it stays readable over the dark hero in light mode too. */
+.prizm-page-notices:has(+ .hm) > * {
+  background-color: var(--background);
+}
+.prizm-page-notices:empty {
+  display: none;
+}
+.prizm-page-notices + .hm {
   margin-top: -3.5rem;
 }
 @media (min-width: 64rem) {
-  .prizm-page-label + .hm {
+  .prizm-page-notices:has(+ .hm) {
+    top: 4rem;
+  }
+  .prizm-page-notices + .hm {
     margin-top: -4rem;
   }
 }
-:root:has(.prizm-page-label + .hm) .prizm-topbar[data-overlay='true'] {
+:root:has(.prizm-page-notices + .hm) .prizm-topbar[data-overlay='true'] {
   --background: transparent;
   --border: rgba(255, 255, 255, 0.24);
   --panel: rgba(255, 255, 255, 0.12);
   --text: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.82);
+  border-bottom-color: transparent;
 }
 /* One shared fade for the bar and everything in it, so the overlay/solid switch on scroll and the
    hover states move together instead of snapping at different speeds. */

@@ -191,6 +191,11 @@ export function PricingPage() {
               never renew.
             </p>
             <p>
+              Automatic refunds are available for up to 7 days after your first subscription payment fully processes.
+              After those 7 days, refund requests must be sent to our support team. Every refund is judged case by case,
+              and no outcome is guaranteed.
+            </p>
+            <p>
               Payments go through Stripe&apos;s own checkout page, so your card number never reaches Prizm. If a charge
               looks wrong, email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
             </p>
