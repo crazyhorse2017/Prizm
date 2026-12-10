@@ -1,0 +1,1522 @@
+# AI-Look Audit
+
+Scope: Phase 1 audit only. No source or behaviour changes were made for this audit.
+
+## Repository and instruction conflicts
+
+- `DESIGN.md` and `AGENTS.md`/`CLAUDE.md` agree on the existing Grid/Hallmark system and restrict work to that system; this matches the requested AI-pattern removal goal but wins over generic redesign defaults.
+- `CLAUDE.md`/`AGENTS.md` describe a Windows host and signed-CPython/`uv` verification. This workspace is Linux and has Node 24.22.2/npm 11.19.1, so npm/Vite and direct Playwright checks were used for this phase. The Windows upload-copy and sync instructions do not apply to the Linux workspace.
+
+## A. Automated scan
+
+The searches cover `src/`, `index.html`, and global CSS. Lines are literal matches; comments and server-rendered strings are included because they are in scope.
+
+### Fonts
+
+Total hits: 210
+
+- `index.html:125` — `font-family: Inter, system-ui, sans-serif;`
+- `src/index.css:18` — `--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;`
+- `src/index.css:348` — `code, pre, .font-mono {`
+- `src/index.css:965` — `.uppercase:not(.font-mono) {`
+- `src/pages/PhotoEditorPage.tsx:388` — `className="font-mono text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"`
+- `src/pages/PhotoEditorPage.tsx:475` — `<span className="font-mono truncate">`
+- `src/pages/FeedPage.tsx:585` — `className="flex-1 h-full flex flex-col items-center justify-between py-2 font-mono text-xs font-bold cursor-pointer min-h-10"`
+- `src/pages/FeedPage.tsx:641` — `<div className="text-xs font-mono text-[var(--text-secondary)] truncate hover:underline">`
+- `src/pages/FeedPage.tsx:788` — `<span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase text-[var(--accent)]">`
+- `src/pages/FeedPage.tsx:792` — `<span className="text-xs font-mono text-[var(--text-secondary)]">`
+- `src/pages/FeedPage.tsx:808` — `<pre className="p-3.5 text-xs font-mono text-[var(--text)] overflow-x-auto max-h-72 leading-relaxed select-text">`
+- `src/pages/FeedPage.tsx:873` — `className="px-2 py-0.5 rounded-md bg-[var(--background)] hover:bg-[var(--accent-soft)] border border-[var(--border)] hover:border-[var(--accent)]/40 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer min-h-10"`
+- `src/pages/FeedPage.tsx:1065` — `<div className="flex items-center gap-2 text-xs font-mono text-[var(--text)]">`
+- `src/pages/FeedPage.tsx:1114` — `<div className="text-xs font-mono font-medium text-[var(--text)]">`
+- `src/pages/FeedPage.tsx:1203` — `className="w-28 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-mono text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"`
+- `src/pages/FeedPage.tsx:1234` — `className="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"`
+- `src/pages/FeedPage.tsx:1309` — `className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-xs font-mono text-[var(--accent)]"`
+- `src/pages/FeedPage.tsx:1397` — `className={`px-2 py-0.5 rounded-md text-xs font-mono font-medium border cursor-pointer min-h-10 ${`
+- `src/pages/FeedPage.tsx:1419` — `className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium cursor-pointer min-h-10 ${`
+- `src/pages/FeedPage.tsx:1436` — `<strong className="font-mono uppercase text-[var(--accent)]">`
+- `src/pages/FeedPage.tsx:1450` — `className="sm:w-72 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"`
+- `src/pages/FeedPage.tsx:1474` — `className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] font-mono text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none resize-y select-text"`
+- `src/pages/FeedPage.tsx:1513` — `<span className="px-2 py-0.5 rounded-md bg-[var(--accent-soft)] border border-[var(--accent)]/40 text-xs font-mono font-medium text-[var(--accent)]">`
+- `src/pages/DeveloperPage.tsx:264` — `className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"`
+- `src/pages/DeveloperPage.tsx:1456` — `<div className="text-2xl font-bold font-mono text-[var(--text)] flex items-center gap-2">`
+- `src/pages/DeveloperPage.tsx:1575` — `<span className="font-mono truncate">{t.name}</span>`
+- `src/pages/DeveloperPage.tsx:1696` — `className="sticky top-0 z-[1] bg-[var(--panel)] shadow-[inset_0_-1px_0_var(--border)] px-3 py-2.5 font-mono font-medium text-[var(--text)] whitespace-nowrap"`
+- `src/pages/DeveloperPage.tsx:1744` — `className="px-3 py-2 font-mono text-xs text-[var(--text-secondary)] max-w-[220px] truncate"`
+- `src/pages/DeveloperPage.tsx:1924` — `className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] text-xs font-mono text-[var(--text)]"`
+- `src/pages/DeveloperPage.tsx:2217` — `className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"`
+- `src/pages/DeveloperPage.tsx:2407` — `<span className="font-mono text-[var(--text-secondary)] truncate">`
+- `src/pages/DeveloperPage.tsx:2424` — `<span className="font-mono text-[var(--text-secondary)]">`
+- `src/pages/DeveloperPage.tsx:2454` — `<div className="text-base font-bold font-mono text-[var(--text)]">`
+- `src/pages/DeveloperPage.tsx:2542` — `<div className="text-xs font-mono text-[var(--text-secondary)]">`
+- `src/pages/DeveloperPage.tsx:2584` — `<div className="text-xs font-mono text-[var(--text-secondary)]">`
+- `src/pages/DeveloperPage.tsx:2707` — `<span className="text-xs font-mono text-[var(--text-secondary)] shrink-0">`
+- `src/pages/DeveloperPage.tsx:2711` — `<div className="text-xs font-mono text-[var(--text-secondary)] truncate">`
+- `src/pages/DeveloperPage.tsx:2952` — `className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] text-xs font-mono text-[var(--text)] cursor-pointer hover:border-[var(--danger)] min-h-10"`
+- `src/pages/DeveloperPage.tsx:2973` — `className="w-24 px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"`
+- `src/pages/DeveloperPage.tsx:3889` — `<span className="font-mono normal-case tracking-normal">`
+- `src/pages/DeveloperPage.tsx:3900` — `<span className="px-2 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-mono font-medium">`
+- `src/pages/DeveloperPage.tsx:3904` — `<span className="text-xs text-[var(--text-secondary)] font-mono">`
+- `src/pages/DeveloperPage.tsx:3909` — `<div className="text-xs font-mono text-[var(--text-secondary)] break-all">`
+- `src/pages/PaletteMakerPage.tsx:300` — `<span className="absolute left-3 bottom-3 font-mono text-base font-bold pointer-events-none">{hex}</span>`
+- `src/pages/PaletteMakerPage.tsx:397` — `<span className="text-sm font-mono text-[var(--text-secondary)]">{grade.score}/100</span>`
+- `src/pages/PaletteMakerPage.tsx:406` — `<dd className="mt-1 font-mono text-lg font-bold text-[var(--text)]">{grade.bestContrast}:1</dd>`
+- `src/pages/PaletteMakerPage.tsx:410` — `<dd className="mt-1 font-mono text-lg font-bold text-[var(--text)]">`
+- `src/pages/PaletteMakerPage.tsx:416` — `<dd className="mt-1 font-mono text-lg font-bold text-[var(--text)]">{grade.cvdDistinctScore}%</dd>`
+- `src/pages/GradientGeneratorPage.tsx:275` — `<span className="font-mono text-sm text-[var(--text-secondary)]">{summary}</span>`
+- `src/pages/GradientGeneratorPage.tsx:368` — `className={`h-10 px-3 font-mono text-sm cursor-pointer prizm-ui-noselect ${`
+- `src/pages/GradientGeneratorPage.tsx:444` — `className="font-mono text-sm font-medium text-[var(--text)] hover:text-[var(--color-mark)] cursor-pointer prizm-ui-noselect"`
+- `src/pages/GradientGeneratorPage.tsx:521` — `<pre className="p-4 bg-[var(--panel)] font-mono text-sm text-[var(--text)] whitespace-pre-wrap break-all select-text">`
+- `src/pages/SavedPalettesPage.tsx:244` — `<span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-mono font-medium text-[var(--text)]">`
+- `src/pages/SavedPalettesPage.tsx:388` — `className="flex-1 h-full flex items-end justify-center pb-1 font-mono text-xs font-bold select-text"`
+- `src/pages/SavedPalettesPage.tsx:555` — `No saved colors yet. Press <kbd className="px-1.5 py-0.5 rounded bg-[var(--panel)] font-mono">S</kbd> or click Save Color inside Color Explorer or Quick Create.`
+- `src/pages/SavedPalettesPage.tsx:579` — `<div className="text-xs font-mono text-[var(--text-secondary)] select-text">`
+- `src/pages/DesignPreviewPage.tsx:287` — `<div className="text-3xl font-mono font-bold" style={{ color: roles.accent }}>`
+- `src/pages/DesignPreviewPage.tsx:294` — `className="h-16 rounded-xl flex items-end p-2 text-xs font-mono font-bold"`
+- `src/pages/DesignPreviewPage.tsx:322` — `<span className="text-xs font-mono font-bold" style={{ color: roles.accent }}>`
+- `src/pages/CssGeneratorPage.tsx:174` — `<p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">Turn your palette into CSS custom properties, SCSS variables, Tailwind v4 <code className="font-mono">@theme</code> tokens or W3C JSON.</p>`
+- `src/pages/CssGeneratorPage.tsx:313` — `<pre className="p-4 rounded-2xl bg-[var(--panel)] font-mono text-xs text-[var(--text)] overflow-x-auto leading-relaxed select-text min-h-[170px] max-h-[320px]">`
+- `src/pages/CssGeneratorPage.tsx:321` — `className="p-4 rounded-2xl bg-[var(--background)] outline outline-1 -outline-offset-1 outline-[var(--border)] font-mono text-xs text-[var(--text)] leading-relaxed overflow-hidden select-none filter blur-[3px] opacity-35 max-h-[170px]"`
+- `src/pages/UpdatesPage.tsx:297` — `<span className="px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--text)]">`
+- `src/pages/UpdatesPage.tsx:309` — `<span className="inline-flex items-center gap-1 font-mono text-xs">`
+- `src/pages/ColorOfTheDayPage.tsx:288` — `<span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium font-mono bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">`
+- `src/pages/ColorOfTheDayPage.tsx:329` — `<span className="px-3 py-1 rounded-full text-xs font-medium prizm-swatch-chip font-mono">`
+- `src/pages/ColorOfTheDayPage.tsx:345` — `<div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold prizm-ui-noselect">`
+- `src/pages/ColorOfTheDayPage.tsx:361` — `<code className="text-lg sm:text-xl font-mono font-bold select-text">`
+- `src/pages/ColorOfTheDayPage.tsx:428` — `<code className="block font-mono text-xs text-[var(--text)] truncate mt-0.5 select-text">`
+- `src/pages/ColorOfTheDayPage.tsx:505` — `<span className="font-mono font-bold text-[var(--text)]">{totalCount} colors</span>`
+- `src/pages/ColorOfTheDayPage.tsx:509` — `<span className="font-mono font-bold text-[var(--accent)]">{eligibleCount} colors</span>`
+- `src/pages/ColorOfTheDayPage.tsx:513` — `<span className="font-mono font-bold text-[var(--text)]">{stats.blockedCount ?? 0} colors</span>`
+- `src/pages/ColorOfTheDayPage.tsx:530` — `<span className="text-xs font-mono text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ColorOfTheDayPage.tsx:575` — `<span className="text-xs font-mono font-bold prizm-swatch-chip px-1.5 py-0.5 rounded">`
+- `src/pages/ColorOfTheDayPage.tsx:586` — `<code className="font-mono text-xs text-[var(--text-secondary)] select-text">`
+- `src/pages/ImageEyedropperPage.tsx:786` — `<kbd className="px-1.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--panel)] font-mono text-xs text-[var(--text)]">`
+- `src/pages/ImageEyedropperPage.tsx:835` — `<span className="font-mono font-medium text-[var(--text)]">`
+- `src/pages/ImageEyedropperPage.tsx:883` — `<div className="mt-1.5 flex items-center justify-between gap-2 text-xs font-mono font-bold text-[var(--text)]">`
+- `src/pages/ImageEyedropperPage.tsx:928` — `className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs font-mono cursor-pointer transition-all prizm-ui-noselect min-h-10 ${`
+- `src/pages/ImageEyedropperPage.tsx:958` — `<div className="text-2xl font-mono font-bold tracking-tight select-text">`
+- `src/pages/ImageEyedropperPage.tsx:979` — `<code className="font-mono text-xs text-[var(--text)] select-text">`
+- `src/pages/ImageEyedropperPage.tsx:1036` — `Top <code className="font-mono">k = 5</code> quantized color clusters by pixel share.`
+- `src/pages/ImageEyedropperPage.tsx:1075` — `<code className="block font-mono text-xs font-bold text-[var(--text)] select-text">`
+- `src/pages/ProfilePage.tsx:79` — `<div className="text-xs font-mono text-[var(--text-secondary)] truncate">`
+- `src/pages/ProfilePage.tsx:117` — `className={`font-mono ${`
+- `src/pages/ProfilePage.tsx:626` — `<span className="text-sm font-mono text-[var(--text-secondary)]">@{user.username}</span>`
+- `src/pages/ProfilePage.tsx:757` — `<div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">`
+- `src/pages/ProfilePage.tsx:766` — `<div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">`
+- `src/pages/ProfilePage.tsx:775` — `<div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">`
+- `src/pages/ProfilePage.tsx:784` — `<div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">`
+- `src/pages/ProfilePage.tsx:919` — `<span className="text-xs font-mono uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/pages/ProfilePage.tsx:970` — `<div className="text-xs font-mono text-[var(--text-secondary)]">`
+- `src/pages/ProfilePage.tsx:1120` — `No mutual friends yet. Send a friend request using another registered account&apos;s exact <code className="font-mono">@username</code>.`
+- `src/pages/ProfilePage.tsx:1315` — `<div className="text-2xl font-mono font-bold text-[var(--accent)] tracking-widest mt-1 select-text">`
+- `src/pages/ProfilePage.tsx:1339` — `className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-center text-base tracking-widest text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"`
+- `src/pages/ColorHarmonyPage.tsx:182` — `<span className="text-xs font-mono text-[var(--accent)]">{currentOption.label}</span>`
+- `src/pages/ColorHarmonyPage.tsx:252` — `className="h-28 p-3 flex items-end justify-between font-mono text-xs font-bold cursor-pointer prizm-ui-noselect"`
+- `src/pages/ColorHarmonyPage.tsx:260` — `<code className="font-mono text-xs font-medium text-[var(--text)] select-text truncate">`
+- `src/pages/ColorHarmonyPage.tsx:316` — `className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"`
+- `src/pages/PrizmAiPage.tsx:645` — `<p className="text-xs text-[var(--text-secondary)] truncate">Help with color, design and frontend code. It uses your active color, <span className="font-mono">{activeColor}</span>, when that helps.</p>`
+- `src/pages/PrizmAiPage.tsx:811` — `<code className="font-mono text-xs text-[var(--text)] select-text">{hex}</code>`
+- `src/pages/PrizmAiPage.tsx:987` — `<span className="font-mono">`
+- `src/pages/PrizmAiPage.tsx:1044` — `className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--text)] cursor-pointer min-h-10"`
+- `src/pages/PrizmAiPage.tsx:1183` — `<span className="block px-1 py-0.5 font-mono text-xs text-[var(--text)] truncate">{hex}</span>`
+- `src/pages/SettingsPage.tsx:160` — `<kbd className="px-1.5 py-0.5 rounded bg-[var(--panel)] font-mono">T</kbd>`
+- `src/pages/SettingsPage.tsx:219` — `<div className="text-xs font-mono text-[var(--text-secondary)]">{preset.hex}</div>`
+- `src/pages/SettingsPage.tsx:245` — `<code className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-xs text-[var(--text)] select-text">`
+- `src/pages/SettingsPage.tsx:650` — `<kbd className="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] font-mono font-bold text-[var(--accent)]">`
+- `src/pages/ColorPairingPage.tsx:138` — `className="w-full h-24 p-4 flex items-end justify-between font-mono text-sm font-bold cursor-pointer prizm-ui-noselect"`
+- `src/pages/ColorPairingPage.tsx:153` — `<code className="font-mono text-xs font-medium text-[var(--text)] select-text">`
+- `src/pages/ColorPairingPage.tsx:216` — `<span className="font-mono text-xs">{p.a}</span>`
+- `src/pages/ColorPairingPage.tsx:226` — `<div className="font-mono font-medium text-[var(--text)] mt-0.5 select-text">`
+- `src/pages/ColorPairingPage.tsx:236` — `<div className="grid grid-cols-3 gap-2 text-xs font-mono select-text">`
+- `src/pages/MessagesPage.tsx:255` — `<div className="text-xs font-mono text-[var(--text-secondary)]">`
+- `src/pages/MessagesPage.tsx:310` — `<div className="text-xs font-mono text-[var(--text-secondary)] truncate">`
+- `src/pages/MessagesPage.tsx:415` — `<div className="text-xs font-mono text-[var(--text-secondary)] truncate">`
+- `src/pages/MessagesPage.tsx:1718` — `<div className="text-xs font-mono text-[var(--text-secondary)] truncate">`
+- `src/pages/MessagesPage.tsx:1998` — `<span className="font-mono">@{activePeerInfo.username}</span>`
+- `src/pages/MessagesPage.tsx:2611` — `<div className="text-xs font-mono text-[var(--text-secondary)]">`
+- `src/pages/MessagesPage.tsx:2744` — `<span className="font-mono text-[var(--text)]">:{entry.aliases[0]}:</span>`
+- `src/pages/QuickCreatePage.tsx:142` — `<span className="font-mono text-sm font-medium text-[var(--text)]">{activeColor}</span>`
+- `src/pages/QuickCreatePage.tsx:215` — `className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"`
+- `src/pages/QuickCreatePage.tsx:250` — `<div className="text-2xl font-mono font-bold tracking-tight">{hex}</div>`
+- `src/pages/QuickCreatePage.tsx:251` — `<div className="text-xs font-mono mt-0.5">`
+- `src/pages/QuickCreatePage.tsx:265` — `<span className="font-mono text-sm font-bold text-[var(--text)] select-text">{hex}</span>`
+- `src/pages/ColorCatalogPage.tsx:192` — `<span className="font-mono text-sm font-medium opacity-95 select-text">`
+- `src/pages/ColorCatalogPage.tsx:196` — `<span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md prizm-swatch-chip font-mono text-xs select-text">`
+- `src/pages/ColorCatalogPage.tsx:227` — `<code className="block font-mono text-xs font-medium text-[var(--text)] truncate select-text mt-0.5">`
+- `src/pages/ColorCatalogPage.tsx:308` — `<span className="font-mono font-bold text-[var(--text)] select-text">`
+- `src/pages/ColorCatalogPage.tsx:318` — `<span className="font-mono font-bold text-[var(--text)] select-text">`
+- `src/pages/ColorCatalogPage.tsx:496` — `<span className="block text-sm font-mono text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/PaletteOfTheDayPage.tsx:327` — `<div className="text-sm font-mono font-medium mt-0.5">`
+- `src/pages/PaletteOfTheDayPage.tsx:345` — `className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-mono font-medium text-[var(--text)] cursor-pointer min-h-10"`
+- `src/pages/PaletteOfTheDayPage.tsx:374` — `<div className="text-xs font-mono">{entry.hex}</div>`
+- `src/pages/PaletteOfTheDayPage.tsx:376` — `<span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-black/55 text-white">`
+- `src/pages/PaletteOfTheDayPage.tsx:399` — `<span className="font-mono text-xs text-[var(--text)] truncate">`
+- `src/pages/PaletteOfTheDayPage.tsx:480` — `<span className="text-xs font-mono text-[var(--text-secondary)] shrink-0">`
+- `src/pages/ColorExplorerPage.tsx:194` — `<div className="text-4xl sm:text-5xl font-mono font-bold tracking-tight select-text">`
+- `src/pages/ColorExplorerPage.tsx:211` — `<code className="block font-mono text-xs text-[var(--text)] truncate mt-0.5 select-text">`
+- `src/pages/ColorExplorerPage.tsx:406` — `<span className="font-mono text-xs font-medium text-[var(--text)] select-text">`
+- `src/pages/ColorExplorerPage.tsx:439` — `className="h-12 rounded-xl border border-[var(--border)] flex items-end p-1.5 font-mono text-xs font-bold cursor-pointer hover:scale-[1.03] transition-transform prizm-ui-noselect"`
+- `src/pages/ColorExplorerPage.tsx:458` — `className="h-12 rounded-xl border border-[var(--border)] flex items-end p-1.5 font-mono text-xs font-bold cursor-pointer hover:scale-[1.03] transition-transform prizm-ui-noselect"`
+- `src/pages/ColorExplorerPage.tsx:487` — `<div className="text-xs font-mono text-[var(--text-secondary)]">`
+- `src/pages/ColorExplorerPage.tsx:517` — `className="h-16 flex items-end p-2 font-mono text-xs font-bold"`
+- `src/pages/ColorExplorerPage.tsx:554` — `<code className="font-mono text-xs font-medium text-[var(--text)] select-text">`
+- `src/pages/ColorExplorerPage.tsx:585` — `<div className="text-lg font-mono font-bold text-[var(--text)] select-text">`
+- `src/pages/ColorExplorerPage.tsx:601` — `<span className="font-mono font-bold text-[var(--text)] select-text">`
+- `src/pages/ColorExplorerPage.tsx:607` — `<span className="font-mono font-bold text-[var(--text)] select-text">`
+- `src/pages/ColorExplorerPage.tsx:613` — `<span className="font-mono font-bold text-[var(--accent)] select-text">{textOnSwatch}</span>`
+- `src/pages/ContrastCheckerPage.tsx:100` — `className="w-full h-11 px-3 bg-[var(--surface)] border border-[var(--border)] font-mono text-base text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"`
+- `src/pages/ContrastCheckerPage.tsx:221` — `<td className="py-3 pr-4 font-mono text-[var(--text-secondary)]">{c.min}:1</td>`
+- `src/components/AnnouncementBanner.tsx:243` — `<span className="text-xs font-mono" style={{ color: mutedTextColor }}>`
+- `src/components/AnnouncementBanner.tsx:251` — `layout === 'changelog' ? 'font-mono' : ''`
+- `src/components/AnnouncementBanner.tsx:260` — `layout === 'changelog' ? 'font-mono text-xs sm:text-sm' : ''`
+- `src/components/AnnouncementBanner.tsx:279` — `className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-mono transition-transform hover:scale-[1.03] cursor-pointer min-h-10"`
+- `src/utils/databaseExportSheets.ts:83` — `font: 'Inter',`
+- `src/utils/databaseExportSheets.ts:195` — `// Whole table: Inter, middle-aligned, one line per row.`
+- `src/components/messages/ForwardMessageModal.tsx:119` — `<span className="block text-xs font-mono text-[var(--text-secondary)] truncate">@{t.username}</span>`
+- `src/components/media/ImageViewer.tsx:100` — `<span className="text-xs font-mono text-white/75" aria-live="polite">`
+- `src/components/admin/AdminSafetyPanels.tsx:163` — `<span className="text-xs font-mono text-[var(--text-secondary)]">`
+- `src/components/admin/AdminSafetyPanels.tsx:179` — `<span className="font-mono font-medium text-amber-300">{kw.keyword}</span>`
+- `src/components/admin/AdminSafetyPanels.tsx:209` — `<span className="font-mono text-[var(--text)]">`
+- `src/components/admin/AdminSafetyPanels.tsx:490` — `<span className="font-mono text-xs">{formatBadgeRank(b.rank)}</span>`
+- `src/components/admin/OwnerDataExportPanel.tsx:189` — `<span className="font-mono">, {status.tokenPrefix}…</span>`
+- `src/components/admin/OwnerDataExportPanel.tsx:241` — `<code className="flex-1 min-w-0 truncate px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--text)]">`
+- `src/components/admin/OwnerDataExportPanel.tsx:266` — `<code className="font-mono">PRIZM_LIVE_SHEET_TOKEN</code>, value: your token.`
+- `src/components/admin/OwnerDataExportPanel.tsx:269` — `Back in the editor, choose <code className="font-mono">installHourlyRefresh</code> and press Run. Allow`
+- `src/components/admin/OwnerDataExportPanel.tsx:275` — `<pre className="max-h-64 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-xs leading-relaxed font-mono text-[var(--text)] whitespace-pre">`
+- `src/components/admin/AdminBadgesTab.tsx:365` — `<span className="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--text-secondary)] shrink-0">`
+- `src/components/admin/AdminBadgesTab.tsx:504` — `className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"`
+- `src/components/admin/AdminBadgesTab.tsx:551` — `<span className="font-mono text-xs text-[var(--text-secondary)] flex items-center gap-1">`
+- `src/components/admin/AdminBadgesTab.tsx:659` — `className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono text-[var(--text)]"`
+- `src/components/admin/AdminBadgesTab.tsx:709` — `<span className="text-xs font-mono font-medium text-[var(--accent)]">`
+- `src/components/admin/AdminBadgesTab.tsx:736` — `<span className="font-mono text-[var(--text-secondary)]">@{u.username}</span>`
+- `src/components/admin/AdminBadgesTab.tsx:781` — `<span className="font-mono text-xs">{formatBadgeRank(b.rank)}</span>`
+- `src/components/about/AboutIllustrations.tsx:236` — `className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] font-mono text-xs text-[var(--text)]"`
+- `src/components/about/AboutIllustrations.tsx:243` — `<pre className="m-0 px-4 py-3.5 font-mono text-xs leading-[1.7] text-[var(--text)] overflow-hidden">`
+- `src/components/feed/ExpandedPostView.tsx:129` — `<span className="hidden sm:inline text-xs font-mono text-[var(--text-secondary)]" aria-live="polite">`
+- `src/components/profile/PublicProfileView.tsx:204` — `<div className="text-sm font-mono text-[var(--text-secondary)]">@{profile.username}</div>`
+- `src/components/profile/PublicProfileView.tsx:348` — `<div className="font-mono font-bold text-[var(--text)] mt-0.5">{value}</div>`
+- `src/components/profile/ProfileSearchBar.tsx:135` — `<div className="text-xs font-mono text-[var(--text-secondary)] truncate">`
+- `src/components/ai/AiMarkdown.tsx:123` — `<code key={k++} className="px-1.5 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-[12px]">`
+- `src/components/ai/AiMarkdown.tsx:141` — `className="inline-flex items-center gap-1 align-baseline px-1.5 py-px rounded-md bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] font-mono text-[12px] cursor-pointer"`
+- `src/components/ai/AiMarkdown.tsx:175` — `<pre className="p-3 font-mono text-[12px] leading-relaxed overflow-x-auto select-text">`
+- `src/components/ui/AvatarCropModal.tsx:577` — `<span className="px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-xs font-medium text-[var(--text)]">`
+- `src/components/ui/AuthPromptModal.tsx:405` — `<span className="font-mono font-medium tracking-wider">{simulatedResetCode}</span>`
+- `src/components/ui/AuthPromptModal.tsx:426` — `className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono tracking-[0.25em] text-[var(--text)] placeholder:text-[var(--text-secondary)] placeholder:tracking-normal placeholder:font-sans focus:border-[var(--accent)] focus:outline-none"`
+- `src/components/ui/AccountModerationOverlays.tsx:210` — `className="px-2 py-0.5 rounded-md text-xs font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30"`
+- `src/components/ui/ColorPickerModal.tsx:195` — `className="w-full px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"`
+- `src/components/ui/ColorPickerModal.tsx:209` — `className="w-full px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"`
+- `src/components/ui/ColorPickerModal.tsx:224` — `className="flex items-center justify-center text-xs font-mono font-medium cursor-pointer"`
+- `src/components/ui/ColorPickerModal.tsx:231` — `className="flex items-center justify-center text-xs font-mono font-medium"`
+- `src/components/ui/CustomSlider.tsx:98` — `<span className="font-mono text-[var(--text)] font-medium">`
+- `src/components/ui/PostCommentsModal.tsx:444` — `<span className="text-xs font-mono text-[var(--text-secondary)] hover:underline">`
+- `src/components/ui/PostCommentsModal.tsx:506` — `replying to <span className="font-mono">@{replyingTo}</span>`
+- `src/components/ui/PostCommentsModal.tsx:664` — `Replying to <span className="font-mono text-[var(--text)]">@{replyTargetName}</span>`
+- `src/components/ui/StaffPostStylePicker.tsx:269` — `<span className="font-mono text-xs text-[var(--text-secondary)]">`
+- `src/components/ui/ColorMixerModal.tsx:163` — `<div className="text-3xl font-mono font-bold tracking-tight">{mixedHex}</div>`
+- `src/components/ui/ColorMixerModal.tsx:164` — `<div className="text-xs font-mono opacity-85 mt-1">{formatRgb(mixedRgb)}</div>`
+- `src/components/ui/ColorMixerModal.tsx:184` — `<span className="font-mono text-[var(--text)] flex items-center gap-1.5">`
+- `src/components/ui/ColorMixerModal.tsx:214` — `className="font-mono text-sm font-medium text-[var(--text)] hover:text-[var(--accent)] cursor-pointer"`
+- `src/components/ui/KeyboardShortcutsModal.tsx:33` — `Press <kbd className="px-1.5 py-0.5 rounded bg-[var(--panel)] border border-[var(--border)] font-mono">?</kbd> anytime outside inputs to toggle this guide`
+- `src/components/ui/KeyboardShortcutsModal.tsx:57` — `<kbd className="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] font-mono text-xs font-medium text-[var(--accent)]">`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:460` — `{item.version && <span className="font-mono normal-case">v{item.version}</span>}`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:678` — `className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer min-h-10 ${`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:66` — `font-family: 'Inter', system-ui, -apple-system, sans-serif;`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:497` — `font-family: 'Inter', system-ui, -apple-system, sans-serif;`
+- `src/pages/developer-portal/IdeEditorSkeleton.tsx:72` — `<span key={f} className="px-3 py-1.5 text-xs font-mono text-[var(--portal-muted)]">`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:590` — `className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors cursor-pointer min-h-10 ${`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:673` — `<div className="px-4 py-2 border-t border-[var(--portal-border)] bg-[var(--portal-surface-muted)] flex items-center justify-between gap-3 text-xs text-[var(--portal-muted)] font-mono">`
+### Gradient text
+
+Total hits: 0
+
+No hits.
+
+### Default palette leaks
+
+Total hits: 56
+
+- `src/index.css:92` — `--tone-sky-text: #38BDF8;`
+- `src/index.css:143` — `--tone-sky-text: #0369A1;`
+- `src/index.css:378` — `.text-sky-300, .text-sky-400 { color: var(--tone-sky-text); }`
+- `src/pages/FeedPage.tsx:1280` — `className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"`
+- `src/pages/FeedPage.tsx:1500` — `className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"`
+- `src/pages/FeedPage.tsx:1511` — `<div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">`
+- `src/pages/DeveloperPage.tsx:1595` — `className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"`
+- `src/pages/DeveloperPage.tsx:2060` — `<span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 text-xs font-medium">`
+- `src/pages/GradientGeneratorPage.tsx:99` — `{ id: 'rb6', color: '#8B5CF6', position: 100 },`
+- `src/pages/GradientGeneratorPage.tsx:114` — `{ id: 'y3', color: '#A855F7', position: 100 },`
+- `src/pages/UpdatesPage.tsx:69` — `colorClass: 'bg-sky-500/15 text-sky-300 border-sky-400/40',`
+- `src/pages/ImageEyedropperPage.tsx:744` — `className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"`
+- `src/pages/MessagesPage.tsx:1670` — `className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"`
+- `src/pages/MessagesPage.tsx:1731` — `<div className="rounded-2xl border border-sky-400/40 bg-sky-500/10 px-4 py-3 text-xs text-[var(--text)] flex flex-wrap items-center justify-between gap-2">`
+- `src/pages/ColorCatalogPage.tsx:441` — `className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"`
+- `src/pages/ContrastCheckerPage.tsx:151` — `<span key={m.at} className="absolute -translate-x-1/2" style={{ left: `${toPct(m.at)}%` }}>`
+- `src/data/designPreviewPresets.ts:98` — `background: '#F4F1EA',`
+- `src/data/palettePresets.ts:48` — `colors: ['#BE1E2D', '#FFDE17', '#21409A', '#F4F1EA', '#111111'],`
+- `src/utils/prizmIntelligence.ts:266` — `violet: { hex: '#8B5CF6', label: 'Violet' },`
+- `src/components/messages/ForwardMessageModal.tsx:86` — `<Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none" />`
+- `src/components/media/ImageViewer.tsx:136` — `className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 border border-white/20 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"`
+- `src/components/media/ImageViewer.tsx:144` — `className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 border border-white/20 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"`
+- `src/components/media/EmojiPicker.tsx:100` — `<Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none" />`
+- `src/components/admin/AdminSafetyPanels.tsx:431` — `className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-sky-400/40 bg-sky-500/10 text-xs text-sky-300 cursor-pointer disabled:opacity-50 min-h-10"`
+- `src/components/admin/AuditLogCalendar.tsx:282` — `className={`absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${`
+- `src/components/admin/AdminBadgesTab.tsx:622` — `className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"`
+- `src/components/admin/AdminBadgesTab.tsx:640` — `className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"`
+- `src/components/about/AboutIllustrations.tsx:295` — `{ name: 'vite.config.ts', color: '#A855F7' },`
+- `src/components/profile/ProfileSearchBar.tsx:77` — `className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none"`
+- `src/components/ui/AvatarCropModal.tsx:28` — `'top-0 left-0 -translate-x-1/2 -translate-y-1/2',`
+- `src/components/ui/AvatarCropModal.tsx:29` — `'top-0 left-1/2 -translate-x-1/2 -translate-y-1/2',`
+- `src/components/ui/AvatarCropModal.tsx:30` — `'top-0 right-0 translate-x-1/2 -translate-y-1/2',`
+- `src/components/ui/AvatarCropModal.tsx:31` — `'top-1/2 right-0 translate-x-1/2 -translate-y-1/2',`
+- `src/components/ui/AvatarCropModal.tsx:32` — `'bottom-0 right-0 translate-x-1/2 translate-y-1/2',`
+- `src/components/ui/AvatarCropModal.tsx:33` — `'bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2',`
+- `src/components/ui/AvatarCropModal.tsx:34` — `'bottom-0 left-0 -translate-x-1/2 translate-y-1/2',`
+- `src/components/ui/AvatarCropModal.tsx:35` — `'top-1/2 left-0 -translate-x-1/2 -translate-y-1/2',`
+- `src/components/ui/AvatarCropModal.tsx:554` — `<span className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-px bg-white/80 shadow-sm" />`
+- `src/components/ui/AvatarCropModal.tsx:555` — `<span className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-px bg-white/80 shadow-sm" />`
+- `src/components/ui/AuthPromptModal.tsx:447` — `className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"`
+- `src/components/ui/AuthPromptModal.tsx:593` — `className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"`
+- `src/components/ui/AccountModerationOverlays.tsx:36` — `<span className="text-xs font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-400/30">`
+- `src/components/ui/AccountModerationOverlays.tsx:52` — `className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-sky-400/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 transition-colors shrink-0"`
+- `src/components/ui/ColorPickerModal.tsx:164` — `className="absolute w-4 h-4 rounded-full border-2 border-white shadow-md -translate-x-1/2 -translate-y-1/2 pointer-events-none"`
+- `src/components/ui/ToggleSwitch.tsx:37` — `? 'translate-x-[19px]'`
+- `src/components/ui/ToggleSwitch.tsx:38` — `: 'translate-x-[3px]'`
+- `src/components/ui/ToggleSwitch.tsx:40` — `? 'translate-x-5'`
+- `src/components/ui/ToggleSwitch.tsx:41` — `: 'translate-x-1';`
+- `src/components/ui/CustomSlider.tsx:137` — `className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex items-center justify-center w-5 h-5 pointer-events-none"`
+- `src/components/ui/PostCommentsModal.tsx:654` — `<div className="flex items-center gap-2 text-xs text-sky-300 bg-sky-500/10 border border-sky-400/30 rounded-xl px-3.5 py-2.5">`
+- `src/components/ui/StaffPostStylePicker.tsx:126` — `vars['--tone-sky-text'] = dark ? '#7DD3FC' : '#0369A1';`
+- `src/components/ui/NotificationBell.tsx:24` — `reply: { icon: Reply, verb: 'replied to your comment', tone: 'text-sky-400' },`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:374` — `className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--portal-muted)] pointer-events-none"`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:474` — `? 'bg-[var(--portal-surface-muted)] text-sky-800 border-[var(--portal-border)]'`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:573` — `className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-5 bg-slate-900/55 backdrop-blur-xs"`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:542` — `? 'bg-violet-50 text-violet-700 border-violet-200'`
+
+### Low-contrast text
+
+Total hits: 0
+
+No hits.
+
+### Surfaces
+
+Total hits: 321
+
+- `src/index.css:31` — `--shadow-lg: 0 0 #0000;`
+- `src/index.css:32` — `--shadow-xl: 0 0 #0000;`
+- `src/index.css:33` — `--shadow-2xl: 0 0 #0000;`
+- `src/App.tsx:496` — `className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/90 text-white border border-white/30 text-xs font-semibold shadow-2xl hover:bg-black cursor-pointer transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"`
+- `src/pages/PhotoEditorPage.tsx:338` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 flex flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">`
+- `src/pages/PhotoEditorPage.tsx:462` — `className={`relative rounded-3xl border bg-[var(--surface)] p-4 sm:p-6 min-h-[22rem] flex flex-col items-center justify-center gap-3 transition-colors ${`
+- `src/pages/PhotoEditorPage.tsx:472` — `className="max-w-full max-h-[70vh] w-auto h-auto rounded-lg shadow-lg"`
+- `src/pages/FeedPage.tsx:679` — `className="rounded-2xl p-3.5 space-y-2.5 bg-[var(--panel)]"`
+- `src/pages/FeedPage.tsx:749` — `<div className="rounded-2xl bg-[var(--panel)] p-3 flex items-center justify-between gap-3">`
+- `src/pages/FeedPage.tsx:785` — `<div className="rounded-2xl outline outline-1 -outline-offset-1 outline-[var(--border)] bg-[var(--background)] overflow-hidden">`
+- `src/pages/FeedPage.tsx:1015` — `className="rounded-3xl border border-[var(--accent)] bg-[var(--surface)] p-6 space-y-5 prizm-modal-enter"`
+- `src/pages/FeedPage.tsx:1081` — `<div className="p-4 rounded-2xl bg-[var(--panel)] space-y-4">`
+- `src/pages/FeedPage.tsx:1123` — `className="rounded-2xl outline outline-1 -outline-offset-1 outline-[var(--border)] overflow-hidden p-4 space-y-3"`
+- `src/pages/FeedPage.tsx:1194` — `<div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-3">`
+- `src/pages/FeedPage.tsx:1237` — `className="w-3.5 h-3.5 rounded-sm border border-white/20"`
+- `src/pages/FeedPage.tsx:1388` — `<div className="p-4 rounded-2xl bg-[var(--panel)] space-y-3">`
+- `src/pages/FeedPage.tsx:1554` — `<div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center space-y-2">`
+- `src/pages/FeedPage.tsx:1555` — `<div className="w-12 h-12 mx-auto rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">`
+- `src/pages/FeedPage.tsx:1576` — `className="h-[36rem] rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col overflow-hidden shadow-sm"`
+- `src/pages/DeveloperPage.tsx:697` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-7 text-center space-y-4">`
+- `src/pages/DeveloperPage.tsx:698` — `<div className="mx-auto w-12 h-12 rounded-2xl bg-[var(--danger)]/12 border border-[var(--danger)]/30 text-[var(--danger)] flex items-center justify-center">`
+- `src/pages/DeveloperPage.tsx:1327` — `<header className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">`
+- `src/pages/DeveloperPage.tsx:1392` — `<div className="p-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--text-secondary)] text-center">`
+- `src/pages/DeveloperPage.tsx:1398` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1">`
+- `src/pages/DeveloperPage.tsx:1414` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1">`
+- `src/pages/DeveloperPage.tsx:1422` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1">`
+- `src/pages/DeveloperPage.tsx:1431` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1">`
+- `src/pages/DeveloperPage.tsx:1444` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1">`
+- `src/pages/DeveloperPage.tsx:1454` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1">`
+- `src/pages/DeveloperPage.tsx:1459` — `className="w-5 h-5 rounded-md border border-white/20 shrink-0"`
+- `src/pages/DeveloperPage.tsx:1473` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/DeveloperPage.tsx:1510` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/DeveloperPage.tsx:1555` — `<div className="lg:col-span-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2.5">`
+- `src/pages/DeveloperPage.tsx:1584` — `<div className="lg:col-span-9 relative rounded-2xl border border-[var(--border)] bg-[var(--surface)]">`
+- `src/pages/DeveloperPage.tsx:1791` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-wrap items-end justify-between gap-3">`
+- `src/pages/DeveloperPage.tsx:1822` — `<div className="rounded-2xl border border-[var(--accent)]/40 bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/DeveloperPage.tsx:1880` — `<div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-secondary)] text-center">`
+- `src/pages/DeveloperPage.tsx:1884` — `<div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-secondary)] text-center">`
+- `src/pages/DeveloperPage.tsx:1891` — `className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-wrap items-start justify-between gap-4"`
+- `src/pages/DeveloperPage.tsx:1992` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-wrap items-end gap-3">`
+- `src/pages/DeveloperPage.tsx:2024` — `<div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-secondary)] text-center">`
+- `src/pages/DeveloperPage.tsx:2028` — `<div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-secondary)] text-center">`
+- `src/pages/DeveloperPage.tsx:2035` — `className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-colors ${`
+- `src/pages/DeveloperPage.tsx:2124` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-xs text-[var(--text-secondary)] text-center">`
+- `src/pages/DeveloperPage.tsx:2128` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/DeveloperPage.tsx:2431` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-xs text-[var(--text-secondary)] text-center">`
+- `src/pages/DeveloperPage.tsx:2442` — `<div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/DeveloperPage.tsx:2528` — `<div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/DeveloperPage.tsx:2555` — `<div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/DeveloperPage.tsx:2683` — `<div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/DeveloperPage.tsx:2693` — `<div className="flex h-8 rounded-lg overflow-hidden border border-white/10">`
+- `src/pages/DeveloperPage.tsx:2730` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/DeveloperPage.tsx:2745` — `<div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/DeveloperPage.tsx:3035` — `<div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/DeveloperPage.tsx:3104` — `<div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/DeveloperPage.tsx:3211` — `<div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/DeveloperPage.tsx:3385` — `<div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-secondary)] text-center">`
+- `src/pages/DeveloperPage.tsx:3392` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/DeveloperPage.tsx:3510` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/DeveloperPage.tsx:3589` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/DeveloperPage.tsx:3672` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/DeveloperPage.tsx:3827` — `<div className="rounded-2xl border border-[var(--danger)]/40 bg-[var(--danger)]/6 p-5 flex flex-wrap items-center justify-between gap-4">`
+- `src/pages/DeveloperPage.tsx:3852` — `<section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/SavedPalettesPage.tsx:61` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 sm:p-10 text-center space-y-4 shadow-xl">`
+- `src/pages/SavedPalettesPage.tsx:62` — `<div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">`
+- `src/pages/SavedPalettesPage.tsx:340` — `className="p-4 rounded-2xl border border-prizm-status-danger text-[var(--text)] text-xs flex items-start gap-3 leading-relaxed prizm-ui-noselect"`
+- `src/pages/SavedPalettesPage.tsx:374` — `<div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/SavedPalettesPage.tsx:382` — `className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col justify-between"`
+- `src/pages/SavedPalettesPage.tsx:554` — `<div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/SavedPalettesPage.tsx:562` — `className="rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--surface)] flex flex-col justify-between"`
+- `src/pages/DesignPreviewPage.tsx:159` — `className={`text-left rounded-2xl border bg-[var(--surface)] p-3 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect ${`
+- `src/pages/DesignPreviewPage.tsx:184` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">`
+- `src/pages/DesignPreviewPage.tsx:212` — `className="rounded-3xl border border-[var(--border)] overflow-hidden shadow-2xl transition-colors"`
+- `src/pages/DesignPreviewPage.tsx:281` — `className="lg:col-span-5 rounded-2xl p-5 border space-y-4"`
+- `src/pages/DesignPreviewPage.tsx:319` — `className="p-5 rounded-2xl border space-y-2"`
+- `src/pages/CssGeneratorPage.tsx:216` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 prizm-ui-noselect">`
+- `src/pages/CssGeneratorPage.tsx:257` — `className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col justify-between space-y-3 relative overflow-hidden"`
+- `src/pages/CssGeneratorPage.tsx:313` — `<pre className="p-4 rounded-2xl bg-[var(--panel)] font-mono text-xs text-[var(--text)] overflow-x-auto leading-relaxed select-text min-h-[170px] max-h-[320px]">`
+- `src/pages/CssGeneratorPage.tsx:317` — `<div className="relative rounded-2xl overflow-hidden min-h-[170px]">`
+- `src/pages/CssGeneratorPage.tsx:321` — `className="p-4 rounded-2xl bg-[var(--background)] outline outline-1 -outline-offset-1 outline-[var(--border)] font-mono text-xs text-[var(--text)] leading-relaxed overflow-hidden select-none filter blur-[3px] opacity-35 max-h-[170px]"`
+- `src/pages/CssGeneratorPage.tsx:328` — `<div className="absolute inset-0 rounded-2xl bg-[var(--panel)]/85 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center space-y-2.5 prizm-ui-noselect">`
+- `src/pages/UpdatesPage.tsx:227` — `<section className="rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-6 sm:p-8">`
+- `src/pages/UpdatesPage.tsx:264` — `<div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-8 text-center text-sm text-[var(--text-secondary)]">`
+- `src/pages/UpdatesPage.tsx:268` — `<div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-10 text-center space-y-2">`
+- `src/pages/UpdatesPage.tsx:286` — `className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 sm:p-6 transition-colors hover:border-[var(--accent)]/40"`
+- `src/pages/UpdatesPage.tsx:365` — `className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"`
+- `src/pages/UpdatesPage.tsx:370` — `<div className="w-full max-w-lg rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-6 space-y-4">`
+- `src/pages/ColorOfTheDayPage.tsx:258` — `<div className="h-72 rounded-3xl bg-[var(--surface)] border border-[var(--border)] animate-pulse" />`
+- `src/pages/ColorOfTheDayPage.tsx:260` — `<div className="h-44 rounded-3xl bg-[var(--surface)] border border-[var(--border)] animate-pulse" />`
+- `src/pages/ColorOfTheDayPage.tsx:261` — `<div className="h-44 rounded-3xl bg-[var(--surface)] border border-[var(--border)] animate-pulse" />`
+- `src/pages/ColorOfTheDayPage.tsx:319` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-lg">`
+- `src/pages/ColorOfTheDayPage.tsx:370` — `<div className="px-3.5 py-2 rounded-2xl prizm-swatch-chip text-xs font-medium prizm-ui-noselect">`
+- `src/pages/ColorOfTheDayPage.tsx:448` — `<div className="lg:col-span-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">`
+- `src/pages/ColorOfTheDayPage.tsx:455` — `<div className="p-4 rounded-2xl bg-[var(--panel)] space-y-1.5">`
+- `src/pages/ColorOfTheDayPage.tsx:464` — `<div className="p-4 rounded-2xl bg-[var(--panel)] space-y-1.5">`
+- `src/pages/ColorOfTheDayPage.tsx:473` — `<div className="p-4 rounded-2xl bg-[var(--panel)] space-y-1.5">`
+- `src/pages/ColorOfTheDayPage.tsx:483` — `<div className="p-4 rounded-2xl bg-[var(--panel)] space-y-1.5">`
+- `src/pages/ColorOfTheDayPage.tsx:494` — `<aside className="lg:col-span-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">`
+- `src/pages/ColorOfTheDayPage.tsx:502` — `<div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-2 text-xs prizm-ui-noselect">`
+- `src/pages/ColorOfTheDayPage.tsx:520` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">`
+- `src/pages/ColorOfTheDayPage.tsx:536` — `<div className="p-6 rounded-2xl bg-[var(--panel)] text-center text-xs text-[var(--text-secondary)]">`
+- `src/pages/ColorOfTheDayPage.tsx:549` — `className={`rounded-2xl overflow-hidden border text-left transition-all bg-[var(--background)] ${`
+- `src/pages/ImageEyedropperPage.tsx:732` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">`
+- `src/pages/ImageEyedropperPage.tsx:802` — `className="fixed inset-0 z-[65] pointer-events-none flex items-center justify-center p-6 bg-black/55 backdrop-blur-sm prizm-ui-noselect"`
+- `src/pages/ImageEyedropperPage.tsx:804` — `<div className="w-full max-w-xl rounded-3xl border-2 border-dashed border-[var(--accent)] bg-[var(--surface)]/95 shadow-2xl px-8 py-12 text-center space-y-3">`
+- `src/pages/ImageEyedropperPage.tsx:805` — `<div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">`
+- `src/pages/ImageEyedropperPage.tsx:822` — `className="p-3.5 rounded-2xl border border-prizm-status-danger text-xs prizm-status-danger flex items-center gap-2"`
+- `src/pages/ImageEyedropperPage.tsx:831` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">`
+- `src/pages/ImageEyedropperPage.tsx:841` — `<div className="rounded-2xl overflow-hidden outline outline-1 -outline-offset-1 outline-[var(--border)] bg-[var(--background)] flex items-center justify-center p-2">`
+- `src/pages/ImageEyedropperPage.tsx:855` — `className="pointer-events-none absolute z-20 rounded-2xl bg-[var(--panel)]/95 p-2 shadow-2xl prizm-ui-noselect"`
+- `src/pages/ImageEyedropperPage.tsx:949` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">`
+- `src/pages/ImageEyedropperPage.tsx:1029` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/ImageEyedropperPage.tsx:1054` — `<div className="p-4 rounded-2xl bg-[var(--panel)] text-xs text-[var(--text-secondary)] text-center">`
+- `src/pages/ImageEyedropperPage.tsx:1063` — `className="p-3 rounded-2xl bg-[var(--panel)] space-y-2"`
+- `src/pages/ImageEyedropperPage.tsx:1131` — `<div className="p-3.5 rounded-2xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] space-y-2.5 prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:261` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 sm:p-10 text-center space-y-4 shadow-xl">`
+- `src/pages/ProfilePage.tsx:262` — `<div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">`
+- `src/pages/ProfilePage.tsx:616` — `className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5"`
+- `src/pages/ProfilePage.tsx:652` — `<div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-2 prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:742` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/ProfilePage.tsx:834` — `className="p-3.5 rounded-2xl border border-prizm-status-danger space-y-2.5"`
+- `src/pages/ProfilePage.tsx:913` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/ProfilePage.tsx:926` — `<div className="p-4 rounded-2xl bg-[var(--panel)] text-center space-y-2 prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:953` — `<div className="p-4 rounded-2xl bg-[var(--panel)] border border-dashed border-[var(--border)] text-center text-xs text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:960` — `className="p-3 rounded-2xl bg-[var(--panel)] flex items-center justify-between gap-3 select-text"`
+- `src/pages/ProfilePage.tsx:1020` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/ProfilePage.tsx:1146` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/pages/ProfilePage.tsx:1159` — `className="p-3 rounded-2xl bg-[var(--panel)] flex items-center justify-between gap-3 select-text"`
+- `src/pages/ProfilePage.tsx:1198` — `className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm prizm-ui-noselect"`
+- `src/pages/ProfilePage.tsx:1204` — `className="w-full max-w-sm rounded-2xl bg-[var(--panel)] shadow-2xl p-6 space-y-4 prizm-modal-enter"`
+- `src/pages/ColorHarmonyPage.tsx:177` — `<div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 flex flex-col items-center justify-between">`
+- `src/pages/ColorHarmonyPage.tsx:239` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">`
+- `src/pages/ColorHarmonyPage.tsx:247` — `className="rounded-2xl overflow-hidden outline outline-1 -outline-offset-1 outline-[var(--border)] bg-[var(--background)] flex flex-col"`
+- `src/pages/ColorHarmonyPage.tsx:278` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">`
+- `src/pages/PrizmAiPage.tsx:635` — `className="flex-1 min-w-0 flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden h-[calc(100dvh-11rem)] min-h-[34rem]"`
+- `src/pages/PrizmAiPage.tsx:701` — `<span className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center mb-4">`
+- `src/pages/PrizmAiPage.tsx:719` — `className="max-h-48 w-auto rounded-2xl border border-[var(--border)] ml-auto object-contain"`
+- `src/pages/PrizmAiPage.tsx:722` — `<div className="rounded-2xl rounded-br-md px-4 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap select-text bg-[var(--accent)] text-[var(--accent-contrast)]">`
+- `src/pages/PrizmAiPage.tsx:735` — `className={`p-3.5 rounded-2xl border text-sm ${`
+- `src/pages/PrizmAiPage.tsx:773` — `<div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] prizm-ui-noselect">`
+- `src/pages/PrizmAiPage.tsx:937` — `<div className="flex items-end gap-2 rounded-2xl bg-[var(--panel)] focus-within:border-[var(--accent)] p-1.5 pl-2">`
+- `src/pages/PrizmAiPage.tsx:999` — `className="xl:w-[22rem] shrink-0 rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col overflow-hidden xl:h-[calc(100dvh-11rem)] xl:min-h-[34rem]"`
+- `src/pages/PrizmAiPage.tsx:1059` — `<div key={sug.title} className="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2">`
+- `src/pages/PrizmAiPage.tsx:1149` — `<div className="p-3 rounded-2xl bg-[var(--panel)] space-y-2.5">`
+- `src/pages/SettingsPage.tsx:154` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-6">`
+- `src/pages/SettingsPage.tsx:194` — `className={`p-3 rounded-2xl border text-left transition-all cursor-pointer prizm-ui-noselect ${`
+- `src/pages/SettingsPage.tsx:227` — `className={`p-4 rounded-2xl border transition-all flex flex-wrap items-center justify-between gap-4 ${`
+- `src/pages/SettingsPage.tsx:235` — `className="w-12 h-12 rounded-2xl border border-white/15 shrink-0 shadow-sm"`
+- `src/pages/SettingsPage.tsx:306` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">`
+- `src/pages/SettingsPage.tsx:353` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">`
+- `src/pages/SettingsPage.tsx:380` — `className={`p-3 rounded-2xl border text-left transition-all cursor-pointer prizm-ui-noselect ${`
+- `src/pages/SettingsPage.tsx:405` — `<div className="p-4 rounded-2xl bg-[var(--panel)] flex flex-col justify-between gap-3">`
+- `src/pages/SettingsPage.tsx:455` — `<div className="p-4 rounded-2xl bg-[var(--panel)] flex flex-col justify-between gap-3">`
+- `src/pages/SettingsPage.tsx:503` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">`
+- `src/pages/SettingsPage.tsx:544` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">`
+- `src/pages/SettingsPage.tsx:570` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">`
+- `src/pages/SettingsPage.tsx:604` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">`
+- `src/pages/SettingsPage.tsx:622` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">`
+- `src/pages/SettingsPage.tsx:643` — `<div className="divide-y divide-[var(--border)] rounded-2xl bg-[var(--background)]">`
+- `src/pages/ColorPairingPage.tsx:133` — `className="rounded-2xl outline outline-1 -outline-offset-1 outline-[var(--border)] bg-[var(--surface)] overflow-hidden"`
+- `src/pages/ColorPairingPage.tsx:175` — `className="rounded-2xl border-2 border-dashed border-[var(--border)] hover:border-[var(--accent)] bg-[var(--surface)]/50 min-h-[140px] flex flex-col items-center justify-center gap-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors cursor-pointer prizm-ui-noselect"`
+- `src/pages/ColorPairingPage.tsx:188` — `className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4"`
+- `src/pages/ColorPairingPage.tsx:209` — `className="p-4 rounded-2xl flex items-center justify-between select-text bg-[var(--panel)]"`
+- `src/pages/MessagesPage.tsx:248` — `className="w-8 h-8 rounded-lg border border-white/20 shrink-0 shadow-inner"`
+- `src/pages/MessagesPage.tsx:286` — `<div className="flex h-7 rounded-lg overflow-hidden border border-white/10">`
+- `src/pages/MessagesPage.tsx:389` — `<div className="flex h-5 rounded-md overflow-hidden border border-white/10">`
+- `src/pages/MessagesPage.tsx:1609` — `<div className="max-w-2xl mx-auto rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-8 text-center space-y-4">`
+- `src/pages/MessagesPage.tsx:1691` — `<div className="absolute left-0 right-0 mt-1.5 z-30 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl overflow-hidden max-h-64 overflow-y-auto">`
+- `src/pages/MessagesPage.tsx:1731` — `<div className="rounded-2xl border border-sky-400/40 bg-sky-500/10 px-4 py-3 text-xs text-[var(--text)] flex flex-wrap items-center justify-between gap-2">`
+- `src/pages/MessagesPage.tsx:1751` — `className="rounded-2xl border border-amber-400/40 bg-amber-500/10 px-4 py-3.5 space-y-2.5"`
+- `src/pages/MessagesPage.tsx:1805` — `? 'md:col-span-5 lg:col-span-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] p-2.5 flex flex-col gap-2.5 min-h-0 max-h-[40%] md:max-h-none shrink-0'`
+- `src/pages/MessagesPage.tsx:1806` — `: 'lg:col-span-4 xl:col-span-3 rounded-3xl bg-[var(--surface)] border border-[var(--border)] p-3 flex flex-col gap-3 min-h-0 max-h-[70dvh] lg:max-h-none'`
+- `src/pages/MessagesPage.tsx:1899` — `className={`w-full px-2.5 py-2.5 rounded-2xl text-left transition-colors cursor-pointer flex items-center gap-3 min-h-10 ${`
+- `src/pages/MessagesPage.tsx:1961` — `? 'md:col-span-7 lg:col-span-8 flex-1 md:flex-none rounded-2xl bg-[var(--background)] border border-[var(--border)] flex flex-col overflow-hidden min-h-0'`
+- `src/pages/MessagesPage.tsx:1962` — `: 'lg:col-span-8 xl:col-span-9 rounded-3xl bg-[var(--surface)] border border-[var(--border)] flex flex-col overflow-hidden min-h-0 h-[75dvh] lg:h-auto'`
+- `src/pages/MessagesPage.tsx:2048` — `className="absolute right-0 top-full mt-1.5 z-30 w-60 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-1.5"`
+- `src/pages/MessagesPage.tsx:2279` — `className="w-3 h-3 rounded-sm border border-white/20"`
+- `src/pages/MessagesPage.tsx:2732` — `className="absolute bottom-full left-0 mb-1.5 z-20 w-64 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl p-1"`
+- `src/pages/MessagesPage.tsx:2918` — `className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"`
+- `src/pages/MessagesPage.tsx:2923` — `<div className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-6 space-y-4">`
+- `src/pages/QuickCreatePage.tsx:129` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">`
+- `src/pages/QuickCreatePage.tsx:242` — `className="prizm-flip-face rounded-2xl border border-[var(--border)] p-5 flex flex-col justify-between text-left shadow-md cursor-pointer prizm-ui-noselect"`
+- `src/pages/QuickCreatePage.tsx:258` — `<div className="prizm-flip-face prizm-flip-back rounded-2xl border border-[var(--accent)] bg-[var(--surface)] p-4 flex flex-col justify-between shadow-xl">`
+- `src/pages/ColorCatalogPage.tsx:139` — `className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm prizm-ui-noselect"`
+- `src/pages/ColorCatalogPage.tsx:146` — `className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl prizm-modal-enter"`
+- `src/pages/ColorCatalogPage.tsx:315` — `<span className="w-3.5 h-3.5 rounded-sm bg-[#0F172A] border border-white/20 shrink-0" />`
+- `src/pages/PaletteOfTheDayPage.tsx:288` — `<div className="rounded-3xl overflow-hidden border border-[var(--border)] shadow-xl bg-[var(--surface)]">`
+- `src/pages/PaletteOfTheDayPage.tsx:301` — `className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider backdrop-blur-md"`
+- `src/pages/PaletteOfTheDayPage.tsx:365` — `className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] overflow-hidden flex flex-col justify-between"`
+- `src/pages/PaletteOfTheDayPage.tsx:437` — `<div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3">`
+- `src/pages/ColorExplorerPage.tsx:177` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-lg">`
+- `src/pages/ColorExplorerPage.tsx:229` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">`
+- `src/pages/ColorExplorerPage.tsx:349` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">`
+- `src/pages/ColorExplorerPage.tsx:396` — `className="rounded-2xl overflow-hidden outline outline-1 -outline-offset-1 outline-[var(--border)] hover:border-[var(--accent)] transition-colors bg-[var(--background)]"`
+- `src/pages/ColorExplorerPage.tsx:424` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-5">`
+- `src/pages/ColorExplorerPage.tsx:480` — `className="w-8 h-8 rounded-lg shrink-0 border border-white/10"`
+- `src/pages/ColorExplorerPage.tsx:498` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">`
+- `src/pages/ColorExplorerPage.tsx:514` — `className="rounded-2xl overflow-hidden outline outline-1 -outline-offset-1 outline-[var(--border)] bg-[var(--background)]"`
+- `src/pages/ColorExplorerPage.tsx:532` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">`
+- `src/pages/ColorExplorerPage.tsx:536` — `<div className="divide-y divide-[var(--border)] rounded-2xl bg-[var(--background)]">`
+- `src/pages/ColorExplorerPage.tsx:575` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/pages/ColorExplorerPage.tsx:581` — `className="w-14 h-14 rounded-2xl shrink-0 shadow-sm bg-[var(--panel)]"`
+- `src/pages/ColorExplorerPage.tsx:594` — `<div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-2.5 text-xs">`
+- `src/pages/ColorExplorerPage.tsx:624` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 prizm-ui-noselect">`
+- `src/pages/ColorExplorerPage.tsx:645` — `<div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5 prizm-ui-noselect">`
+- `src/components/Topbar.tsx:720` — `} max-h-[calc(100vh-5rem)] overflow-y-auto rounded-b-2xl border border-t-0 border-[var(--border)] bg-[var(--surface)] shadow-2xl`}`
+- `src/components/Topbar.tsx:821` — `className="absolute right-0 top-full w-64 max-w-[calc(100vw-1.5rem)] rounded-b-2xl rounded-tl-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl p-2"`
+- `src/components/Topbar.tsx:879` — `className="lg:hidden fixed inset-x-0 top-14 z-50 max-h-[calc(100dvh-3.5rem)] overflow-y-auto bg-[var(--surface)] border-b border-[var(--border)] shadow-2xl"`
+- `src/components/Topbar.tsx:886` — `<div key={cat.id} className="rounded-2xl border border-[var(--border)] bg-[var(--background)]">`
+- `src/components/Topbar.tsx:892` — `className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left cursor-pointer rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"`
+- `src/components/AnnouncementBanner.tsx:183` — `className="w-6 h-6 rounded-md border border-white/20 shadow-xs hover:scale-110 transition-transform cursor-pointer"`
+- `src/components/AnnouncementBanner.tsx:208` — `className="p-1.5 rounded-lg border border-white/15 hover:bg-white/10 transition-colors cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"`
+- `src/components/AnnouncementBanner.tsx:225` — `className={`rounded-2xl border shadow-sm transition-colors ${paddingClass}`}`
+- `src/components/AnnouncementBanner.tsx:287` — `className="w-3.5 h-3.5 rounded-sm border border-white/20 shrink-0"`
+- `src/components/AnnouncementBanner.tsx:360` — `className="p-1.5 rounded-lg border border-white/15 hover:bg-white/10 transition-colors shrink-0 cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"`
+- `src/utils/prizmIntelligence.ts:1271` — ``  backdrop-filter: blur(16px) saturate(140%);`,`
+- `src/components/messages/ForwardMessageModal.tsx:56` — `className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"`
+- `src/components/messages/ForwardMessageModal.tsx:64` — `<div className="w-full max-w-md max-h-[80vh] rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl flex flex-col overflow-hidden prizm-modal-enter">`
+- `src/components/messages/MessagesQuickModal.tsx:67` — `className="fixed inset-0 z-[55] flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-sm"`
+- `src/components/messages/MessagesQuickModal.tsx:75` — `className="w-full max-w-5xl h-[min(46rem,calc(100dvh-1.5rem))] sm:h-[min(46rem,calc(100dvh-3rem))] rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl flex flex-col overflow-hidden prizm-modal-enter"`
+- `src/components/messages/DmMessageBubble.tsx:126` — `className={`absolute -top-4 ${isMine ? 'right-2' : 'left-2'} z-10 flex items-center gap-0.5 p-0.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-lg transition-opacity ${`
+- `src/components/messages/DmMessageBubble.tsx:186` — `className={`rounded-2xl px-4 py-2.5 border transition-shadow ${`
+- `src/components/messages/MessageContextMenu.tsx:95` — `className="z-[310] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl p-1.5 prizm-ui-noselect prizm-modal-enter"`
+- `src/components/home/ScreenshotGallery.tsx:43` — `<figure className="group rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--surface)]">`
+- `src/components/media/ImageViewer.tsx:108` — `className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"`
+- `src/components/media/ImageViewer.tsx:128` — `className="max-w-full max-h-full object-contain select-none rounded-md shadow-2xl"`
+- `src/components/media/ImageViewer.tsx:136` — `className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 border border-white/20 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"`
+- `src/components/media/ImageViewer.tsx:144` — `className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 border border-white/20 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"`
+- `src/components/media/EmojiPicker.tsx:95` — `className="z-[320] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl flex flex-col overflow-hidden prizm-modal-enter"`
+- `src/components/admin/AdminSafetyPanels.tsx:92` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/components/admin/AdminSafetyPanels.tsx:155` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/components/admin/OwnerDataExportPanel.tsx:133` — `className="rounded-2xl border border-[var(--crown-gold)]/35 bg-[var(--surface)] p-4 sm:p-5 space-y-4"`
+- `src/components/admin/AuditLogCalendar.tsx:212` — `className="z-[300] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl p-3 space-y-2 prizm-ui-noselect prizm-modal-enter"`
+- `src/components/admin/AdminBadgesTab.tsx:329` — `<div className="lg:col-span-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/components/admin/AdminBadgesTab.tsx:459` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/components/admin/AdminBadgesTab.tsx:546` — `className="w-4 h-4 rounded-sm border border-white/20"`
+- `src/components/admin/AdminBadgesTab.tsx:622` — `className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"`
+- `src/components/admin/AdminBadgesTab.tsx:640` — `className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"`
+- `src/components/admin/AdminBadgesTab.tsx:698` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/components/about/AboutIllustrations.tsx:97` — `className="absolute w-12 h-12 -ml-6 -mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-md flex items-center justify-center prizm-about-counter-orbit"`
+- `src/components/about/AboutIllustrations.tsx:106` — `<div className="absolute inset-[34%] rounded-[28%] bg-[var(--surface)] border border-[var(--border)] shadow-xl flex flex-col items-center justify-center gap-1 prizm-about-pulse">`
+- `src/components/about/AboutIllustrations.tsx:136` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-lg overflow-hidden" role="img" aria-label={label}>`
+- `src/components/about/AboutIllustrations.tsx:221` — `className={`rounded-2xl border bg-[var(--surface)] shadow-lg overflow-hidden ${`
+- `src/components/about/AboutIllustrations.tsx:359` — `<div className="w-24 h-20 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-md flex items-center justify-center">`
+- `src/components/feed/ExpandedPostView.tsx:170` — `className="relative group flex-1 min-h-[16rem] lg:min-h-0 flex items-center justify-center rounded-2xl overflow-hidden bg-black/30 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"`
+- `src/components/feed/ExpandedPostView.tsx:208` — `className="m-4 sm:m-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-sm"`
+- `src/components/feed/ExpandedPostView.tsx:216` — `className="mx-4 sm:mx-6 mb-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden"`
+- `src/components/profile/PublicProfileView.tsx:195` — `<section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">`
+- `src/components/profile/PublicProfileView.tsx:316` — `<section className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center space-y-2 prizm-ui-noselect">`
+- `src/components/profile/PublicProfileView.tsx:329` — `<section className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">`
+- `src/components/profile/PublicProfileView.tsx:385` — `<section className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">`
+- `src/components/profile/PublicProfileView.tsx:396` — `className="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-1.5"`
+- `src/components/profile/ChangePasswordCard.tsx:127` — `className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3"`
+- `src/components/profile/ProfileSearchBar.tsx:102` — `<div className="absolute z-30 left-0 right-0 mt-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl max-h-72 overflow-y-auto">`
+- `src/components/ai/AiMarkdown.tsx:143` — `<span className="w-2.5 h-2.5 rounded-sm border border-white/20" style={{ backgroundColor: hex }} />`
+- `src/components/ui/CustomSelect.tsx:85` — `className="absolute z-50 left-0 right-0 mt-1.5 max-h-60 overflow-y-auto rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-2xl p-1 prizm-modal-enter prizm-ui-noselect"`
+- `src/components/ui/AvatarCropModal.tsx:432` — `className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm prizm-ui-noselect"`
+- `src/components/ui/AvatarCropModal.tsx:447` — `className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-5 sm:p-6 prizm-modal-enter"`
+- `src/components/ui/AvatarCropModal.tsx:493` — `className="w-full max-w-[304px] aspect-square overflow-hidden relative rounded-2xl bg-[#090D16] border border-[var(--border)] select-none touch-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"`
+- `src/components/ui/AvatarCropModal.tsx:573` — `<div className="w-full rounded-2xl bg-[var(--panel)] p-3.5 space-y-2">`
+- `src/components/ui/AvatarCropModal.tsx:629` — `<div className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-[var(--panel)] border border-[var(--border)]">`
+- `src/components/ui/PremiumCheckoutModal.tsx:233` — `className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-sm prizm-modal-enter prizm-ui-noselect"`
+- `src/components/ui/PremiumCheckoutModal.tsx:237` — `className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-5 sm:p-7"`
+- `src/components/ui/PremiumCheckoutModal.tsx:243` — `<div className="p-2.5 rounded-2xl bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] shrink-0">`
+- `src/components/ui/PremiumCheckoutModal.tsx:270` — `<div className="inline-grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[var(--panel)] w-full sm:w-auto">`
+- `src/components/ui/PremiumCheckoutModal.tsx:295` — `<div className="mt-4 p-3.5 rounded-2xl bg-[var(--panel)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3">`
+- `src/components/ui/PremiumCheckoutModal.tsx:314` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 flex flex-col justify-between space-y-5">`
+- `src/components/ui/PremiumCheckoutModal.tsx:372` — `<div className="rounded-2xl border-2 border-[var(--crown-gold)]/70 bg-[var(--background)] p-5 flex flex-col justify-between space-y-5 relative shadow-lg">`
+- `src/components/ui/AuthPromptModal.tsx:299` — `className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"`
+- `src/components/ui/AuthPromptModal.tsx:306` — `className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-6 prizm-modal-enter"`
+- `src/components/ui/AccountModerationOverlays.tsx:17` — `className="mx-4 mt-4 lg:mx-8 rounded-2xl border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"`
+- `src/components/ui/AccountModerationOverlays.tsx:97` — `className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"`
+- `src/components/ui/AccountModerationOverlays.tsx:102` — `<div className="w-full max-w-lg rounded-3xl bg-[var(--surface)] border border-red-500/40 shadow-2xl p-6 sm:p-8 prizm-modal-enter">`
+- `src/components/ui/AccountModerationOverlays.tsx:104` — `<div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 bg-red-500/15 text-red-400 border border-red-500/30">`
+- `src/components/ui/AccountModerationOverlays.tsx:125` — `<div className="mt-5 rounded-2xl bg-[var(--panel)] border border-[var(--border)] p-4">`
+- `src/components/ui/AccountModerationOverlays.tsx:185` — `className="fixed inset-0 z-[115] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"`
+- `src/components/ui/AccountModerationOverlays.tsx:190` — `<div className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-amber-500/45 shadow-2xl p-6 prizm-modal-enter">`
+- `src/components/ui/ConfirmModal.tsx:19` — `className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"`
+- `src/components/ui/ConfirmModal.tsx:26` — `className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-6 prizm-modal-enter"`
+- `src/components/ui/CookieConsentBanner.tsx:48` — `className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-lg z-50 bg-[var(--panel)] border border-[var(--border)] rounded-2xl shadow-2xl p-4 sm:p-5 prizm-toast-enter prizm-ui-noselect"`
+- `src/components/ui/ColorPickerModal.tsx:116` — `className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"`
+- `src/components/ui/ColorPickerModal.tsx:123` — `className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-6 prizm-modal-enter"`
+- `src/components/ui/PostCommentsModal.tsx:471` — `<div className="absolute right-0 mt-1 w-32 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-xl py-1 z-20">`
+- `src/components/ui/PostCommentsModal.tsx:601` — `className="rounded-2xl border border-[var(--border)] bg-[var(--background)]/70 p-3.5"`
+- `src/components/ui/PostCommentsModal.tsx:730` — `className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"`
+- `src/components/ui/PostCommentsModal.tsx:737` — `className="w-full max-w-2xl max-h-[86vh] rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl flex flex-col overflow-hidden prizm-modal-enter"`
+- `src/components/ui/StaffPostStylePicker.tsx:198` — `<div className="rounded-2xl border border-[var(--border)] bg-[var(--background)]/75 p-4 space-y-3">`
+- `src/components/ui/StaffPostStylePicker.tsx:265` — `className="w-3.5 h-3.5 rounded-sm border border-white/20"`
+- `src/components/ui/ToastContainer.tsx:32` — `className="pointer-events-auto prizm-toast-enter flex items-center gap-3 px-4 py-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-2xl text-sm text-[var(--text)]"`
+- `src/components/ui/BadgeTooltip.tsx:93` — `className="pointer-events-none z-[300] px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg"`
+- `src/components/ui/NotificationBell.tsx:172` — `className="absolute right-0 top-full w-[22rem] max-w-[calc(100vw-1.5rem)] rounded-b-2xl rounded-tl-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl overflow-hidden z-50"`
+- `src/components/ui/BugReportButton.tsx:90` — `className="z-[300] rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl p-1.5 prizm-ui-noselect prizm-modal-enter"`
+- `src/components/ui/BugReportButton.tsx:201` — `className="pointer-events-none z-[300] px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg"`
+- `src/components/ui/ColorMixerModal.tsx:118` — `className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"`
+- `src/components/ui/ColorMixerModal.tsx:125` — `className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-6 sm:p-8 prizm-modal-enter"`
+- `src/components/ui/ColorMixerModal.tsx:130` — `<div className="w-11 h-11 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">`
+- `src/components/ui/ColorMixerModal.tsx:154` — `<div className="lg:col-span-5 flex flex-col justify-between rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--background)]">`
+- `src/components/ui/ColorMixerModal.tsx:199` — `className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center gap-3"`
+- `src/components/ui/ColorMixerModal.tsx:247` — `<div className="p-4 rounded-2xl bg-[var(--panel)]">`
+- `src/components/ui/KeyboardShortcutsModal.tsx:13` — `className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"`
+- `src/components/ui/KeyboardShortcutsModal.tsx:20` — `className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl prizm-modal-enter"`
+- `src/components/ui/ComingSoonView.tsx:35` — `<div className="w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 shadow-xl text-center space-y-5">`
+- `src/components/ui/ComingSoonView.tsx:36` — `<div className="mx-auto w-16 h-16 rounded-2xl bg-[var(--panel)] border border-[var(--border)] flex items-center justify-center relative overflow-hidden">`
+- `src/components/ui/UnderConstructionView.tsx:32` — `<div className="w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 shadow-xl text-center space-y-5">`
+- `src/components/ui/UnderConstructionView.tsx:33` — `<div className="mx-auto w-16 h-16 rounded-2xl bg-[var(--panel)] border border-[var(--border)] flex items-center justify-center relative overflow-hidden">`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:288` — `<header className="sticky top-0 z-30 border-b border-[var(--portal-border)] bg-[var(--portal-surface)]/92 backdrop-blur-md">`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:467` — `<div className="w-full max-w-md rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-8 text-center shadow-sm">`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:482` — `<div className="portal-stagger-in w-full max-w-2xl rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm overflow-hidden">`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:305` — `<div className="portal-hero-shimmer rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm">`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:395` — `className="h-64 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-5 animate-pulse space-y-3"`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:404` — `<div className="rounded-2xl border border-[var(--portal-border)] bg-rose-50 p-6 flex flex-wrap items-center justify-between gap-3">`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:416` — `<div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-8 text-center space-y-2">`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:441` — `className="portal-card-hover portal-stagger-in rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] flex flex-col overflow-hidden shadow-xs"`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:573` — `className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-5 bg-slate-900/55 backdrop-blur-xs"`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:577` — `className="portal-modal-enter w-full max-w-4xl max-h-[90vh] flex flex-col rounded-3xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-2xl overflow-hidden"`
+- `src/pages/developer-portal/IdeEditorSkeleton.tsx:61` — `<div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-3.5 sm:p-4 shadow-sm flex items-center justify-between gap-3 min-h-[64px]">`
+- `src/pages/developer-portal/IdeEditorSkeleton.tsx:69` — `<div className="xl:col-span-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm flex flex-col overflow-hidden min-h-[540px]">`
+- `src/pages/developer-portal/IdeEditorSkeleton.tsx:81` — `<div className="xl:col-span-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm min-h-[540px] p-3">`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:481` — `<div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:577` — `<div className="xl:col-span-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm flex flex-col overflow-hidden min-h-[540px]">`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:685` — `<div className="xl:col-span-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm flex flex-col overflow-hidden min-h-[540px]">`
+
+### Motion
+
+Total hits: 27
+
+- `src/index.css:715` — `.prizm-badge-marquee {`
+- `src/index.css:724` — `animation: prizm-badge-scroll var(--marquee-duration, 32s) linear infinite;`
+- `src/index.css:726` — `.prizm-badge-marquee:hover .prizm-badge-track,`
+- `src/index.css:727` — `.prizm-badge-marquee:focus-within .prizm-badge-track {`
+- `src/index.css:742` — `.prizm-badge-marquee { -webkit-mask-image: none; mask-image: none; }`
+- `src/App.tsx:496` — `className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/90 text-white border border-white/30 text-xs font-semibold shadow-2xl hover:bg-black cursor-pointer transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"`
+- `src/App.tsx:499` — `<span className="w-2.5 h-2.5 rounded-full bg-[var(--crown-gold)] animate-pulse" />`
+- `src/pages/FeedPage.tsx:222` — `if (!el || !nextCursor || typeof IntersectionObserver === 'undefined') return;`
+- `src/pages/FeedPage.tsx:223` — `const io = new IntersectionObserver(`
+- `src/pages/DeveloperPage.tsx:249` — `className="w-8 h-8 rounded-lg border border-[var(--border)] shrink-0 cursor-pointer hover:scale-105 transition-transform flex items-center justify-center"`
+- `src/pages/DesignPreviewPage.tsx:195` — `className="w-10 h-10 rounded-xl border border-[var(--border)] hover:border-[var(--accent)] shrink-0 cursor-pointer transition-transform hover:scale-105"`
+- `src/pages/ColorOfTheDayPage.tsx:255` — `<div className="h-8 w-64 rounded-xl bg-[var(--surface)] border border-[var(--border)] animate-pulse" />`
+- `src/pages/ColorOfTheDayPage.tsx:256` — `<div className="h-4 w-96 max-w-full rounded-lg bg-[var(--surface)] border border-[var(--border)] animate-pulse" />`
+- `src/pages/ColorOfTheDayPage.tsx:258` — `<div className="h-72 rounded-3xl bg-[var(--surface)] border border-[var(--border)] animate-pulse" />`
+- `src/pages/ColorOfTheDayPage.tsx:260` — `<div className="h-44 rounded-3xl bg-[var(--surface)] border border-[var(--border)] animate-pulse" />`
+- `src/pages/ColorOfTheDayPage.tsx:261` — `<div className="h-44 rounded-3xl bg-[var(--surface)] border border-[var(--border)] animate-pulse" />`
+- `src/pages/ColorExplorerPage.tsx:635` — `className={`h-10 rounded-xl border transition-transform hover:scale-105 cursor-pointer prizm-ui-noselect ${`
+- `src/components/Topbar.tsx:586` — `className={`${sizeClass} rounded-[20%] bg-[var(--panel)] border border-[var(--border)] animate-pulse motion-reduce:animate-none shrink-0`}`
+- `src/components/Topbar.tsx:609` — `className={`sticky top-0 z-40 w-full h-14 lg:h-16 border-b prizm-ui-noselect transition-colors duration-300 motion-reduce:transition-none ${`
+- `src/components/home/FeaturedBadgesStrip.tsx:315` — `<div className="prizm-badge-marquee" style={{ ['--marquee-duration' as string]: `${durationSeconds}s` }}>`
+- `src/components/home/ScreenshotGallery.tsx:57` — `className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"`
+- `src/components/about/Reveal.tsx:6` — `* With "reduce motion" (or no IntersectionObserver) the content is simply shown.`
+- `src/components/about/Reveal.tsx:30` — `if (reduce || typeof IntersectionObserver === 'undefined') {`
+- `src/components/about/Reveal.tsx:40` — `const io = new IntersectionObserver(`
+- `src/components/ui/ColorMixerModal.tsx:205` — `className="w-11 h-11 rounded-xl border border-[var(--border)] shadow-sm cursor-pointer transition-transform hover:scale-105"`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:395` — `className="h-64 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-5 animate-pulse space-y-3"`
+- `src/pages/developer-portal/IdeEditorSkeleton.tsx:43` — `className="h-2 rounded bg-[var(--portal-surface-muted)] motion-safe:animate-pulse"`
+
+### Type tricks
+
+Total hits: 106
+
+- `src/index.css:34` — `--tracking-wide: 0em;`
+- `src/index.css:35` — `--tracking-wider: 0em;`
+- `src/index.css:36` — `--tracking-widest: 0em;`
+- `src/index.css:980` — `text-wrap: balance;`
+- `src/pages/FeedPage.tsx:593` — `<span className="px-1.5 py-0.5 rounded bg-black/55 text-white text-xs uppercase tracking-wider">`
+- `src/pages/FeedPage.tsx:1111` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/pages/DeveloperPage.tsx:1335` — `<h1 className="text-xl sm:text-2xl font-bold text-[var(--text)] tracking-tight">`
+- `src/pages/DeveloperPage.tsx:3793` — `<span className="px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">`
+- `src/pages/DeveloperPage.tsx:3887` — `<h3 className="sticky top-0 z-10 -mx-1 px-1 py-1 bg-[var(--surface)] text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center justify-between gap-2">`
+- `src/pages/DesignPreviewPage.tsx:136` — `<h2 id="design-presets-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/pages/DesignPreviewPage.tsx:171` — `<span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-[var(--accent)]">`
+- `src/pages/DesignPreviewPage.tsx:242` — `className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"`
+- `src/pages/DesignPreviewPage.tsx:284` — `<div className="text-xs font-bold uppercase tracking-wider opacity-70">`
+- `src/pages/UpdatesPage.tsx:234` — `<h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)] tracking-tight">Updates</h1>`
+- `src/pages/ColorOfTheDayPage.tsx:326` — `<span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip">`
+- `src/pages/ColorOfTheDayPage.tsx:357` — `<h2 className="text-3xl sm:text-4xl font-bold tracking-tight select-text">`
+- `src/pages/ColorOfTheDayPage.tsx:425` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ColorOfTheDayPage.tsx:456` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ColorOfTheDayPage.tsx:465` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ColorOfTheDayPage.tsx:474` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ColorOfTheDayPage.tsx:484` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ImageEyedropperPage.tsx:903` — `<span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/pages/ImageEyedropperPage.tsx:954` — `<div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider prizm-ui-noselect">`
+- `src/pages/ImageEyedropperPage.tsx:958` — `<div className="text-2xl font-mono font-bold tracking-tight select-text">`
+- `src/pages/ImageEyedropperPage.tsx:976` — `<span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mr-2 prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:653` — `<div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/pages/ProfilePage.tsx:754` — `<div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:763` — `<div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:772` — `<div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:781` — `<div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:919` — `<span className="text-xs font-mono uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/pages/ProfilePage.tsx:1052` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:1089` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ProfilePage.tsx:1312` — `<div className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/pages/ProfilePage.tsx:1315` — `<div className="text-2xl font-mono font-bold text-[var(--accent)] tracking-widest mt-1 select-text">`
+- `src/pages/ProfilePage.tsx:1339` — `className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-center text-base tracking-widest text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"`
+- `src/pages/ColorHarmonyPage.tsx:179` — `<span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/pages/SettingsPage.tsx:207` — `<span className="px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)]">`
+- `src/pages/SettingsPage.tsx:212` — `<span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-contrast)]">`
+- `src/pages/SettingsPage.tsx:389` — `<span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">`
+- `src/pages/SettingsPage.tsx:640` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">`
+- `src/pages/MessagesPage.tsx:371` — `<span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">`
+- `src/pages/MessagesPage.tsx:1654` — `<h1 className="text-2xl font-bold text-[var(--text)] tracking-tight">Messages</h1>`
+- `src/pages/MessagesPage.tsx:1845` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] px-1">`
+- `src/pages/MessagesPage.tsx:2050` — `<div className="px-2.5 pt-1.5 pb-1 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/MessagesPage.tsx:2164` — `<span className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/pages/QuickCreatePage.tsx:245` — `<div className="flex items-center justify-between w-full text-xs font-bold uppercase tracking-wider">`
+- `src/pages/QuickCreatePage.tsx:250` — `<div className="text-2xl font-mono font-bold tracking-tight">{hex}</div>`
+- `src/pages/ColorCatalogPage.tsx:157` — `<span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip">`
+- `src/pages/ColorCatalogPage.tsx:187` — `className="text-2xl sm:text-3xl font-bold tracking-tight select-text"`
+- `src/pages/ColorCatalogPage.tsx:212` — `<div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2 prizm-ui-noselect">`
+- `src/pages/ColorCatalogPage.tsx:224` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ColorCatalogPage.tsx:258` — `<div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">`
+- `src/pages/ColorCatalogPage.tsx:267` — `<div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">`
+- `src/pages/ColorCatalogPage.tsx:277` — `<div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">`
+- `src/pages/ColorCatalogPage.tsx:289` — `<div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">`
+- `src/pages/ColorCatalogPage.tsx:299` — `<div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2 prizm-ui-noselect">`
+- `src/pages/PaletteOfTheDayPage.tsx:221` — `<h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text)]">`
+- `src/pages/PaletteOfTheDayPage.tsx:301` — `className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider backdrop-blur-md"`
+- `src/pages/PaletteOfTheDayPage.tsx:324` — `<div className="text-lg font-bold tracking-tight leading-snug">`
+- `src/pages/ColorExplorerPage.tsx:186` — `<span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip prizm-ui-noselect">`
+- `src/pages/ColorExplorerPage.tsx:194` — `<div className="text-4xl sm:text-5xl font-mono font-bold tracking-tight select-text">`
+- `src/pages/ColorExplorerPage.tsx:208` — `<div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ColorExplorerPage.tsx:576` — `<h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/pages/ColorExplorerPage.tsx:625` — `<h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-3 prizm-ui-noselect">`
+- `src/pages/ColorExplorerPage.tsx:646` — `<h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2 prizm-ui-noselect">`
+- `src/pages/ContrastCheckerPage.tsx:134` — `<p className="mt-1 font-[family-name:var(--font-display)] font-bold text-[var(--text)] text-6xl sm:text-7xl leading-none tracking-tight tabular-nums">`
+- `src/components/Topbar.tsx:411` — `className="px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide leading-none bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/35"`
+- `src/components/AnnouncementBanner.tsx:153` — `className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium uppercase tracking-wider border"`
+- `src/components/AnnouncementBanner.tsx:232` — `className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium uppercase tracking-wider border"`
+- `src/components/AnnouncementBanner.tsx:250` — `className={`font-medium tracking-tight leading-snug ${titleClass} ${`
+- `src/styles/home.css:40` — `text-wrap: balance;`
+- `src/components/home/ScreenshotGallery.tsx:73` — `className="shrink-0 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[var(--accent)] hover:underline cursor-pointer focus:outline-none focus-visible:underline prizm-ui-noselect"`
+- `src/components/media/EmojiPicker.tsx:148` — `<div className="px-1 pb-1 text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/components/media/ImageGallery.tsx:85` — `<span className="absolute inset-0 bg-black/55 flex items-center justify-center text-white text-2xl sm:text-3xl font-bold tracking-tight prizm-ui-noselect">`
+- `src/components/admin/AdminBadgesTab.tsx:386` — `<span className="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] shrink-0">`
+- `src/components/admin/AdminBadgesTab.tsx:465` — `<span className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/components/admin/AdminBadgesTab.tsx:622` — `className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"`
+- `src/components/admin/AdminBadgesTab.tsx:640` — `className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"`
+- `src/components/about/AboutIllustrations.tsx:113` — `<span className="text-xs font-bold tracking-wide text-[var(--text)]">Prizm</span>`
+- `src/components/about/AboutIllustrations.tsx:350` — `<span className="text-2xl font-bold tracking-tight prizm-about-wordmark">Prizm</span>`
+- `src/components/profile/PublicProfileView.tsx:345` — `<div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">`
+- `src/components/ai/AiMarkdown.tsx:159` — `<span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/components/ui/PremiumCheckoutModal.tsx:321` — `<span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">`
+- `src/components/ui/PremiumCheckoutModal.tsx:379` — `<span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/30">`
+- `src/components/ui/AuthPromptModal.tsx:405` — `<span className="font-mono font-medium tracking-wider">{simulatedResetCode}</span>`
+- `src/components/ui/AccountModerationOverlays.tsx:108` — `<div className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 mb-2">`
+- `src/components/ui/AccountModerationOverlays.tsx:126` — `<p className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-1">`
+- `src/components/ui/PrizmLogo.tsx:46` — `<span className="font-bold tracking-tight text-lg text-[var(--text)]">`
+- `src/components/ui/StaffPostStylePicker.tsx:139` — `className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border shrink-0"`
+- `src/components/ui/BadgeTooltip.tsx:93` — `className="pointer-events-none z-[300] px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg"`
+- `src/components/ui/BugReportButton.tsx:92` — `<div className="px-2.5 pt-1 pb-1.5 text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">`
+- `src/components/ui/BugReportButton.tsx:201` — `className="pointer-events-none z-[300] px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg"`
+- `src/components/ui/ColorMixerModal.tsx:159` — `<span className="text-xs font-medium uppercase tracking-widest opacity-80">`
+- `src/components/ui/ColorMixerModal.tsx:163` — `<div className="text-3xl font-mono font-bold tracking-tight">{mixedHex}</div>`
+- `src/components/ui/KeyboardShortcutsModal.tsx:50` — `<div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-2.5">`
+- `src/components/ui/ComingSoonView.tsx:43` — `<div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium uppercase tracking-wider bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-[var(--accent)]">`
+- `src/components/ui/ComingSoonView.tsx:47` — `<h1 className="text-xl sm:text-2xl font-bold text-[var(--text)] tracking-tight">{title}</h1>`
+- `src/components/ui/UnderConstructionView.tsx:60` — `<div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium uppercase tracking-wider bg-[var(--warning)]/12 border border-[var(--warning)]/30 text-[var(--warning)]">`
+- `src/components/ui/UnderConstructionView.tsx:64` — `<h1 className="text-xl sm:text-2xl font-bold text-[var(--text)] tracking-tight">{title}</h1>`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:307` — `<span className="text-sm font-bold tracking-tight text-[var(--portal-ink)] truncate">`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:310` — `<span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--portal-surface-muted)] text-[var(--portal-accent)] text-xs font-bold uppercase tracking-wider border border-[var(--portal-border)]">`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:484` — `<div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[var(--portal-surface)]/90 border border-[var(--portal-border)] text-[var(--portal-accent)] text-xs font-bold uppercase tracking-wider">`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:489` — `<h1 className="mt-4 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--portal-ink)]">`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:308` — `<h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--portal-ink)]">`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:452` — `<span className="inline-flex items-center gap-1.5 uppercase tracking-wider">`
+
+### Characters
+
+Total hits: 144
+
+- `index.html:6` — `<title>Prizm — Free Color Palette Generator &amp; Color Tools</title>`
+- `index.html:17` — `<meta property="og:title" content="Prizm — Free Color Palette Generator &amp; Color Tools" />`
+- `index.html:199` — `<!-- Launchpadly — Prizm Studios (icon). Their "icon" snippet, pointed at the live`
+- `src/index.css:1` — `/* Hallmark · v2.0.0 · redesign: full · theme: grid (deal: manual, Node unavailable) · genre: modern-minimal · posture: full-palette · modes: light+dark · hero: Poster, the overprint sheet (/) · nav: the project's mega-menu bar, restyled by tokens · footer: mast · imagery: screenshots 13 (existing captures of the product) · job: try · signature: today's Color of the Day printed as the hero field */`
+- `src/index.css:2` — `/* Hallmark · pre-emit critique: P4 H4 E3 S5 R4 V4 · weakest: E, sloplint and the render tier need Node, which this machine cannot run, so every gate was walked by hand and the stamp says so */`
+- `src/index.css:3` — `/* Hallmark · dropped from the home page: the scrolling badge strip (its directory links moved to the footer's Listed on row; the Google search and Microsoft Clarity pills left out because neither is a listing), the ripple canvas and the 8 icon cards · the owner asked for a full redesign that keeps only the idea */`
+- `src/index.css:4` — `/* Hallmark · hero-review: in-thread (no subagent) · 4 findings: overprint out of register, field too far right, caption touching the field edge, tabs wrapping to an orphan · 4 resolved */`
+- `src/index.css:5` — `/* Hallmark · pages: /about, /privacy, /terms and the 404 screen as Grid documents (src/styles/pages.css) · /about dropped its drawn illustrations (gate 80), the scroll reveals and the boxed cards; its text is the owner's, lightly edited for AI tells, with the closing line 'this is only the beginning' cut · legal wording unchanged · top bar: category dots and tinted icon tiles removed, current section marked in the mark red */`
+- `src/index.css:6` — `/* Hallmark · app screens (shape: app screen, scope: app): shared fixes on all 21 (display face on headings, transition-all limited to colour/opacity/transform, the repeated page-name label hidden) · recomposed so far: /contrast (the sample leads, results as one table, no toast on a visible fix) and /palette-maker (the palette as one strip, one primary action, grade figures parted by hairlines, sample copy rewritten) */`
+- `src/index.css:7` — `/* Hallmark · app screens, round 2: /gradient-generator (the gradient leads, its settings as a plain caption, sections parted by hairlines) and /catalog (larger swatches with no card, ink filters) recomposed; /explorer headings made plain · sitewide: 61 accent-filled primary buttons set in ink, 43 boxes nested in cards turned into borderless wells (gate 4), text under 12px raised to 12px (gate 75), plain headings and subtitles on 14 screens */`
+- `src/index.css:8` — `/* Hallmark · round 3 (all screens): sitewide copy sweep (282 Title Case labels to sentence case, 95 middle-dot strings, 36 dashes, glued arrows and emoji icons removed), weights limited to 400/500/700, 355 buttons given a 40px minimum and 67 icon buttons 40x40, 54 inputs labelled, remaining nested boxes turned into wells or outlines, slider no longer animates width/left, page entrances off, Developer Portal moved onto Grid tokens (shimmer wash, card lift and glow, stagger removed) · route audit`
+- `src/index.css:546` — `/* 3D Vertical Flip Swatch (Quick Create — Section 37) */`
+- `src/App.tsx:284` — `messages: 'Messages — Prizm',`
+- `src/App.tsx:285` — `updates: 'Updates — Prizm',`
+- `src/App.tsx:290` — `developer: 'Administrator Tools — Prizm',`
+- `src/App.tsx:344` — `title: `@${handle} — Prizm Profile`,`
+- `src/App.tsx:388` — `? `Profile · @${viewedProfileUsername}``
+- `src/pages/FeedPage.tsx:142` — `// Up to 5 images + 1 file (picked or pasted — both handled the same way).`
+- `src/pages/DeveloperPage.tsx:180` — `if (!value) return '—';`
+- `src/pages/DeveloperPage.tsx:649` — `// Reload tab data only when the tab or the admin's actual role/permissions change — NOT whenever`
+- `src/pages/DeveloperPage.tsx:1463` — `<span>{overviewData.dailyColor?.today?.hex || '—'}</span>`
+- `src/pages/DeveloperPage.tsx:2461` — `Date: {dailyColorData?.today?.pick_date || '—'}, Catalog eligible:{' '}`
+- `src/pages/DesignPreviewPage.tsx:67` — `// Preset colors get their names in the role pickers ("Prismarine · Aqua").`
+- `src/pages/DesignPreviewPage.tsx:137` — `Presets <span className="normal-case tracking-normal font-medium">· 6 colors, one per role</span>`
+- `src/pages/ProfilePage.tsx:909` — `{/* Change Password (separate form — HTML forms cannot be nested in the profile form) */}`
+- `src/pages/PrizmAiPage.tsx:158` — `// Over HTTP JSON, Infinity serializes as null — treat unlimited / null dailyLimit as '∞'`
+- `src/pages/PrizmAiPage.tsx:210` — `// Secondary Module 1: Base-Color Suggestions (Free · 0 credits)`
+- `src/pages/MessagesPage.tsx:484` — `// Attachments (picked or pasted — handled identically) awaiting send`
+- `src/pages/MessagesPage.tsx:958` — `// Only accepted friends' profiles can be shared — never your own, never strangers.`
+- `src/pages/MessagesPage.tsx:2501` — `name: `${gradColorA} → ${gradColorB}`,`
+- `src/pages/PaletteOfTheDayPage.tsx:42` — `* Slot 4 from N-3, and Slot 5 from N-4 — guaranteeing 5 distinct HEX codes.`
+- `src/pages/PaletteOfTheDayPage.tsx:340` — `<span>· 5 unique catalog slots (dark to light harmonic progression)</span>`
+- `src/data/designPreviewPresets.ts:2` — `* Design Preview presets: the five Palette Maker presets, each expanded to six colors — one per`
+- `src/data/seoPages.ts:24` — `title: 'Prizm — Free Color Palette Generator & Color Tools',`
+- `src/data/seoPages.ts:31` — `title: 'Color Explorer: HEX, RGB, HSL & OKLCH Converter — Prizm',`
+- `src/data/seoPages.ts:38` — `title: 'Color Harmony Generator & Interactive Color Wheel — Prizm',`
+- `src/data/seoPages.ts:45` — `title: 'Color Combination Finder: Colors That Go Together — Prizm',`
+- `src/data/seoPages.ts:52` — `title: 'Color Names Catalog: 975 Named Colors with HEX Codes — Prizm',`
+- `src/data/seoPages.ts:59` — `title: 'Color of the Day: Daily Color Inspiration — Prizm',`
+- `src/data/seoPages.ts:66` — `title: 'Palette of the Day: Daily Color Palette Inspiration — Prizm',`
+- `src/data/seoPages.ts:73` — `title: 'Random Color Palette Generator: Instant Palettes — Prizm',`
+- `src/data/seoPages.ts:80` — `title: 'Color Palette Maker with Accessibility Grade — Prizm',`
+- `src/data/seoPages.ts:87` — `title: 'CSS Gradient Generator: Linear, Radial & Conic — Prizm',`
+- `src/data/seoPages.ts:94` — `title: 'Image Color Picker: Extract Colors from Images — Prizm',`
+- `src/data/seoPages.ts:101` — `title: 'Free Online Photo Editor: Filters & Color Effects — Prizm',`
+- `src/data/seoPages.ts:108` — `title: 'Color Contrast Checker: WCAG AA & AAA — Prizm',`
+- `src/data/seoPages.ts:115` — `title: 'Website Color Scheme Preview: Test Palettes on a UI — Prizm',`
+- `src/data/seoPages.ts:122` — `title: 'CSS Color Variables & Design Tokens Generator — Prizm',`
+- `src/data/seoPages.ts:129` — `title: 'Color Palette Community & Inspiration Feed — Prizm',`
+- `src/data/seoPages.ts:143` — `title: 'Updates & Changelog — Prizm',`
+- `src/data/seoPages.ts:150` — `title: 'About Prizm Studios — Independent Color & Design Platform',`
+- `src/data/seoPages.ts:157` — `title: 'Privacy Policy — Prizm',`
+- `src/data/seoPages.ts:164` — `title: 'Terms of Service — Prizm',`
+- `src/data/seoPages.ts:172` — `title: 'Page Not Found — Prizm',`
+- `src/data/seoPages.ts:178` — `messages: { title: 'Messages — Prizm', description: 'Your private messages on Prizm.', path: '/messages', index: false },`
+- `src/data/seoPages.ts:179` — `saved: { title: 'Saved Palettes — Prizm', description: 'Your saved colors and palettes on Prizm.', path: '/saved', index: false },`
+- `src/data/seoPages.ts:180` — `profile: { title: 'Profile — Prizm', description: 'Your Prizm profile.', path: '/profile', index: false },`
+- `src/data/seoPages.ts:181` — `settings: { title: 'Settings — Prizm', description: 'Your Prizm settings.', path: '/settings', index: false },`
+- `src/data/seoPages.ts:183` — `title: 'Administrator Tools — Prizm',`
+- `src/data/emojiData.ts:3` — `* GENERATED by tests/generate_emoji_data.py — do not edit by hand.`
+- `src/data/emojiData.ts:355` — `"🧑‍🚀|astronaut|astronaut|",`
+- `src/data/emojiData.ts:356` — `"👨‍🚀|man astronaut|man_astronaut|space",`
+- `src/data/emojiData.ts:357` — `"👩‍🚀|woman astronaut|woman_astronaut|space",`
+- `src/data/emojiData.ts:999` — `"🚀|rocket|rocket|ship launch",`
+- `src/data/emojiData.ts:1073` — `"⚡|high voltage|zap|lightning thunder",`
+- `src/data/emojiData.ts:1093` — `"✨|sparkles|sparkles|shiny",`
+- `src/data/emojiData.ts:1362` — `"🔒|locked|lock|security private",`
+- `src/types/prizm.ts:373` — `/** Display name of the quoted message's sender (participants only — never forwarded). */`
+- `src/types/prizm.ts:378` — `* Forwarded-message marker. Deliberately contains ONLY the original timestamp —`
+- `src/utils/emoji.ts:2` — `* Emoji helpers shared by the client and the Worker (no dataset here — the full emoji list`
+- `src/utils/emoji.ts:20` — `* keycaps) and nothing else — used to validate reactions on the server.`
+- `src/utils/attachmentFiles.ts:4` — `* Uses data URLs (what Prizm stores in D1) — no object URLs are created, so nothing leaks.`
+- `src/utils/attachmentFiles.ts:30` — `/** Where it came from (paste vs. picker) — both are treated identically. */`
+- `src/utils/attachmentFiles.ts:72` — `* over the limit) so the caller can show it — nothing is dropped silently.`
+- `src/utils/attachmentFiles.ts:138` — `messages.push(`"${name}" is ${formatBytes(file.size)} — files must be ${formatBytes(MAX_FILE_BYTES)} or smaller.`);`
+- `src/utils/colorMath.ts:1023` — `*    3:1 — large text / UI — counts half). Accents don't need to contrast with each other.`
+- `src/utils/colorMath.ts:1075` — `// Colorblind safety: the worst "collapse" — a pair clearly distinct normally (≥ 0.06) whose`
+- `src/utils/colorMath.ts:1076` — `// simulated distance drops below half of that (or below 0.06) — across three CVD types.`
+- `src/utils/photoEditor.ts:7` — `*   2. Filter extras (solarize, vignette, film grain) — per pixel, position based`
+- `src/utils/photoEditor.ts:9` — `*   4. Effect (pixelate, blur, posterize, water, halftone, VHS, painting) — spatial`
+- `src/utils/photoEditor.ts:179` — `/** Matrix for the Adjust tab (exposure → brightness → contrast → saturation → hue → temperature → tint → sepia). */`
+- `src/utils/attachments.ts:39` — `/** Non-image file types that may be attached (downloaded only — never rendered inline). */`
+- `src/utils/prizmIntelligence.ts:1342` — `.join(' · ');`
+- `src/utils/prizmIntelligence.ts:1350` — `.join(' · ');`
+- `src/utils/prizmIntelligence.ts:1352` — `? `Shifted ${targetHex} ${isWarmShift ? 'warmer' : 'cooler'} to ${adjustedHex} — ${coreList}.``
+- `src/utils/prizmIntelligence.ts:1353` — `: `${subjectLabel} — ${coreList}.`;`
+- `src/utils/prizmIntelligence.ts:1385` — `reply: `Mixed ${hexA} and ${hexB} in perceptual OKLCH space -> ${mixedHex} (RGB ${mixedFmts.strings.rgb} · OKLCH ${mixedFmts.strings.oklch}).`,`
+- `src/utils/prizmIntelligence.ts:1419` — `reply: `Modified ${targetHex} (inverted) to ${invHex} (RGB ${invFmts.strings.rgb} · HSL ${invFmts.strings.hsl} · OKLCH ${invFmts.strings.oklch}).`,`
+- `src/utils/prizmIntelligence.ts:1435` — `reply: `Modified ${targetHex} (${actionLabel.toLowerCase()}) to ${modifiedHex} (RGB ${modFmts.strings.rgb} · HSL ${modFmts.strings.hsl} · OKLCH ${modFmts.strings.oklch}).`,`
+- `src/utils/prizmIntelligence.ts:1493` — ``${targetHex} has ${vsWhite.toFixed(2)}:1 contrast on white (${wcagLevel(vsWhite)}) and ${vsDark.toFixed(2)}:1 on dark (#0B0F19, ${wcagLevel(vsDark)}, APCA Lc ${apcaOnDark.lc} — ${apcaOnDark.minFontSummary}). ` +`
+- `src/utils/galleryLayout.ts:46` — `/** Wrap an index into [0, count) — the viewer cycles through a gallery consistently. */`
+- `src/utils/plans.ts:133` — `'$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',`
+- `src/utils/plans.ts:162` — `'$45.00/yr ($3.75/mo effective — 25% off, save $15/yr) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',`
+- `src/utils/plans.ts:220` — `'$10.00/mo ($6.00 first month — 40% off) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports (SCSS, Tailwind v4, W3C JSON, full bundle), Developer Tools, and Gold Crown badge.',`
+- `src/utils/plans.ts:249` — `'$99.00/yr ($8.25/mo effective — 17.5% off, save $21/yr) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, Developer Tools, and Gold Crown badge.',`
+- `src/utils/plans.ts:307` — `'$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',`
+- `src/utils/keyboardShortcuts.ts:54` — `{ id: 'dialog-slider-arrows', category: 'Dialogs & Controls', keys: '← / →', description: 'Fine-adjust focused custom slider tracks step by step' },`
+- `src/utils/siteStateHelpers.ts:31` — `/** The Owner's favorite teal palette (bright aqua → deep sea → mint). */`
+- `src/utils/siteStateHelpers.ts:164` — `const subject = `Prizm Bug Report — ${pageLabel}`;`
+- `src/utils/siteStateHelpers.ts:181` — `'— Details (filled in automatically) —',`
+- `src/utils/siteStateHelpers.ts:192` — `* `mailto:` link for the computer's default email app. (No email link can set the sender —`
+- `src/utils/e2ee.ts:568` — `// Forwarded messages carry ONLY the original timestamp — never sender identity.`
+- `src/worker/avatarUrls.ts:6` — `* short versioned link — /api/avatars/<userId>?v=<fingerprint> — that the browser downloads once`
+- `src/worker/dataExport.ts:119` — `return `[image data · ${Math.max(1, Math.round((text.length * 3) / 4 / 1024))} KB]`;`
+- `src/worker/schema.ts:384` — `// Another isolate may have upgraded it concurrently, or this is a mock D1 — safe to ignore.`
+- `src/worker/schema.ts:565` — `* actually out of date — otherwise the live badge-revision check would see a "change" every poll`
+- `src/worker/portalCatalog.ts:35` — `badge: 'Component · HTML/CSS/JS',`
+- `src/worker/portalCatalog.ts:336` — `badge: 'Component · Canvas & JS',`
+- `src/worker/portalCatalog.ts:616` — `badge: 'Component · Gradient UI',`
+- `src/worker/portalCatalog.ts:752` — `document.getElementById('preview-badge').textContent = recipe.name + ' · ' + kind + ' (' + angle + 'deg)';`
+- `src/worker/portalCatalog.ts:804` — `badge: 'Component · Accessibility',`
+- `src/worker/portalCatalog.ts:987` — `badge: 'Template · SaaS UI',`
+- `src/worker/portalCatalog.ts:1100` — `badge: 'Template · Docs Shell',`
+- `src/worker/portalCatalog.ts:1245` — `badge: 'Package · React 19 TS',`
+- `src/worker/portalCatalog.ts:1366` — `badge: 'Package · OKLCH Engine',`
+- `src/worker/portalCatalog.ts:1443` — `badge: 'Package · Tailwind v4',`
+- `src/worker/portalCatalog.ts:1499` — `badge: 'Package · W3C DTCG',`
+- `src/worker/portalCatalog.ts:1549` — `badge: 'Package · Accessibility Math',`
+- `src/worker/portalCatalog.ts:1603` — `badge: 'CLI · Node ESM',`
+- `src/worker/portalCatalog.ts:1681` — `badge: 'CLI · CI Gatekeeper',`
+- `src/worker/portalCatalog.ts:1749` — `badge: 'Component · UI Kit',`
+- `src/worker/portalCatalog.ts:1904` — `badge: 'Snippet · HTML/CSS/JS',`
+- `src/worker/portalCatalog.ts:2109` — `badge: 'Component · Canvas/JS',`
+- `src/worker/router.ts:255` — `const textContent = `Hi @${username},\n\nYour 6-digit Prizm verification code is: ${code}\n\nThis code expires in 10 minutes. If you did not request this email, you can safely ignore it.\n\n— Prizm Labs`;`
+- `src/worker/router.ts:284` — `const textContent = `Hi @${username},\n\nYour 6-digit Prizm password reset code is: ${code}\n\nThis code expires in 10 minutes. If you did not request a password reset, you can safely ignore this email.\n\n— Prizm Labs`;`
+- `src/worker/router.ts:3887` — `// Follow / Unfollow Users (standalone follow graph — never creates friend requests)`
+- `src/worker/router.ts:3975` — `? `No account "@${targetHandle}" exists yet — ask them to sign up first.``
+- `src/context/PrizmContext.tsx:1105` — `showToast('Stripe payment verified — your Prizm upgrade and Gold Crown are now active!', 'success');`
+- `src/context/PrizmContext.tsx:1118` — `showToast('Checkout canceled — no charges were made.', 'info');`
+- `src/components/messages/ForwardMessageModal.tsx:13` — `* The forwarded copy never includes the original sender — only the content and timestamp.`
+- `src/components/messages/DmMessageBubble.tsx:58` — `/** Add a reaction (used by double-click → ❤️). */`
+- `src/components/media/EmojiPicker.tsx:10` — `// Recently used emoji for this tab only (in memory — no cookies/storage).`
+- `src/components/admin/OwnerDataExportPanel.tsx:262` — `<li>In the sheet, open Extensions → Apps Script.</li>`
+- `src/components/admin/OwnerDataExportPanel.tsx:265` — `Open Project Settings (gear icon) → Script properties → Add script property. Name:{' '}`
+- `src/components/about/AboutIllustrations.tsx:312` — `/** "The name": color → rainbow → prism → Prizm. */`
+- `src/components/feed/ExpandedPostView.tsx:147` — `title="Next post (→)"`
+- `src/components/feed/ClampedPostContent.tsx:6` — `* available space it fades out at the bottom and shows a "Show more" control — a real <button>`
+- `src/components/ui/PostCommentsModal.tsx:455` — `· {formatCommentTime(comment.createdAt)}`
+- `src/components/ui/PostCommentsModal.tsx:631` — `· latest {formatCommentTime(thread.replies[replyCount - 1].createdAt)}`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:323` — `<span className="text-[var(--portal-muted)] font-medium">· {effectivePlanLabel}</span>`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:35` — `<span class="contrast-badge" id="contrast-badge">White text · 7.1:1 AAA</span>`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:215` — `? { fg: '#FFFFFF', text: 'White text · ' + onWhite.toFixed(1) + ':1' }`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:216` — `: { fg: '#0F172A', text: 'Dark text · ' + onInk.toFixed(1) + ':1' };`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:616` — `<div class="specimen-sub">${parsedTokens.length} CSS custom properties · ${scssVarCount} SCSS vars · ${tailwindVarCount} Tailwind @theme tokens</div>`
+
+### Copy words
+
+Total hits: 215
+
+- `src/pages/DeveloperPage.tsx:31` — `Unlock,`
+- `src/pages/DeveloperPage.tsx:2351` — `<Unlock size={12} />`
+- `src/pages/DeveloperPage.tsx:3596` — `Administrator Tools stays unlocked for administrators as a permanent failsafe.`
+- `src/pages/HomePage.tsx:56` — `/** Screens shown in the switcher: existing captures of the real product. */`
+- `src/pages/HomePage.tsx:71` — `// Real links (crawlable, middle-click opens a tab), routed in-app on a normal click.`
+- `src/pages/PaletteMakerPage.tsx:170` — `const quietBtn =`
+- `src/pages/PaletteMakerPage.tsx:193` — `{/* Title, count and the quieter actions */}`
+- `src/pages/PaletteMakerPage.tsx:215` — `className={`${quietBtn} disabled:opacity-45 disabled:cursor-not-allowed`}`
+- `src/pages/PaletteMakerPage.tsx:219` — `<button type="button" onClick={randomizePalette} className={quietBtn}>`
+- `src/pages/PaletteMakerPage.tsx:222` — `<button type="button" onClick={() => navigate('css-generator')} className={quietBtn}>`
+- `src/pages/PaletteMakerPage.tsx:232` — `className={quietBtn}`
+- `src/pages/PaletteMakerPage.tsx:246` — `className={quietBtn}`
+- `src/pages/PaletteMakerPage.tsx:351` — `<button type="button" onClick={undoPreset} className={quietBtn}>`
+- `src/pages/GradientGeneratorPage.tsx:207` — `const quietBtn =`
+- `src/pages/GradientGeneratorPage.tsx:240` — `className={quietBtn}`
+- `src/pages/GradientGeneratorPage.tsx:252` — `className={quietBtn}`
+- `src/pages/GradientGeneratorPage.tsx:282` — `className={quietBtn}`
+- `src/pages/GradientGeneratorPage.tsx:418` — `<button type="button" onClick={reverseStops} className={quietBtn}>`
+- `src/pages/GradientGeneratorPage.tsx:421` — `<button type="button" onClick={distributeStops} className={quietBtn}>`
+- `src/pages/GradientGeneratorPage.tsx:424` — `<button type="button" onClick={addStop} className={quietBtn}>`
+- `src/pages/GradientGeneratorPage.tsx:516` — `className={quietBtn}`
+- `src/pages/SavedPalettesPage.tsx:178` — `showToast('Storage limit reached. Upgrade to unlock more saved palettes!', 'warning');`
+- `src/pages/SavedPalettesPage.tsx:191` — `'Unlock batch library exports (CSS, plus a .zip with SCSS, Tailwind, and W3C JSON) with Prizm Pro.'`
+- `src/pages/SavedPalettesPage.tsx:282` — `: 'Unlock batch library CSS export with Prizm Pro'`
+- `src/pages/SavedPalettesPage.tsx:510` — `'Unlock individual .txt palette exports and full design tokens with Prizm Pro.'`
+- `src/pages/SavedPalettesPage.tsx:526` — `title={canExportTxt ? 'Download plain text hexes' : 'Unlock .txt palette exports with Prizm Pro'}`
+- `src/pages/CssGeneratorPage.tsx:43` — `// Pro bundle: a real .zip with one file per format (folder "prizm-tokens/" inside the archive).`
+- `src/pages/CssGeneratorPage.tsx:79` — `const handleUnlock = (plan: 'plus' | 'pro', formatTitle?: string) => {`
+- `src/pages/CssGeneratorPage.tsx:92` — `const handleProAction = () => handleUnlock('pro');`
+- `src/pages/CssGeneratorPage.tsx:122` — `unlocked: true,`
+- `src/pages/CssGeneratorPage.tsx:135` — `unlocked: canScss,`
+- `src/pages/CssGeneratorPage.tsx:148` — `unlocked: canTailwind,`
+- `src/pages/CssGeneratorPage.tsx:161` — `unlocked: canJson,`
+- `src/pages/CssGeneratorPage.tsx:274` — `if (!block.unlocked) {`
+- `src/pages/CssGeneratorPage.tsx:275` — `handleUnlock(plan, block.title);`
+- `src/pages/CssGeneratorPage.tsx:281` — `block.unlocked`
+- `src/pages/CssGeneratorPage.tsx:285` — `title={block.unlocked ? `Copy ${block.title}` : `${includedIn}. Unlock with Prizm ${planName}.`}`
+- `src/pages/CssGeneratorPage.tsx:288` — `<span>{block.unlocked ? 'Copy' : `Unlock with ${planName}`}</span>`
+- `src/pages/CssGeneratorPage.tsx:291` — `{block.unlocked && (`
+- `src/pages/CssGeneratorPage.tsx:312` — `{block.unlocked ? (`
+- `src/pages/CssGeneratorPage.tsx:324` — ``\n/* ${plan === 'plus' ? 'Unlock with Plus or Pro' : 'Unlock with Pro'} to see the full tokens... */`}`
+- `src/pages/CssGeneratorPage.tsx:338` — `onClick={() => handleUnlock(plan, block.title)}`
+- `src/pages/CssGeneratorPage.tsx:342` — `Unlock with {planName}`
+- `src/pages/PrivacyPage.tsx:76` — `'To process payments and unlock paid plans and Developer Portal items.',`
+- `src/pages/ProfilePage.tsx:113` — `<span className="text-[var(--text-secondary)]">@mentions of real members become clickable links.</span>`
+- `src/pages/ProfilePage.tsx:786` — `? 'Unlocked (Full)'`
+- `src/pages/ProfilePage.tsx:880` — `<span className="font-medium">{entitlements.label} Active &mdash; Permanent access unlocked.</span>`
+- `src/pages/ProfilePage.tsx:943` — `<span>Unlock with Pro</span>`
+- `src/pages/ProfilePage.tsx:949` — `In-App Sandbox Vault: Masked Metadata Only. Never transmits or stores real card PANs.`
+- `src/pages/PrizmAiPage.tsx:39` — `'Coastal Dusk Calm',`
+- `src/pages/PrizmAiPage.tsx:217` — `const [moodPrompt, setMoodPrompt] = useState('Coastal Dusk Calm');`
+- `src/pages/PrizmAiPage.tsx:219` — `synthesizeMoodPalette('Coastal Dusk Calm')`
+- `src/pages/PrizmAiPage.tsx:279` — `const clean = String(promptText || '').trim() || 'Coastal Dusk Calm';`
+- `src/pages/PrizmAiPage.tsx:659` — `openCheckoutModal('Unlock 3,000 daily AI credits and unlimited Mood & Theme generation with Prizm Pro.')`
+- `src/pages/PrizmAiPage.tsx:782` — `openCheckoutModal('Unlock SCSS, Tailwind v4 @theme, and W3C JSON token exports in Prizm AI.')`
+- `src/pages/PrizmAiPage.tsx:786` — `<CrownBadge label="Plus" size={11} /> Unlock`
+- `src/pages/PrizmAiPage.tsx:1119` — `placeholder="e.g. calm Nordic cabin"`
+- `src/pages/MessagesPage.tsx:44` — `unlockE2EEKeysWithPassword,`
+- `src/pages/MessagesPage.tsx:475` — `const [unlockPassword, setUnlockPassword] = useState<string>('');`
+- `src/pages/MessagesPage.tsx:476` — `const [unlocking, setUnlocking] = useState<boolean>(false);`
+- `src/pages/MessagesPage.tsx:607` — `const handleUnlockKeys = async (e: React.FormEvent) => {`
+- `src/pages/MessagesPage.tsx:609` — `if (!user?.id || !unlockPassword) return;`
+- `src/pages/MessagesPage.tsx:610` — `setUnlocking(true);`
+- `src/pages/MessagesPage.tsx:612` — `const restored = await unlockE2EEKeysWithPassword(user.id, unlockPassword, user.e2eeKeyBackup);`
+- `src/pages/MessagesPage.tsx:616` — `? 'That password did not unlock your message key. Use your current account password.'`
+- `src/pages/MessagesPage.tsx:628` — `setUnlockPassword('');`
+- `src/pages/MessagesPage.tsx:630` — `showToast('Messages unlocked on this browser', 'success');`
+- `src/pages/MessagesPage.tsx:632` — `setUnlocking(false);`
+- `src/pages/MessagesPage.tsx:637` — `if (!user?.id || !unlockPassword) {`
+- `src/pages/MessagesPage.tsx:649` — `setUnlocking(true);`
+- `src/pages/MessagesPage.tsx:651` — `const { bundle, e2eeKeyBackup } = await rekeyE2EEWithPassword(user.id, unlockPassword);`
+- `src/pages/MessagesPage.tsx:662` — `setUnlockPassword('');`
+- `src/pages/MessagesPage.tsx:666` — `setUnlocking(false);`
+- `src/pages/MessagesPage.tsx:773` — `text: keysLocked ? '[Locked. Unlock messages above]' : '[Unlocking E2EE key...]',`
+- `src/pages/MessagesPage.tsx:889` — `m.payload.text === '[Unlocking E2EE key...]' ||`
+- `src/pages/MessagesPage.tsx:890` — `m.payload.text === '[Locked. Unlock messages above]' ||`
+- `src/pages/MessagesPage.tsx:988` — `? 'Unlock messages on this browser first (enter your password above).'`
+- `src/pages/MessagesPage.tsx:1006` — `// Always encrypt to the peer's CURRENT published key (it changes when they unlock or`
+- `src/pages/MessagesPage.tsx:1749` — `onSubmit={handleUnlockKeys}`
+- `src/pages/MessagesPage.tsx:1756` — `<div className="font-bold">Unlock your messages on this browser</div>`
+- `src/pages/MessagesPage.tsx:1769` — `value={unlockPassword}`
+- `src/pages/MessagesPage.tsx:1770` — `onChange={(e) => setUnlockPassword(e.target.value)}`
+- `src/pages/MessagesPage.tsx:1776` — `disabled={unlocking || !unlockPassword}`
+- `src/pages/MessagesPage.tsx:1779` — `{unlocking ? 'Unlocking...' : 'Unlock Messages'}`
+- `src/pages/MessagesPage.tsx:1783` — `disabled={unlocking}`
+- `src/pages/NotFoundPage.tsx:23` — `// Real links (crawlable, middle-click opens a tab), routed in-app on a normal click.`
+- `src/pages/TermsPage.tsx:85` — `'One-time unlocks and Developer Portal items bought individually are one-time purchases that do not renew.',`
+- `src/pages/TermsPage.tsx:97` — `Components and code you unlock in the Developer Portal may be used in your own personal and commercial`
+- `src/data/colorCatalog.ts:1035` — `psychology: 'Communicates openness, technical crispness, calm intelligence, and clarity.',`
+- `src/data/colorCatalog.ts:1056` — `meaning: 'Steadfast nature, renewal, architectural calm.',`
+- `src/data/colorCatalog.ts:1071` — `meaning: 'Tranquility, artistry, refined calm.',`
+- `src/data/colorCatalog.ts:1094` — `meaning: 'Renewal, harmony, restorative calm.',`
+- `src/data/colorCatalog.ts:1103` — `psychology: 'Builds deep trust, steadiness, analytical depth, and spacious calm.',`
+- `src/data/colorCatalog.ts:1118` — `psychology: 'Creates structural breathing room, timeless restraint, and effortless legibility.',`
+- `src/data/colorCatalog.ts:1119` — `meaning: 'Balance, structure, quiet clarity.',`
+- `src/data/designPreviewPresets.ts:52` — `vibe: 'Calm arctic slate with frost-blue actions and aurora accents.',`
+- `src/data/palettePresets.ts:31` — `bestFor: 'Minimal SaaS, productivity tools and calm, trustworthy interfaces.',`
+- `src/data/emojiData.ts:51` — `"🤭|face with hand over mouth|hand_over_mouth|quiet whoops",`
+- `src/data/emojiData.ts:54` — `"🤫|shushing face|shushing_face|silence quiet",`
+- `src/data/emojiData.ts:1363` — `"🔓|unlocked|unlock|security",`
+- `src/types/prizm.ts:1020` — `unlocked: boolean;`
+- `src/types/prizm.ts:1037` — `unlockedCount: number;`
+- `src/types/prizm.ts:1055` — `unlocked?: boolean;`
+- `src/types/prizm.ts:1061` — `unlocked: boolean;`
+- `src/components/SiteFooter.tsx:6` — `* Studio footer, Grid "mast": the name set large over the site's real links, then where Prizm is`
+- `src/components/SiteFooter.tsx:43` — `// Real links (crawlable, open in new tab with a middle-click), routed in-app on a normal click.`
+- `src/utils/colorMath.ts:929` — `? ['Technical interfaces', 'Calm trust anchors', 'Data visualization & charts']`
+- `src/utils/colorMath.ts:964` — `// Derive subtle elevated surface near background if palette has <= 2 swatches`
+- `src/utils/prizmIntelligence.ts:194` — `keywords: ['calm', 'coastal', 'dusk', 'serene', 'chill', 'mist', 'nordic', 'peaceful', 'quiet', 'ocean', 'sea', 'rain'],`
+- `src/utils/prizmIntelligence.ts:195` — `label: 'Coastal Dusk Calm',`
+- `src/utils/prizmIntelligence.ts:281` — `'calm', 'coastal', 'dusk', 'retro', 'vintage', 'neon', 'cyber', 'botanical',`
+- `src/utils/prizmIntelligence.ts:488` — `export function synthesizeMoodPalette(promptInput: unknown = 'Calm') {`
+- `src/utils/prizmIntelligence.ts:489` — `const prompt = String(promptInput || '').trim() || 'Calm';`
+- `src/utils/prizmIntelligence.ts:550` — `: 'Clean light backgrounds and soft elevated cards paired with crisp primary accents and high-contrast dark ink.';`
+- `src/utils/prizmIntelligence.ts:583` — `roles: ['Background Anchor', 'Elevated Surface', 'Primary Hue', 'Accent Spark', 'Light Text / Cream'],`
+- `src/utils/prizmIntelligence.ts:917` — ``${label} are a Prizm Pro feature. Upgrade to Prizm Pro to unlock ${label}, ` +`
+- `src/utils/plans.ts:191` — `'$70.00 one-time unlock (pays for itself in 14 months) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',`
+- `src/utils/plans.ts:278` — `'$140.00 one-time unlock (pays for itself in 14 months) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, Developer Tools, and Gold Crown badge.',`
+- `src/utils/plans.ts:336` — `'$40.00 one-time unlock with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',`
+- `src/utils/imageLinks.ts:21` — `/** First real link in a dragged "text/uri-list" (skips comment lines). */`
+- `src/utils/siteStateHelpers.ts:481` — `* Admins retain preview access when allowAdminBypass is enabled, and Administrator Tools stays unlocked.`
+- `src/utils/databaseExportSheets.ts:150` — `/** ISO date strings become real dates (sortable, shown in this spreadsheet's time zone). */`
+- `src/utils/e2ee.ts:20` — `'This message was encrypted for an encryption key this browser does not have. Unlock messages with your password to read it.';`
+- `src/utils/e2ee.ts:358` — `* Unlock a locked browser: decrypt the account's password-wrapped key backup and store it locally.`
+- `src/utils/e2ee.ts:361` — `export async function unlockE2EEKeysWithPassword(`
+- `src/utils/e2ee.ts:408` — `* restore the key (password unlock) instead of silently replacing it, because replacing it`
+- `src/utils/e2ee.ts:409` — `* makes every message encrypted to the account's real key unreadable on the other browsers.`
+- `src/utils/badgeIcons.ts:301` — `{ id: 'unlock', defaultTooltip: 'Unlock' },`
+- `src/worker/portal.ts:13` — `toUnlockedCatalogSource,`
+- `src/worker/portal.ts:133` — `const proAllUnlocked = hasProAccess(identity.entitlements);`
+- `src/worker/portal.ts:138` — `proAllUnlocked,`
+- `src/worker/portal.ts:226` — `* Handles all authenticated `/api/portal/*` catalog, source-unlock, checkout, and IDE draft routes.`
+- `src/worker/portal.ts:257` — `const { identity, proAllUnlocked, purchasedSet } = await resolvePortalEntitlementContext(`
+- `src/worker/portal.ts:264` — `toPublicCatalogSummary(item, proAllUnlocked || purchasedSet.has(item.id))`
+- `src/worker/portal.ts:267` — `const unlockedCount = items.filter((item) => item.unlocked).length;`
+- `src/worker/portal.ts:272` — `hasProAccess: proAllUnlocked,`
+- `src/worker/portal.ts:276` — `hasProAccess: proAllUnlocked,`
+- `src/worker/portal.ts:279` — `unlockedCount,`
+- `src/worker/portal.ts:304` — `const { proAllUnlocked, purchasedSet } = await resolvePortalEntitlementContext(`
+- `src/worker/portal.ts:310` — `if (!proAllUnlocked && !purchasedSet.has(item.id)) {`
+- `src/worker/portal.ts:321` — `const unlockedItem = toUnlockedCatalogSource(item);`
+- `src/worker/portal.ts:324` — `item: unlockedItem,`
+- `src/worker/portal.ts:325` — `files: unlockedItem.files,`
+- `src/worker/portal.ts:338` — `const { proAllUnlocked, purchasedSet } = await resolvePortalEntitlementContext(`
+- `src/worker/portal.ts:344` — `if (proAllUnlocked || purchasedSet.has(item.id)) {`
+- `src/worker/portal.ts:348` — `code: 'ALREADY_UNLOCKED',`
+- `src/worker/portal.ts:349` — `error: 'This catalog item is already unlocked for your account.',`
+- `src/worker/portal.ts:431` — `unlocked: true,`
+- `src/worker/portal.ts:560` — `unlocked: true,`
+- `src/worker/aiBrain.ts:153` — `* Real multi-turn conversation for the model: earlier turns as user/model messages (not squashed`
+- `src/worker/schema.ts:426` — `* Fast path for real D1: send every CREATE ... IF NOT EXISTS plus the column checks as ONE batch`
+- `src/worker/keywordModeration.ts:260` — `'CRITICAL RULE: NEVER extract common real human names (like "Maggie", "Alex", "Sam", "Chris", "Sarah", "David", etc.) or generic single words (like "color", "palette", "studio", "user", "art", "design").',`
+- `src/worker/admin.ts:326` — `const localMentions = extractMentionHandles(`${row?.title || ''}\n${row?.body || ''}`).filter(`
+- `src/worker/admin.ts:329` — `mapped.mentionedUsernames = localMentions;`
+- `src/worker/portalCatalog.ts:802` — `'Interactive 5x5 foreground-vs-background contrast matrix calculating real WCAG 2.1 luminance ratios with AA/AAA filter pills and cell drill-down.',`
+- `src/worker/portalCatalog.ts:1176` — `note: 'Use --bg for canvas grounding and reserve --panel for elevated interactive cards.',`
+- `src/worker/portalCatalog.ts:2099` — `It persists normally on a real site.`,`
+- `src/worker/portalCatalog.ts:2410` — `- Each swatch is the average sRGB color of its cluster, so the hex values come from real pixels.`,`
+- `src/worker/portalCatalog.ts:2438` — `unlocked: boolean`
+- `src/worker/portalCatalog.ts:2458` — `unlocked: Boolean(unlocked),`
+- `src/worker/portalCatalog.ts:2462` — `export function toUnlockedCatalogSource(`
+- `src/worker/router.ts:1746` — `const prompt = body.prompt || 'Calm';`
+- `src/worker/router.ts:2596` — `// Only password accounts. Prizm has no real Google/Apple/Microsoft sign-in (OAuth), so a`
+- `src/worker/router.ts:4299` — `error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedColors} colors). Upgrade to unlock ${nextLimit} saved colors.`,`
+- `src/worker/router.ts:4358` — `error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedPalettes} palettes). Upgrade to unlock ${nextLimit} saved palettes.`,`
+- `src/worker/router.ts:5007` — `// Lightweight unread check, polled by every page (not just Messages) so new messages show up`
+- `src/context/PrizmContext.tsx:564` — `// Derive resolved plan tier & exact entitlements (with real Infinity quotas)`
+- `src/context/PrizmContext.tsx:903` — `// A browser that lacks the account's key stays locked (Messages offers password unlock)`
+- `src/context/PrizmContext.tsx:1232` — `(reason: string = 'Sign in or create a free Prizm account to unlock saving and community actions.') => {`
+- `src/styles/pages.css:107` — `/* Figures: real numbers from the owner's story, set large, parted by vertical hairlines. */`
+- `src/components/messages/MessagesQuickModal.tsx:12` — `* Quick Messages modal, opened from the topbar's chat icon: the real inbox in its compact layout`
+- `src/components/admin/AdminBadgesTab.tsx:222` — `const localMatches = (adminUsers || []).filter(`
+- `src/components/admin/AdminBadgesTab.tsx:227` — `if (localMatches.length > 0) {`
+- `src/components/admin/AdminBadgesTab.tsx:228` — `setTargetUserResults(localMatches.slice(0, 8));`
+- `src/components/feed/ClampedPostContent.tsx:6` — `* available space it fades out at the bottom and shows a "Show more" control — a real <button>`
+- `src/components/profile/PublicProfileView.tsx:41` — `* bio (with clickable @mentions), and follower counts. Socials, stats, and posts unlock`
+- `src/components/profile/ChangePasswordCard.tsx:20` — `* unlocked on other browsers. Passwords live only in this component's state and are cleared`
+- `src/components/ui/PremiumCheckoutModal.tsx:19` — `'sidebar-footer': 'Unlock higher limits, more AI credits, advanced token exports, and your public Gold Crown badge.',`
+- `src/components/ui/PremiumCheckoutModal.tsx:20` — `'pro-export': 'Unlock SCSS, Tailwind v4 @theme, W3C Design Tokens JSON, and full bundle exports with Prizm Plus or Pro.',`
+- `src/components/ui/PremiumCheckoutModal.tsx:22` — `'batch-export': 'Unlock batch library exports (.txt, SCSS, Tailwind, W3C JSON) with Prizm Pro.',`
+- `src/components/ui/PremiumCheckoutModal.tsx:26` — `'image-export': 'Unlock high-resolution lossless palette and gradient exports with Prizm Plus or Pro.',`
+- `src/components/ui/PremiumCheckoutModal.tsx:343` — `<span>Unlock <strong className="text-[var(--text)]">SCSS</strong> &amp; <strong className="text-[var(--text)]">Tailwind v4 @theme</strong> exports</span>`
+- `src/components/ui/PremiumCheckoutModal.tsx:406` — `Unlocks all{' '}`
+- `src/components/ui/badgeIconRegistry.tsx:141` — `Unlock,`
+- `src/components/ui/badgeIconRegistry.tsx:285` — `unlock: Unlock,`
+- `src/components/ui/PostCommentsModal.tsx:199` — `// Live badge sync: refresh comment author badges quietly`
+- `src/components/ui/NotificationBell.tsx:69` — `// Poll quietly while the tab is visible; refresh on focus.`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:136` — `showToast('Marketplace asset unlocked and ready to load or download!', 'success');`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:149` — `'Prizm Pro unlocked! Every Developer Marketplace item is now available.',`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:193` — `'Upgrade to Prizm Pro ($10/mo) to unlock every Developer Marketplace component, template, snippet, and CLI tool.',`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:389` — `<span>Pro Active • Everything Unlocked</span>`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:552` — `IDE workspaces sync automatically. Unlock single items ($5–$10 one-time) or the whole marketplace with Prizm Pro.`
+- `src/pages/developer-portal/MonacoCodeEditor.tsx:65` — `* One-time language-service setup. JSX/TSX parse because models keep their real file extension`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:19` — `Unlock,`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:86` — `const [unlockedCount, setUnlockedCount] = useState<number>(0);`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:130` — `setUnlockedCount(`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:131` — `typeof res.data.entitlements?.unlockedCount === 'number'`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:132` — `? res.data.entitlements.unlockedCount`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:133` — `: nextItems.filter((item) => item.unlocked).length`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:231` — `if (res.code === 'ALREADY_UNLOCKED') {`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:234` — `showToast(`"${item.title}" is already unlocked on your account.`, 'info');`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:248` — `showToast(`Unlocked "${item.title}"! Source files are ready.`, 'success');`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:321` — `<Unlock size={13} className="text-[var(--portal-emerald)]" />`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:322` — `{unlockedCount} of {items.length} unlocked`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:507` — `{item.unlocked ? (`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:511` — `{hasProAccess ? 'Included with Pro' : 'Unlocked'}`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:555` — `<span>{isBusy ? 'Starting checkout...' : 'Unlock'}</span>`
+- `src/pages/developer-portal/DeveloperPortalCatalog.tsx:587` — `Unlocked source`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:680` — `const localMs = Date.parse(validLocal.updatedAt || '');`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:683` — `if (!Number.isFinite(localMs) && !Number.isFinite(remoteMs)) {`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:686` — `if (!Number.isFinite(localMs)) {`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:692` — `return localMs > remoteMs ? validLocal : validRemote;`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:187` — `const localMatchesTarget =`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:192` — `const matchingLocal = localMatchesTarget ? rawLocal : null;`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:436` — `? `Reset "${loadedAsset.title}" back to its unlocked source files?``
+
+### Placeholder leftovers
+
+Total hits: 5
+
+- `src/pages/ProfilePage.tsx:1236` — `aria-label="You@example.com"`
+- `src/pages/ProfilePage.tsx:1245` — `placeholder="you@example.com"`
+- `src/data/colorCatalog.ts:453` — `['Amaranth', '#E52B50'],`
+- `src/data/colorCatalog.ts:823` — `['Amaranth Velvet', '#9F2B56'],`
+- `src/worker/portalCatalog.ts:1936` — `<strong class="brand">Acme UI</strong>`
+
+### Unbacked stats
+
+Total hits: 252
+
+- `index.html:136` — `width: 100%;`
+- `src/index.css:15` — `Radio Canada as the sans. (Avatars keep their rounded-[20%] square; pills keep rounded-full.) */`
+- `src/index.css:86` — `--accent-text: color-mix(in srgb, var(--accent) 78%, #FFFFFF);`
+- `src/index.css:114` — `/* Deep enough to read as text on light surfaces and on their own 10–15% tints (≥ 4.5:1). */`
+- `src/index.css:124` — `--accent-text: color-mix(in srgb, var(--accent) 80%, #000000);`
+- `src/index.css:394` — `box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent);`
+- `src/index.css:520` — `0%, 80%, 100% {`
+- `src/index.css:524` — `40% {`
+- `src/index.css:553` — `width: 100%;`
+- `src/index.css:554` — `height: 100%;`
+- `src/index.css:718` — `-webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);`
+- `src/index.css:719` — `mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);`
+- `src/index.css:738` — `to { transform: translateX(-50%); }`
+- `src/index.css:873` — `background-image: linear-gradient(90deg, #A594DB, #FF79C6 45%, #FFB86C 75%, #F1D36B);`
+- `src/index.css:879` — `background-image: linear-gradient(90deg, #5E48A3, #B4235F 50%, #A04A0B);`
+- `src/index.css:885` — `radial-gradient(28% 32% at 25% 35%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),`
+- `src/index.css:886` — `radial-gradient(24% 28% at 72% 62%, rgba(46, 197, 255, 0.14), transparent 70%),`
+- `src/index.css:887` — `radial-gradient(22% 26% at 60% 20%, rgba(255, 138, 61, 0.12), transparent 70%);`
+- `src/index.css:900` — `@keyframes prizm-about-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.78; } }`
+- `src/index.css:901` — `@keyframes prizm-about-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }`
+- `src/index.css:902` — `@keyframes prizm-about-breathe { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.03); opacity: 0.6; } }`
+- `src/index.css:903` — `@keyframes prizm-about-twinkle { 0%, 100% { transform: scale(0.6); opacity: 0.35; } 50% { transform: scale(1.15); opacity: 1; } }`
+- `src/index.css:910` — `@keyframes prizm-about-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent); } 50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); } }`
+- `src/index.css:927` — `@keyframes prizm-about-type { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }`
+- `src/index.css:928` — `@keyframes prizm-about-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }`
+- `src/pages/FeedPage.tsx:625` — `className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0"`
+- `src/pages/FeedPage.tsx:628` — `<div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">`
+- `src/pages/DeveloperPage.tsx:1486` — `className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0"`
+- `src/pages/DeveloperPage.tsx:1489` — `<div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-medium shrink-0">`
+- `src/pages/DeveloperPage.tsx:1899` — `className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0"`
+- `src/pages/DeveloperPage.tsx:1902` — `<div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-medium shrink-0">`
+- `src/pages/DeveloperPage.tsx:2046` — `className="w-9 h-9 rounded-[20%] object-cover border border-[var(--border)] shrink-0"`
+- `src/pages/DeveloperPage.tsx:2049` — `<div className="w-9 h-9 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-medium shrink-0">`
+- `src/pages/DeveloperPage.tsx:2135` — `className="w-11 h-11 rounded-[20%] object-cover border border-[var(--border)] shrink-0"`
+- `src/pages/DeveloperPage.tsx:2138` — `<div className="w-11 h-11 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-sm font-medium">`
+- `src/pages/DeveloperPage.tsx:3121` — `className="w-9 h-9 rounded-[20%] object-cover border border-[var(--border)] shrink-0"`
+- `src/pages/DeveloperPage.tsx:3124` — `<div className="w-9 h-9 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-medium shrink-0">`
+- `src/pages/SavedPalettesPage.tsx:341` — `style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 12%, transparent)' }}`
+- `src/pages/DesignPreviewPage.tsx:288` — `99.98%`
+- `src/pages/ImageEyedropperPage.tsx:823` — `style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 12%, transparent)' }}`
+- `src/pages/ProfilePage.tsx:46` — `className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0"`
+- `src/pages/ProfilePage.tsx:51` — `<div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">`
+- `src/pages/ProfilePage.tsx:828` — `style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 8%, transparent)' }}`
+- `src/pages/ProfilePage.tsx:835` — `style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 12%, transparent)' }}`
+- `src/pages/ColorHarmonyPage.tsx:95` — `setInputError('Enter valid HSL values like hsl(260, 48%, 62%).');`
+- `src/pages/ColorHarmonyPage.tsx:137` — `fill: `hsl(${i * 10}, 78%, 55%)`,`
+- `src/pages/ColorHarmonyPage.tsx:314` — `: 'hsl(256, 44%, 62%)'`
+- `src/pages/PrizmAiPage.tsx:714` — `<div className="max-w-[85%] space-y-2">`
+- `src/pages/SettingsPage.tsx:586` — `style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 12%, transparent)' }}`
+- `src/pages/SettingsPage.tsx:594` — `style={{ backgroundColor: 'color-mix(in srgb, var(--status-danger) 12%, transparent)' }}`
+- `src/pages/MessagesPage.tsx:177` — `className={`${sizeClass} rounded-[20%] object-cover border border-[var(--border)] shrink-0`}`
+- `src/pages/MessagesPage.tsx:183` — `className={`${sizeClass} rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-[var(--accent)] font-bold flex items-center justify-center uppercase shrink-0`}`
+- `src/pages/MessagesPage.tsx:1610` — `<div className="w-12 h-12 rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/40 text-[var(--accent)] flex items-center justify-center mx-auto">`
+- `src/pages/MessagesPage.tsx:1805` — `? 'md:col-span-5 lg:col-span-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] p-2.5 flex flex-col gap-2.5 min-h-0 max-h-[40%] md:max-h-none shrink-0'`
+- `src/pages/MessagesPage.tsx:1939` — `{t.unreadCount > 99 ? '99+' : t.unreadCount}`
+- `src/pages/MessagesPage.tsx:1967` — `<div className="w-14 h-14 rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] flex items-center justify-center">`
+- `src/pages/MessagesPage.tsx:2925` — `<div className="w-10 h-10 rounded-[20%] bg-amber-500/15 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">`
+- `src/pages/AboutPage.tsx:114` — `<dd>10+</dd>`
+- `src/pages/QuickCreatePage.tsx:84` — `setManualErr('Enter valid HSL syntax such as hsl(13, 68%, 67%).');`
+- `src/pages/ColorExplorerPage.tsx:264` — `trackBackground="linear-gradient(90deg, #FF0000 0%, #FFFF00 17%, #00FF00 33%, #00FFFF 50%, #0000FF 67%, #FF00FF 83%, #FF0000 100%)"`
+- `src/pages/ColorExplorerPage.tsx:325` — `trackBackground="linear-gradient(90deg, #FF0000 0%, #FFFF00 17%, #00FF00 33%, #00FFFF 50%, #0000FF 67%, #FF00FF 83%, #FF0000 100%)"`
+- `src/data/colorCatalog.ts:21` — `* Curated 700+ unique HEX-deduplicated color lexicon spanning CSS/X11,`
+- `src/data/colorCatalog.ts:530` — `// Expanded Designer & Natural Pigments (reaching 580+ unique verified HEX entries)`
+- `src/components/Topbar.tsx:189` — `return n > 99 ? '99+' : String(n);`
+- `src/components/Topbar.tsx:586` — `className={`${sizeClass} rounded-[20%] bg-[var(--panel)] border border-[var(--border)] animate-pulse motion-reduce:animate-none shrink-0`}`
+- `src/components/Topbar.tsx:592` — `className={`${sizeClass} rounded-[20%] object-cover border border-[var(--border)] shrink-0`}`
+- `src/components/Topbar.tsx:596` — `className={`${sizeClass} rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0`}`
+- `src/components/Topbar.tsx:800` — `className={`relative p-1 rounded-[20%] border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10 inline-flex items-center justify-center ${`
+- `src/components/AnnouncementBanner.tsx:102` — `? `linear-gradient(135deg, ${surfaceBg} 0%, ${gradientEnd} 100%)``
+- `src/components/AnnouncementBanner.tsx:309` — `className="w-7 h-7 rounded-[20%] object-cover border border-white/15 shrink-0"`
+- `src/components/AnnouncementBanner.tsx:313` — `className="w-7 h-7 rounded-[20%] flex items-center justify-center text-xs font-medium border border-white/15 shrink-0"`
+- `src/components/PrismHero.tsx:84` — `edgeFade: '12%',`
+- `src/components/PrismHero.tsx:528` — `const FILL = { ...UNCLAMPED, width: '100%', height: '100%' } as const;`
+- `src/components/PrismHero.tsx:1428` — `const sceneEdge = `linear-gradient(to right, transparent, #000 ${GLASS.edgeFade}, #000 calc(100% - ${GLASS.edgeFade}), transparent), linear-gradient(to bottom, transparent, #000 ${GLASS.edgeFade}, #000 calc(100% - ${GLASS.edgeFade}), transparent)`;`
+- `src/components/PrismHero.tsx:1455` — `transform: 'translate(-50%, -50%)',`
+- `src/components/PrismHero.tsx:1618` — `<filter id={whitenId} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">`
+- `src/utils/colorMath.ts:521` — `// Machado, Oliveira, Fernandes (2009) physiologically-based 100% CVD linear-RGB matrices`
+- `src/utils/colorMath.ts:776` — `/** Normalize and sort gradient stops into 0..100% positions. */`
+- `src/utils/avatarGenerator.ts:146` — `<stop offset="0%" stop-color="${c0}" />`
+- `src/utils/avatarGenerator.ts:147` — `<stop offset="100%" stop-color="${c1}" />`
+- `src/utils/avatarGenerator.ts:150` — `<stop offset="0%" stop-color="${c2}" />`
+- `src/utils/avatarGenerator.ts:151` — `<stop offset="100%" stop-color="${c3}" />`
+- `src/utils/avatarGenerator.ts:154` — `<stop offset="0%" stop-color="${c3}" />`
+- `src/utils/avatarGenerator.ts:155` — `<stop offset="100%" stop-color="${c4}" />`
+- `src/utils/attachments.ts:85` — `const IMAGE_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;`
+- `src/utils/attachments.ts:137` — `if (!dataUrl.startsWith(prefix) || !/^[A-Za-z0-9+/=]*$/.test(dataUrl.slice(prefix.length))) {`
+- `src/utils/codeFormatter.ts:171` — `* - Collapses 3+ consecutive blank lines into at most 1 blank line`
+- `src/utils/codeFormatter.ts:218` — `// Collapse 3+ consecutive empty lines into at most 1 empty line`
+- `src/utils/prizmIntelligence.ts:1270` — ``  background: color-mix(in oklch, var(--prizm-surface) 78%, transparent);`,`
+- `src/utils/prizmIntelligence.ts:1271` — ``  backdrop-filter: blur(16px) saturate(140%);`,`
+- `src/utils/prizmIntelligence.ts:1272` — ``  border: 1px solid color-mix(in oklch, var(--prizm-primary) 32%, transparent);`,`
+- `src/utils/svgBadge.ts:172` — `const offset = String(stopEl.getAttribute('offset') || '0%').trim();`
+- `src/utils/plans.ts:133` — `'$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',`
+- `src/utils/plans.ts:162` — `'$45.00/yr ($3.75/mo effective — 25% off, save $15/yr) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',`
+- `src/utils/plans.ts:220` — `'$10.00/mo ($6.00 first month — 40% off) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports (SCSS, Tailwind v4, W3C JSON, full bundle), Developer Tools, and Gold Crown badge.',`
+- `src/utils/plans.ts:249` — `'$99.00/yr ($8.25/mo effective — 17.5% off, save $21/yr) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, Developer Tools, and Gold Crown badge.',`
+- `src/utils/plans.ts:307` — `'$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',`
+- `src/utils/keyboardShortcuts.ts:49` — `{ id: 'tune-light-down', category: 'Color Tuning', keys: '-', description: 'Decrease active color lightness by -4%' },`
+- `src/utils/keyboardShortcuts.ts:50` — `{ id: 'tune-light-up', category: 'Color Tuning', keys: '=', description: 'Increase active color lightness by +4%' },`
+- `src/worker/aiBrain.ts:44` — `const match = trimmed.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i);`
+- `src/worker/avatarUrls.ts:11` — `const AVATAR_DATA_URL_RE = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=]+)$/i;`
+- `src/worker/dataExport.ts:122` — `text = text.replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi, '[image data]');`
+- `src/worker/portalCatalog.ts:95` — `width: min(860px, 100%);`
+- `src/worker/portalCatalog.ts:388` — `width: min(820px, 100%);`
+- `src/worker/portalCatalog.ts:413` — `border-radius: 50%;`
+- `src/worker/portalCatalog.ts:420` — `border-radius: 50%;`
+- `src/worker/portalCatalog.ts:423` — `transform: translate(-50%, -50%);`
+- `src/worker/portalCatalog.ts:432` — `background: linear-gradient(90deg, #101218 0%, #8B75C9 52%, #FFFFFF 100%);`
+- `src/worker/portalCatalog.ts:438` — `top: 50%;`
+- `src/worker/portalCatalog.ts:441` — `border-radius: 50%;`
+- `src/worker/portalCatalog.ts:444` — `transform: translate(-50%, -50%);`
+- `src/worker/portalCatalog.ts:551` — `'linear-gradient(90deg, #181A20 0%, ' + hslToHex(hue, sat, 55) + ' 50%, #F6F7F9 100%)';`
+- `src/worker/portalCatalog.ts:667` — `width: min(760px, 100%);`
+- `src/worker/portalCatalog.ts:741` — `return 'radial-gradient(at 18% 20%, ' + a + ' 0px, transparent 58%), radial-gradient(at 84% 24%, ' + b + ' 0px, transparent 56%), radial-gradient(at 52% 88%, ' + c + ' 0px, transparent 60%), #F6F7F9';`
+- `src/worker/portalCatalog.ts:744` — `return 'conic-gradient(from ' + angle + 'deg at 50% 50%, ' + a + ', ' + b + ', ' + c + ', ' + a + ')';`
+- `src/worker/portalCatalog.ts:746` — `return 'linear-gradient(' + angle + 'deg, ' + a + ' 0%, ' + b + ' 52%, ' + c + ' 100%)';`
+- `src/worker/portalCatalog.ts:829` — `<button type="button" class="pill" data-min="4.5">AA (4.5+)</button>`
+- `src/worker/portalCatalog.ts:830` — `<button type="button" class="pill" data-min="7">AAA (7.0+)</button>`
+- `src/worker/portalCatalog.ts:849` — `width: min(820px, 100%);`
+- `src/worker/portalCatalog.ts:1034` — `--accent-soft: color-mix(in srgb, var(--accent) 14%, #FFFFFF);`
+- `src/worker/portalCatalog.ts:1043` — `.nav, .container { width: min(920px, 100%); margin: 0 auto; }`
+- `src/worker/portalCatalog.ts:1149` — `width: min(920px, 100%);`
+- `src/worker/portalCatalog.ts:1163` — `.search { width: 100%; border: 1px solid var(--border); background: var(--bg); color: var(--ink); padding: 8px 10px; border-radius: 10px; font: inherit; font-size: 12px; margin-bottom: 12px; }`
+- `src/worker/portalCatalog.ts:1166` — `.nav-item.active { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); }`
+- `src/worker/portalCatalog.ts:1802` — `width: min(680px, 100%);`
+- `src/worker/portalCatalog.ts:1839` — `.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }`
+- `src/worker/portalCatalog.ts:2182` — `.preview { display: block; width: 100%; height: auto; }`
+- `src/worker/portalCatalog.ts:2196` — `.css { width: 100%; resize: vertical; border: 0; background: var(--bg); border-radius: 8px; padding: 10px; font: 12px/1.6 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); }`,`
+- `src/worker/router.ts:1642` — `// Now todayRow is guaranteed to exist; query full cooldown history so cold & warm counts are 100% consistent`
+- `src/worker/router.ts:5017` — `const mentionLike = handle ? `%@${handle}%` : '%@\u0000%';`
+- `src/styles/tokens.css:8` — `--color-paper: oklch(97.5% 0.005 90);`
+- `src/styles/tokens.css:9` — `--color-paper-2: oklch(94.2% 0.006 90);`
+- `src/styles/tokens.css:10` — `--color-paper-3: oklch(90.5% 0.008 90);`
+- `src/styles/tokens.css:11` — `--color-sheet: oklch(99.2% 0.003 90);`
+- `src/styles/tokens.css:12` — `--color-ink: oklch(19% 0.022 266);`
+- `src/styles/tokens.css:13` — `--color-ink-2: oklch(31% 0.02 266);`
+- `src/styles/tokens.css:14` — `--color-muted: oklch(47% 0.016 266);`
+- `src/styles/tokens.css:15` — `--color-rule: oklch(87.5% 0.008 90);`
+- `src/styles/tokens.css:18` — `--color-field: oklch(44% 0.2 266);`
+- `src/styles/tokens.css:19` — `--color-field-ink: oklch(97.5% 0.005 90);`
+- `src/styles/tokens.css:20` — `--color-mark: oklch(57% 0.215 29);`
+- `src/styles/tokens.css:21` — `--color-mark-ink: oklch(97.5% 0.005 90);`
+- `src/styles/tokens.css:22` — `--color-focus: oklch(46% 0.2 266);`
+- `src/styles/tokens.css:26` — `--color-print-dark: oklch(19% 0.022 266);`
+- `src/styles/tokens.css:27` — `--color-print-light: oklch(97.5% 0.005 90);`
+- `src/styles/tokens.css:81` — `--color-paper: oklch(15.5% 0.009 90);`
+- `src/styles/tokens.css:82` — `--color-paper-2: oklch(21.5% 0.011 90);`
+- `src/styles/tokens.css:83` — `--color-paper-3: oklch(25% 0.012 90);`
+- `src/styles/tokens.css:84` — `--color-sheet: oklch(18% 0.01 90);`
+- `src/styles/tokens.css:85` — `--color-ink: oklch(94.5% 0.008 266);`
+- `src/styles/tokens.css:86` — `--color-ink-2: oklch(84% 0.012 266);`
+- `src/styles/tokens.css:87` — `--color-muted: oklch(73% 0.014 266);`
+- `src/styles/tokens.css:88` — `--color-rule: oklch(31% 0.012 90);`
+- `src/styles/tokens.css:90` — `--color-field: oklch(52% 0.17 266);`
+- `src/styles/tokens.css:91` — `--color-field-ink: oklch(97.5% 0.005 90);`
+- `src/styles/tokens.css:92` — `--color-mark: oklch(63% 0.19 29);`
+- `src/styles/tokens.css:93` — `--color-mark-ink: oklch(15.5% 0.009 90);`
+- `src/styles/tokens.css:94` — `--color-focus: oklch(68% 0.16 266);`
+- `src/styles/home.css:12` — `width: 100%;`
+- `src/styles/home.css:220` — `border: 1px solid color-mix(in oklch, var(--color-ink) 16%, transparent);`
+- `src/styles/home.css:222` — `box-shadow: 0 16px 40px color-mix(in oklch, var(--color-ink) 10%, transparent);`
+- `src/styles/home.css:227` — `width: 100%;`
+- `src/styles/home.css:228` — `height: 100%;`
+- `src/styles/home.css:245` — `background: linear-gradient(180deg, var(--color-field) 0%, var(--color-mark) 100%);`
+- `src/styles/home.css:284` — `width: 100%;`
+- `src/styles/home.css:288` — `border-bottom: var(--rule-hair) solid color-mix(in oklch, var(--color-field-ink) 70%, transparent);`
+- `src/styles/home.css:353` — `background: color-mix(in oklch, var(--color-print-dark) 84%, var(--color-print-light));`
+- `src/styles/developerPortal.css:9` — `--portal-bg: oklch(97.5% 0.005 90);`
+- `src/styles/developerPortal.css:10` — `--portal-surface: oklch(99.2% 0.003 90);`
+- `src/styles/developerPortal.css:11` — `--portal-surface-muted: oklch(94.2% 0.006 90);`
+- `src/styles/developerPortal.css:12` — `--portal-border: oklch(87.5% 0.008 90);`
+- `src/styles/developerPortal.css:13` — `--portal-ink: oklch(19% 0.022 266);`
+- `src/styles/developerPortal.css:14` — `--portal-muted: oklch(45% 0.016 266);`
+- `src/styles/developerPortal.css:15` — `--portal-accent: oklch(44% 0.2 266);`
+- `src/styles/developerPortal.css:16` — `--portal-cyan: oklch(44% 0.2 266);`
+- `src/styles/developerPortal.css:17` — `--portal-emerald: oklch(45% 0.12 155);`
+- `src/styles/developerPortal.css:18` — `--portal-rose: oklch(52% 0.2 29);`
+- `src/styles/developerPortal.css:23` — `--color-paper-3: oklch(90.5% 0.008 90);`
+- `src/styles/developerPortal.css:26` — `--color-ink-2: oklch(31% 0.02 266);`
+- `src/styles/developerPortal.css:30` — `--color-field-ink: oklch(97.5% 0.005 90);`
+- `src/styles/developerPortal.css:31` — `--color-mark: oklch(57% 0.215 29);`
+- `src/styles/developerPortal.css:32` — `--color-mark-ink: oklch(97.5% 0.005 90);`
+- `src/styles/developerPortal.css:33` — `--color-focus: oklch(46% 0.2 266);`
+- `src/styles/developerPortal.css:44` — `--accent-contrast: oklch(97.5% 0.005 90);`
+- `src/styles/developerPortal.css:45` — `--accent-soft: oklch(44% 0.2 266 / 0.1);`
+- `src/styles/developerPortal.css:48` — `--warning: oklch(48% 0.12 70);`
+- `src/styles/pages.css:164` — `width: 100%;`
+- `src/styles/pages.css:214` — `border-radius: 20%;`
+- `src/components/messages/ForwardMessageModal.tsx:111` — `<img src={t.avatarDataUrl} alt="" className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0" />`
+- `src/components/messages/ForwardMessageModal.tsx:113` — `<span className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0 uppercase">`
+- `src/components/messages/DmMessageBubble.tsx:120` — `<div className={`relative max-w-[85%] sm:max-w-[75%] ${isMine ? 'items-end' : 'items-start'} flex flex-col`}>`
+- `src/components/media/EmojiPicker.tsx:25` — `* Full emoji picker (1,800+ emoji from the gemoji dataset): search by name/shortcode/tag,`
+- `src/components/media/ImageGallery.tsx:9` — `*  5+       -> 2x2 grid with a "+N" overlay on the 4th tile`
+- `src/components/media/ImageGallery.tsx:27` — `/** Aspect ratio of regular tiles (2/3/4+ layouts). */`
+- `src/components/about/Reveal.tsx:47` — `{ rootMargin: '0px 0px -12% 0px', threshold: 0.12 }`
+- `src/components/about/AboutIllustrations.tsx:26` — `<filter id="about-glow" x="-50%" y="-50%" width="200%" height="200%">`
+- `src/components/about/AboutIllustrations.tsx:88` — `<div className="absolute inset-[8%] rounded-full border border-dashed border-[var(--border)]" />`
+- `src/components/about/AboutIllustrations.tsx:89` — `<div className="absolute inset-[26%] rounded-full border border-[var(--border)]/70" />`
+- `src/components/about/AboutIllustrations.tsx:106` — `<div className="absolute inset-[34%] rounded-[28%] bg-[var(--surface)] border border-[var(--border)] shadow-xl flex flex-col items-center justify-center gap-1 prizm-about-pulse">`
+- `src/components/feed/ClampedPostContent.tsx:44` — `overflowing ? '[mask-image:linear-gradient(to_bottom,black_78%,transparent)]' : ''`
+- `src/components/profile/ProfileAvatar.tsx:42` — `className={`${sizeClass} rounded-[20%] object-cover shadow-md ${frameClass}`}`
+- `src/components/profile/ProfileAvatar.tsx:46` — `className={`${sizeClass} rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center font-bold ${textClass} ${frameClass}`}`
+- `src/components/profile/ProfileSearchBar.tsx:121` — `className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0"`
+- `src/components/profile/ProfileSearchBar.tsx:124` — `<div className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">`
+- `src/components/ui/AvatarCropModal.tsx:540` — `{/* Rounded-square 20% aperture with outside dimming cutout */}`
+- `src/components/ui/AvatarCropModal.tsx:542` — `className="absolute inset-0 rounded-[20%] overflow-hidden border-2 border-[var(--accent)] pointer-events-none"`
+- `src/components/ui/AvatarCropModal.tsx:630` — `<div className="rounded-[20%] border border-[var(--accent)]/60 bg-[#090D16] shrink-0">`
+- `src/components/ui/AvatarCropModal.tsx:631` — `<div className="w-8 h-8 rounded-[20%] overflow-hidden relative flex items-center justify-center">`
+- `src/components/ui/AvatarCropModal.tsx:647` — `<span className="w-3.5 h-3.5 rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/50" />`
+- `src/components/ui/PremiumCheckoutModal.tsx:32` — `{ id: 'month', label: 'Monthly', tag: 'Up to 40% OFF 1st mo' },`
+- `src/components/ui/PremiumCheckoutModal.tsx:33` — `{ id: 'year', label: 'Yearly', tag: 'Save up to 25%' },`
+- `src/components/ui/PrizmLogo.tsx:26` — `<stop offset="0%" stopColor="#8B75C9" />`
+- `src/components/ui/PrizmLogo.tsx:27` — `<stop offset="55%" stopColor="#75A9D6" />`
+- `src/components/ui/PrizmLogo.tsx:28` — `<stop offset="100%" stopColor="#65BFA5" />`
+- `src/components/ui/PrizmLogo.tsx:31` — `<stop offset="0%" stopColor="#E0AF68" />`
+- `src/components/ui/PrizmLogo.tsx:32` — `<stop offset="100%" stopColor="#E58B72" />`
+- `src/components/ui/PrizmLogo.tsx:35` — `<stop offset="0%" stopColor="#65BFA5" />`
+- `src/components/ui/PrizmLogo.tsx:36` — `<stop offset="100%" stopColor="#D6A85F" />`
+- `src/components/ui/MaggieSharkBadge.tsx:68` — `<linearGradient id={bodyGradId} x1="0%" y1="0%" x2="100%" y2="100%">`
+- `src/components/ui/MaggieSharkBadge.tsx:69` — `<stop offset="0%" stopColor={bodyStart} />`
+- `src/components/ui/MaggieSharkBadge.tsx:70` — `<stop offset="48%" stopColor={bodyMid} />`
+- `src/components/ui/MaggieSharkBadge.tsx:71` — `<stop offset="100%" stopColor={bodyEnd} />`
+- `src/components/ui/MaggieSharkBadge.tsx:74` — `<linearGradient id={bellyGradId} x1="0%" y1="0%" x2="100%" y2="0%">`
+- `src/components/ui/MaggieSharkBadge.tsx:75` — `<stop offset="0%" stopColor={bellyStart} />`
+- `src/components/ui/MaggieSharkBadge.tsx:76` — `<stop offset="100%" stopColor={bellyEnd} />`
+- `src/components/ui/MaggieSharkBadge.tsx:79` — `<linearGradient id={finGradId} x1="0%" y1="0%" x2="0%" y2="100%">`
+- `src/components/ui/MaggieSharkBadge.tsx:80` — `<stop offset="0%" stopColor={bodyMid} />`
+- `src/components/ui/MaggieSharkBadge.tsx:81` — `<stop offset="100%" stopColor={finEnd} />`
+- `src/components/ui/ColorPickerModal.tsx:181` — `trackBackground="linear-gradient(90deg, #FF0000 0%, #FFFF00 17%, #00FF00 33%, #00FFFF 50%, #0000FF 67%, #FF00FF 83%, #FF0000 100%)"`
+- `src/components/ui/PostCommentsModal.tsx:399` — `className={`${sizeClass} rounded-[20%] object-cover border border-[var(--border)] shrink-0`}`
+- `src/components/ui/PostCommentsModal.tsx:403` — `className={`${sizeClass} rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-bold flex items-center justify-center uppercase shrink-0`}`
+- `src/components/ui/StaffPostStylePicker.tsx:91` — `? `linear-gradient(135deg, ${style.surfaceBg} 0%, ${style.gradientEnd} 100%)``
+- `src/components/ui/StaffPostStylePicker.tsx:108` — `vars['--background'] = `color-mix(in srgb, ${base} 72%, ${shade})`;`
+- `src/components/ui/StaffPostStylePicker.tsx:109` — `vars['--surface'] = `color-mix(in srgb, ${base} 88%, ${ink})`;`
+- `src/components/ui/StaffPostStylePicker.tsx:110` — `vars['--panel'] = `color-mix(in srgb, ${base} 82%, ${ink})`;`
+- `src/components/ui/StaffPostStylePicker.tsx:111` — `vars['--panel-hover'] = `color-mix(in srgb, ${base} 74%, ${ink})`;`
+- `src/components/ui/StaffPostStylePicker.tsx:112` — `vars['--border'] = `color-mix(in srgb, ${normalizeHex(style.borderColor) || ink} 40%, ${base})`;`
+- `src/components/ui/StaffPostStylePicker.tsx:114` — `vars['--accent-soft'] = `color-mix(in srgb, ${style.accentColor} 12%, transparent)`;`
+- `src/components/ui/BadgeTooltip.tsx:91` — `transform: pos.above ? 'translate(-50%, -100%)' : 'translateX(-50%)',`
+- `src/components/ui/NotificationBell.tsx:142` — `const badge = unreadCount > 99 ? '99+' : String(unreadCount);`
+- `src/components/ui/NotificationBell.tsx:215` — `className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)]"`
+- `src/components/ui/NotificationBell.tsx:218` — `<span className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-bold flex items-center justify-center uppercase">`
+- `src/components/ui/BugReportButton.tsx:200` — `style={{ position: 'fixed', left: tip.left, top: tip.top, transform: 'translateX(-50%)' }}`
+- `src/components/ui/UnderConstructionView.tsx:42` — `<stop offset="0%" stopColor="var(--accent)" />`
+- `src/components/ui/UnderConstructionView.tsx:43` — `<stop offset="100%" stopColor="#F59E0B" />`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:407` — `className="w-6 h-6 rounded-[20%] object-cover border border-[var(--portal-border)] shrink-0"`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:410` — `<span className="w-6 h-6 rounded-[20%] bg-[var(--portal-surface-muted)] border border-[var(--portal-border)] text-[var(--portal-accent)] text-xs font-bold flex items-center justify-center shrink-0">`
+- `src/pages/developer-portal/DeveloperPortalPage.tsx:468` — `<div className="mx-auto mb-4 w-12 h-12 rounded-[20%] bg-[var(--portal-surface-muted)] border border-[var(--portal-border)] flex items-center justify-center">`
+- `src/pages/developer-portal/defaultIdeTemplates.ts:76` — `width: min(680px, 100%);`
+- `src/pages/developer-portal/IdeEditorSkeleton.tsx:8` — `const LINE_WIDTHS = ['82%', '74%', '66%', '48%', '58%', '38%', '70%', '52%'];`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:66` — `desktop: '100%',`
+- `src/pages/developer-portal/DeveloperPortalIde.tsx:732` — `style={{ width: VIEWPORT_WIDTHS[viewport], maxWidth: '100%' }}`
+
+## B. Page structure
+
+### Routes
+
+- `/` — Home: PrismHero/poster; tools index; real screenshot switcher; working contrast field; red closing field
+- `/explorer` — Color Explorer: Color controls; harmony and color detail panels
+- `/harmony` — Color Harmony: Harmony controls; advanced input; harmony result panels
+- `/pairing` — Color Pairing: Pairing controls and generated combinations
+- `/catalog` — Color Catalog: Catalog search/filter; large swatch grid; detail modal
+- `/daily-color` — Color of the Day: Daily color lead; pigment context; related tools/details
+- `/daily-palette` — Palette of the Day: Palette lead; slot details; related palette actions
+- `/quick-create` — Quick Create: Random/create controls; result swatches
+- `/palette-maker` — Palette Maker: Palette controls/actions; palette strip; presets; grade; visual preview
+- `/gradients` — Gradient Generator: Gradient preview; shape controls; stops; presets; CSS output
+- `/eyedropper` — Image Eyedropper: Image input; sampling controls; extracted colors
+- `/photo-editor` — Photo Editor: Upload/input; adjustments; preview/export
+- `/contrast` — Contrast Checker: Text/background controls; ratio; sample; pass/fail table
+- `/design-preview` — Design Preview: Preset controls; selected roles; live interface preview
+- `/css-generator` — CSS and token generator: Format blocks; export actions; generated token output
+- `/feed` — Community Feed: Feed filters/search; post list; composer or empty state
+- `/messages` — Messages: Conversation list; message thread; compose/attachments
+- `/updates` — Updates: Release/update entries
+- `/saved` — Saved colors and palettes: Saved library/search; export/actions
+- `/ai` — Prizm AI: Mood/input controls; generated palette/result areas
+- `/profile` — Profile: Own/public profile details; palettes/posts/billing/settings cards
+- `/settings` — Settings: Theme; accent; contrast; CVD; cookies; reset; bug report; shortcuts
+- `/developer` — Administrator Tools: Staff overview and administration tabs/forms
+- `/about` — About: Grid document header; What; Started; Development; Who; Building; Name; Ahead; closing CTA
+- `/privacy` — Privacy: Legal document sections
+- `/terms` — Terms: Legal document sections
+- `/developer-portal` — Developer Portal: Standalone portal shell; catalog, IDE and marketplace areas
+
+### Flagged structure patterns
+
+- The default AI script is **not** the actual home pattern: `/` uses a poster prism hero, a tool index, a real screenshot switcher, a live contrast sheet and a red close. It has no logo bar, testimonial set, tiered pricing or repeated closing hero. `/about` is a Grid document, not a landing-page script.
+- `/about` has a 3-item `doc-steps` process and `doc-figures` with `10+`, `17`, `1`. These carry the actual origin story, so they are not default decorative numbering/stats. However, `10+` is a small unbacked-looking metric and should be preserved only if owner-confirmed.
+- `/contrast` uses repeated panels and a result table. The sample and result table are functional, not decorative, and the borders are functional reading boundaries.
+- `/palette-maker`, `/explorer`, `/harmony`, `/settings` and several tool pages use multiple bordered sections. Some are functional work areas, but the scan confirms a large number of `rounded-2xl`/`rounded-3xl` surfaces remain despite the repo’s documented square/surface-zero rule.
+- The app shell has one standard wide column for tools, but full-sheet public pages (`/`, `/about`, `/privacy`, `/terms`, 404) set their own widths. This is a deliberate public-document/app-screen split, not repeated template padding.
+- `/about` has a close CTA with the same red close treatment used by `/`; the close CTA repeats the visual field but is specific to the document, not a generic hero restatement.
+- The footer is not a four-column default stack: it uses Create/Explore/Community/Studio links plus a separate Listed-on row and legal bar. It is a real mast/document footer.
+- A marquee remains in `src/index.css` and `src/components/home/FeaturedBadgesStrip.tsx`, but the home stamp says the scrolling badge strip was dropped and the footer owns listings. Audit hit remains and should be checked for dead/unused implementation.
+- `src/components/about/Reveal.tsx` implements scroll reveal with `IntersectionObserver`; it appears in supporting code and must respect reduced motion. The about page currently uses Grid and may not mount Reveal, so keep only if rendered and functional.
+- Decorative glows/blobs/wave dividers were not found on the audited public pages. `PrismHero` and `public/prizm-hero/` are intentionally excluded by instruction.
+- No live-status dots, scroll-progress bars or back-to-top controls were found on the short rendered pages.
+
+## C. Rendered checks
+
+The dev server was inspected at 1440px and 390px for `/`, `/palette-maker`, `/contrast`, and `/about`. No horizontal overflow was found: scrollWidth equalled clientWidth at both widths.
+
+### Contrast failures
+
+- `/contrast`, default sample: `#F8FAFC` on `#8B75C9` measured 3.66:1. This fails 4.5:1 for 16px body text and 4.5:1 for the 14px outlined button. Candidate with `#0F172A` is 4.66:1, so it passes AA for 16px text.
+- `/contrast`, table: `#F87171` (Fail status) on white measured 2.77:1; `#22C55E` (Pass status) on white measured 2.28:1. Both fail 4.5:1 at 14px.
+- The broad Playwright text scan is conservative and should be rerun after theme changes. No 404 href or JavaScript href was found on the audited routes.
+
+### Radii and shadows
+
+- `/` rendered distinct nonzero radii: avatar `20%`, home frame `12px`; one real 16px/40px OKLCH shadow is used on the home screenshot frame. Zero drop shadow is otherwise dominant.
+- `/palette-maker`, `/contrast`, `/about` rendered `20%` only for avatars; no other nonzero border radius or real shadow was found in the sampled pages. This is below the “more than about 3” threshold.
+- Global source still contains many legacy/portal radii and shadows. The rendered sampled public pages are already close to the Grid zero-radius/zero-shadow system.
+
+### Type scale
+
+- Main body size: 16–17px; labels 12–14px; weights used: 400, 500, 700; no 600/800/900 weight was found in sampled text.
+- `/` desktop: 139.84px poster, 60px, 52px, 24.8px, 21px, 18px, 17px, 16px, 14px, 13px, 12px. Mobile: 56px, 44px, 36px, 21px, 19px, 18px, 17px, 16px, 14px, 12px.
+- `/palette-maker`: h1 36px desktop / 30px mobile; `/contrast`: h1 36px / 30px; `/about`: h1 139.84px / 56px. The palette-maker and contrast h1s are only about 2.25× body size (36/16), so the hierarchy is weaker than the ~3× target.
+- `font-variant-numeric: tabular-nums` exists for contrast ratios, the home ratio, about figures, messages counts, and several portal/catalog prices. It was not found around Premium Checkout and Terms-plan price text and should be audited in those components.
+
+### Interactions and motion
+
+- No `href="#"`, `href="javascript:"`, or unlabeled icon-only buttons were found on the four rendered routes.
+- Reduced motion is implemented in global CSS, home CSS, pages CSS, developer portal CSS, hero code and `Reveal`; the sampled pages showed no active animation under `prefers-reduced-motion: reduce`.
+- Marquee/CSS badge motion and `IntersectionObserver` reveal code remain in source; remove only if unused or if they do not carry a state/navigation purpose.
+
+## D. Proposed changes
+
+1. **Fix contrast in the contrast tool sample and status table**, at `src/pages/ContrastCheckerPage.tsx:134-220`. Replace the default sample pair `#F8FAFC`/`#8B75C9` with `#0F172A`/`#8B75C9` for default 16px body text and replace status Fail/Pass text classes with existing AA-safe danger/success tokens (exact values to be selected from `src/styles/tokens.css`; no new palette). Why: measured ratios are below WCAG AA.
+2. **Remove or replace legacy app-screen rounded surfaces/shadows**, primarily `src/pages/*.tsx` and `src/components/**/*.tsx`. Replace `rounded-2xl`/`rounded-3xl` and `shadow-*` with square `0`/hairline surfaces or existing vars from `src/styles/tokens.css`: `rounded-none`, `border border-[var(--border)]`, `shadow-none`. Why: stacking these defaults conflicts with the stronger existing Grid system.
+3. **Reduce weak h1 hierarchy on tool pages**, at the 36px `text-3xl sm:text-4xl` h1 rules in `ContrastCheckerPage`, `PaletteMakerPage`, and similar tool pages. Replace with a real display jump using `text-[var(--text-section)]` or `text-[var(--text-display-s)]` and `font-bold` where the page has 16px body text. Why: sampled tool h1s are only ~2.25× body size.
+4. **Remove legacy type-trick usage that conflicts with the Grid gate**, especially `tracking-tight` on text under 20px and uppercase/letter-spaced eyebrows. Replace small text with `tracking-normal`/`normal-case`; keep 36px+ display tracking only when the existing `-0.035em` display rule applies.
+5. **Consolidate app-card borders and nested wells**, across high-hit tool pages and cards. Replace nested bordered boxes with one border/hairline plus `bg-[var(--paper-2)]` or borderless grouping where containment is functional. Why: cards should group a task, not decorate repeated sections.
+6. **Audit and remove unused marquee/reveal implementations**, `src/components/home/FeaturedBadgesStrip.tsx`, `src/index.css:715-742`, and `src/components/about/Reveal.tsx`. Exact replacement: delete unused code and imports only; keep `Reveal` if it is mounted in a rendered page and has a demonstrable purpose. Why: these are deprecated scroll/motion patterns and the home page already dropped the marquee.
+7. **Normalize hover/scale behavior**, in `src/App.tsx:496`, `src/pages/DeveloperPage.tsx:249`, `src/pages/DesignPreviewPage.tsx:195`, `src/pages/ColorExplorerPage.tsx:635`, and `src/pages/QuickCreatePage.tsx:242-258`. Keep transforms only on clickable controls; replace decorative or ambiguous lifts with color/border/focus state, and remove `hover:scale-105`/`scale-105`. Why: false affordances and stacked default motion are the risk.
+8. **Add tabular numerals to all prices, ratios and numerical tables**, especially Premium Checkout, Developer Portal, Terms/plan summaries and the 17/10+/1 story figures. Add `tabular-nums` to the actual number spans/table cells. Why: prevents column and changing-number drift.
+9. **Keep copy unchanged until review**. No automatic copy edits are proposed. Functional words such as “Unlock”, “Upgrade”, “real”, and “calm” describe product actions or existing domain language; they should not be removed by heuristic alone. **[ASK]** Confirm whether “Sixteen tools in one studio” or `/about` “10+” needs owner-approved copy edits.
+10. **Preserve intentional product symbols and data**, such as arrows in navigation/instructions, middots as metadata separators, em dashes in plain factual text, and verified plan/stat values. Remove only repeated decorative emoji/characters if found in UI labels; none of the four Page-scanned patterns were found as a decorative label stack, while the emoji dataset and functional middots are operational data. **[ASK]**
+
+## Before / after
+
+### Verified changes
+
+- Contrast sample default: changed the foreground from `#F8FAFC` to `#0F172A` against the default `#8B75C9` background. Measured ratio: `4.66:1`, from `3.66:1`, which passes AA body-text requirements. Status Pass/Fail text now uses the existing `--success` and `--danger` theme tokens rather than fixed bright colours.
+- Tool hierarchy: `/palette-maker` and `/contrast` h1s now use the Grid `--text-section` display scale instead of the sampled 36px utility size.
+- Small-text tracking: added local no-tracking rules for 12–18px text and removed the approved decorative uppercase/tracking usage in the Quick Create swatch labels.
+- Scale and pulse motion: removed hover scale behavior from the CVD exit control, color mixer swatches, Explorer swatches, Administrator Tools, and Design Preview. Kept loading skeleton pulses and the existing reduced-motion fallbacks because they communicate loading state.
+- Marquee and reveal: removed the unused Featured Badges marquee component and CSS, plus the unused `Reveal` component and its reveal CSS. The footer continues to link to the real directory listings.
+- Checkout numerals: added `tabular-nums` to monthly, annual, and one-time checkout price values. Existing ratio, about-figure, message-count, and portal-catalog numeral rules remain.
+- Cards and shadows: Tailwind tokens in `src/index.css` already set square radii and zero shadows. The implementation additionally removed explicit scale-shadow effects found in the approved components. Functional borders and `rounded-[20%]` avatars remain.
+
+### Re-run scan
+
+- Gradient text: no `bg-clip-text` or `text-transparent` hits remain.
+- Motion: no `hover:scale-105`, `hover:-translate-y`, `whileInView`, `fade-up`, or `prizm-badge-marquee` hits remain. The remaining `animate-pulse` hits are loading skeletons or avatar loading placeholders, all with `motion-reduce` or skeleton-specific fallbacks.
+- Scale behavior: no `scale-105` hits remain.
+- Remaining `rounded-2xl`/`rounded-3xl`/shadow hits: 298 source hits. The global Tailwind theme maps all 2xl/3xl radii to zero and all shadow classes to zero in rendered output; remaining hits include components that rely on semantic class names and portal/component previews whose own Grid tokens already control corners and depth.
+- Remaining `tracking-tight` hits: 25 source hits. These are largely on headings or numerals at 20px and above, where the Grid display hierarchy permits tight tracking; small-text tracking is zeroed by the new local CSS rule.
+- Reduced motion: `/`, `/contrast`, `/palette-maker`, `/about` showed no active CSS animation under `prefers-reduced-motion: reduce` in the 1440px and 390px Playwright checks.
+
+### Verification
+
+- `npm run build`: passed.
+- `npm run typecheck`: passed.
+- `python3 tests/verify_repo.py`: passed.
+- `npm run dev` with Playwright: 1440px and 390px checks passed for no horizontal overflow on `/`, `/palette-maker`, `/contrast`, and `/about`; no `#` or `javascript:` links and no unlabeled icon-only buttons were found in those routes.
+- Contrast: default `/contrast` sample changed to `#0F172A` on `#8B75C9`, measured `4.66:1`.
+- `python3 tests/run_js_tests.py all`: could not start because the runner searches only Windows Chrome/Edge paths and this Linux workspace only exposes Playwright's Chromium executable.

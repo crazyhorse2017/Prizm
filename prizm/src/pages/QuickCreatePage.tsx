@@ -239,10 +239,10 @@ export function QuickCreatePage() {
                   type="button"
                   onClick={() => toggleFlip(idx)}
                   aria-label={`Flip swatch ${hex}`}
-                  className="prizm-flip-face rounded-2xl border border-[var(--border)] p-5 flex flex-col justify-between text-left shadow-md cursor-pointer prizm-ui-noselect"
+                  className="prizm-flip-face rounded-md border border-[var(--border)] p-5 flex flex-col justify-between text-left shadow-none cursor-pointer prizm-ui-noselect"
                   style={{ backgroundColor: hex, color: fg }}
                 >
-                  <div className="flex items-center justify-between w-full text-xs font-bold uppercase tracking-wider">
+                  <div className="flex items-center justify-between w-full text-xs font-bold normal-case tracking-normal">
                     <span>Swatch {idx + 1}</span>
                     <span>Tap to flip</span>
                   </div>
@@ -255,7 +255,7 @@ export function QuickCreatePage() {
                 </button>
 
                 {/* Back Face (Actions Revealed Cleanly) */}
-                <div className="prizm-flip-face prizm-flip-back rounded-2xl border border-[var(--accent)] bg-[var(--surface)] p-4 flex flex-col justify-between shadow-xl">
+                <div className="prizm-flip-face prizm-flip-back rounded-md border border-[var(--accent)] bg-[var(--surface)] p-4 flex flex-col justify-between shadow-none">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span

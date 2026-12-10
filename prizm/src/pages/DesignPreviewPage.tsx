@@ -192,7 +192,7 @@ export function DesignPreviewPage() {
                 )
               }
               title={`Click to pick custom color for ${rk.label}`}
-              className="w-10 h-10 rounded-xl border border-[var(--border)] hover:border-[var(--accent)] shrink-0 cursor-pointer transition-transform hover:scale-105"
+              className="w-10 h-10 rounded-md border border-[var(--border)] hover:border-[var(--accent)] shrink-0 cursor-pointer"
               style={{ backgroundColor: roles[rk.key] }}
             />
             <div className="flex-1 min-w-0">

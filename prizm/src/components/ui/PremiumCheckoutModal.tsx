@@ -164,7 +164,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
       return (
         <div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-[var(--text)]">
+            <span className="text-3xl font-bold tabular-nums text-[var(--text)]">
               {formatDollars(plan.firstMonthPriceCents)}
             </span>
             <span className="text-sm font-medium text-[var(--text-secondary)] line-through">
@@ -183,7 +183,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
       return (
         <div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-[var(--text)]">
+            <span className="text-3xl font-bold tabular-nums text-[var(--text)]">
               {formatDollars(plan.priceCents)}
             </span>
             <span className="text-sm font-medium text-[var(--text-secondary)] line-through">
@@ -201,7 +201,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
     return (
       <div>
         <div className="flex items-baseline gap-2">
-          <span className="text-3xl font-bold text-[var(--text)]">
+          <span className="text-3xl font-bold tabular-nums text-[var(--text)]">
             {formatDollars(plan.priceCents)}
           </span>
           <span className="text-xs font-medium text-[var(--text-secondary)]">one-time payment</span>

@@ -202,7 +202,7 @@ export function ColorMixerModal() {
                     <button
                       type="button"
                       onClick={() => openColorPicker(slot.hex, (chosen) => updateSlotHex(slot.id, chosen))}
-                      className="w-11 h-11 rounded-xl border border-[var(--border)] shadow-sm cursor-pointer transition-transform hover:scale-105"
+                      className="w-11 h-11 rounded-md border border-[var(--border)] shadow-none cursor-pointer hover:border-[var(--accent)]"
                       style={{ backgroundColor: slot.hex }}
                       aria-label={`Edit input color ${idx + 1}`}
                     />

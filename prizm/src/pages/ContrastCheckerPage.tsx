@@ -11,9 +11,9 @@ import {
 export function ContrastCheckerPage() {
   const { activeColor, openColorPicker } = usePrizm();
 
-  const [fg, setFg] = useState('#F8FAFC');
+  const [fg, setFg] = useState('#0F172A');
   const [bg, setBg] = useState(activeColor || '#181F2E');
-  const [fgDraft, setFgDraft] = useState('#F8FAFC');
+  const [fgDraft, setFgDraft] = useState('#0F172A');
   const [bgDraft, setBgDraft] = useState(activeColor || '#181F2E');
 
   const ratio = useMemo(() => contrastRatio(fg, bg), [fg, bg]);
@@ -107,7 +107,7 @@ export function ContrastCheckerPage() {
     <div className="prizm-page-enter pb-12 max-w-6xl space-y-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
-          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Contrast Checker</h1>
+          <h1 className="text-[var(--text-section)] font-bold text-[var(--text)]">Contrast Checker</h1>
           <p className="text-base text-[var(--text-secondary)] max-w-2xl">
             Check text against its background with the WCAG 2.2 ratios, and fix a color that fails.
           </p>

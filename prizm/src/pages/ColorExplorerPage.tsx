@@ -632,7 +632,7 @@ export function ColorExplorerPage() {
                   type="button"
                   onClick={() => setActiveColor(hex)}
                   aria-label={`Select quick color ${hex}`}
-                  className={`h-10 rounded-xl border transition-transform hover:scale-105 cursor-pointer prizm-ui-noselect ${
+                  className={`h-10 rounded-md border cursor-pointer prizm-ui-noselect ${
                     activeColor === hex ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface)]' : ''
                   }`}
                   style={{ backgroundColor: hex }}

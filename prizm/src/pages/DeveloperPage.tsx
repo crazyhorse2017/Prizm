@@ -246,7 +246,7 @@ function ColorTokenInput({ label, value, onChange, onOpenPicker }: ColorTokenInp
           onClick={() => onOpenPicker(safeSwatch, onChange)}
           aria-label={`Pick color for ${label}`}
           title={`Pick ${label} color`}
-          className="w-8 h-8 rounded-lg border border-[var(--border)] shrink-0 cursor-pointer hover:scale-105 transition-transform flex items-center justify-center"
+          className="w-8 h-8 rounded-md border border-[var(--border)] shrink-0 cursor-pointer hover:border-[var(--accent)] flex items-center justify-center"
           style={{ backgroundColor: safeSwatch }}
         >
           <Pipette size={12} className="text-white drop-shadow" />

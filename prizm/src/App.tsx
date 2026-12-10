@@ -493,10 +493,10 @@ function AppShell() {
               setSettings((prev) => ({ ...prev, cvdSimulateScreen: false }))
             }
             aria-label={`Exit ${settings.cvdMode} screen simulation`}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/90 text-white border border-white/30 text-xs font-semibold shadow-2xl hover:bg-black cursor-pointer transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-black/90 text-white border border-white/30 text-xs font-semibold shadow-none hover:bg-black cursor-pointer active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             title="Exit full-screen color vision simulation"
           >
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--crown-gold)] animate-pulse" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-[var(--crown-gold)]" />
             <span>
               Vision Simulation: <span className="capitalize">{settings.cvdMode}</span> &middot; Exit
             </span>

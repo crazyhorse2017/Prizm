@@ -176,7 +176,7 @@ export function PaletteMakerPage() {
     <div className="prizm-page-enter pb-12 space-y-10">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="space-y-2">
-          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Palette Maker</h1>
+          <h1 className="text-[var(--text-section)] font-bold text-[var(--text)]">Palette Maker</h1>
           <p className="text-base text-[var(--text-secondary)] max-w-2xl">
             Build a palette of {PALETTE_MIN_COLORS} to {PALETTE_MAX_COLORS} colors, name each one, and see how readable it is.
           </p>

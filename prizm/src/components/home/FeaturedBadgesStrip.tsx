@@ -297,38 +297,3 @@ function BadgeLink({ badge, hidden }: { badge: FeaturedBadge; hidden: boolean })
   );
 }
 
-export function FeaturedBadgesStrip() {
-  const repeats = Math.max(1, Math.ceil(MIN_ITEMS_PER_HALF / FEATURED_BADGES.length));
-  const half = Array.from({ length: repeats }, () => FEATURED_BADGES).flat();
-  // ~3.2s per badge keeps the speed the same no matter how many badges there are.
-  const durationSeconds = Math.round(half.length * 3.2);
-
-  return (
-    <section aria-labelledby="prizm-featured-on-heading" className="prizm-ui-noselect">
-      <h2
-        id="prizm-featured-on-heading"
-        className="mb-3 text-center text-xs font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]"
-      >
-        As featured on
-      </h2>
-
-      <div className="prizm-badge-marquee" style={{ ['--marquee-duration' as string]: `${durationSeconds}s` }}>
-        <div className="prizm-badge-track">
-          {/* Two identical halves; the track slides left by exactly one half, then loops. */}
-          {[0, 1].map((copy) => (
-            <div key={copy} className="prizm-badge-group" aria-hidden={copy === 1 ? true : undefined}>
-              {half.map((badge, i) => (
-                <BadgeLink
-                  key={`${copy}-${i}-${badge.id}`}
-                  badge={badge}
-                  // Only the first occurrence of each badge is announced / tabbable.
-                  hidden={copy === 1 || i >= FEATURED_BADGES.length}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
