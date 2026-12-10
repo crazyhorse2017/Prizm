@@ -360,38 +360,8 @@
 .pr-scroll {
   overflow-x: auto;
 }
-/* Plans read as columns: a hairline before each plan, no line under every feature row. */
 .pr-table {
   min-width: 520px;
-  table-layout: fixed;
-}
-.doc-table.pr-table th,
-.doc-table.pr-table td {
-  border-bottom: 0;
-  padding: var(--space-sm) var(--space-md);
-}
-.doc-table.pr-table tr > :first-child {
-  padding-inline-start: 0;
-}
-.pr-table tr > :not(:first-child) {
-  border-inline-start: var(--rule-hair) solid var(--color-rule);
-}
-.pr-table thead th {
-  padding-block-end: var(--space-xs);
-}
-.pr-table tbody tr:first-child > * {
-  padding-block-end: var(--space-md);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-}
-.pr-table tbody tr:nth-child(2) > * {
-  padding-block-start: var(--space-md);
-}
-.pr-table tbody tr:last-child > * {
-  padding-block-start: var(--space-lg);
-}
-.doc-table.pr-table tbody th[scope='row'] {
-  font-weight: 500;
-  color: var(--color-muted);
 }
 .pr-table th[scope='row'] {
   width: 22%;
@@ -419,4 +389,20 @@
   display: block;
   font-size: var(--text-sm);
   color: var(--color-muted);
+}
+
+/* Yearly saving: a price tag (notched left end, punched hole) tilted 35 degrees beside the price. */
+.pr-save {
+  display: inline-block;
+  margin-inline-start: var(--space-md);
+  padding: 2px var(--space-sm) 2px calc(var(--space-sm) + 10px);
+  background: radial-gradient(circle at 9px 50%, var(--color-paper) 2.5px, transparent 3px), var(--color-mark);
+  color: var(--color-mark-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+  transform: rotate(-35deg);
+  transform-origin: left center;
+  vertical-align: middle;
 }

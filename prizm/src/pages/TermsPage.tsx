@@ -5,7 +5,7 @@ import { SUPPORT_EMAIL } from '../utils/contactEmails.ts';
 
 /** Terms of Service (/terms). Keep in step with what the site actually offers and charges for. */
 
-const LAST_UPDATED = 'November 30, 2026';
+const LAST_UPDATED = 'December 10, 2026';
 
 const mail = (
   <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-[var(--accent-text)] underline underline-offset-2">
@@ -83,6 +83,7 @@ const SECTIONS: readonly LegalSection[] = [
           'Prizm’s core tools are free. Paid plans (Plus and Pro) add higher limits and extra features, at the prices shown at checkout.',
           'Payments are processed by Stripe. Monthly and yearly plans renew automatically until you cancel. You can cancel any time in your settings; cancelling stops future charges and moves your account back to the free plan right away.',
           'One-time unlocks and Developer Portal items bought individually are one-time purchases that do not renew.',
+          'Automatic refunds are available for up to 7 days after your first subscription payment fully processes. After those 7 days, refund requests must be sent to our support team. Every refund is judged case by case, and no outcome is guaranteed.',
           <>If something went wrong with a charge, email {mail} and we will look into it. Refunded purchases are removed from your account.</>,
           'We may change prices for future billing periods, and will show new prices before you pay them.',
         ]}

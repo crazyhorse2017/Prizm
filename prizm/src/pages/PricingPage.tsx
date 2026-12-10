@@ -24,15 +24,24 @@ function dollars(cents: number): string {
   return cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
 }
 
-function priceLine(plan: PlanDefinition): { price: string; note: string } {
-  if (plan.billingInterval === 'none') return { price: '$0', note: 'No card needed' };
+/** Whole-percent saving of a yearly plan against twelve months of its monthly plan, rounded down. */
+function yearlySavingPercent(plan: PlanDefinition): number {
+  const monthly = PLAN_CATALOG[plan.id.replace('_yearly', '_monthly') as PlanTier];
+  if (!monthly || plan.billingInterval !== 'year') return 0;
+  return Math.floor((1 - plan.priceCents / (monthly.priceCents * 12)) * 100);
+}
+
+// Yearly shows the per-month figure; the yearly total appears at checkout. "Billed yearly" stays
+// so the per-month figure is never read as a monthly charge.
+function priceLine(plan: PlanDefinition): { price: string; note: string; save?: number } {
+  if (plan.billingInterval === 'none') return { price: '$0', note: '' };
   if (plan.billingInterval === 'month') {
-    return { price: `${dollars(plan.priceCents)} a month`, note: `${dollars(plan.firstMonthPriceCents)} for the first month` };
+    return { price: `${dollars(plan.priceCents)}/mo`, note: `${dollars(plan.firstMonthPriceCents)} for the first month` };
   }
   if (plan.billingInterval === 'year') {
-    return { price: `${dollars(plan.priceCents)} a year`, note: `Works out to ${dollars(plan.effectiveMonthlyCents)} a month` };
+    return { price: `${dollars(plan.effectiveMonthlyCents)}/mo`, note: 'Billed yearly', save: yearlySavingPercent(plan) };
   }
-  return { price: `${dollars(plan.priceCents)} once`, note: 'Pay once, keep it' };
+  return { price: `${dollars(plan.priceCents)} once`, note: '' };
 }
 
 function exportsLine(plan: PlanDefinition): string {
@@ -56,7 +65,7 @@ const ROWS: ReadonlyArray<{ label: string; value: (plan: PlanDefinition) => stri
 
 export function PricingPage() {
   const { openCheckoutModal, navigate } = usePrizm();
-  const [billing, setBilling] = useState<Billing>('monthly');
+  const [billing, setBilling] = useState<Billing>('yearly');
 
   const columns: ReadonlyArray<{ name: string; plan: PlanDefinition }> = [
     { name: 'Free', plan: PLAN_CATALOG.free },
@@ -119,11 +128,14 @@ export function PricingPage() {
                 <tr>
                   <th scope="row">Price</th>
                   {columns.map((c) => {
-                    const { price, note } = priceLine(c.plan);
+                    const { price, note, save } = priceLine(c.plan);
                     return (
                       <td key={c.name}>
-                        <span className="pr-table__price">{price}</span>
-                        <span className="pr-table__note">{note}</span>
+                        <span className="pr-table__price">
+                          {price}
+                          {save ? <span className="pr-save">Save {save}%!</span> : null}
+                        </span>
+                        {note ? <span className="pr-table__note">{note}</span> : null}
                       </td>
                     );
                   })}
