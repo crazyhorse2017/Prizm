@@ -869,6 +869,38 @@ export function ProfilePage() {
                           Keep plan
                         </button>
                       </div>
+                      {/* 7-day refund (Terms: paid plans); the server checks the window and refunds through Stripe. */}
+                      <div className="pt-1 text-xs text-[var(--text-secondary)] leading-relaxed">
+                        Within 7 days of your first payment?{' '}
+                        <button
+                          type="button"
+                          disabled={cancellingLoading}
+                          onClick={async () => {
+                            setCancellingLoading(true);
+                            try {
+                              const res = await apiClient.refundBilling();
+                              if (res.ok) {
+                                await refreshSession();
+                                const cents = Number(res.data?.refundedCents) || 0;
+                                showToast(
+                                  cents > 0
+                                    ? `Refunded $${(cents / 100).toFixed(2)} and cancelled your plan`
+                                    : 'Refunded and cancelled your plan',
+                                  'success'
+                                );
+                                setCancellingSub(false);
+                              } else {
+                                showToast(res.data?.error || 'Could not refund this payment.', 'error');
+                              }
+                            } finally {
+                              setCancellingLoading(false);
+                            }
+                          }}
+                          className="font-medium text-[var(--text)] underline underline-offset-2 cursor-pointer disabled:opacity-50"
+                        >
+                          Cancel and refund it
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

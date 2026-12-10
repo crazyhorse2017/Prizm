@@ -116,6 +116,7 @@ export const apiClient = {
       body: JSON.stringify({ sessionId }),
     }),
   cancelBilling: () => requestJson('/api/billing/cancel', { method: 'POST' }),
+  refundBilling: () => requestJson('/api/billing/refund', { method: 'POST' }),
   deletePaymentMethod: (id: string) =>
     requestJson(`/api/billing/payment-methods/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   sendFriendRequest: (username: string) =>

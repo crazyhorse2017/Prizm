@@ -31,15 +31,14 @@ function yearlySavingPercent(plan: PlanDefinition): number {
   return Math.floor((1 - plan.priceCents / (monthly.priceCents * 12)) * 100);
 }
 
-// Yearly shows the per-month figure; the yearly total appears at checkout. "Billed yearly" stays
-// so the per-month figure is never read as a monthly charge.
+// Yearly shows the per-month figure; the yearly total appears at checkout (owner's choice, 2026-12-10).
 function priceLine(plan: PlanDefinition): { price: string; note: string; save?: number } {
   if (plan.billingInterval === 'none') return { price: '$0', note: '' };
   if (plan.billingInterval === 'month') {
     return { price: `${dollars(plan.priceCents)}/mo`, note: `${dollars(plan.firstMonthPriceCents)} for the first month` };
   }
   if (plan.billingInterval === 'year') {
-    return { price: `${dollars(plan.effectiveMonthlyCents)}/mo`, note: 'Billed yearly', save: yearlySavingPercent(plan) };
+    return { price: `${dollars(plan.effectiveMonthlyCents)}/mo`, note: '', save: yearlySavingPercent(plan) };
   }
   return { price: `${dollars(plan.priceCents)} once`, note: '' };
 }

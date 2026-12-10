@@ -94,6 +94,7 @@ import {
   listActivePublicAnnouncements,
 } from './admin.ts';
 import { LIVE_SHEET_EXPORT_PATH, handleLiveSheetExport } from './dataExport.ts';
+import { autoRefundRefusalMessage, decideAutoRefund, invoicePaymentRef } from './refunds.ts';
 import { IMAGE_PROXY_PATH, handleImageProxy } from './imageProxy.ts';
 import {
   applyPortalWebhookChargeRefunded,
@@ -3628,6 +3629,107 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const updatedUser = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(currentUser.id).first();
     const bundle = await loadUserBundle(updatedUser, env);
     return json({ ok: true, planTier: 'free', user: bundle.user });
+  }
+
+  // Self-serve refund of a subscription's first payment within 7 days, then cancel (Terms: paid plans).
+  if (path === '/api/billing/refund' && method === 'POST') {
+    const stripeKey = String(env.STRIPE_SECRET_KEY || '').trim();
+    const rawPrefs = readRawPreferences(currentUser);
+    const billing = (rawPrefs._billing && typeof rawPrefs._billing === 'object') ? rawPrefs._billing : {};
+    const subId = String(billing.stripeSubscriptionId || '');
+    const refuse = (code: string, status = 400) =>
+      json({ ok: false, code, error: autoRefundRefusalMessage(code, SUPPORT_EMAIL) }, status);
+    if (!stripeKey || !subId || !isRecurringTier(currentUser.plan_tier)) return refuse('NO_FIRST_PAYMENT');
+
+    const stripeGet = async (pathAndQuery: string): Promise<any> => {
+      const res = await fetch(`https://api.stripe.com/v1/${pathAndQuery}`, {
+        headers: { Authorization: `Bearer ${stripeKey}` },
+      });
+      const data: any = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error?.message || 'Stripe request failed.');
+      return data;
+    };
+
+    let invoices: any[] = [];
+    try {
+      const sub = await stripeGet(`subscriptions/${encodeURIComponent(subId)}`);
+      const owner = sub?.metadata?.userId || sub?.metadata?.user_id;
+      if (owner !== currentUser.id) return refuse('NO_FIRST_PAYMENT', 403);
+      invoices = (await stripeGet(`invoices?subscription=${encodeURIComponent(subId)}&limit=20`))?.data || [];
+    } catch (err: any) {
+      return json({ ok: false, error: err?.message || 'Could not reach Stripe. Try again shortly.' }, 502);
+    }
+
+    const decision = decideAutoRefund(invoices, Date.parse(getNowIso(env)) || Date.now(), billing.autoRefundUsedAt);
+    if (!decision.ok) return refuse(decision.code);
+    const firstInvoice = invoices.find((inv) => inv?.id === decision.invoiceId);
+
+    let paymentRef = invoicePaymentRef(firstInvoice);
+    if (!paymentRef) {
+      try {
+        const payments = await stripeGet(`invoice_payments?invoice=${encodeURIComponent(decision.invoiceId)}&limit=10`);
+        paymentRef = invoicePaymentRef(firstInvoice, payments?.data || []);
+      } catch {
+        paymentRef = null;
+      }
+    }
+    if (!paymentRef) return refuse('NO_FIRST_PAYMENT');
+
+    const refundParams = new URLSearchParams();
+    if (paymentRef.payment_intent) refundParams.set('payment_intent', paymentRef.payment_intent);
+    else if (paymentRef.charge) refundParams.set('charge', paymentRef.charge);
+    refundParams.set('reason', 'requested_by_customer');
+    refundParams.set('metadata[userId]', currentUser.id);
+    refundParams.set('metadata[invoiceId]', decision.invoiceId);
+    refundParams.set('metadata[source]', 'prizm_auto_refund_7_day');
+    let refund: any = null;
+    try {
+      const res = await fetch('https://api.stripe.com/v1/refunds', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${stripeKey}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+          // Same invoice, same key: a double click or retry can never refund twice.
+          'Idempotency-Key': `prizm-auto-refund-${decision.invoiceId}`,
+        },
+        body: refundParams.toString(),
+      });
+      refund = await res.json().catch(() => ({}));
+      if (!res.ok || !refund?.id || refund?.status === 'failed' || refund?.status === 'canceled') {
+        return json({ ok: false, error: refund?.error?.message || `The refund didn't go through. Email ${SUPPORT_EMAIL}.` }, 502);
+      }
+    } catch (err: any) {
+      return json({ ok: false, error: err?.message || 'Could not reach Stripe. Try again shortly.' }, 502);
+    }
+
+    await cancelStripeSubscriptionIfPresent(stripeKey, subId);
+    const nowIso = getNowIso(env);
+    const updatedPrefs = {
+      ...rawPrefs,
+      _billing: {
+        ...billing,
+        stripeSubscriptionId: null,
+        autoRefundUsedAt: nowIso,
+        autoRefundInvoiceId: decision.invoiceId,
+        autoRefundId: refund.id,
+        updatedAt: nowIso,
+      },
+    };
+    await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+      .bind(JSON.stringify(updatedPrefs), currentUser.id)
+      .run();
+    await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = NULL WHERE id = ?`)
+      .bind('free', currentUser.id)
+      .run();
+    const updatedUser = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(currentUser.id).first();
+    const bundle = await loadUserBundle(updatedUser, env);
+    return json({
+      ok: true,
+      planTier: 'free',
+      refundedCents: decision.amountCents,
+      currency: decision.currency,
+      user: bundle.user,
+    });
   }
 
   if (path.startsWith('/api/billing/payment-methods/') && method === 'DELETE') {

@@ -11,6 +11,7 @@ import { exportGradientToPng } from '../../src/utils/gradientExport.ts';
 import { apiClient, createApiError, ApiError } from '../../src/utils/apiClient.ts';
 import { ensureDeveloperSchema, syncPermanentOwnerAdminRow, syncDefaultTeamAdminRows } from '../../src/worker/schema.ts';
 import { DEFAULT_ADMIN_USERNAME } from '../../src/utils/plans.ts';
+import { decideAutoRefund, invoicePaymentRef } from '../../src/worker/refunds.ts';
 import {
   DEFAULT_SITE_CONTROLS,
   getSiteControls,
@@ -2209,6 +2210,122 @@ export function createMockD1() {
 }
 
 export function register(test: any, assert: any): void {
+  test('7-day auto refund: decision rules for the first subscription payment', () => {
+    const now = Date.parse('2026-12-10T12:00:00Z');
+    const day = 86400;
+    const first = (paidDaysAgo: number, extra: any = {}) => ({
+      id: 'in_first',
+      billing_reason: 'subscription_create',
+      status: 'paid',
+      amount_paid: 400,
+      currency: 'usd',
+      status_transitions: { paid_at: Math.floor(now / 1000) - paidDaysAgo * day },
+      ...extra,
+    });
+    assert.deepEqual(decideAutoRefund([first(2)], now, null), { ok: true, invoiceId: 'in_first', amountCents: 400, currency: 'usd' });
+    assert.equal((decideAutoRefund([first(6.9)], now, null) as any).ok, true, 'still inside 7 days');
+    assert.equal((decideAutoRefund([first(7.1)], now, null) as any).code, 'WINDOW_PASSED');
+    assert.equal((decideAutoRefund([first(2)], now, '2026-12-01T00:00:00Z') as any).code, 'ALREADY_USED');
+    assert.equal((decideAutoRefund([first(2, { status: 'open' })], now, null) as any).code, 'NOT_PAID');
+    assert.equal((decideAutoRefund([first(2, { amount_paid: 0 })], now, null) as any).code, 'NOTHING_PAID');
+    assert.equal((decideAutoRefund([], now, null) as any).code, 'NO_FIRST_PAYMENT');
+    const renewal = { id: 'in_2', billing_reason: 'subscription_cycle', status: 'paid', amount_paid: 500 };
+    assert.equal((decideAutoRefund([renewal, first(2)], now, null) as any).code, 'RENEWED');
+
+    assert.deepEqual(invoicePaymentRef({ payment_intent: 'pi_1' }), { payment_intent: 'pi_1' });
+    assert.deepEqual(invoicePaymentRef({ charge: { id: 'ch_1' } }), { charge: 'ch_1' });
+    assert.deepEqual(invoicePaymentRef({}, [{ status: 'paid', payment: { payment_intent: 'pi_2' } }]), { payment_intent: 'pi_2' });
+    assert.equal(invoicePaymentRef({}, []), null);
+  });
+
+  test('POST /api/billing/refund refunds the first payment through Stripe once, then cancels to Free', async () => {
+    const db = createMockD1();
+    const env: any = { DB: db, SESSION_SECRET: 'test-secret-key', STRIPE_SECRET_KEY: 'sk_live_test_mock_key' };
+    const reg = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'refund_member', displayName: 'Refund Member', password: 'password123' }),
+      }),
+      env
+    );
+    const userId = (await reg.json()).user.id;
+    const token = 'v8-test-session-refund';
+    db._store.sessions.push({
+      token_hash: await sha256Hex(token + env.SESSION_SECRET),
+      user_id: userId,
+      expires_at: new Date(Date.now() + 86400000).toISOString(),
+      created_at: new Date().toISOString(),
+    });
+    const row = db._store.users.find((u: any) => u.id === userId);
+    row.plan_tier = 'plus_monthly';
+    row.preferences_json = JSON.stringify({ _billing: { stripeCustomerId: 'cus_r', stripeSubscriptionId: 'sub_r' } });
+
+    const calls: Array<{ url: string; method: string; body: string; headers: any }> = [];
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async (input: any, init?: any) => {
+      const url = typeof input === 'string' ? input : input.url;
+      const method = (init?.method || 'GET').toUpperCase();
+      if (!url.startsWith('https://api.stripe.com/')) return origFetch(input, init);
+      calls.push({ url, method, body: init?.body ? String(init.body) : '', headers: init?.headers || {} });
+      const ok = (data: any) => new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      if (url === 'https://api.stripe.com/v1/subscriptions/sub_r' && method === 'GET') {
+        return ok({ id: 'sub_r', metadata: { userId } });
+      }
+      if (url.startsWith('https://api.stripe.com/v1/invoices?subscription=sub_r')) {
+        return ok({
+          data: [
+            {
+              id: 'in_first',
+              billing_reason: 'subscription_create',
+              status: 'paid',
+              amount_paid: 400,
+              currency: 'usd',
+              payment_intent: 'pi_first',
+              status_transitions: { paid_at: Math.floor(Date.now() / 1000) - 2 * 86400 },
+            },
+          ],
+        });
+      }
+      if (url === 'https://api.stripe.com/v1/refunds' && method === 'POST') return ok({ id: 're_1', status: 'succeeded' });
+      if (url === 'https://api.stripe.com/v1/subscriptions/sub_r' && method === 'DELETE') return ok({ id: 'sub_r', status: 'canceled' });
+      return new Response(JSON.stringify({ error: { message: 'unexpected' } }), { status: 404 });
+    };
+
+    const post = () =>
+      handleApiRequest(
+        new Request('https://prizm.example/api/billing/refund', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }),
+        env
+      );
+    try {
+      const res = await post();
+      const body = await res.json();
+      assert.equal(res.status, 200, JSON.stringify(body));
+      assert.equal(body.planTier, 'free');
+      assert.equal(body.refundedCents, 400);
+
+      const refundCall = calls.find((c) => c.url === 'https://api.stripe.com/v1/refunds');
+      assert.ok(refundCall, 'refund created in Stripe');
+      const params = new URLSearchParams(refundCall?.body || '');
+      assert.equal(params.get('payment_intent'), 'pi_first');
+      assert.equal(refundCall?.headers['Idempotency-Key'], 'prizm-auto-refund-in_first');
+      assert.ok(calls.some((c) => c.url.endsWith('/subscriptions/sub_r') && c.method === 'DELETE'), 'subscription cancelled');
+
+      assert.equal(row.plan_tier, 'free');
+      const billing = JSON.parse(row.preferences_json)._billing;
+      assert.equal(billing.stripeSubscriptionId, null);
+      assert.ok(billing.autoRefundUsedAt);
+
+      // A second request is refused and never reaches the refunds API again.
+      const refundsBefore = calls.filter((c) => c.url.endsWith('/v1/refunds')).length;
+      const again = await post();
+      assert.equal(again.status, 400);
+      assert.equal(calls.filter((c) => c.url.endsWith('/v1/refunds')).length, refundsBefore);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
   test('AI endpoints work with zero API keys and empty feed allows guest browsing while gating mutations', async () => {
     const env = { DB: createMockD1(), SESSION_SECRET: 'test-secret-key' };
 
