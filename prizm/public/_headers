@@ -6,6 +6,10 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Homepage hero images (PrismLight). Fixed, unhashed names, so a week plus revalidation, never immutable.
+/prizm-hero/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
 # Security headers on every page and file (launch checklist: force HTTPS).
 # - Strict-Transport-Security: after one HTTPS visit, browsers refuse plain http:// for a year
 #   (http:// already 301-redirects to https://; this closes the gap before that redirect).

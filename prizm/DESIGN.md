@@ -4,7 +4,8 @@ The locked system for the Hallmark redesign (started 2026-12-01). Every page and
 
 ## System
 - Genre: modern-minimal (app screens), editorial (public pages)
-- Shape of the first page: Poster hero, the overprint sheet (`/`); public pages as long documents; tools as app screens
+- Shape of the first page: the PrismLight hero (`src/components/PrismLight.tsx`, images in `public/prizm-hero/`), supplied by the owner on 2026-12-10 and replacing the poster hero; public pages as long documents; tools as app screens
+- Owner-approved exception: the hero keeps its own dark galaxy palette, literal colours and motion (intro sweep, cursor flashlight, click burst, all with reduced-motion fallbacks). The motion and token rules below apply to everything else; don't restyle the hero to match them
 - Theme: Grid (Hallmark catalog), picked by hand (Node unavailable for the dealer)
 - Axes: light paper 97.5 / grotesk-sans display / cool accent 266 · posture: full-palette (field, mark, ink)
 - Modes: light and dark from one token set; dark is the default mode and is re-derived, never inverted

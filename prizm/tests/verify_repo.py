@@ -1120,11 +1120,14 @@ def verify_source_modules():
                         f"Missing default export from '{spec}' imported in {rel_path}"
                     )
 
-    # Also check HomePage uses the supplied PrismHero and does NOT embed Explorer widgets.
+    # Also check HomePage uses the owner-supplied PrismLight hero (2026-12-10) and does NOT embed Explorer widgets.
     home_src = (src_dir / "pages" / "HomePage.tsx").read_text(encoding="utf-8")
-    assert "import PrismHero from '../components/PrismHero.tsx'" in home_src, "Homepage must import PrismHero"
-    assert "prismSrc={`${HERO}/prism.svg`}" in home_src, "Homepage must provide the prism asset"
-    assert "sceneSrc={`${HERO}/prizm-studios.png`}" in home_src, "Homepage must provide the scene asset"
+    assert "import PrismLight from '../components/PrismLight.tsx'" in home_src, "Homepage must import PrismLight"
+    assert not (src_dir / "components" / "PrismHero.tsx").exists(), "Old explosion PrismHero must stay removed"
+    hero_dir = ROOT / "public" / "prizm-hero"
+    for asset in re.findall(r"\$\{HERO\}/([\w.-]+)", home_src):
+        assert (hero_dir / asset).is_file(), f"Homepage hero asset missing: public/prizm-hero/{asset}"
+    assert len(re.findall(r"\$\{HERO\}/", home_src)) == 11, "PrismLight takes exactly 11 hero images"
     assert "Every color," not in home_src, "Replaced homepage headline must not remain"
     assert "ColorExplorerPage" not in home_src, "Homepage must not embed Color Explorer"
 

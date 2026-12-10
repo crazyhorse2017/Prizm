@@ -4,12 +4,13 @@ import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
 import { contrastRatio, normalizeHex } from '../utils/colorMath.ts';
 import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 import { PRIZM_SCREENSHOTS, screenshotUrl } from '../data/screenshots.ts';
-import PrismHero from '../components/PrismHero.tsx';
+import PrismLight from '../components/PrismLight.tsx';
 
 /*
  * Home page, Hallmark "Grid" theme (styles in src/styles/home.css, tokens in src/styles/tokens.css).
- * Sheets in order: the animated prism hero, the tools as an index, the product screen by
- * screen, a live contrast check on the ultramarine, one statement, and the red close.
+ * Sheets in order: the PrismLight hero (owner-supplied 2026-12-10; its 11 images live in
+ * public/prizm-hero/ and it renders the page's only <h1>), the tools as an index, the product
+ * screen by screen, a live contrast check on the ultramarine, one statement, and the red close.
  */
 
 const HERO = `${import.meta.env.BASE_URL}prizm-hero`;
@@ -77,23 +78,18 @@ export function HomePage() {
 
   return (
     <div className="hm prizm-page-enter">
-      <PrismHero
-        prismSrc={`${HERO}/prism.svg`}
-        beamSrc={`${HERO}/beam.svg`}
-        splashSrc={`${HERO}/splash.svg`}
-        fanSrc={`${HERO}/fan.svg`}
-        holeSrc={`${HERO}/hole.svg`}
-        holeMaskSrc={`${HERO}/hole-mask.svg`}
-        dustSrc={`${HERO}/dust.svg`}
-        rainbowSrc={`${HERO}/rainbow.svg`}
-        backdropSrc={`${HERO}/galaxy.svg`}
-        sceneSrc={`${HERO}/prizm-studios.png`}
-        shardSrcs={[
-          `${HERO}/shard-1.svg`,
-          `${HERO}/shard-2.svg`,
-          `${HERO}/shard-3.svg`,
-          `${HERO}/shard-4.svg`,
-        ]}
+      <PrismLight
+        prismSrc={`${HERO}/prism-glass-blue.svg`}
+        prismLitSrc={`${HERO}/prism-lit.svg`}
+        beamSrc={`${HERO}/incoming-beam.svg`}
+        splashSrc={`${HERO}/entry-light.svg`}
+        fanSrc={`${HERO}/inner-light.webp`}
+        rainbowSrc={`${HERO}/spectrum.webp`}
+        backdropSrc={`${HERO}/galaxy-depth.webp`}
+        sceneSrc={`${HERO}/prizm-studios-depth.webp`}
+        neonSrc={`${HERO}/prizm-studios-neon-letters.png`}
+        spillWhiteSrc={`${HERO}/spill-white.webp`}
+        spillSpectrumSrc={`${HERO}/spill-spectrum.webp`}
       />
 
       {/* 2. Every tool, as an index. */}
