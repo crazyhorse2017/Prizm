@@ -13,7 +13,7 @@ import { ensureDeveloperSchema, syncPermanentOwnerAdminRow, syncDefaultTeamAdmin
 import { DEFAULT_ADMIN_USERNAME } from '../../src/utils/plans.ts';
 import { decideAutoRefund, invoicePaymentRef } from '../../src/worker/refunds.ts';
 import { evaluateBulkRules, recordMarketplaceActivity, summarizeActivity } from '../../src/worker/marketplaceWatch.ts';
-import { allowanceState, buildBundleReadme, buildStandalonePreview, cleanProjectName, licenceIdFor, stampLicenceHeader } from '../../src/worker/marketplaceAllowance.ts';
+import { addItemCanary, canaryMarksFor, allowanceState, buildBundleReadme, buildStandalonePreview, cleanProjectName, licenceIdFor, stampLicenceHeader } from '../../src/worker/marketplaceAllowance.ts';
 import { PORTAL_CATALOG_ITEMS } from '../../src/worker/portalCatalog.ts';
 import { detectSafetyPatterns, geminiSafetySignal, normalizeForSafety, recordAiSafetyFlags } from '../../src/worker/aiSafety.ts';
 import {
@@ -2405,6 +2405,26 @@ export function register(test: any, assert: any): void {
         }
       }
     }
+
+    // Canary marks: one per item, the same in every copy, in at least one file of every item.
+    const seen = new Set<string>();
+    for (const item of PORTAL_CATALOG_ITEMS) {
+      const marks = canaryMarksFor(item.id);
+      assert.ok(!seen.has(marks.htmlAttr), `${item.id} canary is unique`);
+      seen.add(marks.htmlAttr);
+      let found = 0;
+      for (const [name, code] of Object.entries(item.files)) {
+        const marked = addItemCanary(name, code, item.id);
+        if (marked !== code) found++;
+        if (name.endsWith('.json')) JSON.parse(marked);
+        if (name === 'app.js') assert.equal(marked, code, 'scripts are left alone');
+      }
+      assert.ok(found > 0, `${item.id} carries a canary`);
+    }
+    const marks = canaryMarksFor('prizm-swatch-studio');
+    assert.match(addItemCanary('a.css', '@import "x";\n.a {\n  color: red;\n}', 'prizm-swatch-studio'), new RegExp(`\\.a \\{\\n  ${marks.cssVar.replace(/[.*+?^()|[\]\\]/g, '\\$&')}\\n  color`));
+    assert.match(addItemCanary('index.html', '<!doctype html>\n<html lang="en">', 'prizm-swatch-studio'), /<html data-build="[0-9a-f]{8}" lang="en">/);
+    assert.match(JSON.parse(addItemCanary('package.json', '{"name":"x"}', 'prizm-swatch-studio')).gitHead, /^[0-9a-f]{40}$/);
 
     const readme = buildBundleReadme(lib, lines);
     assert.match(readme, /^<!-- Color Lib - Prizm -->\n<!--/);

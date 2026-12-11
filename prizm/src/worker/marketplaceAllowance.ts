@@ -96,6 +96,47 @@ function watermarkBody(fileName: string, content: string, licenceId: string): st
   return out;
 }
 
+/** 8 hex characters from FNV-1a: stable for one input, different across items. */
+function fnv8(input: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+/**
+ * The item's canary marks: the same in every copy of one item, different between items, and dressed
+ * as ordinary code so they are not stripped with the licence comments. Finding one in someone else's
+ * code shows which Prizm item it came from (canaryMarksFor lists them).
+ */
+export function canaryMarksFor(itemId: string): { cssVar: string; htmlAttr: string; gitHead: string } {
+  const h = fnv8(`prizm-canary:${itemId}`);
+  return {
+    cssVar: `--tint-shift: 0.${String(parseInt(h, 16) % 100000).padStart(5, '0')}deg;`,
+    htmlAttr: `data-build="${h}"`,
+    gitHead: [0, 1, 2, 3, 4].map((i) => fnv8(`prizm-canary:${itemId}:${i}`)).join(''),
+  };
+}
+
+/** Puts the item's canary into a file: an unused custom property in the first CSS rule, a build attribute on <html>, a gitHead in package.json. */
+export function addItemCanary(fileName: string, content: string, itemId: string): string {
+  const marks = canaryMarksFor(itemId);
+  if (/\.(css|scss)$/i.test(fileName)) {
+    return content.replace(/^([^@\s/][^{\n]*\{)[ \t]*$/m, (rule) => `${rule}\n  ${marks.cssVar}`);
+  }
+  if (/\.html?$/i.test(fileName)) return content.replace(/<html\b/i, (tag) => `${tag} ${marks.htmlAttr}`);
+  if (/(^|\/)package\.json$/i.test(fileName)) {
+    try {
+      return JSON.stringify({ ...JSON.parse(content), gitHead: marks.gitHead }, null, 2);
+    } catch {
+      return content;
+    }
+  }
+  return content;
+}
+
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**

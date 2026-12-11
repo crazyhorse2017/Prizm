@@ -16,6 +16,7 @@ import {
   stampLicenceHeader,
   buildStandalonePreview,
   buildBundleReadme,
+  addItemCanary,
 } from './marketplaceAllowance.ts';
 import { getAdminAccessForUser } from './admin.ts';
 import { randomHex } from './auth.ts';
@@ -398,7 +399,7 @@ export async function handlePortalRequest(
     const lines = licenceLines({ licenceId: licence.id, username: licence.holder, project: licence.project, kind: licence.kind });
     const base = toUnlockedCatalogSource(item);
     const files: Record<string, string> = {};
-    for (const [name, content] of Object.entries(base.files)) files[name] = stampLicenceHeader(name, content, lines, item.label);
+    for (const [name, content] of Object.entries(base.files)) files[name] = stampLicenceHeader(name, addItemCanary(name, content, item.id), lines, item.label);
     const unlockedItem = {
       ...base,
       files,
