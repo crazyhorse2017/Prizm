@@ -1,0 +1,27 @@
+{
+  "name": "prizm-desktop",
+  "productName": "Prizm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prizm desktop app",
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "renderer": "node -e \"const fs=require('fs');fs.rmSync('renderer',{recursive:true,force:true});fs.cpSync('../dist/client','renderer',{recursive:true})\"",
+    "start": "electron .",
+    "package": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.prizmstudios.desktop",
+    "productName": "Prizm",
+    "directories": { "output": "dist" },
+    "files": ["main.mjs", "preload.cjs", "package.json", "renderer/**/*"],
+    "fileAssociations": [{ "ext": "prizm", "name": "Prizm Project", "description": "Prizm project" }],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true }
+  }
+}

@@ -1,0 +1,66 @@
+# Builds the Prizm desktop app for Windows, launches the packaged app as a check, and uploads the
+# installer. Built here because the dev PC's Smart App Control blocks unsigned Electron binaries.
+# The installer is unsigned until a code-signing certificate is added.
+name: Desktop app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'prizm/desktop/**'
+      - 'prizm/src/**'
+      - 'prizm/public/**'
+      - 'prizm/index.html'
+      - 'prizm/package.json'
+      - 'prizm/package-lock.json'
+      - 'prizm/vite.config.ts'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            prizm/package-lock.json
+            prizm/desktop/package-lock.json
+
+      - name: Build the website
+        working-directory: prizm
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package the desktop app
+        working-directory: prizm/desktop
+        run: |
+          npm ci
+          npm run renderer
+          npm run package
+
+      - name: Launch check (packaged app)
+        working-directory: prizm/desktop
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'smoke.json'
+          $env:PRIZM_SMOKE_OUT = $out
+          $p = Start-Process -FilePath 'dist\win-unpacked\Prizm.exe' -PassThru
+          if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force; Write-Error 'The app did not finish its launch check in 2 minutes'; exit 1 }
+          if (Test-Path $out) { Get-Content $out } else { Write-Error 'The app wrote no launch result'; exit 1 }
+          if ($p.ExitCode -ne 0) { Write-Error "Launch check failed (exit $($p.ExitCode))"; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prizm-Setup-windows
+          path: prizm/desktop/dist/*.exe
+          if-no-files-found: error
