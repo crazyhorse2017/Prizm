@@ -47,6 +47,7 @@ import {
   AdminSafetyAlertsPanel,
   UserDossierModerationPanel,
 } from '../components/admin/AdminSafetyPanels.tsx';
+import { SafetyReviewPanel } from '../components/admin/SafetyReviewPanel.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { COLOR_CATALOG } from '../data/colorCatalog.ts';
 import { normalizeHex } from '../utils/colorMath.ts';
@@ -1539,6 +1540,7 @@ export function DeveloperPage() {
               </div>
 
               <AdminSafetyAlertsPanel showToast={showToast} />
+              <SafetyReviewPanel showToast={showToast} />
             </>
           ) : null}
         </section>

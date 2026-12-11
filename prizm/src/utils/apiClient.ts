@@ -564,6 +564,11 @@ export const apiClient = {
       body: JSON.stringify(payload),
     }),
   adminGetNotifications: () => requestJson('/api/admin/notifications', { method: 'GET' }),
+  adminGetSafetyReview: () => requestJson('/api/admin/safety-review', { method: 'GET' }),
+  adminDismissSafetyFlag: (flagId: string) =>
+    requestJson(`/api/admin/safety-flags/${encodeURIComponent(flagId)}`, { method: 'DELETE' }),
+  adminGetMarketplaceActivity: (userId: string) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(userId)}/marketplace-activity`, { method: 'GET' }),
   adminMarkNotificationsRead: (payload: { notificationIds?: string[]; markAll?: boolean } = { markAll: true }) =>
     requestJson('/api/admin/notifications/read', {
       method: 'POST',

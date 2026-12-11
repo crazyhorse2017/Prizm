@@ -3406,6 +3406,109 @@ export async function handleAdminRequest(
   }
 
   // ==========================================
+  // Safety review: flagged Prizm AI messages and marketplace activity
+  // ==========================================
+  if (path === '/api/admin/safety-review' && method === 'GET') {
+    if (!checkPerm('moderate_users')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing moderation permission.' }, 403);
+    }
+    const [flagRes, wellbeingRes, bulkRes] = await Promise.all([
+      env.DB.prepare(
+        `SELECT f.id, f.user_id, f.category, f.severity, f.source, f.message_text, f.reply_text, f.context_json, f.created_at, u.username, u.watchlisted_at, u.watchlisted_reason FROM ai_safety_flags f LEFT JOIN users u ON u.id = f.user_id WHERE f.severity != 'wellbeing' ORDER BY f.created_at DESC LIMIT 200`
+      ).all(),
+      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM ai_safety_flags WHERE severity = 'wellbeing'`).first(),
+      env.DB.prepare(
+        `SELECT n.id, n.target_id, n.summary, n.created_at, u.username, u.watchlisted_at FROM admin_notifications n LEFT JOIN users u ON u.id = n.target_id WHERE n.kind = 'marketplace_bulk_access' ORDER BY n.created_at DESC LIMIT 50`
+      ).all(),
+    ]);
+    const bulkAlerts = (bulkRes.results || []).map((r: any) => ({
+      id: r.id,
+      userId: r.target_id || null,
+      username: r.username || '(deleted account)',
+      watchlisted: Boolean(r.watchlisted_at),
+      summary: r.summary,
+      createdAt: r.created_at,
+    }));
+    const flags = (flagRes.results || []).map((r: any) => {
+      let context: Array<{ role: string; text: string }> = [];
+      try {
+        context = JSON.parse(r.context_json || '[]');
+      } catch {
+        context = [];
+      }
+      return {
+        id: r.id,
+        userId: r.user_id || null,
+        username: r.username || (r.user_id ? '(deleted account)' : 'guest'),
+        watchlisted: Boolean(r.watchlisted_at),
+        watchlistedReason: r.watchlisted_reason || '',
+        category: r.category,
+        severity: r.severity,
+        source: r.source,
+        message: r.message_text || '',
+        reply: r.reply_text || '',
+        context: Array.isArray(context) ? context : [],
+        createdAt: r.created_at,
+      };
+    });
+    return json({ ok: true, flags, bulkAlerts, wellbeingCount: Number(wellbeingRes?.cnt || 0) });
+  }
+
+  const safetyFlagMatch = path.match(/^\/api\/admin\/safety-flags\/([a-zA-Z0-9_-]+)$/);
+  if (safetyFlagMatch && method === 'DELETE') {
+    if (!checkPerm('moderate_users')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing moderation permission.' }, 403);
+    }
+    const flag = await env.DB.prepare(`SELECT id, user_id, category FROM ai_safety_flags WHERE id = ?`)
+      .bind(safetyFlagMatch[1])
+      .first();
+    if (!flag) {
+      return json({ ok: false, code: 'NOT_FOUND', error: 'Flag not found.' }, 404);
+    }
+    await env.DB.prepare(`DELETE FROM ai_safety_flags WHERE id = ?`).bind(flag.id).run();
+    await recordAuditLog(
+      env.DB,
+      currentUser,
+      'ai_safety_flag_dismissed',
+      'user',
+      String(flag.user_id || 'guest'),
+      { flagId: flag.id, category: flag.category },
+      nowIso
+    );
+    return json({ ok: true, dismissed: true });
+  }
+
+  const marketActivityMatch = path.match(/^\/api\/admin\/users\/([a-zA-Z0-9_-]+)\/marketplace-activity$/);
+  if (marketActivityMatch && method === 'GET') {
+    if (!checkPerm('moderate_users')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing moderation permission.' }, 403);
+    }
+    const uid = marketActivityMatch[1];
+    const [actRes, claimRes] = await Promise.all([
+      env.DB.prepare(
+        `SELECT item_id, action, created_at FROM marketplace_activity WHERE user_id = ? ORDER BY created_at DESC LIMIT 500`
+      )
+        .bind(uid)
+        .all(),
+      env.DB.prepare(
+        `SELECT item_id, project_name, licence_id, claimed_at FROM marketplace_claims WHERE user_id = ? ORDER BY claimed_at DESC`
+      )
+        .bind(uid)
+        .all(),
+    ]);
+    const activity = (actRes.results || []).map((r: any) => ({ itemId: r.item_id, action: r.action, createdAt: r.created_at }));
+    const counts: Record<string, number> = { view: 0, ide: 0, download: 0, copy: 0 };
+    for (const r of activity) counts[r.action] = (counts[r.action] || 0) + 1;
+    const claims = (claimRes.results || []).map((r: any) => ({
+      itemId: r.item_id,
+      projectName: r.project_name,
+      licenceId: r.licence_id,
+      claimedAt: r.claimed_at,
+    }));
+    return json({ ok: true, activity, counts, claims });
+  }
+
+  // ==========================================
   // Admin Watchlist & Security Notifications
   // ==========================================
   if (path === '/api/admin/notifications' && method === 'GET') {

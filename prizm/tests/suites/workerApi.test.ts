@@ -8672,6 +8672,31 @@ export function register(test: any, assert: any): void {
     );
     assert.equal((await markReadRes.json()).unreadCount, 0);
 
+    // Safety review screen: staff only, lists flags and an account's marketplace activity.
+    const reviewRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/safety-review', { headers: { Authorization: owner.auth } }),
+      env
+    );
+    assert.equal(reviewRes.status, 200);
+    const reviewBody = await reviewRes.json();
+    assert.ok(Array.isArray(reviewBody.flags) && Array.isArray(reviewBody.bulkAlerts));
+    const viewerReview = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/safety-review', { headers: { Authorization: viewer.auth } }),
+      env
+    );
+    assert.equal(viewerReview.status, 403);
+    const viewerDismiss = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/safety-flags/flag_x', { method: 'DELETE', headers: { Authorization: viewer.auth } }),
+      env
+    );
+    assert.equal(viewerDismiss.status, 403);
+    const activityRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${target.user.id}/marketplace-activity`, { headers: { Authorization: owner.auth } }),
+      env
+    );
+    assert.equal(activityRes.status, 200);
+    assert.ok(Array.isArray((await activityRes.json()).claims));
+
     // 1. FREEZE: can still save colors & palettes, blocked from posts/comments/friends
     const freezeRes = await handleApiRequest(
       new Request(`https://prizm.example/api/admin/users/${target.user.id}/freeze`, {
