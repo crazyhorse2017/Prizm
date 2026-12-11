@@ -43,6 +43,8 @@ export interface DeveloperPortalCatalogProps {
   onOpenProUpgrade: () => void;
   /** Reports how many items the catalog has once it loads (for nav counts). */
   onItemsCountChange?: (count: number) => void;
+  /** Show only items this account owns (the Library view). */
+  libraryOnly?: boolean;
   showToast: (message: string, type?: string) => void;
 }
 
@@ -100,6 +102,7 @@ export function DeveloperPortalCatalog({
   onLoadInIde,
   onOpenProUpgrade,
   onItemsCountChange,
+  libraryOnly = false,
   showToast,
 }: DeveloperPortalCatalogProps) {
   const onItemsCountRef = useRef(onItemsCountChange);
@@ -236,9 +239,10 @@ export function DeveloperPortalCatalog({
           : filter === 'earlier'
             ? earlierRows
             : catalogRows.filter((row) => row.product?.category === filter);
+      if (libraryOnly) return rows.filter((row) => row.kind === 'live' && row.item.unlocked);
       return availability === 'available' ? rows.filter((row) => row.kind === 'live') : rows;
     },
-    [catalogRows, earlierRows, availability]
+    [catalogRows, earlierRows, availability, libraryOnly]
   );
 
   const filteredRows = useMemo(() => {
@@ -524,13 +528,12 @@ export function DeveloperPortalCatalog({
         <div className="px-5 sm:px-6 pt-5 pb-4 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div className="max-w-2xl">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--portal-ink)]">
-              Developer marketplace
+              {libraryOnly ? 'Your library' : 'Developer marketplace'}
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-[var(--portal-muted)] leading-relaxed">
-              {MARKETPLACE_PRODUCTS.length} products across eight categories, from components and CLIs to design
-              systems and assets. Products not out yet are listed under Everything. Items marked
-              {' '}<span className="font-medium text-[var(--portal-ink)]">Runs in IDE</span>{' '}open in the Sandbox;
-              everything downloads as plain source you own.
+              {libraryOnly
+                ? 'Everything you have unlocked or added with Pro. Open an item to view its source or run it in the IDE.'
+                : `${MARKETPLACE_PRODUCTS.length} products across ${MARKETPLACE_CATEGORIES.length} categories. Products not released yet are listed under Everything. Items marked Runs in IDE open in the Sandbox.`}
             </p>
           </div>
 
@@ -617,7 +620,7 @@ export function DeveloperPortalCatalog({
       <div className="px-5 sm:px-6 py-3 border-t border-[var(--portal-border)] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
         {(
           [
-            {
+            ...(libraryOnly ? [] : [{
               label: 'Show',
               value: availability,
               set: (v: string) => setAvailability(v as Availability),
@@ -625,7 +628,7 @@ export function DeveloperPortalCatalog({
                 { id: 'available', label: 'Available now' },
                 { id: 'everything', label: 'Everything' },
               ],
-            },
+            }]),
             {
               label: 'Sort',
               value: sortOrder,
@@ -691,9 +694,11 @@ export function DeveloperPortalCatalog({
       ) : filteredRows.length === 0 ? (
         <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-8 text-center space-y-2">
           <Package size={24} className="mx-auto text-[var(--portal-muted)]" />
-          <div className="text-sm font-bold text-[var(--portal-ink)]">Nothing matches</div>
+          <div className="text-sm font-bold text-[var(--portal-ink)]">{libraryOnly ? 'Nothing here yet' : 'Nothing matches'}</div>
           <p className="text-xs text-[var(--portal-muted)]">
-            {availability === 'available'
+            {libraryOnly
+              ? 'Items you unlock or add with Pro show up here.'
+              : availability === 'available'
               ? 'Nothing here is out yet. Switch Show to Everything to see what is planned.'
               : 'Try a shorter search or switch back to All.'}
           </p>
@@ -760,7 +765,7 @@ export function DeveloperPortalCatalog({
         const product = detailRow.product;
         const title = product?.name ?? item?.title ?? '';
         const categoryId = product?.category ?? item?.category ?? 'component';
-        const runLabel = !item ? '' : item.runnableInIde ? 'Runs in the IDE here' : item.category === 'cli' ? 'Node command-line tool, run on your machine' : 'Library for your own build';
+        const runLabel = !item ? '' : item.runnableInIde ? 'Runs in IDE' : item.category === 'cli' ? 'Node command-line tool, run on your machine' : 'Library for your own build';
         return (
           <div
             onClick={() => setDetailRow(null)}

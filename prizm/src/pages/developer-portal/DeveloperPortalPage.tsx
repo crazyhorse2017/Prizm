@@ -5,7 +5,7 @@ import {
   Crown,
   Layers,
   LogIn,
-  LogOut,
+  Library,
   Package,
   ShieldCheck,
   Sparkles,
@@ -36,11 +36,12 @@ const DeveloperPortalIde = lazy(() =>
   import('./DeveloperPortalIde.tsx').then((m) => ({ default: m.DeveloperPortalIde }))
 );
 
-type PortalViewTab = 'ide' | 'catalog';
+type PortalViewTab = 'ide' | 'catalog' | 'library';
 
 function readInitialPortalView(): PortalViewTab {
   if (typeof window === 'undefined') return 'catalog';
-  return new URLSearchParams(window.location.search || '').get('tab') === 'ide' ? 'ide' : 'catalog';
+  const tab = new URLSearchParams(window.location.search || '').get('tab');
+  return tab === 'ide' || tab === 'library' ? tab : 'catalog';
 }
 
 export function DeveloperPortalPage() {
@@ -50,9 +51,7 @@ export function DeveloperPortalPage() {
     backendStatus,
     setAuthModal,
     openCheckoutModal,
-    openConfirm,
     refreshSession,
-    logout,
     showToast,
     siteStatus,
     constructionBypassedPages,
@@ -66,8 +65,6 @@ export function DeveloperPortalPage() {
   }, [activeView]);
   const [loadedAsset, setLoadedAsset] = useState<LoadedPortalAsset | null>(null);
   const [catalogRefreshKey, setCatalogRefreshKey] = useState<number>(0);
-  /** Item count reported by the catalog once loaded (null until then; never hardcoded). */
-  const [catalogCount, setCatalogCount] = useState<number | null>(null);
   const handledReturnRef = useRef<boolean>(false);
   const previousUserIdRef = useRef<string | null>(null);
 
@@ -207,17 +204,6 @@ export function DeveloperPortalPage() {
     setLoadedAsset(null);
   }, []);
 
-  const handleSignOut = useCallback(async () => {
-    const confirmed = await openConfirm({
-      title: 'Sign out of Prizm Developer Portal?',
-      message: 'Your local and cloud IDE drafts remain safely saved to your Prizm account.',
-      confirmLabel: 'Sign Out',
-      cancelLabel: 'Stay Signed In',
-    });
-    if (!confirmed) return;
-    await logout();
-  }, [openConfirm, logout]);
-
   const portalInitial = ((user?.displayName || user?.username || 'P').trim().charAt(0) || 'P').toUpperCase();
 
   // Administrator Tools -> Site Controls can put the standalone portal Under Construction or Coming
@@ -307,9 +293,6 @@ export function DeveloperPortalPage() {
                   <span className="text-sm font-bold tracking-tight text-[var(--portal-ink)] truncate">
                     Prizm Developer Portal
                   </span>
-                  <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--portal-surface-muted)] text-[var(--portal-accent)] text-xs font-bold uppercase tracking-wider border border-[var(--portal-border)]">
-                    Daylight IDE
-                  </span>
                 </div>
               </div>
             </div>
@@ -331,11 +314,18 @@ export function DeveloperPortalPage() {
                 }`}>
                 <Package size={14} className={activeView === 'catalog' ? 'text-[var(--portal-accent)]' : ''} />
                 <span>Developer marketplace</span>
-                {catalogCount !== null && (
-                  <span className="px-1.5 py-0.5 rounded bg-[var(--portal-border)]/80 text-[#334155] text-xs font-bold tabular-nums">
-                    {catalogCount}
-                  </span>
-                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveView('library')}
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all min-h-10 ${
+                  activeView === 'library'
+                    ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] shadow-xs border border-[var(--portal-border)]'
+                    : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)]'
+                }`}>
+                <Library size={14} className={activeView === 'library' ? 'text-[var(--portal-accent)]' : ''} />
+                <span>Library</span>
               </button>
 
               <button
@@ -349,7 +339,7 @@ export function DeveloperPortalPage() {
                 <Code2 size={14} className={activeView === 'ide' ? 'text-[var(--portal-accent)]' : ''} />
                 <span>Live web & CSS IDE</span>
                 {loadedAsset && (
-                  <span className="px-1.5 py-0.5 rounded bg-[var(--portal-surface-muted)] text-[var(--portal-accent)] text-xs font-bold max-w-[110px] truncate">
+                  <span className="px-1.5 py-0.5 rounded bg-[var(--portal-surface-muted)] text-[var(--portal-accent)] text-xs font-bold whitespace-nowrap">
                     {loadedAsset.title}
                   </span>
                 )}
@@ -383,12 +373,7 @@ export function DeveloperPortalPage() {
               </div>
             ) : (
               <>
-                {isProUser ? (
-                  <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--portal-surface-muted)] border border-[#A7F3D0] text-[#047857] text-xs font-medium">
-                    <Crown size={13} />
-                    <span>Pro Active • Everything Unlocked</span>
-                  </span>
-                ) : (
+                {!isProUser && (
                   <button
                     type="button"
                     onClick={handleOpenProUpgrade}
@@ -416,16 +401,6 @@ export function DeveloperPortalPage() {
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  title="Sign Out"
-                  aria-label="Sign Out"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] hover:bg-[#FEF2F2] hover:border-[#FECACA] text-xs font-medium text-[var(--portal-muted)] hover:text-[#B91C1C] transition-colors min-h-10"
-                >
-                  <LogOut size={14} />
-                  <span className="hidden xl:inline">Sign out</span>
-                </button>
               </>
             )}
           </div>
@@ -443,7 +418,18 @@ export function DeveloperPortalPage() {
                   : 'text-[var(--portal-muted)]'
               }`}>
               <Package size={14} />
-              <span>Marketplace{catalogCount !== null ? ` (${catalogCount})` : ''}</span>
+              <span>Marketplace</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('library')}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all min-h-10 ${
+                activeView === 'library'
+                  ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] border border-[var(--portal-border)] shadow-xs'
+                  : 'text-[var(--portal-muted)]'
+              }`}>
+              <Library size={14} />
+              <span>Library</span>
             </button>
             <button
               type="button"
@@ -572,14 +558,15 @@ export function DeveloperPortalPage() {
               </div>
             )}
 
-            <div className={activeView === 'catalog' ? 'block' : 'hidden'}>
+            {/* One catalog instance serves both views; Library shows only what this account owns */}
+            <div className={activeView === 'ide' ? 'hidden' : 'block'}>
               <DeveloperPortalCatalog
                 key={user.id}
                 user={user}
                 refreshTrigger={catalogRefreshKey}
                 onLoadInIde={handleLoadInIde}
                 onOpenProUpgrade={handleOpenProUpgrade}
-                onItemsCountChange={setCatalogCount}
+                libraryOnly={activeView === 'library'}
                 showToast={showToast}
               />
             </div>
