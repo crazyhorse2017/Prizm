@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../utils/apiClient.ts';
 import { copyTextToClipboard, downloadTextFile } from '../../utils/exportHelpers.ts';
+import { downloadZipFile } from '../../utils/zipWriter.ts';
 import type { LoadedPortalAsset } from './DeveloperPortalIde.tsx';
 import {
   MARKETPLACE_CATEGORIES,
@@ -373,23 +374,16 @@ export function DeveloperPortalCatalog({
     }
   };
 
+  // The product download: <id>.zip holding <id>/README.md, <id>/preview.html and <id>/source/<original paths>.
   const handleDownloadBundle = (item: PortalCatalogItemSource) => {
-    const bundlePayload = JSON.stringify(
-      {
-        id: item.id,
-        title: item.title,
-        category: item.category,
-        badge: item.badge,
-        installCommand: item.installCommand || null,
-        licence: item.licence || null,
-        files: item.files,
-      },
-      null,
-      2
-    );
-    downloadTextFile(`${item.id}-bundle.json`, bundlePayload, 'application/json;charset=utf-8');
+    const entries = [
+      ...(item.bundleReadme ? [{ name: `${item.id}/README.md`, content: item.bundleReadme }] : []),
+      ...(item.previewHtml ? [{ name: `${item.id}/preview.html`, content: item.previewHtml }] : []),
+      ...Object.entries(item.files).map(([name, content]) => ({ name: `${item.id}/source/${name}`, content })),
+    ];
+    downloadZipFile(`${item.id}.zip`, entries);
     void apiClient.logPortalActivity(item.id, 'download');
-    showToast(`Downloaded ${item.id}-bundle.json`, 'success');
+    showToast(`Downloaded ${item.id}.zip`, 'success');
   };
 
   const inspectedFilesMap = inspectedItem?.files || {};
@@ -916,7 +910,7 @@ export function DeveloperPortalCatalog({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--portal-ink)] text-[var(--color-field-ink)] text-xs font-bold hover:opacity-90 cursor-pointer min-h-10"
                 >
                   <FolderArchive size={13} />
-                  <span>Download all bundle</span>
+                  <span>Download .zip</span>
                 </button>
 
                 <button

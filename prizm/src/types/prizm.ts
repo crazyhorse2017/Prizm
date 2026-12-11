@@ -1047,6 +1047,10 @@ export interface PortalAllowance {
 export interface PortalCatalogItemSource extends PortalCatalogItemSummary {
   files: Record<string, string>;
   licence?: PortalLicence;
+  /** Standalone HTML preview, carrying the label and licence (the product download's preview.html). */
+  previewHtml?: string;
+  /** README.md for the product .zip. */
+  bundleReadme?: string;
 }
 
 export interface PortalCatalogResponse {

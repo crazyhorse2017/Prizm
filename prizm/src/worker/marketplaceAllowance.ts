@@ -42,18 +42,76 @@ export async function licenceIdFor(userId: string, itemId: string): Promise<stri
 const BLOCK_COMMENT_EXT = /\.(css|scss|js|mjs|cjs|jsx|ts|tsx)$/i;
 const MARKUP_COMMENT_EXT = /\.(html|htm|md|svg)$/i;
 
+const clean = (l: string) => l.replace(/\*\/|-->|[\r\n]/g, '').trim();
+
 /**
- * Puts the licence lines at the top of a file as a comment that changes nothing about how it runs.
- * A shebang or doctype stays first; JSON and unknown types (no comment syntax) are returned unchanged.
+ * Puts the item's label ("Color Picker - Prizm") and the licence lines at the top of a file as comments
+ * that change nothing about how it runs. CSS/JS use a /*! block, which minifiers keep. HTML also gets a
+ * prizm-licence meta tag in its head. A shebang or doctype stays first; JSON and unknown types (no comment
+ * syntax) are returned unchanged.
  */
-export function stampLicenceHeader(fileName: string, content: string, lines: readonly string[]): string {
-  const text = lines.map((l) => l.replace(/\*\/|-->/g, '')).filter(Boolean);
+export function stampLicenceHeader(fileName: string, content: string, lines: readonly string[], label = ''): string {
+  const text = lines.map(clean).filter(Boolean);
+  const name = clean(label);
   let header = '';
-  if (BLOCK_COMMENT_EXT.test(fileName)) header = `/*\n${text.map((l) => ` * ${l}`).join('\n')}\n */\n`;
-  else if (MARKUP_COMMENT_EXT.test(fileName)) header = `<!--\n${text.map((l) => `  ${l}`).join('\n')}\n-->\n`;
+  if (BLOCK_COMMENT_EXT.test(fileName)) {
+    header = `${name ? `/* ${name} */\n` : ''}/*!\n${text.map((l) => ` * ${l}`).join('\n')}\n */\n`;
+  } else if (MARKUP_COMMENT_EXT.test(fileName)) {
+    header = `${name ? `<!-- ${name} -->\n` : ''}<!--\n${text.map((l) => `  ${l}`).join('\n')}\n-->\n`;
+  }
   if (!header) return content;
-  const lead = /^(#![^\n]*\n|<!doctype[^>]*>\s*\n|<\?xml[^>]*\?>\s*\n)/i.exec(content);
-  return lead ? lead[0] + header + content.slice(lead[0].length) : header + content;
+  let body = content;
+  const licenceId = /PZL-[A-Z0-9-]+/.exec(text.join(' '))?.[0];
+  if (licenceId && /\.html?$/i.test(fileName)) {
+    body = body.replace(/<head\b[^>]*>/i, (tag) => `${tag}\n  <meta name="prizm-licence" content="${licenceId}" />`);
+  }
+  const lead = /^(#![^\n]*\n|<!doctype[^>]*>\s*\n|<\?xml[^>]*\?>\s*\n)/i.exec(body);
+  return lead ? lead[0] + header + body.slice(lead[0].length) : header + body;
+}
+
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * The product download: one standalone HTML file that opens in any browser. Web items (index.html +
+ * styles.css + app.js) are inlined into a working page; everything else is shown as its source files.
+ * Either way it carries the label, the licence comment and the meta tag.
+ */
+export function buildStandalonePreview(
+  item: { title: string; label: string; files: Record<string, string>; installCommand?: string },
+  lines: readonly string[],
+  stampedFiles: Record<string, string>
+): string {
+  const f = item.files;
+  let doc: string;
+  if (typeof f['index.html'] === 'string') {
+    const css = (f['styles.css'] || '').replace(/<\/style/gi, '<\\/style');
+    const js = (f['app.js'] || '').replace(/<\/script/gi, '<\\/script');
+    doc = f['index.html'];
+    if (css) doc = /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, () => `<style>\n${css}\n</style>\n</head>`) : `<style>\n${css}\n</style>\n${doc}`;
+    if (js) doc = /<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, () => `<script>\n${js}\n</script>\n</body>`) : `${doc}\n<script>\n${js}\n</script>`;
+  } else {
+    const sections = Object.entries(stampedFiles)
+      .map(([name, code]) => `  <section>\n    <h2>${escapeHtml(name)}</h2>\n    <pre><code>${escapeHtml(code)}</code></pre>\n  </section>`)
+      .join('\n');
+    const install = item.installCommand ? `  <p>Install: <code>${escapeHtml(item.installCommand)}</code></p>\n` : '';
+    doc = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(item.title)}</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; }
+    pre { background: #f4f4f6; padding: 1rem; overflow-x: auto; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>${escapeHtml(item.title)}</h1>
+${install}${sections}
+</body>
+</html>`;
+  }
+  return stampLicenceHeader('index.html', doc, lines, item.label);
 }
 
 export function licenceLines(info: { licenceId: string; username: string; project: string | null; kind: 'pro' | 'purchase' | 'staff' }): string[] {
@@ -65,4 +123,26 @@ export function licenceLines(info: { licenceId: string; username: string; projec
     'Use it in your own and client projects. Do not resell, share or publish these source files.',
     'Terms: https://prizmstudios.app/terms#developer-portal',
   ];
+}
+
+/** README.md at the top of the product .zip: what the item is and what each part of the folder holds. */
+export function buildBundleReadme(
+  item: { title: string; label: string; description: string; files: Record<string, string>; installCommand?: string },
+  lines: readonly string[]
+): string {
+  const runs = typeof item.files['index.html'] === 'string';
+  const parts = [
+    `# ${item.title}`,
+    '',
+    item.description,
+    '',
+    "## What's in this folder",
+    '',
+    runs
+      ? '- preview.html: the item working in one file. Open it in any browser.'
+      : '- preview.html: every source file on one page, for reading in a browser.',
+    `- source/: the original files (${Object.keys(item.files).join(', ')}), ready to copy into your project.`,
+  ];
+  if (item.installCommand) parts.push('', '## Install', '', '```', item.installCommand, '```');
+  return stampLicenceHeader('README.md', `${parts.join('\n')}\n`, lines, item.label);
 }

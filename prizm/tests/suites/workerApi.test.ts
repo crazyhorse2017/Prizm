@@ -13,7 +13,8 @@ import { ensureDeveloperSchema, syncPermanentOwnerAdminRow, syncDefaultTeamAdmin
 import { DEFAULT_ADMIN_USERNAME } from '../../src/utils/plans.ts';
 import { decideAutoRefund, invoicePaymentRef } from '../../src/worker/refunds.ts';
 import { evaluateBulkRules, recordMarketplaceActivity, summarizeActivity } from '../../src/worker/marketplaceWatch.ts';
-import { allowanceState, cleanProjectName, licenceIdFor, stampLicenceHeader } from '../../src/worker/marketplaceAllowance.ts';
+import { allowanceState, buildBundleReadme, buildStandalonePreview, cleanProjectName, licenceIdFor, stampLicenceHeader } from '../../src/worker/marketplaceAllowance.ts';
+import { PORTAL_CATALOG_ITEMS } from '../../src/worker/portalCatalog.ts';
 import { detectSafetyPatterns, geminiSafetySignal, normalizeForSafety, recordAiSafetyFlags } from '../../src/worker/aiSafety.ts';
 import {
   DEFAULT_SITE_CONTROLS,
@@ -2355,10 +2356,41 @@ export function register(test: any, assert: any): void {
     assert.notEqual(a, await licenceIdFor('u2', 'item'));
 
     const lines = ['Licence PZL-1', 'Evil */ breakout -->'];
-    assert.match(stampLicenceHeader('a.css', 'body{}', lines), /^\/\*\n \* Licence PZL-1\n \* Evil  breakout \n \*\/\nbody\{\}$/);
-    assert.match(stampLicenceHeader('index.html', '<!doctype html>\n<html>', lines), /^<!doctype html>\n<!--\n  Licence PZL-1/);
-    assert.match(stampLicenceHeader('cli.mjs', '#!/usr/bin/env node\nrun()', lines), /^#!\/usr\/bin\/env node\n\/\*/);
-    assert.equal(stampLicenceHeader('package.json', '{"a":1}', lines), '{"a":1}', 'JSON stays valid');
+    assert.equal(stampLicenceHeader('a.css', 'body{}', lines, 'Color Picker - Prizm'), '/* Color Picker - Prizm */\n/*!\n * Licence PZL-1\n * Evil  breakout\n */\nbody{}');
+    const html = stampLicenceHeader('index.html', '<!doctype html>\n<html><head><title>x</title></head>', ['Licence PZL-AB12-CD34-EF56'], 'Color Picker - Prizm');
+    assert.match(html, /^<!doctype html>\n<!-- Color Picker - Prizm -->\n<!--\n  Licence PZL-AB12-CD34-EF56\n-->\n/);
+    assert.match(html, /<head>\n  <meta name="prizm-licence" content="PZL-AB12-CD34-EF56" \/>/);
+    assert.match(stampLicenceHeader('cli.mjs', '#!/usr/bin/env node\nrun()', lines), /^#!\/usr\/bin\/env node\n\/\*!/);
+    assert.equal(stampLicenceHeader('package.json', '{"a":1}', lines, 'X - Prizm'), '{"a":1}', 'JSON stays valid');
+  });
+
+  test('Marketplace items: every item has a short plain label; downloads are a working HTML preview and a README', () => {
+    for (const item of PORTAL_CATALOG_ITEMS) {
+      assert.match(item.label, /^[A-Za-z0-9 ]{3,40} - Prizm$/, `${item.id} needs a label like "Color Picker - Prizm"`);
+    }
+    const lines = ['Prizm Developer Marketplace licence PZL-AAAA-BBBB-CCCC'];
+    const web = { title: 'Picker', label: 'Color Picker - Prizm', description: 'Picks colors.', files: {
+      'index.html': '<!doctype html>\n<html>\n<head>\n<title>Picker</title>\n</head>\n<body>\n<p>hi</p>\n</body>\n</html>',
+      'styles.css': 'p{color:red}',
+      'app.js': 'const s = "</script>";',
+    } };
+    const preview = buildStandalonePreview(web, lines, {});
+    assert.match(preview, /^<!doctype html>\n<!-- Color Picker - Prizm -->\n<!--\n  Prizm Developer Marketplace licence PZL-AAAA-BBBB-CCCC/);
+    assert.match(preview, /<style>\np\{color:red\}\n<\/style>\n<\/head>/);
+    assert.match(preview, /<script>\nconst s = "<\\\/script>";\n<\/script>\n<\/body>/, 'inlined JS cannot close its own script tag');
+    assert.match(preview, /name="prizm-licence" content="PZL-AAAA-BBBB-CCCC"/);
+
+    const lib = { title: 'Lib', label: 'Color Lib - Prizm', description: 'A library.', installCommand: 'npm i lib', files: { 'src/a.ts': 'x' } };
+    const libPreview = buildStandalonePreview(lib, lines, { 'src/a.ts': '/* Color Lib - Prizm */\nif (a < b) {}' });
+    assert.match(libPreview, /<h2>src\/a\.ts<\/h2>/);
+    assert.match(libPreview, /if \(a &lt; b\)/, 'source shown escaped');
+    assert.match(libPreview, /Install: <code>npm i lib<\/code>/);
+
+    const readme = buildBundleReadme(lib, lines);
+    assert.match(readme, /^<!-- Color Lib - Prizm -->\n<!--/);
+    assert.match(readme, /# Lib\n\nA library\./);
+    assert.match(readme, /- source\/: the original files \(src\/a\.ts\)/);
+    assert.match(readme, /npm i lib/);
   });
 
   test('Marketplace bulk access: rules count IDE opens, downloads and copies, never views or bought items', () => {

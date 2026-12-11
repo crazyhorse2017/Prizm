@@ -7,6 +7,11 @@ import type {
 export interface PortalCatalogItemDefinition {
   id: string;
   title: string;
+  /**
+   * Short plain label put as the first comment of every served file and the HTML download:
+   * "<what it is> - Prizm", e.g. 'Color Picker - Prizm'. No marketing words.
+   */
+  label: string;
   category: PortalCategory;
   description: string;
   tagline: string;
@@ -28,6 +33,7 @@ export const PORTAL_CATALOG_ITEMS: readonly PortalCatalogItemDefinition[] = [
   {
     id: 'prizm-swatch-studio',
     title: 'Swatch Palette Studio & Copy Bar',
+    label: 'Swatch Palette - Prizm',
     category: 'component',
     description:
       'Daylight Minimalism 5-stop interactive swatch strip with instant HEX, RGB, HSL, and OKLCH conversion plus live AA/AAA contrast pills.',
@@ -329,6 +335,7 @@ render();`,
   {
     id: 'prizm-color-wheel-widget',
     title: 'Interactive Harmony Color Wheel',
+    label: 'Color Wheel - Prizm',
     category: 'component',
     description:
       'High-DPI Canvas HSV color wheel with draggable reticle, custom pointer lightness rail, and live Complementary, Analogous, and Triadic harmony swatches.',
@@ -609,6 +616,7 @@ renderState();`,
   {
     id: 'prizm-gradient-css-card',
     title: 'Mesh & Linear Gradient CSS Builder Card',
+    label: 'Gradient Builder - Prizm',
     category: 'component',
     description:
       'Dual-mode Linear and Radial Mesh gradient composer with angle presets, interactive stop pills, live preview canvas, and one-click CSS variable export.',
@@ -797,6 +805,7 @@ render();`,
   {
     id: 'prizm-wcag-contrast-matrix',
     title: 'WCAG Contrast Pair Matrix Inspector',
+    label: 'Contrast Matrix - Prizm',
     category: 'component',
     description:
       'Interactive 5x5 foreground-vs-background contrast matrix calculating real WCAG 2.1 luminance ratios with AA/AAA filter pills and cell drill-down.',
@@ -980,6 +989,7 @@ render();`,
   {
     id: 'prizm-saas-landing-template',
     title: 'Daylight SaaS Color System Starter',
+    label: 'SaaS Landing Page - Prizm',
     category: 'template',
     description:
       'Complete Daylight Minimalism landing template with semantic surface hierarchy, Bento architecture cards, pricing grid, and live accent theme switcher.',
@@ -1093,6 +1103,7 @@ renderTokens();`,
   {
     id: 'prizm-docs-portal-template',
     title: 'Technical Docs Color Theme Kit',
+    label: 'Docs Theme Kit - Prizm',
     category: 'template',
     description:
       'Dual-theme technical documentation portal with searchable token navigation, Daylight/Graphite mode toggle, semantic callout boxes, and copyable CSS snippets.',
@@ -1238,6 +1249,7 @@ render();`,
   {
     id: 'prizm-react-hooks-pack',
     title: 'useColorPalette & useThemeTokens Hooks',
+    label: 'Color Palette Hooks - Prizm',
     category: 'snippet',
     description:
       'Production-ready React 19 TypeScript hooks for undo/redo color palette state, lockable stops, and automatic :root CSS custom property synchronization.',
@@ -1359,6 +1371,7 @@ useThemeTokens({ 'prizm-accent': stops[0].hex });
   {
     id: 'prizm-css-vars-engine',
     title: 'CSS Custom Properties & OKLCH Runtime',
+    label: 'OKLCH CSS Variables - Prizm',
     category: 'snippet',
     description:
       'Lightweight runtime converting sRGB hex seeds into perceptually uniform OKLCH 11-step scales (50-950) and injecting scoped CSS custom properties.',
@@ -1436,6 +1449,7 @@ Perceptual 11-step OKLCH ramp synthesis with zero external math packages.`,
   {
     id: 'prizm-tailwind-v4-plugin',
     title: 'Tailwind v4 @theme Token Generator',
+    label: 'Tailwind Theme Generator - Prizm',
     category: 'snippet',
     description:
       'Compiles semantic Prizm brand palettes directly into native Tailwind CSS v4 @theme blocks with surface, ink, and accent utilities.',
@@ -1492,6 +1506,7 @@ Import \`src/themePreset.css\` directly inside your main stylesheet or generate 
   {
     id: 'prizm-w3c-token-exporter',
     title: 'W3C Design Tokens JSON Transformer',
+    label: 'Design Token Exporter - Prizm',
     category: 'snippet',
     description:
       'Formats Prizm palettes into specification-compliant W3C Design Tokens Community Group (DTCG) JSON plus CSS and SCSS map adapters.',
@@ -1542,6 +1557,7 @@ Exports color sets in official DTCG \`$type: "color"\` format alongside SCSS map
   {
     id: 'prizm-cvd-filter-lib',
     title: 'Lightweight CVD Simulation Matrix',
+    label: 'Color Blindness Filters - Prizm',
     category: 'snippet',
     description:
       'Linear-light Machado 3x3 Color Vision Deficiency matrices for Protanopia, Deuteranopia, Tritanopia, and Achromatopsia palette testing.',
@@ -1596,6 +1612,7 @@ Evaluate palette separability under simulated Protanopia, Deuteranopia, Tritanop
   {
     id: 'prizm-token-sync-cli',
     title: 'Token Sync CLI (DTCG -> CSS / SCSS / Tailwind)',
+    label: 'Token Sync CLI - Prizm',
     category: 'cli',
     description:
       'Executable zero-dependency Node ESM CLI that compiles W3C DTCG JSON files into deterministic CSS variables, SCSS tokens, and Tailwind v4 @theme output.',
@@ -1674,6 +1691,7 @@ Run \`node bin/prizm-sync.mjs --in prizm.tokens.json --out dist\` to build CSS, 
   {
     id: 'prizm-a11y-audit-cli',
     title: 'Contrast Gatekeeper CLI for CI',
+    label: 'Contrast Check CLI - Prizm',
     category: 'cli',
     description:
       'Zero-dependency Node CI gatekeeper that audits foreground/background token pairs against AA (4.5:1) or AAA (7.0:1) budgets and fails the build on regressions.',
@@ -1742,6 +1760,7 @@ Add \`node bin/prizm-a11y.mjs --config prizm.a11y.json\` to CI scripts to fail b
   {
     id: 'prizm-badge-system-kit',
     title: 'Micro-Interaction Badge & Chip Kit',
+    label: 'Badges and Chips - Prizm',
     category: 'component',
     description:
       'Accessible tactile status badges, dismissible filter chips, and plan pills featuring semantic Daylight Minimalism tints, sizes, and interactive state controls.',
@@ -1897,6 +1916,7 @@ renderChips();`,
   {
     id: 'prizm-theme-toggle',
     title: 'Light / Dark / System Theme Toggle',
+    label: 'Theme Toggle - Prizm',
     category: 'snippet',
     description:
       'Accessible three-way theme switch that remembers the choice, follows the OS setting live in System mode, and applies the saved theme before first paint so reloads never flash.',
@@ -2102,6 +2122,7 @@ It persists normally on a real site.`,
   {
     id: 'prizm-image-palette-extractor',
     title: 'Image Palette Extractor (OKLab k-means)',
+    label: 'Image Palette Extractor - Prizm',
     category: 'component',
     description:
       'Pull a dominant-color palette from any image in the browser. Clusters pixels in OKLab for perceptually even results, is deterministic for the same image, and outputs ready-to-paste CSS variables.',
