@@ -28,5 +28,15 @@ The account it came from is in the licence ID (`PZL-…`), if that survived; loo
 | Badges and Chips - Prizm | `prizm-badge-system-kit` | `data-build="37579a01"` | `--tint-shift: 0.87937deg` | `58e44703…` |
 | Theme Toggle - Prizm | `prizm-theme-toggle` | `data-build="d8af5dcb"` | `--tint-shift: 0.71467deg` | `e49448a9…` |
 | Image Palette Extractor - Prizm | `prizm-image-palette-extractor` | `data-build="08e5a28b"` | `--tint-shift: 0.67083deg` | `9119fb69…` |
+| Color Conversion - Prizm | `universal-color-conversion-functions` | `data-build="5d64bd7e"` | `--tint-shift: 0.83198deg` | `130c5474…` |
+| Color Difference - Prizm | `color-difference-calculator` | `data-build="d2408070"` | `--tint-shift: 0.42544deg` | `c62b96ca…` |
+| Palette Generator - Prizm | `palette-generation-algorithm` | `data-build="29d742ec"` | `--tint-shift: 0.73228deg` | `f8d04c96…` |
+| WCAG Contrast - Prizm | `wcag-contrast-calculation-utility` | `data-build="9ee60dba"` | `--tint-shift: 0.76922deg` | `19cad510…` |
+| CSS Token Parser - Prizm | `css-token-parser` | `data-build="3edab5b5"` | `--tint-shift: 0.20757deg` | `b758b6d7…` |
+| Breakpoint Manager - Prizm | `responsive-breakpoint-manager` | `data-build="bfb9f9cc"` | `--tint-shift: 0.36364deg` | `ec530d76…` |
+| Clipboard Utility - Prizm | `clipboard-management-utility` | `data-build="73e2f14f"` | `--tint-shift: 0.52751deg` | `e010b1cd…` |
+| Debounce and Throttle - Prizm | `debounce-throttle-toolkit` | `data-build="3beed20d"` | `--tint-shift: 0.07085deg` | `439087bf…` |
+| Local Storage State - Prizm | `local-storage-state-manager` | `data-build="7bf59411"` | `--tint-shift: 0.91793deg` | `3aabf813…` |
+| Bezier Curves - Prizm | `bezier-curve-utility` | `data-build="de24cfc4"` | `--tint-shift: 0.54436deg` | `0c34745e…` |
 
 This table is generated from the item IDs; regenerate it when items are added.

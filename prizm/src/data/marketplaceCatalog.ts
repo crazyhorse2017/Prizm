@@ -191,6 +191,16 @@ const SOURCE: Record<PortalCategory, readonly Entry[]> = {
 
 /** Existing portal bundles that ship a catalog product, keyed by product id. */
 const LIVE_BUNDLES: Record<string, { liveItemId: string; gaps?: string }> = {
+  'universal-color-conversion-functions': { liveItemId: 'universal-color-conversion-functions' },
+  'color-difference-calculator': { liveItemId: 'color-difference-calculator' },
+  'palette-generation-algorithm': { liveItemId: 'palette-generation-algorithm' },
+  'wcag-contrast-calculation-utility': { liveItemId: 'wcag-contrast-calculation-utility' },
+  'css-token-parser': { liveItemId: 'css-token-parser' },
+  'responsive-breakpoint-manager': { liveItemId: 'responsive-breakpoint-manager' },
+  'clipboard-management-utility': { liveItemId: 'clipboard-management-utility' },
+  'debounce-throttle-toolkit': { liveItemId: 'debounce-throttle-toolkit' },
+  'local-storage-state-manager': { liveItemId: 'local-storage-state-manager' },
+  'bezier-curve-utility': { liveItemId: 'bezier-curve-utility' },
   'token-sync-cli': { liveItemId: 'prizm-token-sync-cli' },
   'contrast-gatekeeper-cli': { liveItemId: 'prizm-a11y-audit-cli' },
   'design-token-json-transformer': {

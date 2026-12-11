@@ -2,7 +2,7 @@
 
 _Generated from `src/data/marketplaceCatalog.ts` by `node tools/gen-marketplace-doc.mjs`. Edit the data file, not this one._
 
-The canonical catalog is the 120-product list the owner supplied on 2026-12-10: eight categories, 15 products each. Names and descriptions are copied word for word. 6 of the 120 ship today through an existing portal bundle; the rest are listed in the Marketplace as **Planned** with no price and no buy button.
+The canonical catalog is the 120-product list the owner supplied on 2026-12-10: eight categories, 15 products each. Names and descriptions are copied word for word. 16 of the 120 ship today through an existing portal bundle; the rest are listed in the Marketplace as **Planned** with no price and no buy button.
 
 ## Status meanings
 
@@ -61,19 +61,19 @@ Pricing: existing bundles keep their current one-off prices and are included wit
 
 | # | Product | Id | Status | Bundle | Gaps | Description |
 |---|---|---|---|---|---|---|
-| 1 | Universal Color Conversion Functions | `universal-color-conversion-functions` | Planned |  |  | Lightweight utilities for converting between HEX, RGB, HSL, HSV, LAB, LCH, OKLab, and OKLCH color spaces. |
-| 2 | Color Difference Calculator | `color-difference-calculator` | Planned |  |  | Implements CIE76, CIE94, and CIEDE2000 color difference calculations for perceptual color comparison. |
-| 3 | Palette Generation Algorithm | `palette-generation-algorithm` | Planned |  |  | Generates complementary, analogous, triadic, tetradic, and custom color palettes from a single seed color. |
-| 4 | WCAG Contrast Calculation Utility | `wcag-contrast-calculation-utility` | Planned |  |  | Calculates relative luminance and contrast ratios, evaluates WCAG AA/AAA compliance, and identifies accessible foreground combinations. |
-| 5 | CSS Token Parser | `css-token-parser` | Planned |  |  | Extracts CSS custom properties, groups semantic tokens, and converts them into structured JavaScript or JSON objects. |
+| 1 | Universal Color Conversion Functions | `universal-color-conversion-functions` | Available | `universal-color-conversion-functions` |  | Lightweight utilities for converting between HEX, RGB, HSL, HSV, LAB, LCH, OKLab, and OKLCH color spaces. |
+| 2 | Color Difference Calculator | `color-difference-calculator` | Available | `color-difference-calculator` |  | Implements CIE76, CIE94, and CIEDE2000 color difference calculations for perceptual color comparison. |
+| 3 | Palette Generation Algorithm | `palette-generation-algorithm` | Available | `palette-generation-algorithm` |  | Generates complementary, analogous, triadic, tetradic, and custom color palettes from a single seed color. |
+| 4 | WCAG Contrast Calculation Utility | `wcag-contrast-calculation-utility` | Available | `wcag-contrast-calculation-utility` |  | Calculates relative luminance and contrast ratios, evaluates WCAG AA/AAA compliance, and identifies accessible foreground combinations. |
+| 5 | CSS Token Parser | `css-token-parser` | Available | `css-token-parser` |  | Extracts CSS custom properties, groups semantic tokens, and converts them into structured JavaScript or JSON objects. |
 | 6 | Theme Management Utility | `theme-management-utility` | Available | `prizm-theme-toggle` | Custom themes (light, dark and system work today). | Handles light, dark, system, and custom themes with persistent preferences and flash-free initialization. |
-| 7 | Responsive Breakpoint Manager | `responsive-breakpoint-manager` | Planned |  |  | Provides centralized breakpoint definitions, viewport detection, and responsive state utilities. |
+| 7 | Responsive Breakpoint Manager | `responsive-breakpoint-manager` | Available | `responsive-breakpoint-manager` |  | Provides centralized breakpoint definitions, viewport detection, and responsive state utilities. |
 | 8 | SVG Optimization Utility | `svg-optimization-utility` | Planned |  |  | Cleans SVG markup, removes unnecessary metadata, simplifies attributes, and prepares assets for production use. |
-| 9 | Clipboard Management Utility | `clipboard-management-utility` | Planned |  |  | Provides cross-browser clipboard operations for text, HTML, images, and formatted code with fallback support. |
+| 9 | Clipboard Management Utility | `clipboard-management-utility` | Available | `clipboard-management-utility` |  | Provides cross-browser clipboard operations for text, HTML, images, and formatted code with fallback support. |
 | 10 | Image Metadata Extractor | `image-metadata-extractor` | Planned |  |  | Retrieves image dimensions, MIME types, file sizes, EXIF metadata where available, and other image properties. |
-| 11 | Debounce & Throttle Toolkit | `debounce-throttle-toolkit` | Planned |  |  | Reusable timing utilities for controlling high-frequency events such as search inputs, scrolling, resizing, and pointer movement. |
-| 12 | Local Storage State Manager | `local-storage-state-manager` | Planned |  |  | Provides structured local storage access with JSON serialization, expiration, validation, and change synchronization. |
-| 13 | Bézier Curve Utility | `bezier-curve-utility` | Planned |  |  | Provides cubic Bézier calculations, easing functions, curve evaluation, and interpolation for animations and vector interfaces. |
+| 11 | Debounce & Throttle Toolkit | `debounce-throttle-toolkit` | Available | `debounce-throttle-toolkit` |  | Reusable timing utilities for controlling high-frequency events such as search inputs, scrolling, resizing, and pointer movement. |
+| 12 | Local Storage State Manager | `local-storage-state-manager` | Available | `local-storage-state-manager` |  | Provides structured local storage access with JSON serialization, expiration, validation, and change synchronization. |
+| 13 | Bézier Curve Utility | `bezier-curve-utility` | Available | `bezier-curve-utility` |  | Provides cubic Bézier calculations, easing functions, curve evaluation, and interpolation for animations and vector interfaces. |
 | 14 | CSS Animation Presets | `css-animation-presets` | Planned |  |  | Collection of reusable transitions, keyframes, hover effects, entrance animations, and reduced-motion-aware animation utilities. |
 | 15 | Design Token JSON Transformer | `design-token-json-transformer` | Available | `prizm-w3c-token-exporter` | JavaScript object output. | Converts structured design tokens into CSS variables, SCSS maps, JavaScript objects, and W3C DTCG-compatible JSON. |
 

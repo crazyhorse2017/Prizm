@@ -35,6 +35,16 @@ const EXPECTED_CATALOG_IDS = [
   'prizm-badge-system-kit',
   'prizm-theme-toggle',
   'prizm-image-palette-extractor',
+  'universal-color-conversion-functions',
+  'color-difference-calculator',
+  'palette-generation-algorithm',
+  'wcag-contrast-calculation-utility',
+  'css-token-parser',
+  'responsive-breakpoint-manager',
+  'clipboard-management-utility',
+  'debounce-throttle-toolkit',
+  'local-storage-state-manager',
+  'bezier-curve-utility',
 ];
 
 const RUNNABLE_IDS = new Set([
@@ -198,7 +208,7 @@ export function register(test: any, assert: any): void {
       assert.equal(p.status === 'published', Boolean(p.liveItemId), `${p.id} status matches bundle`);
       if (p.liveItemId) assert.ok(bundleIds.has(p.liveItemId), `${p.id} -> ${p.liveItemId} exists`);
     }
-    assert.equal(MARKETPLACE_LIVE_ITEM_IDS.size, 6);
+    assert.equal(MARKETPLACE_LIVE_ITEM_IDS.size, 16);
   });
 
   test('all /api/portal/* endpoints enforce 401 AUTH_REQUIRED when signed out', async () => {
@@ -228,14 +238,14 @@ export function register(test: any, assert: any): void {
     }
   });
 
-  test('free user catalog lists 16 items with unlocked: false and strips source files', async () => {
+  test('free user catalog lists 26 items with unlocked: false and strips source files', async () => {
     const env = makeEnv();
     const free = await createUserSession(env, { username: 'free_reader' });
 
     const cat = await apiJson(env, '/api/portal/catalog', { cookie: free.cookie });
     assert.equal(cat.status, 200);
     assert.equal(cat.json?.ok, true);
-    assert.equal(cat.json?.items?.length, 16);
+    assert.equal(cat.json?.items?.length, 26);
     assert.deepEqual(
       cat.json.items.map((item: PortalCatalogItemSummary) => item.id),
       EXPECTED_CATALOG_IDS
@@ -850,7 +860,7 @@ export function register(test: any, assert: any): void {
     assert.equal(restoredSrc.status, 200);
   });
 
-  test('admin and owner unlock all 16 items; Pro and moderators claim 5 a month; plus_monthly stays locked', async () => {
+  test('admin and owner unlock all 26 items; Pro and moderators claim 5 a month; plus_monthly stays locked', async () => {
     const env = makeEnv();
     const futureIso = new Date(Date.now() + 86400_000 * 30).toISOString();
 
@@ -951,7 +961,7 @@ export function register(test: any, assert: any): void {
       const cat = await apiJson(env, '/api/portal/catalog', { cookie: actor.cookie });
       assert.equal(cat.status, 200);
       assert.equal(cat.json?.entitlements?.hasProAccess, true);
-      assert.equal(cat.json?.items?.length, 16);
+      assert.equal(cat.json?.items?.length, 26);
       for (const item of cat.json.items) {
         assert.equal(item.unlocked, true, `${actor.userRow.username} should unlock ${item.id}`);
       }
@@ -983,7 +993,7 @@ export function register(test: any, assert: any): void {
     assert.equal(plusDenied.json?.code, 'ENTITLEMENT_REQUIRED');
   });
 
-  test('all 16 catalog items contain rich compliant code, admin delete cleans portal tables, and apiClient methods work', async () => {
+  test('all 26 catalog items contain rich compliant code, admin delete cleans portal tables, and apiClient methods work', async () => {
     const env = makeEnv();
     const futureIso = new Date(Date.now() + 86400_000 * 30).toISOString();
     const pro = await createUserSession(env, {
@@ -995,7 +1005,7 @@ export function register(test: any, assert: any): void {
     const cat = await apiJson(env, '/api/portal/catalog', { cookie: pro.cookie });
     assert.equal(cat.status, 200);
     const items = cat.json.items;
-    assert.equal(items.length, 16);
+    assert.equal(items.length, 26);
 
     for (const summary of items) {
       const srcRes = await apiJson(env, `/api/portal/items/${summary.id}/source`, {

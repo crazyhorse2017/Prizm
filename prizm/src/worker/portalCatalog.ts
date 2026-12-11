@@ -3,6 +3,7 @@ import type {
   PortalCatalogItemSummary,
   PortalCategory,
 } from '../types/prizm.ts';
+import { SNIPPET_ITEMS_BATCH_1 } from './portalCatalogSnippets.ts';
 
 export interface PortalCatalogItemDefinition {
   id: string;
@@ -2538,6 +2539,7 @@ extractPalette(rgbaData, k) takes ImageData.data and returns [{ hex, share }] so
 - Each swatch is the average sRGB color of its cluster, so the hex values come from real pixels.`,
     },
   },
+  ...SNIPPET_ITEMS_BATCH_1,
 ];
 
 /** Version shown in the marketplace: explicit, else the bundle's package.json version, else 1.0.0. */
