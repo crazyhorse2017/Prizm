@@ -60,13 +60,40 @@ export function stampLicenceHeader(fileName: string, content: string, lines: rea
     header = `${name ? `<!-- ${name} -->\n` : ''}<!--\n${text.map((l) => `  ${l}`).join('\n')}\n-->\n`;
   }
   if (!header) return content;
-  let body = content;
   const licenceId = /PZL-[A-Z0-9-]+/.exec(text.join(' '))?.[0];
-  if (licenceId && /\.html?$/i.test(fileName)) {
-    body = body.replace(/<head\b[^>]*>/i, (tag) => `${tag}\n  <meta name="prizm-licence" content="${licenceId}" />`);
-  }
+  const body = licenceId ? watermarkBody(fileName, content, licenceId) : content;
   const lead = /^(#![^\n]*\n|<!doctype[^>]*>\s*\n|<\?xml[^>]*\?>\s*\n)/i.exec(body);
   return lead ? lead[0] + header + body.slice(lead[0].length) : header + body;
+}
+
+// Top-level lines where a whole-line comment can go without changing the code.
+const JS_TOP_LINE = /^(?:export |function |async function |const |let |class |document\.|window\.|\/\/ )/;
+const CSS_TOP_LINE = /^(?:[.#:@a-z*\[]|\/\* )/i;
+
+/**
+ * Watermarks inside the file, so deleting the top comment does not remove them: a licence comment
+ * near the middle of code and stylesheets, before </body> in HTML (plus a meta tag in its head), and an
+ * unused --prizm-licence custom property at the end of stylesheets, which survives comment stripping.
+ */
+function watermarkBody(fileName: string, content: string, licenceId: string): string {
+  const mark = `Prizm licence ${licenceId}`;
+  if (/\.html?$/i.test(fileName)) {
+    return content
+      .replace(/<head\b[^>]*>/i, (tag) => `${tag}\n  <meta name="prizm-licence" content="${licenceId}" />`)
+      .replace(/<\/body>/i, (tag) => `<!-- ${mark} -->\n${tag}`);
+  }
+  const isCss = /\.(css|scss)$/i.test(fileName);
+  if (!isCss && !BLOCK_COMMENT_EXT.test(fileName)) return content;
+  const lines = content.split('\n');
+  const top = isCss ? CSS_TOP_LINE : JS_TOP_LINE;
+  let at = -1;
+  for (let i = 1; i < lines.length; i++) {
+    if (top.test(lines[i]) && (at < 0 || Math.abs(i - lines.length / 2) < Math.abs(at - lines.length / 2))) at = i;
+  }
+  if (at > 0) lines.splice(at, 0, isCss ? `/* ${mark} */` : `// ${mark}`);
+  let out = lines.join('\n');
+  if (isCss) out = `${out.replace(/\s*$/, '')}\n\n:root { --prizm-licence: "${licenceId}"; }\n`;
+  return out;
 }
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -84,8 +111,9 @@ export function buildStandalonePreview(
   const f = item.files;
   let doc: string;
   if (typeof f['index.html'] === 'string') {
-    const css = (f['styles.css'] || '').replace(/<\/style/gi, '<\\/style');
-    const js = (f['app.js'] || '').replace(/<\/script/gi, '<\\/script');
+    // The inlined CSS and JS are the served (labelled and watermarked) versions when available.
+    const css = (stampedFiles['styles.css'] ?? f['styles.css'] ?? '').replace(/<\/style/gi, '<\\/style');
+    const js = (stampedFiles['app.js'] ?? f['app.js'] ?? '').replace(/<\/script/gi, '<\\/script');
     doc = f['index.html'];
     if (css) doc = /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, () => `<style>\n${css}\n</style>\n</head>`) : `<style>\n${css}\n</style>\n${doc}`;
     if (js) doc = /<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, () => `<script>\n${js}\n</script>\n</body>`) : `${doc}\n<script>\n${js}\n</script>`;

@@ -55,6 +55,7 @@ export const PORTAL_CATALOG_ITEMS: readonly PortalCatalogItemDefinition[] = [
   <title>Prizm Swatch Studio</title>
 </head>
 <body>
+  <!-- Palette card: format switch, presets, swatches and copy bar -->
   <main class="studio-shell">
     <header class="studio-head">
       <div>
@@ -76,7 +77,8 @@ export const PORTAL_CATALOG_ITEMS: readonly PortalCatalogItemDefinition[] = [
   </main>
 </body>
 </html>`,
-      'styles.css': `:root {
+      'styles.css': `/* Colors and spacing */
+:root {
   --ground: #F6F7F9;
   --surface: #FFFFFF;
   --ink: #181A20;
@@ -97,6 +99,7 @@ body {
   place-items: center;
 }
 
+/* Card layout */
 .studio-shell {
   width: min(860px, 100%);
   background: var(--surface);
@@ -130,6 +133,7 @@ h1 {
   letter-spacing: -0.02em;
 }
 
+/* Format and preset buttons */
 .format-pills, .preset-row {
   display: flex;
   flex-wrap: wrap;
@@ -156,6 +160,7 @@ h1 {
   border-color: var(--ink);
 }
 
+/* Swatch grid */
 .swatch-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
@@ -204,6 +209,7 @@ h1 {
   color: var(--muted);
 }
 
+/* Copy bar */
 .copy-bar {
   display: flex;
   flex-wrap: wrap;
@@ -221,7 +227,8 @@ h1 {
   border-color: var(--accent);
   color: #FFFFFF;
 }`,
-      'app.js': `const PRESETS = [
+      'app.js': `// Built-in palettes
+const PRESETS = [
   { id: 'daylight', label: 'Vivid Daylight', colors: ['#8B75C9', '#65BFA5', '#E89378', '#5B9BF8', '#31394D'] },
   { id: 'mineral', label: 'Mineral Paper', colors: ['#4A5568', '#68A691', '#D9A066', '#C97B84', '#1F2430'] },
   { id: 'citrus', label: 'Studio Citrus', colors: ['#FF6B4A', '#FFB547', '#4ECDC4', '#3D5A80', '#232931'] },
@@ -230,6 +237,7 @@ h1 {
 let activePreset = PRESETS[0];
 let activeFormat = 'hex';
 
+// Color conversions
 function hexToRgb(hex) {
   const clean = hex.replace('#', '');
   const n = parseInt(clean, 16);
@@ -252,6 +260,7 @@ function rgbToHsl(r, g, b) {
   return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
 }
 
+// Relative luminance, for the contrast pills
 function luminance(hex) {
   const { r, g, b } = hexToRgb(hex);
   const chan = [r, g, b].map((v) => {
@@ -261,6 +270,7 @@ function luminance(hex) {
   return 0.2126 * chan[0] + 0.7152 * chan[1] + 0.0722 * chan[2];
 }
 
+// Show a color in the selected format
 function formatColor(hex) {
   const { r, g, b } = hexToRgb(hex);
   if (activeFormat === 'rgb') return 'rgb(' + r + ', ' + g + ', ' + b + ')';
@@ -271,6 +281,7 @@ function formatColor(hex) {
   return hex.toUpperCase();
 }
 
+// Copy to the clipboard and confirm
 function copyText(text, label) {
   const readout = document.getElementById('status-readout');
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -279,6 +290,7 @@ function copyText(text, label) {
   readout.textContent = 'Copied ' + label + ': ' + text;
 }
 
+// Draw the swatches for the active palette
 function render() {
   const presetRow = document.getElementById('preset-row');
   presetRow.innerHTML = '';
@@ -315,6 +327,7 @@ function render() {
   });
 }
 
+// Controls
 document.querySelectorAll('[data-format]').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-format]').forEach((b) => b.classList.remove('active'));
@@ -357,6 +370,7 @@ render();`,
   <title>Prizm Interactive Harmony Wheel</title>
 </head>
 <body>
+  <!-- Wheel, lightness slider and harmony list -->
   <main class="wheel-card">
     <section class="wheel-stage">
       <div class="canvas-wrap">
@@ -382,6 +396,7 @@ render();`,
 </body>
 </html>`,
       'styles.css': `* { box-sizing: border-box; margin: 0; padding: 0; }
+/* Page */
 body {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   background: #F6F7F9;
@@ -391,6 +406,7 @@ body {
   place-items: center;
   padding: 20px;
 }
+/* Card layout */
 .wheel-card {
   width: min(820px, 100%);
   background: #FFFFFF;
@@ -402,6 +418,7 @@ body {
   gap: 24px;
   box-shadow: 0 12px 32px rgba(24, 26, 32, 0.06);
 }
+/* Wheel and lightness track */
 .wheel-stage {
   display: grid;
   justify-items: center;
@@ -451,6 +468,7 @@ body {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
+/* Labels and buttons */
 .eyebrow {
   font-size: 11px;
   font-weight: 700;
@@ -474,6 +492,7 @@ h1 { font-size: 22px; margin-bottom: 14px; }
 }
 .pill.active { background: #181A20; color: #FFFFFF; border-color: #181A20; }
 .harmony-list { display: grid; gap: 10px; }
+/* Harmony list */
 .harmony-item {
   display: flex;
   align-items: center;
@@ -496,7 +515,8 @@ h1 { font-size: 22px; margin-bottom: 14px; }
   border: 1px solid rgba(24, 26, 32, 0.12);
 }
 code { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; }`,
-      'app.js': `const canvas = document.getElementById('harmony-wheel');
+      'app.js': `// Elements and state
+const canvas = document.getElementById('harmony-wheel');
 const ctx = canvas.getContext('2d');
 const reticle = document.getElementById('reticle');
 const lightTrack = document.getElementById('light-track');
@@ -507,6 +527,7 @@ let sat = 52;
 let light = 60;
 let mode = 'triadic';
 
+// HSL to hex
 function hslToHex(h, s, l) {
   const sn = s / 100, ln = l / 100;
   const a = sn * Math.min(ln, 1 - ln);
@@ -518,6 +539,7 @@ function hslToHex(h, s, l) {
   return ('#' + f(0) + f(8) + f(4)).toUpperCase();
 }
 
+// Paint the hue and saturation wheel
 function drawWheel() {
   const size = canvas.width;
   const half = size / 2;
@@ -541,6 +563,7 @@ function drawWheel() {
   ctx.putImageData(img, 0, 0);
 }
 
+// Hue offsets for the selected harmony
 function harmonyOffsets() {
   if (mode === 'complementary') return [0, 180];
   if (mode === 'analogous') return [-30, 0, 30];
@@ -548,6 +571,7 @@ function harmonyOffsets() {
   return [0, 120, 240];
 }
 
+// Update the reticle, slider and harmony colors
 function renderState() {
   const rad = hue * Math.PI / 180;
   const r = (sat / 100) * 130;
@@ -572,6 +596,7 @@ function renderState() {
   });
 }
 
+// Pointer input
 function pickFromWheel(ev) {
   const rect = canvas.getBoundingClientRect();
   const dx = ev.clientX - rect.left - rect.width / 2;
@@ -600,6 +625,7 @@ lightTrack.addEventListener('pointerdown', (e) => { draggingLight = true; pickLi
 window.addEventListener('pointermove', (e) => { if (draggingLight) pickLightness(e); });
 window.addEventListener('pointerup', () => { draggingLight = false; });
 
+// Harmony buttons
 document.querySelectorAll('[data-mode]').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-mode]').forEach((b) => b.classList.remove('active'));
@@ -638,6 +664,7 @@ renderState();`,
   <title>Prizm Gradient CSS Builder</title>
 </head>
 <body>
+  <!-- Gradient preview, controls and CSS output -->
   <main class="builder">
     <div id="preview" class="preview-canvas">
       <span class="preview-badge" id="preview-badge">Linear 135deg</span>
@@ -662,6 +689,7 @@ renderState();`,
 </body>
 </html>`,
       'styles.css': `* { box-sizing: border-box; margin: 0; padding: 0; }
+/* Page */
 body {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   background: #F6F7F9;
@@ -681,6 +709,7 @@ body {
   gap: 18px;
   box-shadow: 0 12px 30px rgba(24, 26, 32, 0.06);
 }
+/* Preview */
 .preview-canvas {
   height: 220px;
   border-radius: 16px;
@@ -700,6 +729,7 @@ body {
 }
 .panel { display: grid; gap: 12px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Controls */
 .tab, .chip {
   border: 1px solid #E2E6EE;
   background: #F6F7F9;
@@ -712,6 +742,7 @@ body {
   cursor: pointer;
 }
 .tab.active, .chip.active { background: #181A20; color: #FFFFFF; border-color: #181A20; }
+/* CSS output and copy button */
 .code-box {
   background: #F6F7F9;
   border: 1px solid #E2E6EE;
@@ -733,7 +764,8 @@ body {
   border-radius: 12px;
   cursor: pointer;
 }`,
-      'app.js': `const RECIPES = [
+      'app.js': `// Color recipes
+const RECIPES = [
   { name: 'Iris Mist', stops: ['#8B75C9', '#5B9BF8', '#65BFA5'] },
   { name: 'Warm Clay', stops: ['#E89378', '#F2C185', '#8B75C9'] },
   { name: 'Deep Tide', stops: ['#31394D', '#4A6FA5', '#65BFA5'] },
@@ -743,6 +775,7 @@ let kind = 'linear';
 let angle = 135;
 let recipe = RECIPES[0];
 
+// Build the CSS for the current settings
 function buildGradientCss() {
   const [a, b, c] = recipe.stops;
   if (kind === 'mesh') {
@@ -754,6 +787,7 @@ function buildGradientCss() {
   return 'linear-gradient(' + angle + 'deg, ' + a + ' 0%, ' + b + ' 52%, ' + c + ' 100%)';
 }
 
+// Update the preview and the code
 function render() {
   const cssValue = buildGradientCss();
   document.getElementById('preview').style.background = cssValue;
@@ -772,6 +806,7 @@ function render() {
   });
 }
 
+// Controls
 document.querySelectorAll('[data-kind]').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-kind]').forEach((b) => b.classList.remove('active'));
@@ -790,6 +825,7 @@ document.querySelectorAll('[data-angle]').forEach((btn) => {
   });
 });
 
+// Copy the CSS
 document.getElementById('copy-btn').addEventListener('click', () => {
   const code = document.getElementById('css-output').textContent;
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -827,6 +863,7 @@ render();`,
   <title>Prizm WCAG Matrix Inspector</title>
 </head>
 <body>
+  <!-- Contrast matrix and pair inspector -->
   <main class="matrix-shell">
     <header class="matrix-head">
       <div>
@@ -845,6 +882,7 @@ render();`,
 </body>
 </html>`,
       'styles.css': `* { box-sizing: border-box; margin: 0; padding: 0; }
+/* Page */
 body {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   background: #F6F7F9;
@@ -878,6 +916,7 @@ h1 { font-size: 20px; }
   cursor: pointer;
 }
 .pill.active { background: #181A20; color: #FFFFFF; border-color: #181A20; }
+/* Matrix */
 .matrix-wrap {
   display: grid;
   grid-template-columns: 92px repeat(5, minmax(84px, 1fr));
@@ -906,6 +945,7 @@ h1 { font-size: 20px; }
 .pair-cell.dim { opacity: 0.2; }
 .ratio { font-size: 13px; font-weight: 700; }
 .grade { font-size: 10px; font-weight: 700; text-transform: uppercase; }
+/* Inspector */
 .inspector {
   background: #F6F7F9;
   border: 1px solid #E2E6EE;
@@ -913,7 +953,8 @@ h1 { font-size: 20px; }
   padding: 12px 14px;
   font-size: 13px;
 }`,
-      'app.js': `const TOKENS = [
+      'app.js': `// Colors to compare
+const TOKENS = [
   { name: 'Ground', hex: '#F6F7F9' },
   { name: 'Surface', hex: '#FFFFFF' },
   { name: 'Lavender', hex: '#8B75C9' },
@@ -923,6 +964,7 @@ h1 { font-size: 20px; }
 
 let minThreshold = 1;
 
+// WCAG contrast math
 function relLum(hex) {
   const n = parseInt(hex.slice(1), 16);
   const channels = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
@@ -937,6 +979,7 @@ function contrastRatio(a, b) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
+// AA or AAA grade for a ratio
 function gradeLabel(ratio) {
   if (ratio >= 7) return 'AAA';
   if (ratio >= 4.5) return 'AA';
@@ -944,6 +987,7 @@ function gradeLabel(ratio) {
   return 'Fail';
 }
 
+// Build the matrix
 function render() {
   const grid = document.getElementById('matrix-grid');
   grid.innerHTML = '<div class="head-cell">FG \\\\ BG</div>';
@@ -974,6 +1018,7 @@ function render() {
   });
 }
 
+// Threshold buttons
 document.querySelectorAll('[data-min]').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-min]').forEach((b) => b.classList.remove('active'));
@@ -1011,6 +1056,7 @@ render();`,
   <title>Daylight SaaS Color System Starter</title>
 </head>
 <body>
+  <!-- Navigation -->
   <header class="nav">
     <strong class="brand">PRIZM STUDIO</strong>
     <div class="accent-bar" aria-label="Switch brand accent">
@@ -1020,6 +1066,7 @@ render();`,
       <button type="button" class="swatch" data-accent="#5B9BF8" style="background:#5B9BF8" title="Cobalt"></button>
     </div>
   </header>
+  <!-- Hero, accent picker and token list -->
   <main class="container">
     <section class="hero">
       <span class="badge">Daylight Minimalism v2</span>
@@ -1039,7 +1086,8 @@ render();`,
   </main>
 </body>
 </html>`,
-      'styles.css': `:root {
+      'styles.css': `/* Theme tokens */
+:root {
   --accent: #8B75C9;
   --accent-soft: color-mix(in srgb, var(--accent) 14%, #FFFFFF);
   --ground: #F6F7F9;
@@ -1070,14 +1118,17 @@ h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.12; letter-spacing: -0.02
 .card p { font-size: 13px; color: var(--muted); line-height: 1.5; }
 .token-drawer { margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; font-family: ui-monospace, monospace; font-size: 12px; }
 .hidden { display: none; }`,
-      'app.js': `let currentAccent = '#8B75C9';
+      'app.js': `// Selected accent
+let currentAccent = '#8B75C9';
 
+// List the current tokens
 function renderTokens() {
   document.documentElement.style.setProperty('--accent', currentAccent);
   document.getElementById('token-drawer').textContent =
     ':root {\\n  --accent: ' + currentAccent + ';\\n  --ground: #F6F7F9;\\n  --surface: #FFFFFF;\\n  --ink: #181A20;\\n}';
 }
 
+// Accent buttons
 document.querySelectorAll('[data-accent]').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-accent]').forEach((b) => b.classList.remove('active'));
@@ -1087,6 +1138,7 @@ document.querySelectorAll('[data-accent]').forEach((btn) => {
   });
 });
 
+// Buttons
 document.getElementById('inspect-btn').addEventListener('click', () => {
   document.getElementById('token-drawer').classList.toggle('hidden');
 });
@@ -1125,6 +1177,7 @@ renderTokens();`,
   <title>Prizm Docs Theme Kit</title>
 </head>
 <body>
+  <!-- Sidebar with search, and the article -->
   <div class="docs-shell">
     <aside class="sidebar">
       <div class="brand-row">
@@ -1138,7 +1191,8 @@ renderTokens();`,
   </div>
 </body>
 </html>`,
-      'styles.css': `:root {
+      'styles.css': `/* Light theme tokens */
+:root {
   --bg: #F6F7F9;
   --panel: #FFFFFF;
   --ink: #181A20;
@@ -1146,6 +1200,7 @@ renderTokens();`,
   --border: #E2E6EE;
   --accent: #5B9BF8;
 }
+/* Graphite (dark) theme */
 body.graphite {
   --bg: #12151C;
   --panel: #191D26;
@@ -1156,6 +1211,7 @@ body.graphite {
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: var(--bg); color: var(--ink); padding: 20px; }
+/* Layout */
 .docs-shell {
   width: min(920px, 100%);
   margin: 0 auto;
@@ -1179,7 +1235,8 @@ body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: var(
 .content p { color: var(--muted); line-height: 1.6; margin-bottom: 14px; font-size: 14px; }
 .callout { border-left: 3px solid var(--accent); background: var(--bg); padding: 12px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 14px; }
 pre { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-family: ui-monospace, monospace; font-size: 12px; overflow-x: auto; }`,
-      'app.js': `const TOPICS = [
+      'app.js': `// Doc pages
+const TOPICS = [
   {
     id: 'surfaces',
     title: 'Surface Tokens',
@@ -1206,6 +1263,7 @@ pre { background: var(--bg); border: 1px solid var(--border); border-radius: 12p
 let activeId = TOPICS[0].id;
 let query = '';
 
+// Draw the sidebar and the active page
 function render() {
   const filtered = TOPICS.filter((t) =>
     (t.title + ' ' + t.summary).toLowerCase().includes(query.toLowerCase())
@@ -1232,11 +1290,13 @@ function render() {
     '<pre>' + current.code + '</pre>';
 }
 
+// Search
 document.getElementById('doc-search').addEventListener('input', (e) => {
   query = e.target.value || '';
   render();
 });
 
+// Theme switch
 document.getElementById('theme-toggle').addEventListener('click', () => {
   document.body.classList.toggle('graphite');
   document.getElementById('theme-toggle').textContent =
@@ -1275,11 +1335,13 @@ render();`,
 }`,
       'src/useColorPalette.ts': `import { useCallback, useState } from 'react';
 
+// One color in the palette
 export interface PaletteStop {
   hex: string;
   locked: boolean;
 }
 
+// Palette state with lock, undo and redo
 export function useColorPalette(initialHexes: string[] = ['#8B75C9', '#65BFA5', '#E89378']) {
   const [history, setHistory] = useState<PaletteStop[][]>(() => [
     initialHexes.map((hex) => ({ hex: hex.toUpperCase(), locked: false })),
@@ -1332,6 +1394,7 @@ export function useColorPalette(initialHexes: string[] = ['#8B75C9', '#65BFA5', 
 }`,
       'src/useThemeTokens.ts': `import { useEffect } from 'react';
 
+// Write tokens as CSS variables on an element
 export function useThemeTokens(tokens: Record<string, string>, target?: HTMLElement | null) {
   useEffect(() => {
     const el = target ?? (typeof document !== 'undefined' ? document.documentElement : null);
@@ -1349,7 +1412,8 @@ export function useThemeTokens(tokens: Record<string, string>, target?: HTMLElem
     };
   }, [tokens, target]);
 }`,
-      'src/index.ts': `export { useColorPalette } from './useColorPalette.js';
+      'src/index.ts': `// Public exports
+export { useColorPalette } from './useColorPalette.js';
 export type { PaletteStop } from './useColorPalette.js';
 export { useThemeTokens } from './useThemeTokens.js';`,
       'README.md': `# @prizm-color/react-hooks
@@ -1391,14 +1455,17 @@ useThemeTokens({ 'prizm-accent': stops[0].hex });
   "type": "module",
   "main": "./dist/index.js"
 }`,
-      'src/oklchEngine.ts': `export interface OklchColor {
+      'src/oklchEngine.ts': `// OKLCH color
+export interface OklchColor {
   l: number;
   c: number;
   h: number;
 }
 
+// Ramp steps, 50 to 950
 const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
 
+// Hex to OKLCH
 export function hexToOklch(hex: string): OklchColor {
   const clean = hex.replace('#', '');
   const num = parseInt(clean, 16);
@@ -1423,6 +1490,7 @@ export function hexToOklch(hex: string): OklchColor {
   return { l: Number(L.toFixed(4)), c: Number(C.toFixed(4)), h: Number(H.toFixed(2)) };
 }
 
+// Build a lightness ramp from one color
 export function buildOklchRamp(seedHex: string): Record<number, string> {
   const base = hexToOklch(seedHex);
   const lightnessTargets = [0.97, 0.93, 0.86, 0.76, 0.66, 0.56, 0.48, 0.40, 0.32, 0.24, 0.16];
@@ -1436,6 +1504,7 @@ export function buildOklchRamp(seedHex: string): Record<number, string> {
 }`,
       'src/applyThemeVars.ts': `import { buildOklchRamp } from './oklchEngine.js';
 
+// The ramp as CSS variables
 export function injectScaleCss(prefix: string, seedHex: string): string {
   const ramp = buildOklchRamp(seedHex);
   const lines = Object.entries(ramp).map(([step, val]) => '  --' + prefix + '-' + step + ': ' + val + ';');
@@ -1468,7 +1537,8 @@ Perceptual 11-step OKLCH ramp synthesis with zero external math packages.`,
   "version": "1.0.4",
   "type": "module"
 }`,
-      'src/generateTailwindTheme.ts': `export interface TailwindThemeInput {
+      'src/generateTailwindTheme.ts': `// Theme options
+export interface TailwindThemeInput {
   brandName: string;
   accent: string;
   surface: string;
@@ -1476,6 +1546,7 @@ Perceptual 11-step OKLCH ramp synthesis with zero external math packages.`,
   ink: string;
 }
 
+// Build the @theme block
 export function generateTailwindThemeBlock(input: TailwindThemeInput): string {
   const slug = input.brandName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   return [
@@ -1490,6 +1561,7 @@ export function generateTailwindThemeBlock(input: TailwindThemeInput): string {
 }`,
       'src/themePreset.css': `@import "tailwindcss";
 
+/* Prizm color tokens for Tailwind v4 */
 @theme {
   --color-prizm-ground: #F6F7F9;
   --color-prizm-surface: #FFFFFF;
@@ -1525,12 +1597,14 @@ Import \`src/themePreset.css\` directly inside your main stylesheet or generate 
   "version": "1.0.2",
   "type": "module"
 }`,
-      'src/toDtcgJson.ts': `export interface ColorTokenInput {
+      'src/toDtcgJson.ts': `// Token input
+export interface ColorTokenInput {
   token: string;
   hex: string;
   description?: string;
 }
 
+// Tokens as W3C (DTCG) JSON
 export function serializeDtcgTokens(groupName: string, items: ColorTokenInput[]): string {
   const group: Record<string, { $type: string; $value: string; $description?: string }> = {};
   for (const item of items) {
@@ -1545,6 +1619,7 @@ export function serializeDtcgTokens(groupName: string, items: ColorTokenInput[])
 }`,
       'src/exporters.ts': `import type { ColorTokenInput } from './toDtcgJson.js';
 
+// Tokens as an SCSS map
 export function serializeScssMap(name: string, items: ColorTokenInput[]): string {
   const rows = items.map((i) => '  "' + i.token + '": ' + i.hex.toUpperCase() + ',');
   return '$' + name + ': (\\n' + rows.join('\\n') + '\\n);';
@@ -1576,8 +1651,10 @@ Exports color sets in official DTCG \`$type: "color"\` format alongside SCSS map
   "version": "1.0.0",
   "type": "module"
 }`,
-      'src/cvdMatrices.ts': `export type CvdCondition = 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
+      'src/cvdMatrices.ts': `// Supported conditions
+export type CvdCondition = 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
 
+// Simulation matrices, in linear RGB
 export const CVD_MATRICES: Record<CvdCondition, readonly number[]> = {
   protanopia: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
   deuteranopia: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881],
@@ -1586,10 +1663,12 @@ export const CVD_MATRICES: Record<CvdCondition, readonly number[]> = {
 };`,
       'src/simulateCvd.ts': `import { CVD_MATRICES, type CvdCondition } from './cvdMatrices.js';
 
+// sRGB helpers
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 const toSrgb = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
+// How a hex color looks with the condition
 export function simulateHexCvd(hex: string, condition: CvdCondition): string {
   const n = parseInt(hex.replace('#', ''), 16);
   const r = toLinear(((n >> 16) & 255) / 255);
@@ -1639,6 +1718,7 @@ Evaluate palette separability under simulated Protanopia, Deuteranopia, Tritanop
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+// Flatten nested tokens into name and value pairs
 function flattenDtcg(node, prefix = []) {
   const out = [];
   for (const [k, v] of Object.entries(node || {})) {
@@ -1651,10 +1731,12 @@ function flattenDtcg(node, prefix = []) {
   return out;
 }
 
+// Command line options
 const args = process.argv.slice(2);
 const inFile = args[args.indexOf('--in') + 1] || 'prizm.tokens.json';
 const outDir = args[args.indexOf('--out') + 1] || 'dist';
 
+// Read the tokens and write each output
 const tokens = flattenDtcg(JSON.parse(readFileSync(inFile, 'utf8')));
 mkdirSync(outDir, { recursive: true });
 
@@ -1717,6 +1799,7 @@ Run \`node bin/prizm-sync.mjs --in prizm.tokens.json --out dist\` to build CSS, 
       'bin/prizm-a11y.mjs': `#!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 
+// WCAG contrast math
 function relLuminance(hex) {
   const n = parseInt(hex.replace('#', ''), 16);
   const chan = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
@@ -1732,10 +1815,12 @@ function ratio(fg, bg) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
+// Read the pairs to check
 const configPath = process.argv[process.argv.indexOf('--config') + 1] || 'prizm.a11y.json';
 const pairs = JSON.parse(readFileSync(configPath, 'utf8')).pairs || [];
 let failures = 0;
 
+// Check each pair; exit with 1 if any fail
 for (const pair of pairs) {
   const min = Number(pair.minRatio || 4.5);
   const actual = ratio(pair.fg, pair.bg);
@@ -1782,6 +1867,7 @@ Add \`node bin/prizm-a11y.mjs --config prizm.a11y.json\` to CI scripts to fail b
   <title>Prizm Badge &amp; Chip Kit</title>
 </head>
 <body>
+  <!-- Size buttons, badges and chips -->
   <main class="kit-card">
     <header class="kit-head">
       <div>
@@ -1808,6 +1894,7 @@ Add \`node bin/prizm-a11y.mjs --config prizm.a11y.json\` to CI scripts to fail b
 </body>
 </html>`,
       'styles.css': `* { box-sizing: border-box; margin: 0; padding: 0; }
+/* Page */
 body {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   background: #F6F7F9;
@@ -1831,6 +1918,7 @@ body {
 h1 { font-size: 20px; }
 h2 { font-size: 14px; color: #5F6778; margin-bottom: 10px; }
 .size-toggle { display: flex; gap: 8px; }
+/* Size buttons */
 .pill {
   border: 1px solid #E2E6EE;
   background: #F6F7F9;
@@ -1844,6 +1932,7 @@ h2 { font-size: 14px; color: #5F6778; margin-bottom: 10px; }
 }
 .pill.active { background: #181A20; color: #FFFFFF; border-color: #181A20; }
 .badge-showcase, .chips-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+/* Badges */
 .prizm-badge {
   display: inline-flex;
   align-items: center;
@@ -1860,6 +1949,7 @@ h2 { font-size: 14px; color: #5F6778; margin-bottom: 10px; }
 .tone-mint { background: #E9F8F3; color: #1B6B55; border-color: #C7EDE1; }
 .tone-coral { background: #FDF0EB; color: #A14325; border-color: #F8D5C7; }
 .tone-cobalt { background: #EEF4FE; color: #2659A8; border-color: #CFE0FC; }
+/* Removable chips */
 .chip-btn {
   border: 1px solid #E2E6EE;
   background: #F6F7F9;
@@ -1873,9 +1963,11 @@ h2 { font-size: 14px; color: #5F6778; margin-bottom: 10px; }
   transition: transform 0.14s ease, background 0.14s ease;
 }
 .chip-btn:hover { background: #EAEFF6; transform: translateY(-1px); }`,
-      'app.js': `const DEFAULT_CHIPS = ['Daylight UI', 'OKLCH', 'WCAG AA', 'Tailwind v4', 'CSS Vars'];
+      'app.js': `// Starting chips
+const DEFAULT_CHIPS = ['Daylight UI', 'OKLCH', 'WCAG AA', 'Tailwind v4', 'CSS Vars'];
 let activeChips = [...DEFAULT_CHIPS];
 
+// Draw the chips
 function renderChips() {
   const row = document.getElementById('chips-row');
   row.innerHTML = '';
@@ -1896,6 +1988,7 @@ function renderChips() {
   });
 }
 
+// Size buttons
 document.querySelectorAll('[data-size]').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-size]').forEach((b) => b.classList.remove('active'));
@@ -1905,6 +1998,7 @@ document.querySelectorAll('[data-size]').forEach((btn) => {
   });
 });
 
+// Reset
 document.getElementById('reset-chips').addEventListener('click', () => {
   activeChips = [...DEFAULT_CHIPS];
   renderChips();
@@ -1951,6 +2045,7 @@ renderChips();`,
   </script>
 </head>
 <body>
+  <!-- Toggle and status -->
   <main class="page">
     <header class="bar">
       <strong class="brand">Acme UI</strong>
@@ -1969,6 +2064,7 @@ renderChips();`,
 </body>
 </html>`,
       'styles.css': `:root,
+/* Light colors */
 [data-theme="light"] {
   --bg: #F6F7F9;
   --surface: #FFFFFF;
@@ -1980,6 +2076,7 @@ renderChips();`,
   color-scheme: light;
 }
 
+/* Dark colors */
 [data-theme="dark"] {
   --bg: #0E1117;
   --surface: #171B24;
@@ -2007,6 +2104,7 @@ body {
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .brand { font-size: 15px; }
 
+/* Toggle */
 .theme-toggle {
   display: inline-flex;
   padding: 3px;
@@ -2033,12 +2131,14 @@ body {
 .card h1 { font-size: 20px; margin: 0 0 8px; }
 .card p { color: var(--muted); line-height: 1.6; margin: 0 0 8px; }
 .status { font-size: 13px; }`,
-      'app.js': `const STORAGE_KEY = 'theme';
+      'app.js': `// Saved choice and elements
+const STORAGE_KEY = 'theme';
 const media = window.matchMedia('(prefers-color-scheme: dark)');
 const root = document.documentElement;
 const buttons = Array.from(document.querySelectorAll('.theme-toggle [data-mode]'));
 const status = document.querySelector('.status');
 
+// Read and save the choice
 function readMode() {
   try {
     const value = localStorage.getItem(STORAGE_KEY);
@@ -2057,6 +2157,7 @@ function saveMode(mode) {
   }
 }
 
+// Apply a mode to the page
 function apply(mode) {
   const dark = mode === 'dark' || (mode === 'system' && media.matches);
   root.dataset.theme = dark ? 'dark' : 'light';
@@ -2072,6 +2173,7 @@ function apply(mode) {
 let mode = readMode();
 apply(mode);
 
+// Buttons
 buttons.forEach((button, index) => {
   button.addEventListener('click', () => {
     mode = button.dataset.mode;
@@ -2145,6 +2247,7 @@ It persists normally on a real site.`,
   <title>Image Palette Extractor</title>
 </head>
 <body>
+  <!-- Drop area, swatches and CSS output -->
   <main class="extractor">
     <header class="head">
       <div>
@@ -2176,7 +2279,8 @@ It persists normally on a real site.`,
   </main>
 </body>
 </html>`,
-      'styles.css': `:root {
+      'styles.css': `/* Colors */
+:root {
   --bg: #F6F7F9;
   --surface: #FFFFFF;
   --ink: #181A20;
@@ -2332,6 +2436,7 @@ const cssOut = document.querySelector('.css');
 const countValue = document.querySelector('.count-value');
 let colorCount = 6;
 
+// Sample image shown before a file is chosen
 function drawSample() {
   const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
   sky.addColorStop(0, '#3B2C5E');
@@ -2347,6 +2452,7 @@ function drawSample() {
   ctx.fillRect(0, 210, canvas.width, 60);
 }
 
+// Show the swatches and the CSS
 function render() {
   const palette = extractPalette(ctx.getImageData(0, 0, canvas.width, canvas.height).data, colorCount);
   list.innerHTML = '';
@@ -2365,6 +2471,7 @@ function render() {
   console.log('[palette] ' + palette.map((c) => c.hex).join(' '));
 }
 
+// Load a dropped or chosen file
 function loadFile(file) {
   if (!file || !file.type.startsWith('image/')) return;
   const url = URL.createObjectURL(file);

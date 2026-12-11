@@ -2356,7 +2356,7 @@ export function register(test: any, assert: any): void {
     assert.notEqual(a, await licenceIdFor('u2', 'item'));
 
     const lines = ['Licence PZL-1', 'Evil */ breakout -->'];
-    assert.equal(stampLicenceHeader('a.css', 'body{}', lines, 'Color Picker - Prizm'), '/* Color Picker - Prizm */\n/*!\n * Licence PZL-1\n * Evil  breakout\n */\nbody{}');
+    assert.equal(stampLicenceHeader('a.css', 'body{}', lines, 'Color Picker - Prizm'), '/* Color Picker - Prizm */\n/*!\n * Licence PZL-1\n * Evil  breakout\n */\nbody{}\n\n:root { --prizm-licence: "PZL-1"; }\n');
     const html = stampLicenceHeader('index.html', '<!doctype html>\n<html><head><title>x</title></head>', ['Licence PZL-AB12-CD34-EF56'], 'Color Picker - Prizm');
     assert.match(html, /^<!doctype html>\n<!-- Color Picker - Prizm -->\n<!--\n  Licence PZL-AB12-CD34-EF56\n-->\n/);
     assert.match(html, /<head>\n  <meta name="prizm-licence" content="PZL-AB12-CD34-EF56" \/>/);
@@ -2377,7 +2377,7 @@ export function register(test: any, assert: any): void {
     const preview = buildStandalonePreview(web, lines, {});
     assert.match(preview, /^<!doctype html>\n<!-- Color Picker - Prizm -->\n<!--\n  Prizm Developer Marketplace licence PZL-AAAA-BBBB-CCCC/);
     assert.match(preview, /<style>\np\{color:red\}\n<\/style>\n<\/head>/);
-    assert.match(preview, /<script>\nconst s = "<\\\/script>";\n<\/script>\n<\/body>/, 'inlined JS cannot close its own script tag');
+    assert.match(preview, /<script>\nconst s = "<\\\/script>";\n<\/script>\n<!-- Prizm licence PZL-AAAA-BBBB-CCCC -->\n<\/body>/, 'inlined JS cannot close its own script tag');
     assert.match(preview, /name="prizm-licence" content="PZL-AAAA-BBBB-CCCC"/);
 
     const lib = { title: 'Lib', label: 'Color Lib - Prizm', description: 'A library.', installCommand: 'npm i lib', files: { 'src/a.ts': 'x' } };
@@ -2385,6 +2385,26 @@ export function register(test: any, assert: any): void {
     assert.match(libPreview, /<h2>src\/a\.ts<\/h2>/);
     assert.match(libPreview, /if \(a &lt; b\)/, 'source shown escaped');
     assert.match(libPreview, /Install: <code>npm i lib<\/code>/);
+
+    // Watermarks inside the file survive deleting the top comment.
+    const js = stampLicenceHeader('app.js', 'const a = 1;\nfunction b() {\n  return a;\n}\nconst c = 2;\nconst d = 3;', lines, 'X - Prizm');
+    assert.equal(js.split('PZL-AAAA-BBBB-CCCC').length - 1, 2, 'top block and one mid-file mark');
+    assert.match(js, /\n\/\/ Prizm licence PZL-AAAA-BBBB-CCCC\n(const|function)/, 'mid-file mark sits on its own line before a statement');
+    const css = stampLicenceHeader('styles.css', '.a {\n  color: red;\n}\n.b {\n  color: blue;\n}', lines, 'X - Prizm');
+    assert.match(css, /\n\/\* Prizm licence PZL-AAAA-BBBB-CCCC \*\/\n\.b \{/);
+    assert.match(css, /:root \{ --prizm-licence: "PZL-AAAA-BBBB-CCCC"; \}\n$/);
+    for (const item of PORTAL_CATALOG_ITEMS) {
+      for (const [name, code] of Object.entries(item.files)) {
+        if (/\.(js|mjs|ts|css|html)$/.test(name)) {
+          const stamped = stampLicenceHeader(name, code, lines, item.label);
+          assert.ok(stamped.split('PZL-AAAA-BBBB-CCCC').length - 1 >= 2, `${item.id}/${name} has a watermark inside the code`);
+          if (name === 'app.js') new Function(stamped); // throws if the comments or watermark broke the script
+        }
+        if (/\.(js|mjs|css|html)$/.test(name) && code.length > 400) {
+          assert.ok(/\/\/ |\/\* |<!-- /.test(code), `${item.id}/${name} has comments`);
+        }
+      }
+    }
 
     const readme = buildBundleReadme(lib, lines);
     assert.match(readme, /^<!-- Color Lib - Prizm -->\n<!--/);
