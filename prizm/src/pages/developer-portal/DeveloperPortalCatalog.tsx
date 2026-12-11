@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
-  BookOpen,
   Check,
   Code2,
   Copy,
@@ -14,7 +13,6 @@ import {
   Play,
   RefreshCw,
   Search,
-  Sparkles,
   Terminal,
   Unlock,
   X,
@@ -126,6 +124,8 @@ export function DeveloperPortalCatalog({
   const [inspectedItem, setInspectedItem] = useState<PortalCatalogItemSource | null>(null);
   const [inspectedFile, setInspectedFile] = useState<string>('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [detailRow, setDetailRow] = useState<CatalogRow | null>(null);
+  const detailCloseRef = useRef<HTMLButtonElement | null>(null);
 
   const fetchSeqRef = useRef<number>(0);
   const mountedRef = useRef<boolean>(true);
@@ -187,6 +187,21 @@ export function DeveloperPortalCatalog({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [claimItem, claiming]);
+
+  // Product page: opened from a card; focus goes to its close button and back to the card afterwards
+  useEffect(() => {
+    if (!detailRow) return;
+    const opener = document.activeElement as HTMLElement | null;
+    detailCloseRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !claimItem && !inspectedItem) setDetailRow(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [detailRow, claimItem, inspectedItem]);
 
   useEffect(() => {
     if (!inspectedItem) return;
@@ -393,6 +408,115 @@ export function DeveloperPortalCatalog({
     : inspectedFileKeys[0] || '';
   const currentInspectedCode = currentInspectedFile ? inspectedFilesMap[currentInspectedFile] || '' : '';
 
+  // One action per card: the next step for this reader
+  const renderCardAction = (item: PortalCatalogItemSummary) => {
+    const isBusy = busyItemId === item.id;
+    if (item.unlocked) {
+      return (
+        <>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--portal-emerald)]">
+            <Check size={12} aria-hidden="true" />
+            In your library
+          </span>
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => handleFetchSourceAndAct(item, item.runnableInIde ? 'ide' : 'inspect')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 bg-[var(--portal-accent)] text-[var(--color-field-ink)] hover:opacity-95"
+          >
+            {item.runnableInIde ? <Play size={13} aria-hidden="true" /> : <FileCode2 size={13} aria-hidden="true" />}
+            <span>{isBusy ? 'Opening...' : item.runnableInIde ? 'Open in IDE' : 'Source'}</span>
+          </button>
+        </>
+      );
+    }
+    if (item.claimable && allowance && allowance.remaining > 0) {
+      return (
+        <>
+          <span className="text-sm font-bold text-[var(--portal-ink)]">Included with Pro</span>
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => openClaim(item)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 bg-[var(--portal-accent)] text-[var(--color-field-ink)] hover:opacity-95"
+          >
+            <Unlock size={12} aria-hidden="true" />
+            <span>Add to library</span>
+          </button>
+        </>
+      );
+    }
+    return (
+      <>
+        <span className="text-sm font-bold text-[var(--portal-ink)] tabular-nums">{formatDollarsFromCents(item.priceCents)}</span>
+        <button
+          type="button"
+          disabled={isBusy}
+          onClick={() => handlePurchaseItem(item)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 bg-[var(--portal-ink)] text-[var(--color-field-ink)] hover:opacity-90"
+        >
+          <Lock size={12} aria-hidden="true" />
+          <span>{isBusy ? 'Starting checkout...' : 'Unlock'}</span>
+        </button>
+      </>
+    );
+  };
+
+  // Every option, for the product page; each closes the page before acting
+  const renderPageActions = (item: PortalCatalogItemSummary) => {
+    const isBusy = busyItemId === item.id;
+    const act = (fn: () => void) => () => {
+      setDetailRow(null);
+      fn();
+    };
+    if (item.unlocked) {
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" disabled={isBusy} onClick={act(() => handleFetchSourceAndAct(item, 'inspect'))} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[var(--portal-ink)] hover:border-[var(--portal-accent)]">
+            <FileCode2 size={13} aria-hidden="true" />
+            <span>View source</span>
+          </button>
+          {item.runnableInIde && (
+            <button type="button" disabled={isBusy} onClick={act(() => handleFetchSourceAndAct(item, 'ide'))} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 bg-[var(--portal-accent)] text-[var(--color-field-ink)] hover:opacity-95">
+              <Play size={13} aria-hidden="true" />
+              <span>Open in IDE</span>
+            </button>
+          )}
+        </div>
+      );
+    }
+    const price = formatDollarsFromCents(item.priceCents);
+    if (item.claimable && allowance && allowance.remaining > 0) {
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" disabled={isBusy} onClick={act(() => handlePurchaseItem(item))} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[var(--portal-ink)] hover:border-[var(--portal-accent)]">
+            Buy for {price}
+          </button>
+          <button type="button" disabled={isBusy} onClick={act(() => openClaim(item))} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 bg-[var(--portal-accent)] text-[var(--color-field-ink)] hover:opacity-95">
+            <Unlock size={12} aria-hidden="true" />
+            <span>Add to library with Pro</span>
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {item.claimable ? (
+          <span className="text-xs text-[var(--portal-muted)]">Your Pro items are used up for now</span>
+        ) : (
+          <button type="button" onClick={act(onOpenProUpgrade)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[var(--portal-ink)] hover:border-[var(--portal-accent)]">
+            <Crown size={12} aria-hidden="true" />
+            <span>Get 5 a month with Pro</span>
+          </button>
+        )}
+        <button type="button" disabled={isBusy} onClick={act(() => handlePurchaseItem(item))} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 bg-[var(--portal-ink)] text-[var(--color-field-ink)] hover:opacity-90">
+          <Lock size={12} aria-hidden="true" />
+          <span>{isBusy ? 'Starting checkout...' : `Unlock for ${price}`}</span>
+        </button>
+      </div>
+    );
+  };
+
   return (
     <section className="space-y-5">
       {/* Marketplace header: title, access, filters and search in one block */}
@@ -586,195 +710,39 @@ export function DeveloperPortalCatalog({
           )}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {group.rows.map((row, idx) => {
-            if (row.kind === 'planned') {
-              const { product } = row;
-              return (
-                <article
-                  key={product.id}
-                  className="rounded-2xl border border-dashed border-[var(--portal-border)] bg-[var(--portal-surface)] p-5 flex flex-col gap-3"
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--portal-muted)]">
-                    <span>{CATEGORY_LABELS[product.category]}</span>
-                    <span className="px-2 py-0.5 rounded-md border border-[var(--portal-border)] bg-[var(--portal-surface-muted)]">
-                      {MARKETPLACE_STATUS_LABELS[product.status]}
-                    </span>
-                  </div>
-                  <div>
-                    <h3 className="text-[15px] font-bold text-[var(--portal-ink)] leading-snug">{product.name}</h3>
-                    <p className="mt-1 text-xs text-[var(--portal-muted)] leading-relaxed">{product.description}</p>
-                  </div>
-                  <p className="mt-auto text-xs text-[var(--portal-muted)]">Not available yet. No price set.</p>
-                </article>
-              );
-            }
-            const { item, product } = row;
-            const isBusy = busyItemId === item.id;
-            const formattedPrice = formatDollarsFromCents(item.priceCents);
-            const staggerStyle = { '--portal-stagger': Math.min(idx, 12) } as CSSProperties;
-
-            const runLabel = item.runnableInIde
-              ? 'Runs in IDE'
-              : item.category === 'cli'
-                ? 'Node CLI, run locally'
-                : 'Library, use in your build';
-            const swatches = (item.previewColors || []).slice(0, 5);
-
+            // Cards stay short: category, name, price and one action. Everything else is on the product page.
+            const name = row.kind === 'planned' ? row.product.name : row.product?.name ?? row.item.title;
+            const categoryId = row.kind === 'planned' ? row.product.category : row.product?.category ?? row.item.category;
+            const key = row.kind === 'planned' ? row.product.id : row.item.id;
             return (
               <article
-                key={item.id}
-                style={staggerStyle}
-                className="portal-card-hover portal-stagger-in rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] flex flex-col overflow-hidden shadow-xs"
+                key={key}
+                style={{ '--portal-stagger': Math.min(idx, 12) } as CSSProperties}
+                className={`relative rounded-2xl border bg-[var(--portal-surface)] p-5 flex flex-col gap-1.5 min-h-[9.5rem] ${
+                  row.kind === 'planned'
+                    ? 'border-dashed border-[var(--portal-border)]'
+                    : 'portal-card-hover portal-stagger-in border-[var(--portal-border)] shadow-xs'
+                }`}
               >
-                {/* The item's own palette, shown as a swatch row (content, not a decorative stripe) */}
-                <div className="flex h-12" aria-hidden="true">
-                  {swatches.map((hex, cIdx) => (
-                    <span key={`${item.id}-color-${cIdx}`} className="flex-1" style={{ backgroundColor: hex }} />
-                  ))}
-                </div>
-
-                <div className="p-5 flex-1 flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--portal-muted)]">
-                    <span className="inline-flex items-center gap-1.5 uppercase tracking-wider">
-                      {item.category === 'cli' ? (
-                        <Terminal size={12} className="text-[var(--portal-accent)]" />
-                      ) : (
-                        <Code2 size={12} className="text-[var(--portal-accent)]" />
-                      )}
-                      {CATEGORY_LABELS[product?.category ?? item.category]}
-                    </span>
-                    {item.version && <span className="font-mono normal-case">v{item.version}</span>}
-                  </div>
-
-                  <div>
-                    <h3 className="text-[15px] font-bold text-[var(--portal-ink)] leading-snug">{product?.name ?? item.title}</h3>
-                    <p
-                      className="mt-1 text-xs text-[var(--portal-muted)] leading-relaxed line-clamp-3"
-                      title={product?.description ?? item.description}
-                    >
-                      {product ? product.description : `${item.tagline} ${item.description}`}
-                    </p>
-                    {product?.gaps && (
-                      <p className="mt-1.5 text-xs text-[var(--portal-ink)]">
-                        <span className="font-medium">Not in yet:</span> {product.gaps}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-auto flex flex-wrap items-center gap-1.5 text-xs font-medium">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
-                        item.runnableInIde
-                          ? 'bg-[var(--portal-surface-muted)] text-sky-800 border-[var(--portal-border)]'
-                          : 'bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border-[var(--portal-border)]'
-                      }`}
-                    >
-                      {item.runnableInIde ? <Play size={10} /> : <Download size={10} />}
-                      {runLabel}
-                    </span>
-                    {item.hasDocs && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border-[var(--portal-border)]">
-                        <BookOpen size={10} />
-                        README
-                      </span>
-                    )}
-                    <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border-[var(--portal-border)]"
-                      title={item.fileList.join(', ')}
-                    >
-                      <FileCode2 size={10} />
-                      {item.fileList.length} files
-                    </span>
-                    {item.techStack.slice(0, 2).map((tech) => (
-                      <span
-                        key={tech}
-                        className="px-2 py-0.5 rounded-md border bg-[var(--portal-surface)] text-[var(--portal-muted)] border-[var(--portal-border)]"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Price / access + actions */}
-                <div className="px-5 py-3.5 border-t border-[var(--portal-border)] bg-[var(--portal-surface-muted)]/60 flex items-center justify-between gap-3">
-                  {item.unlocked ? (
-                    <>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--portal-emerald)]">
-                        <Check size={12} />
-                        In your library
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleFetchSourceAndAct(item, 'inspect')}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] hover:border-[var(--portal-accent)] text-xs font-medium text-[var(--portal-ink)] transition-colors cursor-pointer disabled:opacity-50 min-h-10"
-                        >
-                          <FileCode2 size={13} />
-                          <span>Source</span>
-                        </button>
-                        {item.runnableInIde && (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleFetchSourceAndAct(item, 'ide')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--portal-accent)] text-[var(--color-field-ink)] text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-50 min-h-10"
-                          >
-                            <Play size={13} />
-                            <span>{isBusy ? 'Opening...' : 'Open in IDE'}</span>
-                          </button>
-                        )}
-                      </div>
-                    </>
-                  ) : item.claimable && allowance && allowance.remaining > 0 ? (
-                    <>
-                      <div className="leading-tight">
-                        <div className="text-sm font-bold text-[var(--portal-ink)]">Included with Pro</div>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handlePurchaseItem(item)}
-                          className="text-xs font-medium text-[var(--portal-accent)] hover:underline cursor-pointer disabled:opacity-50"
-                        >
-                          or buy it for {formattedPrice}
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => openClaim(item)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--portal-accent)] text-[var(--color-field-ink)] text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-50 min-h-10"
-                      >
-                        <Unlock size={12} />
-                        <span>Add to library</span>
-                      </button>
-                    </>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--portal-muted)]">
+                  {categoryId === 'cli' ? <Terminal size={12} aria-hidden="true" /> : <Code2 size={12} aria-hidden="true" />}
+                  {CATEGORY_LABELS[categoryId]}
+                </span>
+                <h3 className="text-[15px] font-bold text-[var(--portal-ink)] leading-snug">
+                  {/* The name is the card's link; its overlay makes the whole card clickable */}
+                  <button
+                    type="button"
+                    onClick={() => setDetailRow(row)}
+                    className="text-left cursor-pointer outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--portal-accent)]"
+                  >
+                    {name}
+                  </button>
+                </h3>
+                <div className="relative z-10 mt-auto pt-3 flex items-center justify-between gap-3">
+                  {row.kind === 'planned' ? (
+                    <span className="text-xs text-[var(--portal-muted)]">{MARKETPLACE_STATUS_LABELS[row.product.status]}, no price yet</span>
                   ) : (
-                    <>
-                      <div className="leading-tight">
-                        <div className="text-sm font-bold text-[var(--portal-ink)] tabular-nums">{formattedPrice}</div>
-                        {item.claimable ? (
-                          <span className="text-xs font-medium text-[var(--portal-muted)]">Your Pro items are used up for now</span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={onOpenProUpgrade}
-                            className="text-xs font-medium text-[var(--portal-accent)] hover:underline cursor-pointer"
-                          >
-                            one-time, or 5 a month with Pro
-                          </button>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handlePurchaseItem(item)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--portal-ink)] text-[var(--color-field-ink)] text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 min-h-10"
-                      >
-                        <Lock size={12} />
-                        <span>{isBusy ? 'Starting checkout...' : 'Unlock'}</span>
-                      </button>
-                    </>
+                    renderCardAction(row.item)
                   )}
                 </div>
               </article>
@@ -785,6 +753,96 @@ export function DeveloperPortalCatalog({
           ))}
         </div>
       )}
+
+      {/* Product page: what the item is, what is inside, and how to get it */}
+      {detailRow && (() => {
+        const item = detailRow.kind === 'live' ? detailRow.item : null;
+        const product = detailRow.product;
+        const title = product?.name ?? item?.title ?? '';
+        const categoryId = product?.category ?? item?.category ?? 'component';
+        const runLabel = !item ? '' : item.runnableInIde ? 'Runs in the IDE here' : item.category === 'cli' ? 'Node command-line tool, run on your machine' : 'Library for your own build';
+        return (
+          <div
+            onClick={() => setDetailRow(null)}
+            className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-5 bg-slate-900/55 backdrop-blur-xs"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="portal-product-title"
+              onClick={(e) => e.stopPropagation()}
+              className="portal-modal-enter w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-2xl"
+            >
+              <div className="px-5 sm:px-6 pt-5 flex items-start justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--portal-muted)]">
+                    {categoryId === 'cli' ? <Terminal size={12} aria-hidden="true" /> : <Code2 size={12} aria-hidden="true" />}
+                    {CATEGORY_LABELS[categoryId]}
+                    {item?.version && <span className="font-mono">v{item.version}</span>}
+                  </span>
+                  <h3 id="portal-product-title" className="text-lg sm:text-xl font-bold text-[var(--portal-ink)] leading-snug">{title}</h3>
+                </div>
+                <button
+                  ref={detailCloseRef}
+                  type="button"
+                  onClick={() => setDetailRow(null)}
+                  aria-label="Close product page"
+                  className="p-1.5 rounded-xl text-[var(--portal-muted)] hover:text-[var(--portal-ink)] hover:bg-[var(--portal-surface-muted)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="px-5 sm:px-6 py-4 space-y-4 text-sm">
+                {item?.tagline && <p className="text-[var(--portal-ink)] font-medium">{item.tagline}</p>}
+                <p className="text-[var(--portal-muted)] leading-relaxed">{product?.description ?? item?.description}</p>
+                {product?.gaps && (
+                  <p className="text-[var(--portal-ink)]">
+                    <span className="font-medium">Not in yet:</span> {product.gaps}
+                  </p>
+                )}
+                {item ? (
+                  <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 border-t border-[var(--portal-border)] pt-4">
+                    <dt className="text-[var(--portal-muted)]">How it runs</dt>
+                    <dd>{runLabel}</dd>
+                    <dt className="text-[var(--portal-muted)]">Built with</dt>
+                    <dd>{item.techStack.join(', ')}</dd>
+                    <dt className="text-[var(--portal-muted)]">Files</dt>
+                    <dd className="font-mono text-xs leading-relaxed break-words">{item.fileList.join(', ')}</dd>
+                    {item.installCommand && (
+                      <>
+                        <dt className="text-[var(--portal-muted)]">Run with</dt>
+                        <dd><code className="prizm-portal-code text-xs break-all">{item.installCommand}</code></dd>
+                      </>
+                    )}
+                  </dl>
+                ) : (
+                  <p className="text-[var(--portal-muted)] border-t border-[var(--portal-border)] pt-4">
+                    {product ? `${MARKETPLACE_STATUS_LABELS[product.status]}. ` : ""}Not available yet, and no price is set.
+                  </p>
+                )}
+              </div>
+              {item && (
+                <div className="px-5 sm:px-6 py-4 border-t border-[var(--portal-border)] bg-[var(--portal-surface-muted)]/60 flex flex-wrap items-center justify-between gap-3">
+                  <div className="leading-tight">
+                    {item.unlocked ? (
+                      <span className="inline-flex items-center gap-1 text-sm font-bold text-[var(--portal-emerald)]">
+                        <Check size={13} aria-hidden="true" />
+                        In your library
+                      </span>
+                    ) : (
+                      <>
+                        <div className="text-base font-bold text-[var(--portal-ink)] tabular-nums">{formatDollarsFromCents(item.priceCents)}</div>
+                        <div className="text-xs text-[var(--portal-muted)]">One-time, or included with Pro</div>
+                      </>
+                    )}
+                  </div>
+                  {renderPageActions(item)}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Add-to-library dialog (Pro allowance) */}
       {claimItem && allowance && (
