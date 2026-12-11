@@ -2543,7 +2543,7 @@ export function register(test: any, assert: any): void {
       row.watchlisted_at = '2026-12-09T00:00:00Z';
       const blocked = await post();
       assert.equal(blocked.status, 403);
-      assert.match((await blocked.json()).error, /watchlist, so refunds are currently unavailable/);
+      assert.match((await blocked.json()).error, /watchlist, so automatic refunds are currently unavailable/);
       assert.equal(calls.length, 0, 'no Stripe call for a watchlisted account');
       row.watchlisted_at = null;
 
