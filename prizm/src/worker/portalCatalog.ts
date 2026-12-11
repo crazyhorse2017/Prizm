@@ -5,6 +5,7 @@ import type {
 } from '../types/prizm.ts';
 import { SNIPPET_ITEMS_BATCH_1 } from './portalCatalogSnippets.ts';
 import { MARKETPLACE_ITEMS_BATCH_2 } from './portalCatalogBatch2.ts';
+import { MARKETPLACE_ITEMS_BATCH_3 } from './portalCatalogBatch3.ts';
 
 export interface PortalCatalogItemDefinition {
   id: string;
@@ -2542,6 +2543,7 @@ extractPalette(rgbaData, k) takes ImageData.data and returns [{ hex, share }] so
   },
   ...SNIPPET_ITEMS_BATCH_1,
   ...MARKETPLACE_ITEMS_BATCH_2,
+  ...MARKETPLACE_ITEMS_BATCH_3,
 ];
 
 /** Version shown in the marketplace: explicit, else the bundle's package.json version, else 1.0.0. */

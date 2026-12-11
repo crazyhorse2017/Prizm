@@ -2,7 +2,7 @@
 
 _Generated from `src/data/marketplaceCatalog.ts` by `node tools/gen-marketplace-doc.mjs`. Edit the data file, not this one._
 
-The canonical catalog is the 120-product list the owner supplied on 2026-12-10: eight categories, 15 products each. Names and descriptions are copied word for word. 32 of the 120 ship today through an existing portal bundle; the rest are listed in the Marketplace as **Planned** with no price and no buy button.
+The canonical catalog is the 120-product list the owner supplied on 2026-12-10: eight categories, 15 products each. Names and descriptions are copied word for word. 47 of the 120 ship today through an existing portal bundle; the rest are listed in the Marketplace as **Planned** with no price and no buy button.
 
 ## Status meanings
 
@@ -21,21 +21,21 @@ Pricing: existing bundles keep their current one-off prices and are included wit
 
 | # | Product | Id | Status | Bundle | Gaps | Description |
 |---|---|---|---|---|---|---|
-| 1 | Advanced Color Picker | `advanced-color-picker` | Planned |  |  | Interactive color picker supporting HEX, RGB, HSL, HSV, LAB, LCH, OKLab, and OKLCH. Includes alpha controls, hue sliders, saturation controls, and live color previews. |
-| 2 | Typography Scale Generator | `typography-scale-generator` | Planned |  |  | Configurable typography system with modular scale ratios, responsive font sizing, and automatic CSS clamp() generation. |
-| 3 | Spacing & Sizing System | `spacing-sizing-system` | Planned |  |  | Reusable spacing, sizing, padding, margin, and radius controls with customizable design-token output. |
-| 4 | Notification & Toast System | `notification-toast-system` | Planned |  |  | Accessible notification component supporting success, warning, error, and informational messages with stacking, animations, and dismissal. |
-| 5 | Advanced Data Table | `advanced-data-table` | Planned |  |  | Interactive data table with sorting, filtering, pagination, column visibility, row selection, and responsive layouts. |
-| 6 | Modal & Dialog System | `modal-dialog-system` | Planned |  |  | Customizable modal components with keyboard navigation, focus management, backdrop controls, animations, and nested dialogs. |
-| 7 | Dropdown & Command Menu | `dropdown-command-menu` | Planned |  |  | Keyboard-accessible dropdown menus and command interfaces with search, nested options, shortcuts, and customizable actions. |
-| 8 | Skeleton & Loading Components | `skeleton-loading-components` | Planned |  |  | Collection of loading indicators, skeleton screens, progress bars, and animated placeholders for different interface elements. |
-| 9 | Responsive Navigation System | `responsive-navigation-system` | Planned |  |  | Configurable navigation bars, sidebars, mobile menus, breadcrumbs, and expandable navigation groups. |
-| 10 | Multi-Step Form Wizard | `multi-step-form-wizard` | Planned |  |  | Form component supporting multiple steps, field validation, conditional questions, progress tracking, and submission handling. |
-| 11 | Tooltip & Popover System | `tooltip-popover-system` | Planned |  |  | Lightweight contextual overlays with positioning, hover and click triggers, animations, and accessibility support. |
-| 12 | Interactive Chart Components | `interactive-chart-components` | Planned |  |  | Reusable line, bar, area, scatter, and pie charts with tooltips, legends, responsive scaling, and customizable colors. |
-| 13 | Drag-and-Drop File Uploader | `drag-and-drop-file-uploader` | Planned |  |  | File upload interface with drag-and-drop support, previews, validation, progress indicators, and configurable file restrictions. |
-| 14 | Color-Coded Calendar & Date Picker | `color-coded-calendar-date-picker` | Planned |  |  | Interactive calendar component supporting date ranges, custom events, disabled dates, and semantic color indicators. |
-| 15 | Interactive SVG Icon System | `interactive-svg-icon-system` | Planned |  |  | Customizable icon component with adjustable stroke width, dimensions, colors, animation states, and SVG export support. |
+| 1 | Advanced Color Picker | `advanced-color-picker` | Available | `advanced-color-picker` |  | Interactive color picker supporting HEX, RGB, HSL, HSV, LAB, LCH, OKLab, and OKLCH. Includes alpha controls, hue sliders, saturation controls, and live color previews. |
+| 2 | Typography Scale Generator | `typography-scale-generator` | Available | `typography-scale-generator` |  | Configurable typography system with modular scale ratios, responsive font sizing, and automatic CSS clamp() generation. |
+| 3 | Spacing & Sizing System | `spacing-sizing-system` | Available | `spacing-sizing-system` |  | Reusable spacing, sizing, padding, margin, and radius controls with customizable design-token output. |
+| 4 | Notification & Toast System | `notification-toast-system` | Available | `notification-toast-system` |  | Accessible notification component supporting success, warning, error, and informational messages with stacking, animations, and dismissal. |
+| 5 | Advanced Data Table | `advanced-data-table` | Available | `advanced-data-table` |  | Interactive data table with sorting, filtering, pagination, column visibility, row selection, and responsive layouts. |
+| 6 | Modal & Dialog System | `modal-dialog-system` | Available | `modal-dialog-system` |  | Customizable modal components with keyboard navigation, focus management, backdrop controls, animations, and nested dialogs. |
+| 7 | Dropdown & Command Menu | `dropdown-command-menu` | Available | `dropdown-command-menu` |  | Keyboard-accessible dropdown menus and command interfaces with search, nested options, shortcuts, and customizable actions. |
+| 8 | Skeleton & Loading Components | `skeleton-loading-components` | Available | `skeleton-loading-components` |  | Collection of loading indicators, skeleton screens, progress bars, and animated placeholders for different interface elements. |
+| 9 | Responsive Navigation System | `responsive-navigation-system` | Available | `responsive-navigation-system` |  | Configurable navigation bars, sidebars, mobile menus, breadcrumbs, and expandable navigation groups. |
+| 10 | Multi-Step Form Wizard | `multi-step-form-wizard` | Available | `multi-step-form-wizard` |  | Form component supporting multiple steps, field validation, conditional questions, progress tracking, and submission handling. |
+| 11 | Tooltip & Popover System | `tooltip-popover-system` | Available | `tooltip-popover-system` |  | Lightweight contextual overlays with positioning, hover and click triggers, animations, and accessibility support. |
+| 12 | Interactive Chart Components | `interactive-chart-components` | Available | `interactive-chart-components` |  | Reusable line, bar, area, scatter, and pie charts with tooltips, legends, responsive scaling, and customizable colors. |
+| 13 | Drag-and-Drop File Uploader | `drag-and-drop-file-uploader` | Available | `drag-and-drop-file-uploader` |  | File upload interface with drag-and-drop support, previews, validation, progress indicators, and configurable file restrictions. |
+| 14 | Color-Coded Calendar & Date Picker | `color-coded-calendar-date-picker` | Available | `color-coded-calendar-date-picker` |  | Interactive calendar component supporting date ranges, custom events, disabled dates, and semantic color indicators. |
+| 15 | Interactive SVG Icon System | `interactive-svg-icon-system` | Available | `interactive-svg-icon-system` |  | Customizable icon component with adjustable stroke width, dimensions, colors, animation states, and SVG export support. |
 
 ## Templates (15)
 

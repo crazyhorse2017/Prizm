@@ -54,5 +54,20 @@ The account it came from is in the licence ID (`PZL-…`), if that survived; loo
 | CSS Compatibility - Prizm | `css-prefix-compatibility-cli` | `data-build="d77e3764"` | `--tint-shift: 0.73156deg` | `bbe335fe…` |
 | Component Generator - Prizm | `component-generator-cli` | `data-build="86e950ec"` | `--tint-shift: 0.37548deg` | `dbe40a96…` |
 | Accessibility Audit - Prizm | `accessibility-audit-cli` | `data-build="3688e6bd"` | `--tint-shift: 0.41629deg` | `a3112eef…` |
+| Color Picker - Prizm | `advanced-color-picker` | `data-build="f26c6ced"` | `--tint-shift: 0.92045deg` | `ae04ce9f…` |
+| Type Scale - Prizm | `typography-scale-generator` | `data-build="3d0df232"` | `--tint-shift: 0.24146deg` | `d4202e78…` |
+| Spacing System - Prizm | `spacing-sizing-system` | `data-build="a5ffa2c0"` | `--tint-shift: 0.93984deg` | `7b79481a…` |
+| Toast Notifications - Prizm | `notification-toast-system` | `data-build="e1294db5"` | `--tint-shift: 0.80469deg` | `ee050ed7…` |
+| Data Table - Prizm | `advanced-data-table` | `data-build="19ec6414"` | `--tint-shift: 0.22516deg` | `d60ee9ae…` |
+| Dialog System - Prizm | `modal-dialog-system` | `data-build="ad46b03a"` | `--tint-shift: 0.91002deg` | `51de7b90…` |
+| Command Menu - Prizm | `dropdown-command-menu` | `data-build="b2e32b33"` | `--tint-shift: 0.32179deg` | `3dc0d781…` |
+| Loading States - Prizm | `skeleton-loading-components` | `data-build="4631b851"` | `--tint-shift: 0.63569deg` | `9f1d5653…` |
+| Navigation System - Prizm | `responsive-navigation-system` | `data-build="13617687"` | `--tint-shift: 0.54439deg` | `910a1115…` |
+| Form Wizard - Prizm | `multi-step-form-wizard` | `data-build="9b0c1019"` | `--tint-shift: 0.59033deg` | `b9e9658b…` |
+| Tooltips and Popovers - Prizm | `tooltip-popover-system` | `data-build="87c31433"` | `--tint-shift: 0.08851deg` | `14a16881…` |
+| Chart Kit - Prizm | `interactive-chart-components` | `data-build="76405d34"` | `--tint-shift: 0.29652deg` | `2adb224e…` |
+| File Uploader - Prizm | `drag-and-drop-file-uploader` | `data-build="63cb37ee"` | `--tint-shift: 0.62510deg` | `7e9ca264…` |
+| Calendar Picker - Prizm | `color-coded-calendar-date-picker` | `data-build="f841762a"` | `--tint-shift: 0.39658deg` | `213cc100…` |
+| Icon System - Prizm | `interactive-svg-icon-system` | `data-build="076435a3"` | `--tint-shift: 0.07843deg` | `fad6fef1…` |
 
 This table is generated from the item IDs; regenerate it when items are added.
