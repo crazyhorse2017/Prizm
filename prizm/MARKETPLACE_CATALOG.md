@@ -2,7 +2,7 @@
 
 _Generated from `src/data/marketplaceCatalog.ts` by `node tools/gen-marketplace-doc.mjs`. Edit the data file, not this one._
 
-The canonical catalog is the 120-product list the owner supplied on 2026-12-10: eight categories, 15 products each. Names and descriptions are copied word for word. 16 of the 120 ship today through an existing portal bundle; the rest are listed in the Marketplace as **Planned** with no price and no buy button.
+The canonical catalog is the 120-product list the owner supplied on 2026-12-10: eight categories, 15 products each. Names and descriptions are copied word for word. 32 of the 120 ship today through an existing portal bundle; the rest are listed in the Marketplace as **Planned** with no price and no buy button.
 
 ## Status meanings
 
@@ -68,34 +68,34 @@ Pricing: existing bundles keep their current one-off prices and are included wit
 | 5 | CSS Token Parser | `css-token-parser` | Available | `css-token-parser` |  | Extracts CSS custom properties, groups semantic tokens, and converts them into structured JavaScript or JSON objects. |
 | 6 | Theme Management Utility | `theme-management-utility` | Available | `prizm-theme-toggle` | Custom themes (light, dark and system work today). | Handles light, dark, system, and custom themes with persistent preferences and flash-free initialization. |
 | 7 | Responsive Breakpoint Manager | `responsive-breakpoint-manager` | Available | `responsive-breakpoint-manager` |  | Provides centralized breakpoint definitions, viewport detection, and responsive state utilities. |
-| 8 | SVG Optimization Utility | `svg-optimization-utility` | Planned |  |  | Cleans SVG markup, removes unnecessary metadata, simplifies attributes, and prepares assets for production use. |
+| 8 | SVG Optimization Utility | `svg-optimization-utility` | Available | `svg-optimization-utility` |  | Cleans SVG markup, removes unnecessary metadata, simplifies attributes, and prepares assets for production use. |
 | 9 | Clipboard Management Utility | `clipboard-management-utility` | Available | `clipboard-management-utility` |  | Provides cross-browser clipboard operations for text, HTML, images, and formatted code with fallback support. |
-| 10 | Image Metadata Extractor | `image-metadata-extractor` | Planned |  |  | Retrieves image dimensions, MIME types, file sizes, EXIF metadata where available, and other image properties. |
+| 10 | Image Metadata Extractor | `image-metadata-extractor` | Available | `image-metadata-extractor` |  | Retrieves image dimensions, MIME types, file sizes, EXIF metadata where available, and other image properties. |
 | 11 | Debounce & Throttle Toolkit | `debounce-throttle-toolkit` | Available | `debounce-throttle-toolkit` |  | Reusable timing utilities for controlling high-frequency events such as search inputs, scrolling, resizing, and pointer movement. |
 | 12 | Local Storage State Manager | `local-storage-state-manager` | Available | `local-storage-state-manager` |  | Provides structured local storage access with JSON serialization, expiration, validation, and change synchronization. |
 | 13 | Bézier Curve Utility | `bezier-curve-utility` | Available | `bezier-curve-utility` |  | Provides cubic Bézier calculations, easing functions, curve evaluation, and interpolation for animations and vector interfaces. |
-| 14 | CSS Animation Presets | `css-animation-presets` | Planned |  |  | Collection of reusable transitions, keyframes, hover effects, entrance animations, and reduced-motion-aware animation utilities. |
+| 14 | CSS Animation Presets | `css-animation-presets` | Available | `css-animation-presets` |  | Collection of reusable transitions, keyframes, hover effects, entrance animations, and reduced-motion-aware animation utilities. |
 | 15 | Design Token JSON Transformer | `design-token-json-transformer` | Available | `prizm-w3c-token-exporter` | JavaScript object output. | Converts structured design tokens into CSS variables, SCSS maps, JavaScript objects, and W3C DTCG-compatible JSON. |
 
 ## CLI Tools (15)
 
 | # | Product | Id | Status | Bundle | Gaps | Description |
 |---|---|---|---|---|---|---|
-| 1 | Prizm Init CLI | `prizm-init-cli` | Planned |  |  | Generates ready-to-use application starters with configurable frameworks, languages, styling systems, and project structures. |
+| 1 | Prizm Init CLI | `prizm-init-cli` | Available | `prizm-init-cli` |  | Generates ready-to-use application starters with configurable frameworks, languages, styling systems, and project structures. |
 | 2 | Token Sync CLI | `token-sync-cli` | Available | `prizm-token-sync-cli` |  | Converts W3C DTCG design-token files into CSS, SCSS, Tailwind, and other supported formats. |
 | 3 | Contrast Gatekeeper CLI | `contrast-gatekeeper-cli` | Available | `prizm-a11y-audit-cli` |  | Audits foreground and background color combinations and fails local builds or CI workflows when accessibility thresholds are violated. |
-| 4 | Theme Generator CLI | `theme-generator-cli` | Planned |  |  | Generates complete light, dark, and custom themes from a base palette with configurable semantic color roles. |
-| 5 | SVG Optimizer CLI | `svg-optimizer-cli` | Planned |  |  | Batch-processes SVG files, removes redundant metadata, optimizes markup, and reduces file sizes. |
-| 6 | Palette Extractor CLI | `palette-extractor-cli` | Planned |  |  | Extracts dominant colors from local images and generates corresponding palette files in HEX, RGB, and OKLCH formats. |
-| 7 | Design Token Validator CLI | `design-token-validator-cli` | Planned |  |  | Validates token files against naming conventions, data types, required properties, and supported design-token specifications. |
-| 8 | CSS Analyzer CLI | `css-analyzer-cli` | Planned |  |  | Scans stylesheets for unused declarations, duplicate rules, oversized selectors, and potential maintainability problems. |
-| 9 | Design Token Diff CLI | `design-token-diff-cli` | Planned |  |  | Compares two design-token files and reports added, removed, and modified tokens with optional machine-readable output. |
-| 10 | Prizm Export CLI | `prizm-export-cli` | Planned |  |  | Converts .prizm project files into standalone CSS, SCSS, JSON, SVG, and other supported export formats. |
-| 11 | Dependency Audit CLI | `dependency-audit-cli` | Planned |  |  | Inspects project dependencies, identifies outdated packages, detects known vulnerabilities through supported audit sources, and generates reports. |
-| 12 | Image Batch Converter CLI | `image-batch-converter-cli` | Planned |  |  | Converts images between supported formats, resizes dimensions, optimizes output, and processes entire directories. |
-| 13 | CSS Prefix & Compatibility CLI | `css-prefix-compatibility-cli` | Planned |  |  | Processes stylesheets for configured browser compatibility targets and generates appropriately transformed CSS. |
-| 14 | Component Generator CLI | `component-generator-cli` | Planned |  |  | Creates reusable frontend components with configurable naming conventions, file structures, stylesheets, and framework targets. |
-| 15 | Accessibility Audit CLI | `accessibility-audit-cli` | Planned |  |  | Scans supported HTML and frontend project files for accessibility issues involving contrast, semantic markup, labels, and ARIA usage. |
+| 4 | Theme Generator CLI | `theme-generator-cli` | Available | `theme-generator-cli` |  | Generates complete light, dark, and custom themes from a base palette with configurable semantic color roles. |
+| 5 | SVG Optimizer CLI | `svg-optimizer-cli` | Available | `svg-optimizer-cli` |  | Batch-processes SVG files, removes redundant metadata, optimizes markup, and reduces file sizes. |
+| 6 | Palette Extractor CLI | `palette-extractor-cli` | Available | `palette-extractor-cli` |  | Extracts dominant colors from local images and generates corresponding palette files in HEX, RGB, and OKLCH formats. |
+| 7 | Design Token Validator CLI | `design-token-validator-cli` | Available | `design-token-validator-cli` |  | Validates token files against naming conventions, data types, required properties, and supported design-token specifications. |
+| 8 | CSS Analyzer CLI | `css-analyzer-cli` | Available | `css-analyzer-cli` |  | Scans stylesheets for unused declarations, duplicate rules, oversized selectors, and potential maintainability problems. |
+| 9 | Design Token Diff CLI | `design-token-diff-cli` | Available | `design-token-diff-cli` |  | Compares two design-token files and reports added, removed, and modified tokens with optional machine-readable output. |
+| 10 | Prizm Export CLI | `prizm-export-cli` | Available | `prizm-export-cli` |  | Converts .prizm project files into standalone CSS, SCSS, JSON, SVG, and other supported export formats. |
+| 11 | Dependency Audit CLI | `dependency-audit-cli` | Available | `dependency-audit-cli` |  | Inspects project dependencies, identifies outdated packages, detects known vulnerabilities through supported audit sources, and generates reports. |
+| 12 | Image Batch Converter CLI | `image-batch-converter-cli` | Available | `image-batch-converter-cli` |  | Converts images between supported formats, resizes dimensions, optimizes output, and processes entire directories. |
+| 13 | CSS Prefix & Compatibility CLI | `css-prefix-compatibility-cli` | Available | `css-prefix-compatibility-cli` |  | Processes stylesheets for configured browser compatibility targets and generates appropriately transformed CSS. |
+| 14 | Component Generator CLI | `component-generator-cli` | Available | `component-generator-cli` |  | Creates reusable frontend components with configurable naming conventions, file structures, stylesheets, and framework targets. |
+| 15 | Accessibility Audit CLI | `accessibility-audit-cli` | Available | `accessibility-audit-cli` |  | Scans supported HTML and frontend project files for accessibility issues involving contrast, semantic markup, labels, and ARIA usage. |
 
 ## Libraries (15)
 

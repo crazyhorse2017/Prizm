@@ -1159,8 +1159,10 @@ def verify_source_modules():
             if bad:
                 raise AssertionError(f"Removed Lucide v1 icon(s) {bad} imported in {rel_path}")
 
-        # Verify relative imports resolve and match target exports
-        for m in re.finditer(
+        # Verify relative imports resolve and match target exports. Marketplace catalog files hold buyers'
+        # package sources as strings, so their './src/...' imports point inside those packages, not this repo.
+        is_catalog_source = f.parent.name == "worker" and f.name.startswith("portalCatalog")
+        for m in [] if is_catalog_source else re.finditer(
             r"""(?m)^\s*import\s+(?:type\s+)?([^'"]*?)\s+from\s+['"](\.[^'"]+)['"]\s*;?""",
             text,
         ):

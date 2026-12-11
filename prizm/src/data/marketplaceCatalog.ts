@@ -191,6 +191,22 @@ const SOURCE: Record<PortalCategory, readonly Entry[]> = {
 
 /** Existing portal bundles that ship a catalog product, keyed by product id. */
 const LIVE_BUNDLES: Record<string, { liveItemId: string; gaps?: string }> = {
+  'svg-optimization-utility': { liveItemId: 'svg-optimization-utility' },
+  'image-metadata-extractor': { liveItemId: 'image-metadata-extractor' },
+  'css-animation-presets': { liveItemId: 'css-animation-presets' },
+  'prizm-init-cli': { liveItemId: 'prizm-init-cli' },
+  'theme-generator-cli': { liveItemId: 'theme-generator-cli' },
+  'svg-optimizer-cli': { liveItemId: 'svg-optimizer-cli' },
+  'palette-extractor-cli': { liveItemId: 'palette-extractor-cli' },
+  'design-token-validator-cli': { liveItemId: 'design-token-validator-cli' },
+  'css-analyzer-cli': { liveItemId: 'css-analyzer-cli' },
+  'design-token-diff-cli': { liveItemId: 'design-token-diff-cli' },
+  'prizm-export-cli': { liveItemId: 'prizm-export-cli' },
+  'dependency-audit-cli': { liveItemId: 'dependency-audit-cli' },
+  'image-batch-converter-cli': { liveItemId: 'image-batch-converter-cli' },
+  'css-prefix-compatibility-cli': { liveItemId: 'css-prefix-compatibility-cli' },
+  'component-generator-cli': { liveItemId: 'component-generator-cli' },
+  'accessibility-audit-cli': { liveItemId: 'accessibility-audit-cli' },
   'universal-color-conversion-functions': { liveItemId: 'universal-color-conversion-functions' },
   'color-difference-calculator': { liveItemId: 'color-difference-calculator' },
   'palette-generation-algorithm': { liveItemId: 'palette-generation-algorithm' },
