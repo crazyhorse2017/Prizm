@@ -41,6 +41,13 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     path: '/color/harmony',
     index: true,
   },
+  'color-home': {
+    title: 'Prizm Color — Free Palette Generator & Color Tools',
+    description:
+      'Prizm Color: make palettes from one color, explore tints and shades, check color harmony and pairings, pick colors from photos and browse 975 named colors.',
+    path: '/color',
+    index: true,
+  },
   pairing: {
     title: 'Color Combination Finder: Colors That Go Together — Prizm',
     description:

@@ -104,10 +104,11 @@ export function isDeveloperPortalRoute(
   pathname: string = typeof window !== 'undefined' ? window.location.pathname : ''
 ): boolean {
   const normalized = pathname.replace(/\/+$/, '') || '/';
-  return normalized === '/dev' || normalized === '/dev';
+  return normalized === '/dev' || normalized === '/developer-portal'; // old-path-ok: the portal's old address still opens it
 }
 
 const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
+  'color-home',
   'home',
   'explorer',
   'harmony',
@@ -147,6 +148,7 @@ export const NOT_FOUND_PAGE = 'not-found';
 
 export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.freeze({
   home: '/',
+  'color-home': '/color',
   explorer: '/color/explorer',
   harmony: '/color/harmony',
   pairing: '/color/pairing',
@@ -180,6 +182,7 @@ export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.free
 export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.freeze({
   '/': 'home',
   '/home': 'home',
+  '/color': 'color-home',
   '/color/explorer': 'explorer',
   '/explorer': 'explorer',
   '/color-explorer': 'explorer',

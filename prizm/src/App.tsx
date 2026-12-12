@@ -39,6 +39,7 @@ import {
 // PageSpeed measure) is only the app shell + Home. The same loaders are prefetched in idle time
 // after the page settles, so moving to another page is still instant.
 const PAGE_LOADERS = {
+  colorHome: () => import('./pages/ColorHomePage.tsx').then((m) => ({ default: m.ColorHomePage })),
   explorer: () => import('./pages/ColorExplorerPage.tsx').then((m) => ({ default: m.ColorExplorerPage })),
   harmony: () => import('./pages/ColorHarmonyPage.tsx').then((m) => ({ default: m.ColorHarmonyPage })),
   pairing: () => import('./pages/ColorPairingPage.tsx').then((m) => ({ default: m.ColorPairingPage })),
@@ -70,6 +71,7 @@ const PAGE_LOADERS = {
   notFound: () => import('./pages/NotFoundPage.tsx').then((m) => ({ default: m.NotFoundPage })),
 };
 
+const ColorHomePage = lazy(PAGE_LOADERS.colorHome);
 const ColorExplorerPage = lazy(PAGE_LOADERS.explorer);
 const ColorHarmonyPage = lazy(PAGE_LOADERS.harmony);
 const ColorPairingPage = lazy(PAGE_LOADERS.pairing);
@@ -223,6 +225,8 @@ function PageSwitch({ currentPage }: { currentPage: string }) {
       return <ColorHarmonyPage />;
     case 'pairing':
       return <ColorPairingPage />;
+    case 'color-home':
+      return <ColorHomePage />;
     case 'catalog':
       return <ColorCatalogPage />;
     case 'daily-color':

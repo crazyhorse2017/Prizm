@@ -21,6 +21,7 @@ import {
   rgbToLab,
   labToRgb,
   contrastRatio,
+  findReadablePartner,
   wcagLevel,
   recommendedTextColor,
   CVD_LINEAR_MATRICES,
@@ -73,6 +74,29 @@ import { buildLiveSheetScript, databaseExportToSheets } from '../../src/utils/da
 import { sanitizeExportRow, sanitizeExportValue } from '../../src/worker/dataExport.ts';
 
 export function register(test: any, assert: any): void {
+  test('Color Pairing partners: a dark and a light in the base hue that read on it', () => {
+    const lightness = (hex: string) => rgbToHsl(hexToRgb(hex)).l;
+    // [base, side] pairs where a partner exists; each one reads at 4.5:1 and sits on its side.
+    const cases: Array<[string, 'dark' | 'light']> = [
+      ['#8B75C9', 'dark'],
+      ['#E0AF68', 'dark'],
+      ['#3FA88A', 'dark'],
+      ['#0B3D5C', 'light'],
+      ['#5A2A82', 'light'],
+    ];
+    for (const [base, side] of cases) {
+      const partner = findReadablePartner(base, side);
+      assert.ok(partner, `${base} has a ${side} partner`);
+      assert.ok(contrastRatio(partner, base) >= 4.5, `${base} ${side} partner ${partner} reads at 4.5:1`);
+      assert.ok(side === 'dark' ? lightness(partner as string) < lightness(base) : lightness(partner as string) > lightness(base));
+    }
+    // No partner when none can reach the ratio: mid purple has no light one, near-black no dark one.
+    assert.equal(findReadablePartner('#8B75C9', 'light'), null);
+    assert.equal(findReadablePartner('#111111', 'dark'), null);
+    assert.equal(findReadablePartner('#F4F4F4', 'light'), null);
+    assert.equal(findReadablePartner('not a color', 'dark'), null);
+  });
+
   test('Design Preview presets: each palette preset plus one color, readable in every role', () => {
     assert.equal(DESIGN_PREVIEW_PRESETS.length, PALETTE_PRESETS.length);
     for (const dp of DESIGN_PREVIEW_PRESETS) {

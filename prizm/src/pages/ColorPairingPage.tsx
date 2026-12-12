@@ -3,6 +3,8 @@ import { ArrowLeftRight, Bookmark, Eye, Layers, Plus, Trash2 } from 'lucide-reac
 import { usePrizm } from '../context/PrizmContext.tsx';
 import {
   contrastRatio,
+  findReadablePartner,
+  generateHarmony,
   hexToRgb,
   oklabDistance,
   recommendedTextColor,
@@ -44,6 +46,26 @@ export function ColorPairingPage() {
     if (slots.length <= 2) return;
     setSlots((prev) => prev.filter((_, i) => i !== idx));
   };
+
+  // Partner suggestions for one slot: its complement, its two neighbours on the wheel, and the
+  // nearest dark and light in its own hue that read on it. Colors already in a slot are left out.
+  const [baseIdx, setBaseIdx] = useState(0);
+  const base = slots[Math.min(baseIdx, slots.length - 1)];
+  const suggestions = useMemo(() => {
+    const [left, , right] = generateHarmony(base, 'analogous');
+    const found: Array<{ kind: string; hex: string | null }> = [
+      { kind: 'Complementary', hex: generateHarmony(base, 'complementary')[1] },
+      { kind: 'Analogous', hex: left },
+      { kind: 'Analogous', hex: right },
+      { kind: 'Dark that reads on it', hex: findReadablePartner(base, 'dark') },
+      { kind: 'Light that reads on it', hex: findReadablePartner(base, 'light') },
+    ];
+    const inSlots = new Set(slots.map((s) => s.toUpperCase()));
+    return found
+      .filter((s): s is { kind: string; hex: string } => Boolean(s.hex) && !inSlots.has(s.hex!.toUpperCase()))
+      .map((s) => ({ ...s, ratio: contrastRatio(s.hex, base) }));
+  }, [base, slots]);
+  const slotsFull = slots.length >= 4;
 
   const swapFirstTwo = () => {
     setSlots((prev) => [prev[1], prev[0], ...prev.slice(2)]);
@@ -179,6 +201,70 @@ export function ColorPairingPage() {
           </button>
         )}
       </div>
+
+      {/* Partner suggestions */}
+      <section
+        aria-labelledby="pairing-suggestions"
+        className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="pairing-suggestions" className="text-sm font-semibold text-[var(--text)]">
+            Partners for color {Math.min(baseIdx, slots.length - 1) + 1}
+          </h2>
+          <div className="flex gap-1.5 prizm-ui-noselect" role="group" aria-label="Suggest partners for">
+            {slots.map((hex, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setBaseIdx(idx)}
+                aria-pressed={idx === Math.min(baseIdx, slots.length - 1)}
+                aria-label={`Color ${idx + 1}, ${hex}`}
+                className={`w-10 h-10 border-2 cursor-pointer ${
+                  idx === Math.min(baseIdx, slots.length - 1) ? 'border-[var(--text)]' : 'border-transparent'
+                }`}
+              >
+                <span className="block w-full h-full border border-black/10" style={{ backgroundColor: hex }} />
+              </button>
+            ))}
+          </div>
+        </div>
+        <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {suggestions.map((s) => (
+            <li key={`${s.kind}-${s.hex}`}>
+              <button
+                type="button"
+                disabled={slotsFull}
+                onClick={() => setSlots((prev) => (prev.length >= 4 ? prev : [...prev, s.hex]))}
+                className="w-full text-left border border-[var(--border)] hover:border-[var(--text-secondary)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <span
+                  className="flex h-14 items-center justify-between px-3"
+                  style={{ backgroundColor: base, color: s.hex }}
+                  aria-hidden="true"
+                >
+                  <span className="text-xl font-semibold">Aa</span>
+                  <span className="w-6 h-6 border border-black/10" style={{ backgroundColor: s.hex }} />
+                </span>
+                <span className="block px-3 py-2 text-xs">
+                  <span className="block text-[var(--text-secondary)]">{s.kind}</span>
+                  <span className="flex items-baseline justify-between gap-2 mt-0.5">
+                    <code className="font-mono text-[var(--text)]">{s.hex}</code>
+                    <span className="font-mono text-[var(--text)]">
+                      {s.ratio.toFixed(1)}:1{s.ratio >= 4.5 ? ', ' + wcagLevel(s.ratio) : ''}
+                    </span>
+                  </span>
+                </span>
+                <span className="sr-only">{slotsFull ? '' : 'Add as a color'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {slotsFull ? (
+          <p className="text-xs text-[var(--text-secondary)]">
+            Pairing compares up to four colors. Remove one to add a partner.
+          </p>
+        ) : null}
+      </section>
 
       {/* Pairwise Compatibility Matrix */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

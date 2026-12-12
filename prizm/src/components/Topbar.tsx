@@ -51,7 +51,7 @@ function hueStyle(hue: string | undefined): CSSProperties | undefined {
 type NavSection = { label: string; items: NavItem[] };
 type CategoryId = 'color' | 'design' | 'dev' | 'workspace';
 type MenuId = CategoryId | 'account';
-type NavCategory = { id: CategoryId; label: string; sections: NavSection[] };
+type NavCategory = { id: CategoryId; label: string; sections: NavSection[]; home?: { id: string; label: string } };
 
 /**
  * Every Studio destination, grouped into the topbar's categories. Each route appears exactly
@@ -61,6 +61,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
   {
     id: 'color',
     label: 'Color',
+    home: { id: 'color-home', label: 'All of Prizm Color' },
     sections: [
       {
         label: 'Make',
@@ -170,6 +171,7 @@ const HOVER_CLICK_GRACE_MS = 450;
 function categoryOf(pageId: string): CategoryId | null {
   if (pageId === 'developer') return 'workspace';
   for (const cat of NAV_CATEGORIES) {
+    if (cat.home?.id === pageId) return cat.id;
     if (cat.sections.some((s) => s.items.some((i) => i.id === pageId))) return cat.id;
   }
   return null;
@@ -540,8 +542,19 @@ export function Topbar() {
 
   /** Columns for a category's mega menu / mobile accordion (Workspace adds Resources & Administration). */
   const categoryColumns = (cat: NavCategory, withHint: boolean) => {
-    const columns = cat.sections.map((section) => (
+    const columns = cat.sections.map((section, index) => (
       <div key={section.label} className="min-w-0">
+        {index === 0 && cat.home ? (
+          <button
+            type="button"
+            data-nav-entry
+            onClick={() => go(cat.home!.id)}
+            aria-current={currentPage === cat.home.id ? 'page' : undefined}
+            className="mb-3 px-2.5 min-h-10 inline-flex items-center text-[13px] font-medium text-[var(--text)] underline underline-offset-4 decoration-[var(--border)] hover:decoration-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
+          >
+            {cat.home.label}
+          </button>
+        ) : null}
         {sectionHeading(section.label)}
         <div className="space-y-0.5">
           {section.items.map((item) => renderItem(item, { withHint }))}

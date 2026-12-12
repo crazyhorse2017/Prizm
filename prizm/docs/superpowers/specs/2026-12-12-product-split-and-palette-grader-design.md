@@ -291,3 +291,19 @@ Above the range is a warning, not an automatic fail.
   - `/feed` and `/community` redirect to `/`. Both pages are noindex and out of the sitemap.
 - **Toasts** appear at the top center. A 2px countdown bar in the toast's color runs for 1.5 s and closes it; pointing at or focusing the toast pauses it. **The cookie banner** is a wide, short strip at the bottom center.
 - **Per-page construction** has its own title, message, ETA and screen-or-banner switch (`pageConstruction*` in site controls). The site-wide Under Construction card keeps its own text. The owner chose to keep both sets.
+
+## 13. Build step 3 done (2026-12-12, uncommitted)
+
+- **`/color` home page** (`ColorHomePage.tsx`, page id `color-home`):
+  - The header shows "Your color", which opens the picker.
+  - **Start from your color:** Quick Create, Palette Maker, Color Explorer, Harmony and Pairing. Each tile has a fixed-color drawing of the tool (`components/color/ToolArt.tsx`): paint chips and a magic wand, a painter's palette and brush, a color picker field, a color wheel with a triad, and two interlocked chain links in pale and deep blue. The colors never follow the visitor's active color, so a tool always looks the same.
+  - **Start from somewhere else:** Image Eyedropper, Catalog, Color of the Day and Palette of the Day.
+  - The Color menu opens with an "All of Prizm Color" link.
+- **Color Pairing partner suggestions.** Pick any slot and Prizm suggests:
+  - its complement;
+  - its two analogous neighbors;
+  - the nearest dark and light in its own hue that reach 4.5:1 on it (`findReadablePartner` in colorMath, tested).
+
+  Each suggestion shows "Aa" in that color on the base, with its contrast ratio. One click adds it as a slot. Colors already in a slot are left out, and with four slots the cards are disabled with a note.
+- **Fixed:** `/developer-portal` opens the portal again locally (a slip from step 1; live it was covered by the redirect).
+- **Not done:** `color-home` isn't in the admin page-lock list.

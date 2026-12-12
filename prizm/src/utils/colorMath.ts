@@ -518,6 +518,23 @@ export function adjustContrastColor(fgHex: unknown, bgHex: unknown, targetRatio:
   return bgLum < 0.5 ? '#FFFFFF' : '#0B0F19';
 }
 
+/**
+ * The first dark (or light) colour in the base's own hue that reads on it at targetRatio, walking
+ * HSL lightness away from the base one step at a time. Null when the base is already too dark
+ * (or too light) for any such partner to reach the ratio.
+ */
+export function findReadablePartner(baseHex: unknown, side: 'dark' | 'light', targetRatio: number = 4.5): string | null {
+  const base = normalizeHex(baseHex);
+  if (!base) return null;
+  const hsl = rgbToHsl(hexToRgb(base));
+  const dir = side === 'dark' ? -1 : 1;
+  for (let l = hsl.l + dir; l >= 0 && l <= 100; l += dir) {
+    const candidate = rgbToHex(hslToRgb({ h: hsl.h, s: hsl.s, l }));
+    if (contrastRatio(candidate, base) >= targetRatio) return candidate;
+  }
+  return null;
+}
+
 // Machado, Oliveira, Fernandes (2009) physiologically-based 100% CVD linear-RGB matrices
 // plus BT.709 normalized luminance weights for achromatopsia
 export const CVD_LINEAR_MATRICES: Record<string, number[][]> = {
