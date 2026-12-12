@@ -76,6 +76,21 @@ const EXPECTED_CATALOG_IDS = [
   'drag-and-drop-file-uploader',
   'color-coded-calendar-date-picker',
   'interactive-svg-icon-system',
+  'saas-dashboard-starter',
+  'developer-portfolio-website',
+  'e-commerce-storefront',
+  'technical-documentation-portal',
+  'startup-landing-page',
+  'admin-panel-starter',
+  'personal-blog-publishing-platform',
+  'agency-website-starter',
+  'project-management-dashboard',
+  'authentication-user-portal',
+  'creative-studio-portfolio',
+  'analytics-reporting-portal',
+  'react-vite-application-starter',
+  'next-js-full-stack-starter',
+  'tailwind-css-design-starter',
 ];
 
 const RUNNABLE_IDS = new Set([
@@ -103,6 +118,18 @@ const RUNNABLE_IDS = new Set([
   'drag-and-drop-file-uploader',
   'color-coded-calendar-date-picker',
   'interactive-svg-icon-system',
+  'saas-dashboard-starter',
+  'developer-portfolio-website',
+  'e-commerce-storefront',
+  'technical-documentation-portal',
+  'startup-landing-page',
+  'admin-panel-starter',
+  'personal-blog-publishing-platform',
+  'agency-website-starter',
+  'project-management-dashboard',
+  'authentication-user-portal',
+  'creative-studio-portfolio',
+  'analytics-reporting-portal',
 ]);
 
 function makeEnv(overrides: Record<string, any> = {}) {
@@ -237,6 +264,15 @@ async function signStripeWebhook(payloadStr: string, secret: string, timestampSe
   return `t=${ts},v1=${hex}`;
 }
 
+// Templates sell from $20 up in $5 steps (owner, 2026-12-11); everything else stays $5 to $10.
+// The two first-release templates keep the prices they were sold at and are no longer listed in the 120.
+const EARLIER_TEMPLATE_PRICES: Record<string, number> = { 'prizm-saas-landing-template': 1000, 'prizm-docs-portal-template': 900 };
+function isAllowedPrice(item: { id: string; category: string; priceCents: number }): boolean {
+  if (item.id in EARLIER_TEMPLATE_PRICES) return item.priceCents === EARLIER_TEMPLATE_PRICES[item.id];
+  if (item.category === 'template') return item.priceCents >= 2000 && item.priceCents <= 3500 && item.priceCents % 500 === 0;
+  return item.priceCents >= 500 && item.priceCents <= 1000;
+}
+
 export function register(test: any, assert: any): void {
   test('marketplace catalog has exactly 120 unique products, 15 per category, linked only to real bundles', () => {
     assert.equal(MARKETPLACE_PRODUCTS.length, 120);
@@ -254,7 +290,7 @@ export function register(test: any, assert: any): void {
       assert.equal(p.status === 'published', Boolean(p.liveItemId), `${p.id} status matches bundle`);
       if (p.liveItemId) assert.ok(bundleIds.has(p.liveItemId), `${p.id} -> ${p.liveItemId} exists`);
     }
-    assert.equal(MARKETPLACE_LIVE_ITEM_IDS.size, 47);
+    assert.equal(MARKETPLACE_LIVE_ITEM_IDS.size, 60);
   });
 
   test('all /api/portal/* endpoints enforce 401 AUTH_REQUIRED when signed out', async () => {
@@ -284,14 +320,14 @@ export function register(test: any, assert: any): void {
     }
   });
 
-  test('free user catalog lists 57 items with unlocked: false and strips source files', async () => {
+  test('free user catalog lists 72 items with unlocked: false and strips source files', async () => {
     const env = makeEnv();
     const free = await createUserSession(env, { username: 'free_reader' });
 
     const cat = await apiJson(env, '/api/portal/catalog', { cookie: free.cookie });
     assert.equal(cat.status, 200);
     assert.equal(cat.json?.ok, true);
-    assert.equal(cat.json?.items?.length, 57);
+    assert.equal(cat.json?.items?.length, 72);
     assert.deepEqual(
       cat.json.items.map((item: PortalCatalogItemSummary) => item.id),
       EXPECTED_CATALOG_IDS
@@ -306,7 +342,7 @@ export function register(test: any, assert: any): void {
     for (const item of cat.json.items) {
       assert.equal(item.unlocked, false);
       assert.equal(item.freeWithPro, true);
-      assert.ok(item.priceCents >= 500 && item.priceCents <= 1000, `Unexpected price for ${item.id}`);
+      assert.ok(isAllowedPrice(item), `Unexpected price for ${item.id}`);
       assert.ok(Array.isArray(item.fileList) && item.fileList.length >= 2, `Missing fileList for ${item.id}`);
       assert.equal('files' in item, false, `Source files leaked in catalog summary for ${item.id}`);
       assert.equal(item.runnableInIde, RUNNABLE_IDS.has(item.id));
@@ -906,7 +942,7 @@ export function register(test: any, assert: any): void {
     assert.equal(restoredSrc.status, 200);
   });
 
-  test('admin and owner unlock all 57 items; Pro and moderators claim 5 a month; plus_monthly stays locked', async () => {
+  test('admin and owner unlock all 72 items; Pro and moderators claim 5 a month; plus_monthly stays locked', async () => {
     const env = makeEnv();
     const futureIso = new Date(Date.now() + 86400_000 * 30).toISOString();
 
@@ -1007,7 +1043,7 @@ export function register(test: any, assert: any): void {
       const cat = await apiJson(env, '/api/portal/catalog', { cookie: actor.cookie });
       assert.equal(cat.status, 200);
       assert.equal(cat.json?.entitlements?.hasProAccess, true);
-      assert.equal(cat.json?.items?.length, 57);
+      assert.equal(cat.json?.items?.length, 72);
       for (const item of cat.json.items) {
         assert.equal(item.unlocked, true, `${actor.userRow.username} should unlock ${item.id}`);
       }
@@ -1039,7 +1075,7 @@ export function register(test: any, assert: any): void {
     assert.equal(plusDenied.json?.code, 'ENTITLEMENT_REQUIRED');
   });
 
-  test('all 57 catalog items contain rich compliant code, admin delete cleans portal tables, and apiClient methods work', async () => {
+  test('all 72 catalog items contain rich compliant code, admin delete cleans portal tables, and apiClient methods work', async () => {
     const env = makeEnv();
     const futureIso = new Date(Date.now() + 86400_000 * 30).toISOString();
     const pro = await createUserSession(env, {
@@ -1051,7 +1087,7 @@ export function register(test: any, assert: any): void {
     const cat = await apiJson(env, '/api/portal/catalog', { cookie: pro.cookie });
     assert.equal(cat.status, 200);
     const items = cat.json.items;
-    assert.equal(items.length, 57);
+    assert.equal(items.length, 72);
 
     for (const summary of items) {
       const srcRes = await apiJson(env, `/api/portal/items/${summary.id}/source`, {
@@ -1059,7 +1095,7 @@ export function register(test: any, assert: any): void {
       });
       assert.equal(srcRes.status, 200, `Source failed for ${summary.id}`);
       const item = srcRes.json.item;
-      assert.ok(item.priceCents >= 500 && item.priceCents <= 1000);
+      assert.ok(isAllowedPrice(item), `Unexpected price for ${item.id}`);
       assert.equal(item.freeWithPro, true);
       const fileKeys = Object.keys(item.files || {});
       assert.ok(fileKeys.length >= 2, `Expected multi-file bundle for ${item.id}`);
@@ -1072,7 +1108,9 @@ export function register(test: any, assert: any): void {
       } else {
         assert.equal(item.runnableInIde, false);
         for (const key of fileKeys) {
-          assert.ok(typeof item.files[key] === 'string' && item.files[key].trim().length > 40, `Empty file ${key} in ${item.id}`);
+          // Framework starters carry a few files that are short by nature (.gitignore, vite-env.d.ts)
+          const short = /(^|\/)\.[^/]+$|\.d\.ts$/.test(key);
+          assert.ok(typeof item.files[key] === 'string' && item.files[key].trim().length > (short ? 0 : 40), `Empty file ${key} in ${item.id}`);
         }
       }
 

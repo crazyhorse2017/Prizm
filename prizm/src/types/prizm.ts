@@ -1024,6 +1024,10 @@ export interface PortalCatalogItemSummary {
   tags: string[];
   previewColors: string[];
   fileList: string[];
+  /** True when the item can be previewed before it is bought (templates). */
+  previewable?: boolean;
+  /** Photos shipped with the item, as paths inside its .zip (e.g. images/hero.jpg). */
+  assetList?: string[];
   installCommand?: string;
   unlocked: boolean;
   /** Locked, but a Pro member can add it from their monthly allowance. */

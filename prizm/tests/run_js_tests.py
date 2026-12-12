@@ -60,7 +60,8 @@ def main():
     try:
         session = ChromeCdpSession()
         session.navigate(f"http://127.0.0.1:{port}/tests/js_tests.html?suite={suite}", wait_ms=100)
-        session.wait_for("window.__PRIZM_TEST_REPORT__", timeout_s=30)
+        # marketplaceTemplates runs fifteen live previews (React from jsDelivr), so it needs more than 30 s
+        session.wait_for("window.__PRIZM_TEST_REPORT__", timeout_s=180)
         report = session.evaluate("window.__PRIZM_TEST_REPORT__")
     finally:
         if session:

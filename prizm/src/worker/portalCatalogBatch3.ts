@@ -1675,13 +1675,14 @@ th[aria-sort="descending"] .dt-sort svg { transform: rotate(180deg); }
       emitSelection();
     });
     root.addEventListener('click', (e) => {
-      const pageBtn = e.target.closest('[data-page]');
-      if (pageBtn) {
+      // Only this table's own buttons: closest() alone also finds a data-page on the page around the table
+      const pageBtn = e.target.closest('button[data-page]');
+      if (pageBtn && root.contains(pageBtn)) {
         state.page += pageBtn.dataset.page === 'next' ? 1 : -1;
         render();
       }
-      const sizeBtn = e.target.closest('[data-size]');
-      if (sizeBtn) {
+      const sizeBtn = e.target.closest('button[data-size]');
+      if (sizeBtn && root.contains(sizeBtn)) {
         state.pageSize = Number(sizeBtn.dataset.size);
         state.page = 1;
         render();

@@ -612,6 +612,9 @@ export const apiClient = {
       `/api/portal/items/${encodeURIComponent(itemId)}/source${intent === 'ide' ? '?intent=ide' : ''}`,
       { method: 'GET' }
     ),
+  /** A template's live preview page (HTML), shown before buying. */
+  getPortalItemPreview: (itemId: string) =>
+    requestJson<{ ok: boolean; html: string }>(`/api/portal/items/${encodeURIComponent(itemId)}/preview`, { method: 'GET' }),
   /** Reports an IDE load, download or copy done in the browser (marketplace bulk-access detection). */
   logPortalActivity: (itemId: string, action: 'ide' | 'download' | 'copy') =>
     requestJson(`/api/portal/items/${encodeURIComponent(itemId)}/activity`, {

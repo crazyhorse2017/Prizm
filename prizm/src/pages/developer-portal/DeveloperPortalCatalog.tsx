@@ -6,6 +6,7 @@ import {
   Copy,
   Crown,
   Download,
+  Eye,
   FileCode2,
   FolderArchive,
   Lock,
@@ -20,6 +21,8 @@ import {
 import { apiClient } from '../../utils/apiClient.ts';
 import { copyTextToClipboard, downloadTextFile } from '../../utils/exportHelpers.ts';
 import { downloadZipFile } from '../../utils/zipWriter.ts';
+import { MARKETPLACE_MEDIA_ROOT } from '../../utils/marketplaceMedia.ts';
+import { withSandboxForms } from '../../utils/sandboxForms.ts';
 import type { LoadedPortalAsset } from './DeveloperPortalIde.tsx';
 import {
   MARKETPLACE_CATEGORIES,
@@ -128,6 +131,9 @@ export function DeveloperPortalCatalog({
   const [inspectedFile, setInspectedFile] = useState<string>('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [detailRow, setDetailRow] = useState<CatalogRow | null>(null);
+  const [preview, setPreview] = useState<{ title: string; html: string } | null>(null);
+  const [previewWidth, setPreviewWidth] = useState<'desktop' | 'tablet' | 'phone'>('desktop');
+  const previewCloseRef = useRef<HTMLButtonElement | null>(null);
   const detailCloseRef = useRef<HTMLButtonElement | null>(null);
 
   const fetchSeqRef = useRef<number>(0);
@@ -197,14 +203,42 @@ export function DeveloperPortalCatalog({
     const opener = document.activeElement as HTMLElement | null;
     detailCloseRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !claimItem && !inspectedItem) setDetailRow(null);
+      if (e.key === 'Escape' && !claimItem && !inspectedItem && !preview) setDetailRow(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       if (opener?.isConnected) opener.focus();
     };
-  }, [detailRow, claimItem, inspectedItem]);
+  }, [detailRow, claimItem, inspectedItem, preview]);
+
+  // Template preview, stacked over the product page
+  useEffect(() => {
+    if (!preview) return;
+    const opener = document.activeElement as HTMLElement | null;
+    previewCloseRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreview(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [preview]);
+
+  const openPreview = async (item: PortalCatalogItemSummary) => {
+    setBusyItemId(item.id);
+    const res = await apiClient.getPortalItemPreview(item.id);
+    if (!mountedRef.current) return;
+    setBusyItemId(null);
+    if (!res.ok || !res.data?.html) {
+      showToast(res.error?.message || 'The preview could not be loaded. Try again.', 'error');
+      return;
+    }
+    setPreviewWidth('desktop');
+    setPreview({ title: item.title, html: withSandboxForms(res.data.html) });
+  };
 
   useEffect(() => {
     if (!inspectedItem) return;
@@ -394,12 +428,23 @@ export function DeveloperPortalCatalog({
   };
 
   // The product download: <id>.zip holding <id>/README.md, <id>/preview.html and <id>/source/<original paths>.
-  const handleDownloadBundle = (item: PortalCatalogItemSource) => {
-    const entries = [
+  const handleDownloadBundle = async (item: PortalCatalogItemSource) => {
+    const entries: Array<{ name: string; content: string | Uint8Array }> = [
       ...(item.bundleReadme ? [{ name: `${item.id}/README.md`, content: item.bundleReadme }] : []),
       ...(item.previewHtml ? [{ name: `${item.id}/preview.html`, content: item.previewHtml }] : []),
       ...Object.entries(item.files).map(([name, content]) => ({ name: `${item.id}/source/${name}`, content })),
     ];
+    // Photos ship inside the .zip; a missing one stops the download rather than shipping a broken template
+    try {
+      for (const asset of item.assetList || []) {
+        const res = await fetch(`${MARKETPLACE_MEDIA_ROOT}/${item.id}/images/${asset.split('images/').pop()}`);
+        if (!res.ok) throw new Error(asset);
+        entries.push({ name: `${item.id}/source/${asset}`, content: new Uint8Array(await res.arrayBuffer()) });
+      }
+    } catch {
+      showToast('A photo for this template could not be fetched. Check your connection and try again.', 'error');
+      return;
+    }
     downloadZipFile(`${item.id}.zip`, entries);
     void apiClient.logPortalActivity(item.id, 'download');
     showToast(`Downloaded ${item.id}.zip`, 'success');
@@ -473,9 +518,16 @@ export function DeveloperPortalCatalog({
       setDetailRow(null);
       fn();
     };
+    const previewButton = item.previewable ? (
+      <button type="button" disabled={isBusy} onClick={() => void openPreview(item)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[var(--portal-ink)] hover:border-[var(--portal-accent)]">
+        <Eye size={13} aria-hidden="true" />
+        <span>{isBusy ? 'Loading...' : 'Preview'}</span>
+      </button>
+    ) : null;
     if (item.unlocked) {
       return (
         <div className="flex flex-wrap items-center gap-2">
+          {previewButton}
           <button type="button" disabled={isBusy} onClick={act(() => handleFetchSourceAndAct(item, 'inspect'))} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[var(--portal-ink)] hover:border-[var(--portal-accent)]">
             <FileCode2 size={13} aria-hidden="true" />
             <span>View source</span>
@@ -493,6 +545,7 @@ export function DeveloperPortalCatalog({
     if (item.claimable && allowance && allowance.remaining > 0) {
       return (
         <div className="flex flex-wrap items-center gap-2">
+          {previewButton}
           <button type="button" disabled={isBusy} onClick={act(() => handlePurchaseItem(item))} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[var(--portal-ink)] hover:border-[var(--portal-accent)]">
             Buy for {price}
           </button>
@@ -505,6 +558,7 @@ export function DeveloperPortalCatalog({
     }
     return (
       <div className="flex flex-wrap items-center gap-2">
+        {previewButton}
         {item.claimable ? (
           <span className="text-xs text-[var(--portal-muted)]">Your Pro items are used up for now</span>
         ) : (
@@ -813,6 +867,12 @@ export function DeveloperPortalCatalog({
                     <dd>{item.techStack.join(', ')}</dd>
                     <dt className="text-[var(--portal-muted)]">Files</dt>
                     <dd className="font-mono text-xs leading-relaxed break-words">{item.fileList.join(', ')}</dd>
+                    {item.assetList?.length ? (
+                      <>
+                        <dt className="text-[var(--portal-muted)]">Photos</dt>
+                        <dd>{item.assetList.length} sample photos, included in the download with their credits</dd>
+                      </>
+                    ) : null}
                     {item.installCommand && (
                       <>
                         <dt className="text-[var(--portal-muted)]">Run with</dt>
@@ -848,6 +908,60 @@ export function DeveloperPortalCatalog({
           </div>
         );
       })()}
+
+      {/* Template preview: the real page in a sandbox, at three widths */}
+      {preview && (
+        <div onClick={() => setPreview(null)} className="fixed inset-0 z-[78] flex flex-col bg-slate-900/70 backdrop-blur-xs p-2 sm:p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Preview of ${preview.title}`}
+            onClick={(e) => e.stopPropagation()}
+            className="portal-modal-enter flex-1 min-h-0 flex flex-col rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] overflow-hidden shadow-2xl"
+          >
+            <div className="px-4 py-2.5 border-b border-[var(--portal-border)] flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-bold text-[var(--portal-ink)] truncate">Preview: {preview.title}</span>
+              <div className="flex items-center gap-1.5">
+                <div role="group" aria-label="Preview width" className="flex items-center gap-1">
+                  {(['desktop', 'tablet', 'phone'] as const).map((w) => (
+                    <button
+                      key={w}
+                      type="button"
+                      aria-pressed={previewWidth === w}
+                      onClick={() => setPreviewWidth(w)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer min-h-10 border ${
+                        previewWidth === w
+                          ? 'bg-[var(--portal-ink)] text-[var(--color-field-ink)] border-transparent'
+                          : 'bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] hover:text-[var(--portal-ink)] border-[var(--portal-border)]'
+                      }`}
+                    >
+                      {w === 'desktop' ? 'Desktop' : w === 'tablet' ? 'Tablet' : 'Phone'}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  ref={previewCloseRef}
+                  type="button"
+                  onClick={() => setPreview(null)}
+                  aria-label="Close preview"
+                  className="p-1.5 rounded-xl text-[var(--portal-muted)] hover:text-[var(--portal-ink)] hover:bg-[var(--portal-surface-muted)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 min-h-0 bg-[var(--portal-surface-muted)] flex justify-center overflow-auto">
+              <iframe
+                title={`${preview.title} preview`}
+                sandbox="allow-scripts"
+                srcDoc={preview.html}
+                className="h-full bg-white border-x border-[var(--portal-border)]"
+                style={{ width: previewWidth === 'desktop' ? '100%' : previewWidth === 'tablet' ? 768 : 390 }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Add-to-library dialog (Pro allowance) */}
       {claimItem && allowance && (
@@ -969,7 +1083,7 @@ export function DeveloperPortalCatalog({
 
                 <button
                   type="button"
-                  onClick={() => handleDownloadBundle(inspectedItem)}
+                  onClick={() => void handleDownloadBundle(inspectedItem)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--portal-ink)] text-[var(--color-field-ink)] text-xs font-bold hover:opacity-90 cursor-pointer min-h-10"
                 >
                   <FolderArchive size={13} />

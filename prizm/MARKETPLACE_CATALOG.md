@@ -2,7 +2,7 @@
 
 _Generated from `src/data/marketplaceCatalog.ts` by `node tools/gen-marketplace-doc.mjs`. Edit the data file, not this one._
 
-The canonical catalog is the 120-product list the owner supplied on 2026-12-10: eight categories, 15 products each. Names and descriptions are copied word for word. 47 of the 120 ship today through an existing portal bundle; the rest are listed in the Marketplace as **Planned** with no price and no buy button.
+The canonical catalog is the 120-product list the owner supplied on 2026-12-10: eight categories, 15 products each. Names and descriptions are copied word for word. 60 of the 120 ship today through an existing portal bundle; the rest are listed in the Marketplace as **Planned** with no price and no buy button.
 
 ## Status meanings
 
@@ -41,21 +41,21 @@ Pricing: existing bundles keep their current one-off prices and are included wit
 
 | # | Product | Id | Status | Bundle | Gaps | Description |
 |---|---|---|---|---|---|---|
-| 1 | SaaS Dashboard Starter | `saas-dashboard-starter` | Planned |  |  | Responsive dashboard featuring navigation, analytics cards, charts, activity feeds, and configurable design tokens. |
-| 2 | Developer Portfolio Website | `developer-portfolio-website` | Planned |  |  | Personal portfolio template with project galleries, skills, experience, contact sections, and responsive layouts. |
-| 3 | E-Commerce Storefront | `e-commerce-storefront` | Planned |  |  | Complete storefront interface with product listings, filtering, product details, shopping cart, and checkout layouts. |
-| 4 | Technical Documentation Portal | `technical-documentation-portal` | Available | `prizm-docs-portal-template` | Version switching. | Searchable documentation website with categorized navigation, code examples, version switching, and customizable themes. |
-| 5 | Startup Landing Page | `startup-landing-page` | Available | `prizm-saas-landing-template` | A testimonials section. | Conversion-focused landing page with hero sections, feature grids, pricing tables, testimonials, and calls to action. |
-| 6 | Admin Panel Starter | `admin-panel-starter` | Planned |  |  | Administrative dashboard with user management, data tables, analytics, settings pages, and reusable interface components. |
-| 7 | Personal Blog & Publishing Platform | `personal-blog-publishing-platform` | Planned |  |  | Modern blog template with article layouts, categories, tags, search, author profiles, and reading progress indicators. |
-| 8 | Agency Website Starter | `agency-website-starter` | Planned |  |  | Professional agency website featuring service descriptions, portfolio galleries, case studies, testimonials, and inquiry forms. |
-| 9 | Project Management Dashboard | `project-management-dashboard` | Planned |  |  | Task and project management interface with Kanban boards, timelines, project details, and team activity. |
-| 10 | Authentication & User Portal | `authentication-user-portal` | Planned |  |  | Complete authentication interface with login, registration, password recovery, account settings, and profile management. |
-| 11 | Creative Studio Portfolio | `creative-studio-portfolio` | Planned |  |  | Visual portfolio template for designers and creative professionals with image galleries, project showcases, and presentation layouts. |
-| 12 | React + Vite Application Starter | `react-vite-application-starter` | Planned |  |  | Structured React and TypeScript project with routing, reusable components, state management, and development configuration. |
-| 13 | Next.js Full-Stack Starter | `next-js-full-stack-starter` | Planned |  |  | Next.js application foundation with reusable layouts, API integration, authentication scaffolding, and optimized page rendering. |
-| 14 | Tailwind CSS Design Starter | `tailwind-css-design-starter` | Planned |  |  | Configurable frontend starter with Tailwind CSS, semantic design tokens, responsive layouts, and reusable UI patterns. |
-| 15 | Analytics & Reporting Portal | `analytics-reporting-portal` | Planned |  |  | Data visualization template featuring interactive charts, reporting tables, date filters, export controls, and configurable dashboards. |
+| 1 | SaaS Dashboard Starter | `saas-dashboard-starter` | Available | `saas-dashboard-starter` |  | Responsive dashboard featuring navigation, analytics cards, charts, activity feeds, and configurable design tokens. |
+| 2 | Developer Portfolio Website | `developer-portfolio-website` | Available | `developer-portfolio-website` |  | Personal portfolio template with project galleries, skills, experience, contact sections, and responsive layouts. |
+| 3 | E-Commerce Storefront | `e-commerce-storefront` | Available | `e-commerce-storefront` |  | Complete storefront interface with product listings, filtering, product details, shopping cart, and checkout layouts. |
+| 4 | Technical Documentation Portal | `technical-documentation-portal` | Available | `technical-documentation-portal` |  | Searchable documentation website with categorized navigation, code examples, version switching, and customizable themes. |
+| 5 | Startup Landing Page | `startup-landing-page` | Available | `startup-landing-page` |  | Conversion-focused landing page with hero sections, feature grids, pricing tables, testimonials, and calls to action. |
+| 6 | Admin Panel Starter | `admin-panel-starter` | Available | `admin-panel-starter` |  | Administrative dashboard with user management, data tables, analytics, settings pages, and reusable interface components. |
+| 7 | Personal Blog & Publishing Platform | `personal-blog-publishing-platform` | Available | `personal-blog-publishing-platform` |  | Modern blog template with article layouts, categories, tags, search, author profiles, and reading progress indicators. |
+| 8 | Agency Website Starter | `agency-website-starter` | Available | `agency-website-starter` |  | Professional agency website featuring service descriptions, portfolio galleries, case studies, testimonials, and inquiry forms. |
+| 9 | Project Management Dashboard | `project-management-dashboard` | Available | `project-management-dashboard` |  | Task and project management interface with Kanban boards, timelines, project details, and team activity. |
+| 10 | Authentication & User Portal | `authentication-user-portal` | Available | `authentication-user-portal` |  | Complete authentication interface with login, registration, password recovery, account settings, and profile management. |
+| 11 | Creative Studio Portfolio | `creative-studio-portfolio` | Available | `creative-studio-portfolio` |  | Visual portfolio template for designers and creative professionals with image galleries, project showcases, and presentation layouts. |
+| 12 | React + Vite Application Starter | `react-vite-application-starter` | Available | `react-vite-application-starter` |  | Structured React and TypeScript project with routing, reusable components, state management, and development configuration. |
+| 13 | Next.js Full-Stack Starter | `next-js-full-stack-starter` | Available | `next-js-full-stack-starter` |  | Next.js application foundation with reusable layouts, API integration, authentication scaffolding, and optimized page rendering. |
+| 14 | Tailwind CSS Design Starter | `tailwind-css-design-starter` | Available | `tailwind-css-design-starter` |  | Configurable frontend starter with Tailwind CSS, semantic design tokens, responsive layouts, and reusable UI patterns. |
+| 15 | Analytics & Reporting Portal | `analytics-reporting-portal` | Available | `analytics-reporting-portal` |  | Data visualization template featuring interactive charts, reporting tables, date filters, export controls, and configurable dashboards. |
 
 ## Snippets (15)
 

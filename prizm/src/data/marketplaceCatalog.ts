@@ -242,14 +242,22 @@ const LIVE_BUNDLES: Record<string, { liveItemId: string; gaps?: string }> = {
     liveItemId: 'prizm-theme-toggle',
     gaps: 'Custom themes (light, dark and system work today).',
   },
-  'startup-landing-page': {
-    liveItemId: 'prizm-saas-landing-template',
-    gaps: 'A testimonials section.',
-  },
-  'technical-documentation-portal': {
-    liveItemId: 'prizm-docs-portal-template',
-    gaps: 'Version switching.',
-  },
+  // Templates (batch 4)
+  'saas-dashboard-starter': { liveItemId: 'saas-dashboard-starter' },
+  'developer-portfolio-website': { liveItemId: 'developer-portfolio-website' },
+  'e-commerce-storefront': { liveItemId: 'e-commerce-storefront' },
+  'technical-documentation-portal': { liveItemId: 'technical-documentation-portal' },
+  'startup-landing-page': { liveItemId: 'startup-landing-page' },
+  'admin-panel-starter': { liveItemId: 'admin-panel-starter' },
+  'personal-blog-publishing-platform': { liveItemId: 'personal-blog-publishing-platform' },
+  'agency-website-starter': { liveItemId: 'agency-website-starter' },
+  'project-management-dashboard': { liveItemId: 'project-management-dashboard' },
+  'authentication-user-portal': { liveItemId: 'authentication-user-portal' },
+  'creative-studio-portfolio': { liveItemId: 'creative-studio-portfolio' },
+  'react-vite-application-starter': { liveItemId: 'react-vite-application-starter' },
+  'next-js-full-stack-starter': { liveItemId: 'next-js-full-stack-starter' },
+  'tailwind-css-design-starter': { liveItemId: 'tailwind-css-design-starter' },
+  'analytics-reporting-portal': { liveItemId: 'analytics-reporting-portal' },
 };
 
 // shortcut: ids are derived from names, so renaming a product changes its id; freeze literal ids before any rename.

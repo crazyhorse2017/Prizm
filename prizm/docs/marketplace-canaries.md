@@ -69,5 +69,20 @@ The account it came from is in the licence ID (`PZL-…`), if that survived; loo
 | File Uploader - Prizm | `drag-and-drop-file-uploader` | `data-build="63cb37ee"` | `--tint-shift: 0.62510deg` | `7e9ca264…` |
 | Calendar Picker - Prizm | `color-coded-calendar-date-picker` | `data-build="f841762a"` | `--tint-shift: 0.39658deg` | `213cc100…` |
 | Icon System - Prizm | `interactive-svg-icon-system` | `data-build="076435a3"` | `--tint-shift: 0.07843deg` | `fad6fef1…` |
+| SaaS Dashboard - Prizm | `saas-dashboard-starter` | `data-build="ebfa8ec7"` | `--tint-shift: 0.66311deg` | `0de38355…` |
+| Developer Portfolio - Prizm | `developer-portfolio-website` | `data-build="b162166f"` | `--tint-shift: 0.95503deg` | `7a89f66d…` |
+| Storefront - Prizm | `e-commerce-storefront` | `data-build="3cf150b8"` | `--tint-shift: 0.47800deg` | `dc5be022…` |
+| Docs Portal - Prizm | `technical-documentation-portal` | `data-build="c0357bf1"` | `--tint-shift: 0.30609deg` | `7c849d73…` |
+| Landing Page - Prizm | `startup-landing-page` | `data-build="889de94d"` | `--tint-shift: 0.50253deg` | `d6f590ff…` |
+| Admin Panel - Prizm | `admin-panel-starter` | `data-build="4e6a756a"` | `--tint-shift: 0.99722deg` | `8031f240…` |
+| Blog Platform - Prizm | `personal-blog-publishing-platform` | `data-build="9bf196d9"` | `--tint-shift: 0.01273deg` | `07c52a4b…` |
+| Agency Website - Prizm | `agency-website-starter` | `data-build="81ed63a5"` | `--tint-shift: 0.18405deg` | `fd15edc7…` |
+| Project Board - Prizm | `project-management-dashboard` | `data-build="5f229a3a"` | `--tint-shift: 0.03226deg` | `e6957590…` |
+| Account Portal - Prizm | `authentication-user-portal` | `data-build="4a71b5b5"` | `--tint-shift: 0.66069deg` | `6e47b6d7…` |
+| Studio Portfolio - Prizm | `creative-studio-portfolio` | `data-build="6a7c3c6f"` | `--tint-shift: 0.26831deg` | `285f8c6d…` |
+| Reporting Portal - Prizm | `analytics-reporting-portal` | `data-build="23b12e14"` | `--tint-shift: 0.14228deg` | `3409c3ae…` |
+| React Vite Starter - Prizm | `react-vite-application-starter` | `data-build="60977309"` | `--tint-shift: 0.38121deg` | `736ad97b…` |
+| Nextjs Starter - Prizm | `next-js-full-stack-starter` | `data-build="51e6019c"` | `--tint-shift: 0.28188deg` | `eb6be246…` |
+| Tailwind Starter - Prizm | `tailwind-css-design-starter` | `data-build="8b1e23d1"` | `--tint-shift: 0.08273deg` | `66506dd3…` |
 
 This table is generated from the item IDs; regenerate it when items are added.

@@ -35,6 +35,7 @@ import {
   mergeLatestDraft,
   normalizeDraftFiles,
 } from './defaultIdeTemplates.ts';
+import { withHostedImages } from '../../utils/marketplaceMedia.ts';
 import type { PortalIdeDraft, PortalIdeDraftMode, UserProfile } from '../../types/prizm.ts';
 
 export interface LoadedPortalAsset {
@@ -105,6 +106,11 @@ export function DeveloperPortalIde({
 
   const activeItemId = loadedAsset?.itemId || '__scratch__';
   const activeItemTitle = loadedAsset?.title || 'Scratchpad Sandbox';
+  // Templates' relative images/ paths point at Prizm's hosted copies while they run here (ref: read at call time)
+  const mediaItemRef = useRef<string>('');
+  mediaItemRef.current = loadedAsset?.itemId || '';
+  const srcDocFor = (files: Record<string, string | undefined>) =>
+    mediaItemRef.current ? withHostedImages(buildSandboxSrcDoc(files), mediaItemRef.current) : buildSandboxSrcDoc(files);
 
   const [mode, setMode] = useState<PortalIdeDraftMode>('web');
   const [webFiles, setWebFiles] = useState<Record<string, string>>(() => ({
@@ -206,14 +212,14 @@ export function DeveloperPortalIde({
       setWebFiles(normalizedLocalWeb);
       setSheetFiles(fallbackSheet);
       setActiveFile('index.html');
-      setDebouncedSrcDoc(buildSandboxSrcDoc(normalizedLocalWeb));
+      setDebouncedSrcDoc(srcDocFor(normalizedLocalWeb));
       setSaveStatus('local');
     } else {
       setMode('web');
       setWebFiles(fallbackWeb);
       setSheetFiles(fallbackSheet);
       setActiveFile('index.html');
-      setDebouncedSrcDoc(buildSandboxSrcDoc(fallbackWeb));
+      setDebouncedSrcDoc(srcDocFor(fallbackWeb));
       setSaveStatus('idle');
     }
 
@@ -245,7 +251,7 @@ export function DeveloperPortalIde({
           setWebFiles(nextWeb);
           setSheetFiles(fallbackSheet);
           setActiveFile('index.html');
-          setDebouncedSrcDoc(buildSandboxSrcDoc(nextWeb));
+          setDebouncedSrcDoc(srcDocFor(nextWeb));
         }
         const cameFromRemote =
           Boolean(remoteDraft) &&
@@ -256,7 +262,7 @@ export function DeveloperPortalIde({
         setWebFiles(fallbackWeb);
         setSheetFiles(fallbackSheet);
         setActiveFile('index.html');
-        setDebouncedSrcDoc(buildSandboxSrcDoc(fallbackWeb));
+        setDebouncedSrcDoc(srcDocFor(fallbackWeb));
         setSaveStatus('idle');
       }
 
@@ -315,7 +321,7 @@ export function DeveloperPortalIde({
   // Compute live preview srcDoc smoothly without janking keystrokes
   const liveSrcDoc = useMemo(() => {
     return mode === 'web'
-      ? buildSandboxSrcDoc(webFiles)
+      ? srcDocFor(webFiles)
       : buildStylesheetPreviewHtml(sheetFiles);
   }, [mode, webFiles, sheetFiles]);
 
@@ -390,7 +396,7 @@ export function DeveloperPortalIde({
     const filesForMode = nextMode === 'web' ? webFiles : sheetFiles;
     setDebouncedSrcDoc(
       nextMode === 'web'
-        ? buildSandboxSrcDoc(filesForMode)
+        ? srcDocFor(filesForMode)
         : buildStylesheetPreviewHtml(filesForMode)
     );
     scheduleDraftSave(nextMode, filesForMode);
@@ -455,7 +461,7 @@ export function DeveloperPortalIde({
         : { ...DEFAULT_WEB_FILES };
       setWebFiles(resetMap);
       setConsoleLogs([]);
-      setDebouncedSrcDoc(buildSandboxSrcDoc(resetMap));
+      setDebouncedSrcDoc(srcDocFor(resetMap));
       setPreviewRunKey((prev) => prev + 1);
       scheduleDraftSave('web', resetMap);
     } else {

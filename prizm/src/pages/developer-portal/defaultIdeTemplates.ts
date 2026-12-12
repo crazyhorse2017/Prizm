@@ -1,4 +1,5 @@
 import type { PortalIdeDraft, PortalIdeDraftMode } from '../../types/prizm.ts';
+import { SANDBOX_FORM_SHIM } from '../../utils/sandboxForms.ts';
 
 export const WEB_FILE_KEYS = ['index.html', 'styles.css', 'app.js'] as const;
 export const STYLESHEET_FILE_KEYS = ['tokens.css', 'tokens.scss', 'tailwind.css'] as const;
@@ -376,7 +377,7 @@ export function buildSandboxSrcDoc(webFiles: Record<string, string | undefined>)
     typeof webFiles?.['app.js'] === 'string' ? webFiles['app.js'] : ''
   );
 
-  const proxyTag = `<script data-prizm-console-proxy>\n${CONSOLE_PROXY_SCRIPT}\n</script>`;
+  const proxyTag = `<script data-prizm-console-proxy>\n${CONSOLE_PROXY_SCRIPT}\n${SANDBOX_FORM_SHIM}\n</script>`;
   const styleTag = `<style data-prizm-sandbox-style>\n${safeCss}\n</style>`;
   const scriptTag = `<script data-prizm-sandbox-script>\n${safeJs}\n</script>`;
 

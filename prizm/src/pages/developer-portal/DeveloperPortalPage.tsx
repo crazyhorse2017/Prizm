@@ -535,7 +535,7 @@ export function DeveloperPortalPage() {
                   </div>
                   <h2 className="text-xs font-bold text-[var(--portal-ink)]">Cloud drafts & Pro bundle</h2>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--portal-muted)]">
-                    IDE workspaces sync automatically. Unlock single items ($5–$10 one-time) or the whole marketplace with Prizm Pro.
+                    IDE workspaces sync automatically. Unlock single items ($5–$35 one-time) or the whole marketplace with Prizm Pro.
                   </p>
                 </div>
               </div>

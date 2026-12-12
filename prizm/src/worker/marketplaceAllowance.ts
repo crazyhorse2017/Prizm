@@ -91,6 +91,8 @@ function watermarkBody(fileName: string, content: string, licenceId: string): st
     if (top.test(lines[i]) && (at < 0 || Math.abs(i - lines.length / 2) < Math.abs(at - lines.length / 2))) at = i;
   }
   if (at > 0) lines.splice(at, 0, isCss ? `/* ${mark} */` : `// ${mark}`);
+  // A script with no top-level line (one wrapped in a function, a one-line .d.ts) carries the mark at its end
+  else if (!isCss) lines.push(`// ${mark}`);
   let out = lines.join('\n');
   if (isCss) out = `${out.replace(/\s*$/, '')}\n\n:root { --prizm-licence: "${licenceId}"; }\n`;
   return out;
@@ -145,13 +147,15 @@ const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
  * Either way it carries the label, the licence comment and the meta tag.
  */
 export function buildStandalonePreview(
-  item: { title: string; label: string; files: Record<string, string>; installCommand?: string },
+  item: { title: string; label: string; files: Record<string, string>; installCommand?: string; preview?: string },
   lines: readonly string[],
   stampedFiles: Record<string, string>
 ): string {
   const f = item.files;
   let doc: string;
-  if (typeof f['index.html'] === 'string') {
+  if (item.preview) {
+    doc = item.preview;
+  } else if (typeof f['index.html'] === 'string') {
     // The inlined CSS and JS are the served (labelled and watermarked) versions when available.
     const css = (stampedFiles['styles.css'] ?? f['styles.css'] ?? '').replace(/<\/style/gi, '<\\/style');
     const js = (stampedFiles['app.js'] ?? f['app.js'] ?? '').replace(/<\/script/gi, '<\\/script');
@@ -196,10 +200,10 @@ export function licenceLines(info: { licenceId: string; username: string; projec
 
 /** README.md at the top of the product .zip: what the item is and what each part of the folder holds. */
 export function buildBundleReadme(
-  item: { title: string; label: string; description: string; files: Record<string, string>; installCommand?: string },
+  item: { title: string; label: string; description: string; files: Record<string, string>; installCommand?: string; preview?: string },
   lines: readonly string[]
 ): string {
-  const runs = typeof item.files['index.html'] === 'string';
+  const runs = typeof item.files['index.html'] === 'string' || Boolean(item.preview);
   const parts = [
     `# ${item.title}`,
     '',

@@ -27,6 +27,7 @@ import {
   toUnlockedCatalogSource,
   type PortalCatalogItemDefinition,
 } from './portalCatalog.ts';
+import { withHostedImages } from '../utils/marketplaceMedia.ts';
 
 const MAX_DRAFT_FILE_BYTES = 65536;
 const TEXT_ENCODER = new TextEncoder();
@@ -404,7 +405,8 @@ export async function handlePortalRequest(
       ...base,
       files,
       licence,
-      previewHtml: buildStandalonePreview(item, lines, files),
+      // The .zip keeps photos under source/, so its preview.html points there
+      previewHtml: withHostedImages(buildStandalonePreview(item, lines, files), item.id, `source/${(item.assets?.[0] || '').replace(/images\/.*$/, '')}`),
       bundleReadme: buildBundleReadme(item, lines),
     };
     return portalJson({
@@ -413,6 +415,31 @@ export async function handlePortalRequest(
       files,
       licence,
     });
+  }
+
+  // 2a. GET /api/portal/items/:id/preview: a template's live preview, so it can be judged before buying.
+  // shortcut: a working preview necessarily ships the template's HTML/CSS/JS to the browser; it carries
+  // a "not licensed" header and the item's canary so copies are traceable. Revisit if previews get scraped.
+  const previewMatch = path.match(/^\/api\/portal\/items\/([^/]+)\/preview$/);
+  if (previewMatch && method === 'GET') {
+    let itemId = '';
+    try {
+      itemId = decodeURIComponent(previewMatch[1]);
+    } catch {
+      return portalJson({ ok: false, code: 'INVALID_ITEM_ID', error: 'Malformed catalog item identifier.' }, 400);
+    }
+    const item = getPortalCatalogItem(itemId);
+    if (!item || item.category !== 'template') {
+      return portalJson({ ok: false, code: 'NO_PREVIEW', error: 'This item has no preview.' }, 404);
+    }
+    const lines = [
+      'Preview copy from the Prizm Developer Marketplace. Not licensed for use.',
+      'Buy the template or add it with Pro to get the source, the photos and a licence.',
+    ];
+    const marked: Record<string, string> = {};
+    for (const [name, content] of Object.entries(item.files)) marked[name] = addItemCanary(name, content, item.id);
+    const html = withHostedImages(buildStandalonePreview({ ...item, preview: item.preview && addItemCanary('index.html', item.preview, item.id) }, lines, marked), item.id);
+    return portalJson({ ok: true, html });
   }
 
   // 2b. POST /api/portal/items/:id/activity  { action: 'ide' | 'download' | 'copy' }

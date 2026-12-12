@@ -6,6 +6,7 @@ import type {
 import { SNIPPET_ITEMS_BATCH_1 } from './portalCatalogSnippets.ts';
 import { MARKETPLACE_ITEMS_BATCH_2 } from './portalCatalogBatch2.ts';
 import { MARKETPLACE_ITEMS_BATCH_3 } from './portalCatalogBatch3.ts';
+import { MARKETPLACE_ITEMS_BATCH_4 } from './portalCatalogBatch4.ts';
 
 export interface PortalCatalogItemDefinition {
   id: string;
@@ -30,6 +31,10 @@ export interface PortalCatalogItemDefinition {
   previewColors: string[];
   installCommand?: string;
   files: Record<string, string>;
+  /** Photos in public/marketplace-media/<id>/, as paths inside the .zip (e.g. images/hero.jpg). */
+  assets?: string[];
+  /** Ready-made preview page, for items whose files cannot run as they are (framework starters). */
+  preview?: string;
 }
 
 export const PORTAL_CATALOG_ITEMS: readonly PortalCatalogItemDefinition[] = [
@@ -2544,6 +2549,7 @@ extractPalette(rgbaData, k) takes ImageData.data and returns [{ hex, share }] so
   ...SNIPPET_ITEMS_BATCH_1,
   ...MARKETPLACE_ITEMS_BATCH_2,
   ...MARKETPLACE_ITEMS_BATCH_3,
+  ...MARKETPLACE_ITEMS_BATCH_4,
 ];
 
 /** Version shown in the marketplace: explicit, else the bundle's package.json version, else 1.0.0. */
@@ -2588,6 +2594,8 @@ export function toPublicCatalogSummary(
     tags: [...item.tags],
     previewColors: [...item.previewColors],
     fileList: Object.keys(item.files),
+    ...(item.category === 'template' ? { previewable: true } : {}),
+    ...(item.assets?.length ? { assetList: [...item.assets] } : {}),
     ...(item.installCommand ? { installCommand: item.installCommand } : {}),
     unlocked: Boolean(unlocked),
   };
