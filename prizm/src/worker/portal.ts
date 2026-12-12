@@ -28,6 +28,7 @@ import {
   type PortalCatalogItemDefinition,
 } from './portalCatalog.ts';
 import { withHostedImages } from '../utils/marketplaceMedia.ts';
+import { IDE_LANGUAGE_FILES } from '../data/ideLanguages.ts';
 
 const MAX_DRAFT_FILE_BYTES = 65536;
 const TEXT_ENCODER = new TextEncoder();
@@ -35,6 +36,7 @@ const TEXT_ENCODER = new TextEncoder();
 const DRAFT_MODE_ALLOWLIST: Record<PortalIdeDraftMode, ReadonlySet<string>> = {
   web: new Set(['index.html', 'styles.css', 'app.js']),
   stylesheet: new Set(['tokens.css', 'tokens.scss', 'tailwind.css']),
+  code: IDE_LANGUAGE_FILES,
 };
 
 function portalJson(
@@ -217,8 +219,8 @@ function validateDraftPayload(body: any):
   }
 
   const mode = body.mode;
-  if (mode !== 'web' && mode !== 'stylesheet') {
-    return { ok: false, error: 'Draft mode must be "web" or "stylesheet".' };
+  if (mode !== 'web' && mode !== 'stylesheet' && mode !== 'code') {
+    return { ok: false, error: 'Draft mode must be "web", "stylesheet" or "code".' };
   }
 
   const files = body.files;
@@ -229,6 +231,9 @@ function validateDraftPayload(body: any):
   const entries = Object.entries(files);
   if (entries.length === 0) {
     return { ok: false, error: 'Draft must include at least one file.' };
+  }
+  if (mode === 'code' && entries.length !== 1) {
+    return { ok: false, error: 'A code draft holds exactly one file.' };
   }
 
   const allowedKeys = DRAFT_MODE_ALLOWLIST[mode as PortalIdeDraftMode];

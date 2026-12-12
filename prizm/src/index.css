@@ -1009,6 +1009,13 @@ button[role="switch"]::after {
     margin-top: -4rem;
   }
 }
+/* The landing page has no topbar: notices sit at the very top and the hero starts at the top too. */
+:root:not(:has(.prizm-topbar)) .prizm-page-notices:has(+ .hm) {
+  top: 0;
+}
+:root:not(:has(.prizm-topbar)) .prizm-page-notices + .hm {
+  margin-top: 0;
+}
 :root:has(.prizm-page-notices + .hm) .prizm-topbar[data-overlay='true'] {
   --background: transparent;
   --border: rgba(255, 255, 255, 0.24);

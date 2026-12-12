@@ -557,6 +557,7 @@ export const ALLOWED_CONSTRUCTION_ROUTES: readonly RouteId[] = [
   'color-home',
   'design-home',
   'palette-grader',
+  'palette-export',
   'css-generator',
   'prizm-ai',
   'profile',

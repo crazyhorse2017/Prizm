@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { EditorLoadingSkeleton } from './IdeEditorSkeleton.tsx';
+import { registerExtraLanguages } from './monacoExtraLanguages.ts';
+import { ideLanguageForFile } from '../../data/ideLanguages.ts';
 
 /**
  * Monaco (the editor behind VS Code) for the Developer Portal IDE.
@@ -19,6 +21,8 @@ const THEME_ID = 'prizm-portal-light';
 let monacoPromise: Promise<any> | null = null;
 
 export function languageForFile(fileName: string): string {
+  const known = ideLanguageForFile(fileName);
+  if (known) return known.monaco;
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
   switch (ext) {
     case 'html':
@@ -139,6 +143,11 @@ export function loadMonaco(): Promise<any> {
         ['vs/editor/editor.main'],
         () =>
           done(() => {
+            try {
+              registerExtraLanguages(w.monaco);
+            } catch {
+              // extra highlighting is an enhancement; those files show as plain text without it
+            }
             try {
               configureLanguages(w.monaco);
             } catch {

@@ -78,7 +78,7 @@ export function SiteFooter() {
                 ))}
                 {g.title === 'Developer' ? (
                   <li>
-                    <a href="/dev" target="_blank" rel="noopener noreferrer">
+                    <a href="/dev">
                       Developer Portal
                     </a>
                   </li>

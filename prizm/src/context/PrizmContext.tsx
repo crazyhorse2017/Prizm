@@ -104,13 +104,15 @@ export function isDeveloperPortalRoute(
   pathname: string = typeof window !== 'undefined' ? window.location.pathname : ''
 ): boolean {
   const normalized = pathname.replace(/\/+$/, '') || '/';
-  return normalized === '/dev' || normalized === '/developer-portal'; // old-path-ok: the portal's old address still opens it
+  // The CSS Generator lives inside the portal at /dev/css-generator.
+  return normalized === '/dev' || normalized === '/dev/css-generator' || normalized === '/developer-portal'; // old-path-ok: the portal's old address still opens it
 }
 
 const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
   'color-home',
   'design-home',
   'palette-grader',
+  'palette-export',
   'home',
   'explorer',
   'harmony',
@@ -166,6 +168,7 @@ export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.free
   'design-preview': '/design/preview',
   'design-home': '/design',
   'palette-grader': '/design/palette-grader',
+  'palette-export': '/design/export',
   'css-generator': '/dev/css-generator',
   feed: '/feed',
   messages: '/messages',
@@ -189,6 +192,7 @@ export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.free
   '/color': 'color-home',
   '/design': 'design-home',
   '/design/palette-grader': 'palette-grader',
+  '/design/export': 'palette-export',
   '/color/explorer': 'explorer',
   '/explorer': 'explorer',
   '/color-explorer': 'explorer',
@@ -1189,6 +1193,11 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const navigate = useCallback((pageId: string) => {
+    // The portal renders outside the Studio shell, so reaching it is a full page load.
+    if (pageId === 'developer-portal') {
+      window.location.assign('/dev');
+      return;
+    }
     const target = resolveStudioTargetPage(pageId);
     if (target === 'ai' && !isDeveloperPortalRoute()) {
       setAiChatOpen(true);
@@ -1196,7 +1205,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       return;
     }
     const targetPath = getStudioPagePath(target);
-    if (isDeveloperPortalRoute()) {
+    if (isDeveloperPortalRoute() || isDeveloperPortalRoute(targetPath)) {
       window.location.assign(targetPath);
       return;
     }

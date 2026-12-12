@@ -9,10 +9,10 @@ import {
   Bookmark,
   ChevronDown,
   ClipboardCheck,
+  FileDown,
   Code2,
   Compass,
   Contrast,
-  ExternalLink,
   Feather,
   History,
   Home,
@@ -103,6 +103,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
           { id: 'gradient-generator', hue: '#D0716F', label: 'Gradient Generator', hint: 'Blend colors', icon: Palette },
           { id: 'contrast', hue: '#7A9E4F', label: 'Contrast Checker', hint: 'WCAG contrast', icon: Contrast },
           { id: 'design-preview', hue: '#A06FC9', label: 'Design Preview', hint: 'See it on a UI', icon: Layout },
+          { id: 'palette-export', hue: '#3C7FB0', label: 'Palette Export', hint: 'Swatch files & code', icon: FileDown },
         ],
       },
     ],
@@ -110,6 +111,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
   {
     id: 'dev',
     label: 'Developer',
+    home: { id: 'developer-portal', label: 'All of the Developer Portal' },
     sections: [
       {
         label: 'Code',
@@ -144,7 +146,7 @@ const ADMIN_ITEM: NavItem = {
   icon: Terminal,
 };
 
-const RESOURCE_HUES = { portal: '#5B8FD6', credits: '#B08A5A', keyboard: '#8C80B4' };
+const RESOURCE_HUES = { credits: '#B08A5A', keyboard: '#8C80B4' };
 
 /** Hue per route id, so the account menu matches the same destinations in the mega menus. */
 const ITEM_HUES: Record<string, string> = {
@@ -470,32 +472,6 @@ export function Topbar() {
     </div>
   );
 
-  const portalLink = (
-      <a
-        href="/dev"
-        target="_blank"
-        rel="noopener noreferrer"
-        data-nav-entry
-        onClick={() => {
-          closeMenus();
-          setMobileDrawerOpen(false);
-        }}
-        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
-      >
-        <span
-          className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border prizm-nav-hue"
-          style={hueStyle(RESOURCE_HUES.portal)}
-        >
-          <Code2 size={15} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-medium text-[var(--text)] truncate">Developer Portal</span>
-          <span className="block text-xs truncate">Opens in a new tab</span>
-        </span>
-        <ExternalLink size={13} className="shrink-0 opacity-80" aria-hidden="true" />
-      </a>
-  );
-
   const resourceLinks = (
     <>
       <a
@@ -562,7 +538,6 @@ export function Topbar() {
         <div className="space-y-0.5">
           {section.items.map((item) => renderItem(item, { withHint }))}
           {cat.id === 'workspace' && section.label === 'Workspace' ? shortcutsEntry : null}
-          {cat.id === 'dev' ? portalLink : null}
         </div>
       </div>
     ));

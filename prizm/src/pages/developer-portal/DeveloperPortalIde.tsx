@@ -7,6 +7,7 @@ import {
   Code2,
   Copy,
   Download,
+  FileCode,
   HardDrive,
   Monitor,
   Palette,
@@ -25,7 +26,10 @@ import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
 import { persistPortalIdeDraft, readPortalIdeDraft } from '../../utils/cookieConsent.ts';
 import { copyTextToClipboard, downloadTextFile } from '../../utils/exportHelpers.ts';
+import { CustomSelect } from '../../components/ui/CustomSelect.tsx';
+import { IDE_LANGUAGES, ideLanguageForFile } from '../../data/ideLanguages.ts';
 import {
+  DEFAULT_CODE_FILES,
   DEFAULT_STYLESHEET_FILES,
   DEFAULT_WEB_FILES,
   STYLESHEET_FILE_KEYS,
@@ -86,6 +90,8 @@ const LANGUAGE_LABELS: Record<string, string> = {
 };
 
 function languageLabel(filename: string): string {
+  const known = ideLanguageForFile(filename);
+  if (known) return known.label;
   return LANGUAGE_LABELS[languageForFile(filename)] || 'Plain text';
 }
 
@@ -119,6 +125,7 @@ export function DeveloperPortalIde({
   const [sheetFiles, setSheetFiles] = useState<Record<string, string>>(() => ({
     ...DEFAULT_STYLESHEET_FILES,
   }));
+  const [codeFiles, setCodeFiles] = useState<Record<string, string>>(() => ({ ...DEFAULT_CODE_FILES }));
   const [activeFile, setActiveFile] = useState<string>('index.html');
   const [viewport, setViewport] = useState<PreviewViewport>('desktop');
   const [consoleOpen, setConsoleOpen] = useState<boolean>(true);
@@ -188,6 +195,7 @@ export function DeveloperPortalIde({
       ? normalizeDraftFiles('web', loadedAsset.files)
       : { ...DEFAULT_WEB_FILES };
     const fallbackSheet = { ...DEFAULT_STYLESHEET_FILES };
+    setCodeFiles({ ...DEFAULT_CODE_FILES });
 
     const rawLocal = readPortalIdeDraft(user.id);
     const localMatchesTarget =
@@ -198,7 +206,15 @@ export function DeveloperPortalIde({
     const matchingLocal = localMatchesTarget ? rawLocal : null;
 
     // Immediately reset editor & preview state to deterministic baseline before async D1 hydration
-    if (matchingLocal && matchingLocal.mode === 'stylesheet') {
+    if (matchingLocal && matchingLocal.mode === 'code') {
+      const normalizedLocalCode = normalizeDraftFiles('code', matchingLocal.files);
+      setMode('code');
+      setCodeFiles(normalizedLocalCode);
+      setWebFiles(fallbackWeb);
+      setSheetFiles(fallbackSheet);
+      setActiveFile(Object.keys(normalizedLocalCode)[0]);
+      setSaveStatus('local');
+    } else if (matchingLocal && matchingLocal.mode === 'stylesheet') {
       const normalizedLocalSheet = normalizeDraftFiles('stylesheet', matchingLocal.files);
       setMode('stylesheet');
       setSheetFiles(normalizedLocalSheet);
@@ -238,7 +254,14 @@ export function DeveloperPortalIde({
 
       const merged = mergeLatestDraft(matchingLocal, remoteDraft);
       if (merged) {
-        if (merged.mode === 'stylesheet') {
+        if (merged.mode === 'code') {
+          const nextCode = normalizeDraftFiles('code', merged.files);
+          setMode('code');
+          setCodeFiles(nextCode);
+          setWebFiles(fallbackWeb);
+          setSheetFiles(fallbackSheet);
+          setActiveFile(Object.keys(nextCode)[0]);
+        } else if (merged.mode === 'stylesheet') {
           const nextSheet = normalizeDraftFiles('stylesheet', merged.files);
           setMode('stylesheet');
           setSheetFiles(nextSheet);
@@ -313,16 +336,18 @@ export function DeveloperPortalIde({
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
-  const currentFiles = mode === 'web' ? webFiles : sheetFiles;
-  const currentFileKeys: readonly string[] = mode === 'web' ? WEB_FILE_KEYS : STYLESHEET_FILE_KEYS;
+  const currentFiles = mode === 'web' ? webFiles : mode === 'stylesheet' ? sheetFiles : codeFiles;
+  const currentFileKeys: readonly string[] =
+    mode === 'web' ? WEB_FILE_KEYS : mode === 'stylesheet' ? STYLESHEET_FILE_KEYS : Object.keys(codeFiles);
+  const codeLanguage = ideLanguageForFile(Object.keys(codeFiles)[0]) || IDE_LANGUAGES[0];
   const resolvedActiveFile = currentFileKeys.includes(activeFile) ? activeFile : currentFileKeys[0];
   const currentCode = currentFiles[resolvedActiveFile] ?? '';
 
   // Compute live preview srcDoc smoothly without janking keystrokes
   const liveSrcDoc = useMemo(() => {
-    return mode === 'web'
-      ? srcDocFor(webFiles)
-      : buildStylesheetPreviewHtml(sheetFiles);
+    return mode === 'stylesheet'
+      ? buildStylesheetPreviewHtml(sheetFiles)
+      : srcDocFor(webFiles);
   }, [mode, webFiles, sheetFiles]);
 
   useEffect(() => {
@@ -391,21 +416,23 @@ export function DeveloperPortalIde({
   const handleModeChange = (nextMode: PortalIdeDraftMode) => {
     if (hydrating || nextMode === mode) return;
     setMode(nextMode);
-    const nextFile = nextMode === 'web' ? 'index.html' : 'tokens.css';
+    const nextFile = nextMode === 'web' ? 'index.html' : nextMode === 'stylesheet' ? 'tokens.css' : Object.keys(codeFiles)[0];
     setActiveFile(nextFile);
-    const filesForMode = nextMode === 'web' ? webFiles : sheetFiles;
-    setDebouncedSrcDoc(
-      nextMode === 'web'
-        ? srcDocFor(filesForMode)
-        : buildStylesheetPreviewHtml(filesForMode)
-    );
+    const filesForMode = nextMode === 'web' ? webFiles : nextMode === 'stylesheet' ? sheetFiles : codeFiles;
+    if (nextMode !== 'code') {
+      setDebouncedSrcDoc(nextMode === 'web' ? srcDocFor(filesForMode) : buildStylesheetPreviewHtml(filesForMode));
+    }
     scheduleDraftSave(nextMode, filesForMode);
   };
 
   const handleCodeChange = (nextValue: string, fileName: string = resolvedActiveFile) => {
     if (hydrating) return;
     if (!currentFileKeys.includes(fileName)) return;
-    if (mode === 'web') {
+    if (mode === 'code') {
+      const next = { [fileName]: nextValue };
+      setCodeFiles(next);
+      scheduleDraftSave('code', next);
+    } else if (mode === 'web') {
       const next = normalizeDraftFiles('web', { ...webFiles, [fileName]: nextValue });
       setWebFiles(next);
       scheduleDraftSave('web', next);
@@ -440,7 +467,9 @@ export function DeveloperPortalIde({
 
   const handleResetStarter = async () => {
     const label =
-      mode === 'web' && loadedAsset
+      mode === 'code'
+        ? `Reset ${codeLanguage.file} back to the ${codeLanguage.label} starter?`
+        : mode === 'web' && loadedAsset
         ? `Reset "${loadedAsset.title}" back to its unlocked source files?`
         : mode === 'web'
           ? 'Reset Web Sandbox files back to the default starter widget?'
@@ -455,7 +484,11 @@ export function DeveloperPortalIde({
     });
     if (!confirmed) return;
 
-    if (mode === 'web') {
+    if (mode === 'code') {
+      const resetMap = { [codeLanguage.file]: codeLanguage.starter };
+      setCodeFiles(resetMap);
+      scheduleDraftSave('code', resetMap);
+    } else if (mode === 'web') {
       const resetMap = loadedAsset
         ? normalizeDraftFiles('web', loadedAsset.files)
         : { ...DEFAULT_WEB_FILES };
@@ -472,6 +505,18 @@ export function DeveloperPortalIde({
       scheduleDraftSave('stylesheet', resetMap);
     }
     showToast('Workspace reset to starter files', 'info');
+  };
+
+  // Switching language renames the one file; code someone wrote stays, an untouched starter is swapped.
+  const handleLanguageChange = (id: string) => {
+    const lang = IDE_LANGUAGES.find((l) => l.id === id);
+    if (!lang || hydrating || lang.id === codeLanguage.id) return;
+    const code = codeFiles[codeLanguage.file] ?? '';
+    const keep = code.trim() !== '' && code !== codeLanguage.starter;
+    const next = { [lang.file]: keep ? code : lang.starter };
+    setCodeFiles(next);
+    setActiveFile(lang.file);
+    scheduleDraftSave('code', next);
   };
 
   const handleRunPreview = () => {
@@ -519,6 +564,19 @@ export function DeveloperPortalIde({
               }`}>
               <Palette size={14} />
               <span>Stylesheet studio</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'code'}
+              onClick={() => handleModeChange('code')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer min-h-10 ${
+                mode === 'code'
+                  ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] shadow-sm border border-[var(--portal-border)]'
+                  : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)] border border-transparent'
+              }`}>
+              <FileCode size={14} />
+              <span>Any language</span>
             </button>
           </div>
 
@@ -568,6 +626,7 @@ export function DeveloperPortalIde({
             </span>
           </div>
 
+          {mode !== 'code' && (
           <button
             type="button"
             onClick={handleRunPreview}
@@ -576,15 +635,28 @@ export function DeveloperPortalIde({
             <Play size={13} />
             <span>Run preview</span>
           </button>
+          )}
         </div>
       </div>
 
       {/* Main Split-Pane Editor & Isolated Preview */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         {/* Left Pane: Code Editor */}
-        <div className="xl:col-span-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm flex flex-col overflow-hidden min-h-[540px]">
+        <div className={`${mode === 'code' ? 'xl:col-span-12' : 'xl:col-span-6'} rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm flex flex-col overflow-hidden min-h-[540px]`}>
           <div className="px-3.5 py-2.5 border-b border-[var(--portal-border)] bg-[var(--portal-surface-muted)] flex flex-wrap items-center justify-between gap-2">
-            {/* File Tabs */}
+            {/* File Tabs, or the language picker in Any language mode */}
+            {mode === 'code' ? (
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <CustomSelect
+                  ariaLabel="Language"
+                  value={codeLanguage.id}
+                  options={IDE_LANGUAGES.map((l) => ({ value: l.id, label: l.label }))}
+                  onChange={handleLanguageChange}
+                  className="w-56"
+                />
+                <span className="text-xs font-mono text-[var(--portal-muted)]">{codeLanguage.file}</span>
+              </div>
+            ) : (
             <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Source Files">
               {currentFileKeys.map((fileKey) => {
                 const active = fileKey === resolvedActiveFile;
@@ -605,6 +677,7 @@ export function DeveloperPortalIde({
                 );
               })}
             </div>
+            )}
 
             {/* File Actions */}
             <div className="flex items-center gap-1.5">
@@ -689,7 +762,8 @@ export function DeveloperPortalIde({
           </div>
         </div>
 
-        {/* Right Pane: Isolated Sandbox Preview + Console Drawer */}
+        {/* Right Pane: Isolated Sandbox Preview + Console Drawer (none in Any language mode) */}
+        {mode !== 'code' && (
         <div className="xl:col-span-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm flex flex-col overflow-hidden min-h-[540px]">
           <div className="px-3.5 py-2.5 border-b border-[var(--portal-border)] bg-[var(--portal-surface-muted)] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -820,6 +894,7 @@ export function DeveloperPortalIde({
             )}
           </div>
         </div>
+        )}
       </div>
     </section>
   );

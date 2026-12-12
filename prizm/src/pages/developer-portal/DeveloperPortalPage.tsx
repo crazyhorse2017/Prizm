@@ -1,13 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  Code2,
-  Crown,
-  LogIn,
-  Library,
-  Package,
-  UserPlus,
-} from 'lucide-react';
+import { ArrowLeft, Crown, LogIn, UserPlus } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
 import { hasProAccess } from '../../utils/plans.ts';
@@ -21,6 +13,10 @@ import {
   isSiteFreezeLocked,
 } from '../../utils/siteStateHelpers.ts';
 import { openBugReportEmail } from '../../components/ui/BugReportButton.tsx';
+import { SEO_PAGES } from '../../data/seoPages.ts';
+import { applySeoMeta } from '../../utils/seoMeta.ts';
+import { DevPortalHome, PORTAL_VIEW_PATH } from './DevPortalHome.tsx';
+import type { PortalView } from './DevPortalHome.tsx';
 import type { LoadedPortalAsset } from './DeveloperPortalIde.tsx';
 import { DeveloperPortalCatalog } from './DeveloperPortalCatalog.tsx';
 import { IdeWorkspaceSkeleton } from './IdeEditorSkeleton.tsx';
@@ -32,12 +28,28 @@ const DeveloperPortalIde = lazy(() =>
   import('./DeveloperPortalIde.tsx').then((m) => ({ default: m.DeveloperPortalIde }))
 );
 
-type PortalViewTab = 'ide' | 'catalog' | 'library';
+// The CSS Generator is a Studio page that also runs here; it reads the palette from PrizmContext.
+const CssGeneratorPage = lazy(() =>
+  import('../CssGeneratorPage.tsx').then((m) => ({ default: m.CssGeneratorPage }))
+);
 
-function readInitialPortalView(): PortalViewTab {
-  if (typeof window === 'undefined') return 'catalog';
+/** Views that need an account; Home and the CSS Generator are open to everyone. */
+const ACCOUNT_VIEWS: ReadonlySet<PortalView> = new Set<PortalView>(['catalog', 'library', 'ide']);
+
+const VIEW_TABS: ReadonlyArray<{ view: PortalView; label: string }> = [
+  { view: 'home', label: 'Home' },
+  { view: 'css', label: 'CSS Generator' },
+  { view: 'ide', label: 'Live IDE' },
+  { view: 'catalog', label: 'Marketplace' },
+  { view: 'library', label: 'Library' },
+];
+
+/** The view the address names: /dev/css-generator, /dev?tab=ide|catalog|library, else Home. */
+function readPortalView(): PortalView {
+  if (typeof window === 'undefined') return 'home';
+  if ((window.location.pathname || '').replace(/\/+$/, '') === '/dev/css-generator') return 'css';
   const tab = new URLSearchParams(window.location.search || '').get('tab');
-  return tab === 'ide' || tab === 'library' ? tab : 'catalog';
+  return tab === 'ide' || tab === 'library' || tab === 'catalog' ? tab : 'home';
 }
 
 export function DeveloperPortalPage() {
@@ -53,18 +65,28 @@ export function DeveloperPortalPage() {
     constructionBypassedPages,
   } = usePrizm();
 
-  const [activeView, setActiveView] = useState<PortalViewTab>(readInitialPortalView);
+  const [activeView, setActiveView] = useState<PortalView>(readPortalView);
   // Once opened, the IDE stays mounted (hidden) so switching tabs never re-initializes Monaco.
-  const [ideOpened, setIdeOpened] = useState<boolean>(() => readInitialPortalView() === 'ide');
+  const [ideOpened, setIdeOpened] = useState<boolean>(() => readPortalView() === 'ide');
   useEffect(() => {
     if (activeView === 'ide') setIdeOpened(true);
   }, [activeView]);
   const [loadedAsset, setLoadedAsset] = useState<LoadedPortalAsset | null>(null);
   const [catalogRefreshKey, setCatalogRefreshKey] = useState<number>(0);
   const handledReturnRef = useRef<boolean>(false);
+
+  const openView = useCallback((view: PortalView) => {
+    setActiveView(view);
+    const target = PORTAL_VIEW_PATH[view];
+    if (`${window.location.pathname}${window.location.search}` !== target) {
+      window.history?.pushState?.({ portalView: view }, '', target);
+    }
+    window.scrollTo?.({ top: 0 });
+  }, []);
   const previousUserIdRef = useRef<string | null>(null);
 
   const isProUser = hasProAccess(entitlements);
+  const isAccountView = ACCOUNT_VIEWS.has(activeView);
 
   // Reset loaded source asset and active workspace tab whenever account identity changes or signs out
   useEffect(() => {
@@ -73,22 +95,37 @@ export function DeveloperPortalPage() {
     if (prevUserId !== nextUserId) {
       previousUserIdRef.current = nextUserId;
       setLoadedAsset(null);
-      // Marketplace is the landing view; only an explicit ?tab=ide deep link starts in the IDE.
-      const initialTab = new URLSearchParams(window.location.search || '').get('tab');
-      const keepIdeTab =
-        Boolean(nextUserId) && prevUserId === null && !handledReturnRef.current && initialTab === 'ide';
-      setActiveView(keepIdeTab ? 'ide' : 'catalog');
+      // Signing in keeps the view the address names; switching accounts goes back to Home.
+      if (prevUserId !== null && nextUserId !== null) openView('home');
     }
   }, [user?.id]);
 
+  // Back and forward move between the portal's views.
+  useEffect(() => {
+    const onPop = () => setActiveView(readPortalView());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   // Set page title + the portal's own code-xml favicon for the standalone portal tab
   // (restored when leaving the portal so the Studio keeps the Prizm favicon).
+  // The portal renders outside AppShell's applySeoMeta, so each view sets its own title and address.
+  useEffect(() => {
+    applySeoMeta(
+      activeView === 'css'
+        ? SEO_PAGES['css-generator']
+        : {
+            title: 'Prizm Developer Portal: CSS Generator, Live IDE & Marketplace',
+            description:
+              'Export your palette as CSS, SCSS, Tailwind or JSON tokens, write code in a live editor, and buy components and templates.',
+            path: '/dev',
+            index: true,
+          }
+    );
+  }, [activeView]);
+
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'Prizm Developer Portal: Live Sandbox & Marketplace';
-    // The portal renders outside AppShell's applySeoMeta, so it points Google at its own address.
-    const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonical) canonical.href = 'https://prizmstudios.app/dev';
     const iconLink = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
     const previousIconHref = iconLink?.getAttribute('href') ?? null;
     if (iconLink) iconLink.setAttribute('href', '/developer-portal-favicon.svg');
@@ -103,20 +140,16 @@ export function DeveloperPortalPage() {
     if (handledReturnRef.current) return;
 
     const params = new URLSearchParams(window.location.search || '');
-    const tabParam = params.get('tab');
     const checkoutState = params.get('checkout');
     const itemId = params.get('item');
     const sessionId = params.get('session_id');
-
-    if (tabParam === 'catalog') {
-      setActiveView('catalog');
-    }
 
     if (checkoutState === 'success' && sessionId) {
       handledReturnRef.current = true;
       params.delete('checkout');
       params.delete('item');
       params.delete('session_id');
+      params.set('tab', 'catalog');
       const nextSearch = params.toString();
       const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
       window.history?.replaceState?.({}, '', nextUrl);
@@ -160,6 +193,7 @@ export function DeveloperPortalPage() {
       handledReturnRef.current = true;
       params.delete('checkout');
       params.delete('item');
+      params.set('tab', 'catalog');
       const nextSearch = params.toString();
       const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
       window.history?.replaceState?.({}, '', nextUrl);
@@ -196,8 +230,8 @@ export function DeveloperPortalPage() {
 
   const handleLoadInIde = useCallback((asset: LoadedPortalAsset) => {
     setLoadedAsset(asset);
-    setActiveView('ide');
-  }, []);
+    openView('ide');
+  }, [openView]);
 
   const handleClearLoadedAsset = useCallback(() => {
     setLoadedAsset(null);
@@ -297,55 +331,6 @@ export function DeveloperPortalPage() {
             </div>
           </div>
 
-          {/* Center: Authenticated View Switcher */}
-          {user && (
-            <nav
-              aria-label="Developer Portal Views"
-              className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-[var(--portal-surface-muted)] border border-[var(--portal-border)]"
-            >
-              <button
-                type="button"
-                onClick={() => setActiveView('catalog')}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
-                  activeView === 'catalog'
-                    ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] shadow-xs border border-[var(--portal-border)]'
-                    : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)]'
-}`}>
-                <Package size={14} className={activeView === 'catalog' ? 'text-[var(--portal-accent)]' : ''} />
-                <span>Developer marketplace</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveView('library')}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
-                  activeView === 'library'
-                    ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] shadow-xs border border-[var(--portal-border)]'
-                    : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)]'
-}`}>
-                <Library size={14} className={activeView === 'library' ? 'text-[var(--portal-accent)]' : ''} />
-                <span>Library</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveView('ide')}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
-                  activeView === 'ide'
-                    ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] shadow-xs border border-[var(--portal-border)]'
-                    : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)]'
-}`}>
-                <Code2 size={14} className={activeView === 'ide' ? 'text-[var(--portal-accent)]' : ''} />
-                <span>Live web & CSS IDE</span>
-                {loadedAsset && (
-                  <span className="px-1.5 py-0.5 rounded bg-[var(--portal-surface-muted)] text-[var(--portal-accent)] text-xs font-bold whitespace-nowrap">
-                    {loadedAsset.title}
-                  </span>
-                )}
-              </button>
-            </nav>
-          )}
-
           {/* Right: Plan Tier CTA & Account Identity */}
           <div className="flex items-center gap-2 shrink-0">
             {!backendStatus.checked && !user ? (
@@ -405,49 +390,50 @@ export function DeveloperPortalPage() {
           </div>
         </div>
 
-        {/* Mobile View Switcher Bar */}
-        {user && (
-          <div className="md:hidden border-t border-[var(--portal-border)] bg-[var(--portal-bg)] px-4 py-2 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveView('catalog')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
-                activeView === 'catalog'
-                  ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] border border-[var(--portal-border)] shadow-xs'
-                  : 'text-[var(--portal-muted)]'
-}`}>
-              <Package size={14} />
-              <span>Marketplace</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('library')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
-                activeView === 'library'
-                  ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] border border-[var(--portal-border)] shadow-xs'
-                  : 'text-[var(--portal-muted)]'
-}`}>
-              <Library size={14} />
-              <span>Library</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('ide')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
-                activeView === 'ide'
-                  ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] border border-[var(--portal-border)] shadow-xs'
-                  : 'text-[var(--portal-muted)]'
-}`}>
-              <Code2 size={14} />
-              <span>Live IDE</span>
-            </button>
-          </div>
-        )}
+        <nav aria-label="Developer Portal" className="border-t border-[var(--portal-border)]">
+          <ul className="max-w-[1600px] mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto">
+            {VIEW_TABS.map(({ view, label }) => {
+              const on = activeView === view;
+              return (
+                <li key={view} className="shrink-0">
+                  <a
+                    href={PORTAL_VIEW_PATH[view]}
+                    aria-current={on ? 'page' : undefined}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      openView(view);
+                    }}
+                    className={`inline-flex items-center gap-2 min-h-11 px-3 text-sm border-b-2 -mb-px whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
+                      on
+                        ? 'border-[var(--portal-accent)] text-[var(--portal-ink)] font-semibold'
+                        : 'border-transparent text-[var(--portal-muted)] hover:text-[var(--portal-ink)]'
+                    }`}
+                  >
+                    {label}
+                    {view === 'ide' && loadedAsset ? (
+                      <span className="text-xs text-[var(--portal-accent)] max-w-[10rem] truncate">{loadedAsset.title}</span>
+                    ) : null}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </header>
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col">
-        {!backendStatus.checked && !user ? (
+        {activeView === 'home' ? <DevPortalHome signedIn={Boolean(user)} onOpen={openView} /> : null}
+        {activeView === 'css' ? (
+          <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
+            <Suspense fallback={null}>
+              <CssGeneratorPage />
+            </Suspense>
+          </div>
+        ) : null}
+        {isAccountView && !user ? (
+          !backendStatus.checked ? (
           <div className="flex-1 flex items-center justify-center px-4 py-16">
             <div className="w-full max-w-md rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-8 text-center shadow-sm">
               <div className="mx-auto mb-4 w-12 h-12 rounded-[20%] bg-[var(--portal-surface-muted)] border border-[var(--portal-border)] flex items-center justify-center">
@@ -461,12 +447,12 @@ export function DeveloperPortalPage() {
               </p>
             </div>
           </div>
-        ) : !user ? (
+          ) : (
           /* Account Required Gate (Zero IDE / Marketplace interaction for signed-out visitors) */
           <section className="flex-1 flex items-center justify-center px-4 py-12 sm:py-16">
             <div className="w-full max-w-xl">
               <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--portal-ink)]">
-                Sign in to use the developer portal
+                Sign in to use the {VIEW_TABS.find((t) => t.view === activeView)?.label}
               </h1>
               <p className="mt-3 text-base leading-relaxed text-[var(--portal-muted)]">
                 The code editor is free with any Prizm account. Components, templates, snippets and CLI tools
@@ -490,9 +476,10 @@ export function DeveloperPortalPage() {
               </div>
             </div>
           </section>
-        ) : (
-          /* Signed-in Standalone Daylight Workspace */
-          <div className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+          )
+        ) : null}
+        {user ? (
+          <div className={isAccountView ? 'flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5' : 'hidden'}>
             {ideOpened && (
               <div className={activeView === 'ide' ? 'block' : 'hidden'}>
                 <Suspense fallback={<IdeWorkspaceSkeleton />}>
@@ -520,7 +507,7 @@ export function DeveloperPortalPage() {
               />
             </div>
           </div>
-        )}
+        ) : null}
       </main>
     </div>
   );

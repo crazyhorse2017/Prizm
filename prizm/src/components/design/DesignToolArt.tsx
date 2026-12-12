@@ -164,3 +164,22 @@ export function GradientGeneratorArt() {
   );
 }
 
+
+/** Swatch files leaving for other apps: two sheets behind a swatch card, and a download mark. */
+export function PaletteExportArt() {
+  const fold = 'M150 8h-56v96h76V28z';
+  return (
+    <Art>
+      <rect x={74} y={14} width={76} height={92} fill={TRACK} stroke={EDGE} strokeWidth={1} transform="rotate(-10 112 60)" />
+      <rect x={82} y={10} width={76} height={92} fill={PAPER} stroke={EDGE} strokeWidth={1} transform="rotate(-4 120 56)" />
+      <path d={fold} fill={PAPER} stroke={EDGE} strokeWidth={1} />
+      <path d="M150 8v20h20" fill={TRACK} stroke={EDGE} strokeWidth={1} strokeLinejoin="round" />
+      {[...RAINBOW, VIOLET].map((c, i) => (
+        <rect key={i} x={104 + (i % 2) * 28} y={34 + Math.floor(i / 2) * 20} width={24} height={16} fill={c} stroke={EDGE} strokeWidth={0.75} />
+      ))}
+      <circle cx={174} cy={90} r={15} fill={FIELD} stroke={PAPER} strokeWidth={2.5} />
+      <circle cx={174} cy={90} r={16.5} fill="none" stroke={EDGE} strokeWidth={0.75} />
+      <path d="M174 82v14M168 90.5l6 6 6-6" fill="none" stroke={PAPER} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+    </Art>
+  );
+}

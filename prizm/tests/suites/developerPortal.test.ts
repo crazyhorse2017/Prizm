@@ -11,6 +11,8 @@ import {
   normalizeDraftFiles,
 } from '../../src/pages/developer-portal/defaultIdeTemplates.ts';
 import type { PortalCatalogItemSummary, PortalIdeDraft } from '../../src/types/prizm.ts';
+import { IDE_LANGUAGES } from '../../src/data/ideLanguages.ts';
+import { EXTRA_LANGUAGE_IDS } from '../../src/pages/developer-portal/monacoExtraLanguages.ts';
 import { PORTAL_CATALOG_ITEMS } from '../../src/worker/portalCatalog.ts';
 import {
   MARKETPLACE_CATEGORIES,
@@ -274,6 +276,17 @@ function isAllowedPrice(item: { id: string; category: string; priceCents: number
 }
 
 export function register(test: any, assert: any): void {
+  test('Any language mode: 52 languages, one file name each, and a code draft keeps exactly one file', () => {
+    assert.equal(IDE_LANGUAGES.length, 52);
+    assert.equal(new Set(IDE_LANGUAGES.map((l) => l.file)).size, 52);
+    assert.equal(new Set(IDE_LANGUAGES.map((l) => l.id)).size, 52);
+    // Monaco 0.52 ships these; everything else must have a tokenizer of ours.
+    const builtIn = new Set('javascript typescript html css php dart python java csharp go ruby kotlin swift rust cpp c objective-c sql pgsql graphql cypher r julia elixir scala clojure fsharp shell powershell lua perl sol hcl yaml json vb'.split(' '));
+    for (const l of IDE_LANGUAGES) assert.ok(builtIn.has(l.monaco) || EXTRA_LANGUAGE_IDS.includes(l.monaco), l.id);
+    assert.deepEqual(normalizeDraftFiles('code', { 'main.py': 'print(1)', 'main.rs': 'x' }), { 'main.py': 'print(1)' });
+    assert.deepEqual(Object.keys(normalizeDraftFiles('code', { 'evil.exe': 'x' })), ['main.js']);
+  });
+
   test('marketplace catalog has exactly 120 unique products, 15 per category, linked only to real bundles', () => {
     assert.equal(MARKETPLACE_PRODUCTS.length, 120);
     assert.equal(MARKETPLACE_CATEGORIES.length, 8);

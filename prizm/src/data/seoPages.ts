@@ -62,6 +62,13 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     path: '/design/palette-grader',
     index: true,
   },
+  'palette-export': {
+    title: 'Export a Palette to ASE, Procreate, Sketch — Prizm',
+    description:
+      'Export a color palette as Adobe Swatch Exchange, Photoshop .aco, Procreate or Sketch swatches, an SVG or PDF sheet, or as CSS, Sass, Tailwind and tokens.',
+    path: '/design/export',
+    index: true,
+  },
   pairing: {
     title: 'Color Combination Finder: Colors That Go Together — Prizm',
     description:

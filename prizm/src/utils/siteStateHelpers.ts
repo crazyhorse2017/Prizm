@@ -284,6 +284,7 @@ export const CONSTRUCTION_ROUTE_OPTIONS: ConstructionRouteOption[] = [
   { id: 'design-preview', label: 'Design Preview', group: 'Analyze & Export' },
   { id: 'design-home', label: 'Design Studio home', group: 'Analyze & Export' },
   { id: 'palette-grader', label: 'Palette Grader', group: 'Analyze & Export' },
+  { id: 'palette-export', label: 'Palette Export', group: 'Analyze & Export' },
   { id: 'css-generator', label: 'CSS Generator', group: 'Analyze & Export' },
   { id: 'prizm-ai', label: 'Prizm AI Studio', group: 'Analyze & Export' },
   { id: 'profile', label: 'Profile', group: 'Account' },

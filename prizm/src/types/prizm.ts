@@ -41,7 +41,11 @@ export type PlanTier =
   | 'owner';
 export type BillingInterval = 'none' | 'month' | 'year' | 'one_time';
 export type TierGroup = 'free' | 'plus' | 'pro' | 'owner';
-export type ExportFormat = 'png' | 'css' | 'scss' | 'tailwind' | 'json' | 'txt' | 'bundle';
+export type ExportFormat =
+  | 'png' | 'css' | 'svg'
+  | 'scss' | 'tailwind' | 'less' | 'stylus' | 'tailwind3' | 'cssinjs' | 'cssmodules'
+  | 'ase' | 'aco' | 'sketch' | 'procreate' | 'pdf'
+  | 'json' | 'txt' | 'bundle' | 'styledictionary' | 'tokensstudio';
 export type PaymentMethodType = 'card' | 'paypal' | 'apple_pay' | 'google_pay' | 'link' | 'cashapp' | 'cash_app';
 export type GradientSpace = 'oklch' | 'lab' | 'srgb';
 export type GradientType = 'linear' | 'radial' | 'conic';
@@ -65,6 +69,7 @@ export type RouteId =
   | 'color-home'
   | 'design-home'
   | 'palette-grader'
+  | 'palette-export'
   | 'css-generator'
   | 'prizm-ai'
   | 'updates'
@@ -1011,7 +1016,7 @@ export type PortalCategory =
   | 'extension'
   | 'asset';
 
-export type PortalIdeDraftMode = 'web' | 'stylesheet';
+export type PortalIdeDraftMode = 'web' | 'stylesheet' | 'code';
 
 export interface PortalCatalogItemSummary {
   id: string;

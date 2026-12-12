@@ -42,6 +42,7 @@ const PAGE_LOADERS = {
   colorHome: () => import('./pages/ColorHomePage.tsx').then((m) => ({ default: m.ColorHomePage })),
   designHome: () => import('./pages/DesignHomePage.tsx').then((m) => ({ default: m.DesignHomePage })),
   paletteGrader: () => import('./pages/PaletteGraderPage.tsx').then((m) => ({ default: m.PaletteGraderPage })),
+  paletteExport: () => import('./pages/PaletteExportPage.tsx').then((m) => ({ default: m.PaletteExportPage })),
   explorer: () => import('./pages/ColorExplorerPage.tsx').then((m) => ({ default: m.ColorExplorerPage })),
   harmony: () => import('./pages/ColorHarmonyPage.tsx').then((m) => ({ default: m.ColorHarmonyPage })),
   pairing: () => import('./pages/ColorPairingPage.tsx').then((m) => ({ default: m.ColorPairingPage })),
@@ -55,7 +56,6 @@ const PAGE_LOADERS = {
   photoEditor: () => import('./pages/PhotoEditorPage.tsx').then((m) => ({ default: m.PhotoEditorPage })),
   contrast: () => import('./pages/ContrastCheckerPage.tsx').then((m) => ({ default: m.ContrastCheckerPage })),
   designPreview: () => import('./pages/DesignPreviewPage.tsx').then((m) => ({ default: m.DesignPreviewPage })),
-  cssGenerator: () => import('./pages/CssGeneratorPage.tsx').then((m) => ({ default: m.CssGeneratorPage })),
   feed: () => import('./pages/FeedPage.tsx').then((m) => ({ default: m.FeedPage })),
   messages: () => import('./pages/MessagesPage.tsx').then((m) => ({ default: m.MessagesPage })),
   updates: () => import('./pages/UpdatesPage.tsx').then((m) => ({ default: m.UpdatesPage })),
@@ -76,6 +76,7 @@ const PAGE_LOADERS = {
 const ColorHomePage = lazy(PAGE_LOADERS.colorHome);
 const DesignHomePage = lazy(PAGE_LOADERS.designHome);
 const PaletteGraderPage = lazy(PAGE_LOADERS.paletteGrader);
+const PaletteExportPage = lazy(PAGE_LOADERS.paletteExport);
 const ColorExplorerPage = lazy(PAGE_LOADERS.explorer);
 const ColorHarmonyPage = lazy(PAGE_LOADERS.harmony);
 const ColorPairingPage = lazy(PAGE_LOADERS.pairing);
@@ -89,7 +90,6 @@ const ImageEyedropperPage = lazy(PAGE_LOADERS.eyedropper);
 const PhotoEditorPage = lazy(PAGE_LOADERS.photoEditor);
 const ContrastCheckerPage = lazy(PAGE_LOADERS.contrast);
 const DesignPreviewPage = lazy(PAGE_LOADERS.designPreview);
-const CssGeneratorPage = lazy(PAGE_LOADERS.cssGenerator);
 const FeedPage = lazy(PAGE_LOADERS.feed);
 const MessagesPage = lazy(PAGE_LOADERS.messages);
 const UpdatesPage = lazy(PAGE_LOADERS.updates);
@@ -255,8 +255,8 @@ function PageSwitch({ currentPage }: { currentPage: string }) {
       return <DesignHomePage />;
     case 'palette-grader':
       return <PaletteGraderPage />;
-    case 'css-generator':
-      return <CssGeneratorPage />;
+    case 'palette-export':
+      return <PaletteExportPage />;
     case 'feed':
       return <FeedPage />;
     case 'messages':
@@ -308,6 +308,7 @@ const PAGE_TITLES: Record<string, string> = {
   'color-home': 'Prizm Color',
   'design-home': 'Design Studio',
   'palette-grader': 'Palette Grader',
+  'palette-export': 'Palette Export',
   'css-generator': 'CSS Generator',
   feed: 'Community Feed',
   messages: 'Messages — Prizm',
@@ -402,8 +403,9 @@ function AppShell() {
           filter: isScreenCvdActive ? 'url(#prizm-cvd-screen-filter)' : undefined,
         }}
       >
-        {/* Horizontal topbar: categorized mega menus, account menu, compact nav below desktop */}
-        <Topbar />
+        {/* Horizontal topbar: categorized mega menus, account menu, compact nav below desktop. The landing
+            page has none: its body links to each product. */}
+        {currentPage === 'home' && isFullSheetPage ? null : <Topbar />}
 
         {/* Same max width and side padding as the topbar so content lines up with the navigation.
             Full-sheet pages (the home page) run edge to edge and set their own container. */}

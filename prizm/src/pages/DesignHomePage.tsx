@@ -4,6 +4,7 @@ import {
   ContrastCheckerArt,
   DesignPreviewArt,
   GradientGeneratorArt,
+  PaletteExportArt,
   PaletteGraderArt,
   PhotoEditorArt,
 } from '../components/design/DesignToolArt.tsx';
@@ -25,6 +26,7 @@ const CHECK: ReadonlyArray<Tool> = [
 const MAKE: ReadonlyArray<Tool> = [
   { id: 'gradient-generator', name: 'Gradient Generator', job: 'Blend colors into CSS gradients.', art: <GradientGeneratorArt /> },
   { id: 'photo-editor', name: 'Photo Editor', job: 'Adjust photos and add filters and effects.', art: <PhotoEditorArt /> },
+  { id: 'palette-export', name: 'Palette Export', job: 'Swatch files for Adobe, Sketch and Procreate, or code.', art: <PaletteExportArt /> },
 ];
 
 function ToolTile({ tool, onGo }: { tool: Tool; onGo: (page: string) => (e: MouseEvent<HTMLAnchorElement>) => void }) {

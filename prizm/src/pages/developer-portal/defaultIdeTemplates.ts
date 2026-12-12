@@ -1,5 +1,11 @@
 import type { PortalIdeDraft, PortalIdeDraftMode } from '../../types/prizm.ts';
 import { SANDBOX_FORM_SHIM } from '../../utils/sandboxForms.ts';
+import { DEFAULT_IDE_LANGUAGE, IDE_LANGUAGE_FILES } from '../../data/ideLanguages.ts';
+
+/** "Any language" mode holds one file, named for its language (data/ideLanguages.ts). */
+export const DEFAULT_CODE_FILES: Readonly<Record<string, string>> = Object.freeze({
+  [DEFAULT_IDE_LANGUAGE.file]: DEFAULT_IDE_LANGUAGE.starter,
+});
 
 export const WEB_FILE_KEYS = ['index.html', 'styles.css', 'app.js'] as const;
 export const STYLESHEET_FILE_KEYS = ['tokens.css', 'tokens.scss', 'tailwind.css'] as const;
@@ -351,6 +357,10 @@ export function normalizeDraftFiles(
   files?: Record<string, unknown> | null
 ): Record<string, string> {
   const input = files && typeof files === 'object' && !Array.isArray(files) ? files : {};
+  if (mode === 'code') {
+    const key = Object.keys(input).find((k) => IDE_LANGUAGE_FILES.has(k) && typeof input[k] === 'string');
+    return key ? { [key]: input[key] as string } : { ...DEFAULT_CODE_FILES };
+  }
   const defaults = mode === 'stylesheet' ? DEFAULT_STYLESHEET_FILES : DEFAULT_WEB_FILES;
   const keys = mode === 'stylesheet' ? STYLESHEET_FILE_KEYS : WEB_FILE_KEYS;
 
@@ -636,7 +646,7 @@ function isValidDraftCandidate(candidate: unknown): candidate is PortalIdeDraft 
     return false;
   }
   const d = candidate as Record<string, any>;
-  if (d.mode !== 'web' && d.mode !== 'stylesheet') {
+  if (d.mode !== 'web' && d.mode !== 'stylesheet' && d.mode !== 'code') {
     return false;
   }
   if (!d.files || typeof d.files !== 'object' || Array.isArray(d.files)) {

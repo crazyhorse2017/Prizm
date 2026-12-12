@@ -308,7 +308,7 @@ Above the range is a warning, not an automatic fail.
 - **Fixed:** `/developer-portal` opens the portal again locally (a slip from step 1; live it was covered by the redirect).
 - **Not done:** `color-home` isn't in the admin page-lock list.
 
-## 14. Build step 4 done (2026-12-12, uncommitted)
+## 14. Build step 4 done (2026-12-12, pushed as 5c5d083)
 
 - **Engine:** `src/utils/paletteGrader.ts` (`gradePaletteFull`, `guessGradeRoles`, the weights table from section 5). Palette Maker's `gradePalette` in `colorMath.ts` is now a thin call to it with purpose General and guessed roles, so both pages give the same total. The category id `interface` was renamed `controls`, because the test runner's type stripper reads an `interface:` key as a declaration.
 - **Tests:** a new `paletteGrader` suite (9 tests). `colorMath` was updated: Coolors ocean and forest now grade C 73, because no label reads on their primary at 4.5:1.
@@ -316,3 +316,18 @@ Above the range is a warning, not an automatic fail.
 - **`/design`** (`DesignHomePage.tsx`): "Check your colors" (Palette Grader, Contrast Checker, Design Preview) and "Make something with them" (Gradient Generator, Photo Editor), with fixed-color drawings in `components/design/DesignToolArt.tsx`. They reuse `Art` and the colors that are now exported from `components/color/ToolArt.tsx`.
 - **Palette Maker:** the grade shows the four groups (Contrast, Distinction, Structure, Fit) with bars and links to the full grade. "How the grade works" describes the new groups.
 - **Registration:** both pages are in PrizmContext, App, seoPages, the sitemap, the topbar (Design Studio gets an "All of Design Studio" home link and a Palette Grader item) and the admin page-lock list (`color-home` too). Route count is 32, SEO entries 33, lock options 26.
+
+## 15. Build step 5 done (2026-12-12, uncommitted)
+
+- **`/dev` has a home view** (`developer-portal/DevPortalHome.tsx`) listing the CSS Generator, Live IDE, Marketplace and Library, with fixed-color drawings in `components/dev/DevToolArt.tsx`. Signed-out visitors see it too; the three account tools say "Needs an account".
+- **The CSS Generator moved into the portal** at `/dev/css-generator`, in the portal's light theme. It's open to everyone, as before. The Studio no longer renders it (route count 31). `navigate('css-generator')` and `navigate('developer-portal')` load the portal as a page.
+- **Portal views are addresses:** Home `/dev`, `/dev/css-generator`, `/dev?tab=ide|catalog|library`. A tab strip shows all five to everyone and scrolls on phones; Back and Forward move between views. Each view sets its own title and canonical. Checkout returns land on `?tab=catalog`.
+- **Studio links:** the Developer menu gets "All of the Developer Portal" (same tab), replacing the old "Opens in a new tab" entry. The footer's portal link stops opening a new tab.
+- **`verify_repo.py`** accepts `navigate()` to the two portal targets.
+- **Not checked:** the signed-in views (IDE, Marketplace, Library) locally, because the dev server has no account. Check them on the live site.
+
+## 16. Review feedback before step 6 (2026-12-12, not pushed)
+
+- Landing page: the owner's three images (`public/product-art/*.webp`) replace the screenshots; `/` renders no topbar, so the product links live only in the body.
+- Exports: `utils/paletteFormats.ts` adds Less, Stylus, Tailwind v3 config, CSS-in-JS, CSS Modules, Style Dictionary, Tokens Studio, and design files (SVG, PDF, ASE, ACO, Sketch, Procreate). `components/export/PaletteExports.tsx` shows them all, at `/dev/css-generator` (code first) and the new Design Studio page `/design/export` (`palette-export`, design files first). Gating in `plans.ts`: SVG free; the other code formats and design files Plus; Style Dictionary and Tokens Studio Pro, with W3C JSON and the bundle.
+- IDE: a third mode, "Any language" (`code`), holds one file in one of 52 languages (`data/ideLanguages.ts`); the Worker allows only those file names and exactly one file. 13 languages Monaco lacks get Monarch tokenizers in `pages/developer-portal/monacoExtraLanguages.ts`. It highlights and edits; it doesn't run code.

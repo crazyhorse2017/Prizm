@@ -2,7 +2,6 @@ import type { MouseEvent } from 'react';
 import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
 import { PLAN_CATALOG } from '../utils/plans.ts';
 import type { PlanDefinition } from '../utils/plans.ts';
-import { PRIZM_SCREENSHOTS, screenshotUrl } from '../data/screenshots.ts';
 import PrismLight from '../components/PrismLight.tsx';
 
 /*
@@ -15,14 +14,15 @@ import PrismLight from '../components/PrismLight.tsx';
 
 const HERO = `${import.meta.env.BASE_URL}prizm-hero`;
 
-const shot = (file: string) => PRIZM_SCREENSHOTS.find((s) => s.file === file);
+const ART = `${import.meta.env.BASE_URL}product-art`;
 
 const PRODUCTS: ReadonlyArray<{
   name: string;
   href: string;
   job: string;
   tools: string[];
-  screen: string;
+  art: string;
+  alt: string;
   band: string;
 }> = [
   {
@@ -30,7 +30,8 @@ const PRODUCTS: ReadonlyArray<{
     href: '/color',
     job: 'Find colors, build palettes and keep the ones you like.',
     tools: ['Palette Maker', 'Quick Create', 'Image Eyedropper', 'Color Explorer', 'Harmony', 'Pairing', 'Catalog', 'Color of the Day'],
-    screen: 'palette-maker-1.webp',
+    art: 'prizm-color.webp',
+    alt: 'Prizm Color: swatches, tint ramps and contrast readouts laid out on a grid',
     band: 'var(--color-spectrum-1)',
   },
   {
@@ -38,7 +39,8 @@ const PRODUCTS: ReadonlyArray<{
     href: '/design',
     job: 'Put a palette to work: on photos, in gradients, on a real layout, at a readable contrast.',
     tools: ['Photo Editor', 'Gradient Generator', 'Contrast Checker', 'Design Preview'],
-    screen: 'contrast-checker-1.webp',
+    art: 'design-studio.webp',
+    alt: 'Design Studio: green and teal layout blocks on a grid, marked with contrast ratios',
     band: 'var(--color-spectrum-4)',
   },
   {
@@ -46,7 +48,8 @@ const PRODUCTS: ReadonlyArray<{
     href: '/dev',
     job: 'Turn colors into code, and find components and templates ready to drop in.',
     tools: ['CSS Generator', 'Code editor', 'Marketplace'],
-    screen: 'css-generator-1.webp',
+    art: 'developer-portal.webp',
+    alt: 'Developer Portal: a palette as color blocks beside a CSS variable and token panels',
     band: 'var(--color-spectrum-5)',
   },
 ];
@@ -86,35 +89,30 @@ export function HomePage() {
       />
 
       {/* 2. The three products, each a band of the light the hero splits. */}
-      {PRODUCTS.map((p, i) => {
-        const screen = shot(p.screen);
-        return (
-          <section
-            key={p.href}
-            className={`hm-product${i % 2 ? ' hm-product--flip' : ''}`}
-            style={{ ['--hm-band' as string]: p.band }}
-            aria-labelledby={`hm-product-${i}`}
-          >
-            <div className="hm-container hm-cols">
-              <div className="hm-product__text">
-                <h2 id={`hm-product-${i}`}>{p.name}</h2>
-                <p className="hm-product__job">{p.job}</p>
-                <p className="hm-product__tools">{p.tools.join(', ')}</p>
-                <a className="hm-btn hm-btn--primary" href={p.href}>
-                  Open {p.name}
-                </a>
-              </div>
-              {screen ? (
-                <figure className="hm-shot hm-product__shot">
-                  <div className="hm-shot__frame">
-                    <img src={screenshotUrl(screen.file)} alt={screen.alt} width={1920} height={1080} loading="lazy" decoding="async" />
-                  </div>
-                </figure>
-              ) : null}
+      {PRODUCTS.map((p, i) => (
+        <section
+          key={p.href}
+          className={`hm-product${i % 2 ? ' hm-product--flip' : ''}`}
+          style={{ ['--hm-band' as string]: p.band }}
+          aria-labelledby={`hm-product-${i}`}
+        >
+          <div className="hm-container hm-cols">
+            <div className="hm-product__text">
+              <h2 id={`hm-product-${i}`}>{p.name}</h2>
+              <p className="hm-product__job">{p.job}</p>
+              <p className="hm-product__tools">{p.tools.join(', ')}</p>
+              <a className="hm-btn hm-btn--primary" href={p.href}>
+                Open {p.name}
+              </a>
             </div>
-          </section>
-        );
-      })}
+            <figure className="hm-shot hm-product__shot">
+              <div className="hm-shot__frame">
+                <img src={`${ART}/${p.art}`} alt={p.alt} width={1344} height={756} loading="lazy" decoding="async" />
+              </div>
+            </figure>
+          </div>
+        </section>
+      ))}
 
       {/* 3. One account across all three. */}
       <section className="hm-account" aria-labelledby="hm-account-title">

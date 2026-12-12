@@ -26,9 +26,11 @@ export const ADMIN_PERMISSION_KEYS: readonly AdminPermissionKey[] = [
   'site_controls',
 ];
 
-const FREE_EXPORT_FORMATS = new Set(['png', 'css']);
-const PLUS_EXPORT_FORMATS = new Set(['scss', 'tailwind']);
-const PRO_ONLY_EXPORT_FORMATS = new Set(['json', 'txt', 'bundle']);
+const FREE_EXPORT_FORMATS = new Set(['png', 'css', 'svg']);
+// Plus: other stylesheet languages and the design-app swatch files.
+const PLUS_EXPORT_FORMATS = new Set(['scss', 'tailwind', 'less', 'stylus', 'tailwind3', 'cssinjs', 'cssmodules', 'ase', 'aco', 'sketch', 'procreate', 'pdf']);
+// Pro: the token JSON formats and the full bundle.
+const PRO_ONLY_EXPORT_FORMATS = new Set(['json', 'txt', 'bundle', 'styledictionary', 'tokensstudio']);
 
 const RECURRING_TIERS = new Set<string>([
   'plus_monthly',
@@ -772,9 +774,9 @@ export function resolveUserIdentitySummary(
 
 /**
  * Determine whether the given tier permits exporting in the requested format.
- * Free: png, css
- * Plus: png, css, scss, tailwind
- * Pro, Moderator & Owner/Admin: png, css, scss, tailwind, json, txt, bundle
+ * Free: png, css, svg
+ * Plus: adds scss, less, stylus, tailwind (v4 and v3), CSS-in-JS, CSS Modules, ase, aco, sketch, procreate, pdf
+ * Pro, Moderator & Owner/Admin: everything, adding W3C json, Style Dictionary, Tokens Studio, txt, bundle
  */
 export function canUseExportFormat(
   tier: string | PlanTier,

@@ -1229,7 +1229,9 @@ def verify_source_modules():
         text = f.read_text(encoding="utf-8")
         rel_path = f.relative_to(ROOT)
         for target_route in re.findall(r"\bnavigate\s*\(\s*'([a-z-]+)'\s*\)", text):
-            assert target_route in app_routes, f"Unknown navigate('{target_route}') route in {rel_path}"
+            # The Developer Portal renders outside App's switch; navigate() loads it as a page.
+            portal_routes = {"css-generator", "developer-portal"}
+            assert target_route in app_routes or target_route in portal_routes, f"Unknown navigate('{target_route}') route in {rel_path}"
 
         # Verify every PascalCase JSX tag <Foo in .tsx is imported or locally declared
         if f.suffix == ".tsx":
