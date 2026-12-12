@@ -132,7 +132,6 @@ export const LEARNING_GROUPS: readonly CreditGroup[] = [
     title: 'Writing',
     links: [
       ['Wikipedia: Signs of AI writing', 'https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing'],
-      ['QuillBot on AI writing', 'https://quillbot.com/blog/ai-writing-tools/avoid-ai-detection/'],
     ],
   },
 ];
