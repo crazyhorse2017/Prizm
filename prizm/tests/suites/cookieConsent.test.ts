@@ -1,3 +1,4 @@
+import { readWorkingPalette, writeWorkingPalette } from '../../src/utils/workingPalette.ts';
 import {
   acceptAllCookies,
   declineCookies,
@@ -52,6 +53,15 @@ function createMockStorage(initial = {}) {
 }
 
 export function register(test: any, assert: any): void {
+  test('working palette carries over a page load only for the same owner', () => {
+    const data: Record<string, string> = {};
+    const mem: any = { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => { data[k] = v; } };
+    writeWorkingPalette('user-1', { color: '#8b75c9', palette: ['#111111', '#eeeeee'] }, mem);
+    assert.deepEqual(readWorkingPalette('user-1', mem), { color: '#8B75C9', palette: ['#111111', '#EEEEEE'] });
+    assert.equal(readWorkingPalette('user-2', mem), null);
+    assert.equal(readWorkingPalette('guest', mem), null);
+  });
+
   test('Google Tag Manager consent follows the cookie banner (analytics only when accepted, never ads)', () => {
     const w = window as any;
     const realGtag = w.gtag;

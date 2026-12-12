@@ -11,10 +11,15 @@ import {
 export function ContrastCheckerPage() {
   const { activeColor, openColorPicker } = usePrizm();
 
-  const [fg, setFg] = useState('#0F172A');
-  const [bg, setBg] = useState(activeColor || '#181F2E');
-  const [fgDraft, setFgDraft] = useState('#0F172A');
-  const [bgDraft, setBgDraft] = useState(activeColor || '#181F2E');
+  // Color Pairing's "Check in Design Studio" sends its pair as ?fg=&bg=.
+  const [start] = useState(() => {
+    const q = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+    return { fg: normalizeHex(q.get('fg')) || '#0F172A', bg: normalizeHex(q.get('bg')) || activeColor || '#181F2E' };
+  });
+  const [fg, setFg] = useState(start.fg);
+  const [bg, setBg] = useState(start.bg);
+  const [fgDraft, setFgDraft] = useState(start.fg);
+  const [bgDraft, setBgDraft] = useState(start.bg);
 
   const ratio = useMemo(() => contrastRatio(fg, bg), [fg, bg]);
   const pct = Math.min(100, Math.round(((ratio - 1) / 20) * 100));

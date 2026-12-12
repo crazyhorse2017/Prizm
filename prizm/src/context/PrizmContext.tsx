@@ -56,6 +56,7 @@ import {
   reopenCookieBanner as reopenCookieBannerUtil,
   DEFAULT_GUEST_STATE,
 } from '../utils/cookieConsent.ts';
+import { readWorkingPalette, writeWorkingPalette } from '../utils/workingPalette.ts';
 import { readSessionHint, writeSessionHint, clearSessionHint } from '../utils/sessionHint.ts';
 import { getTierEntitlements, canUseExportFormat } from '../utils/plans.ts';
 import { resolveKeyboardShortcut } from '../utils/keyboardShortcuts.ts';
@@ -492,8 +493,10 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     }
     return resolveViewedUsernameFromLocation(window.location.pathname);
   });
-  const [activeColor, setActiveColorState] = useState<string>(initialGuest.activeColor);
-  const [activePalette, setActivePaletteState] = useState<string[]>(initialGuest.activePalette);
+  // A guest's working palette from earlier in this tab wins over the saved guest defaults.
+  const [initialWorking] = useState(() => readWorkingPalette('guest'));
+  const [activeColor, setActiveColorState] = useState<string>(initialWorking?.color || initialGuest.activeColor);
+  const [activePalette, setActivePaletteState] = useState<string[]>(initialWorking?.palette || initialGuest.activePalette);
   const [paletteColorNames, setPaletteColorNamesState] = useState<string[]>(
     initialGuest.paletteColorNames || []
   );
@@ -511,6 +514,9 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   );
   const [sessionRestoring, setSessionRestoring] = useState<boolean>(() => Boolean(initialSessionHint));
   const previousUserIdRef = useRef<string | null>(null);
+  // Whose working palette this tab is keeping: null until the session is known, so nothing is
+  // written under the wrong owner while it loads.
+  const workingOwnerRef = useRef<string | null>(null);
 
   // Cookie Consent State
   const [cookieConsent, setCookieConsent] = useState<CookieConsentState>(() => getCookieConsent());
@@ -745,6 +751,12 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     setCookieBannerOpen(false);
   }, []);
 
+  // Keep this tab's working color and palette for the next full page load (Studio <-> portal).
+  useEffect(() => {
+    const owner = workingOwnerRef.current;
+    if (owner) writeWorkingPalette(owner, { color: activeColor, palette: activePalette });
+  }, [activeColor, activePalette, user]);
+
   // Persist guest state locally ONLY in unauthenticated Guest Mode when allowed by cookie consent
   useEffect(() => {
     if (!backendStatus.checked || user) return;
@@ -887,6 +899,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       );
       const nextUser = isAuthenticated ? bundle!.user! : null;
       const nextUserId = nextUser?.id ?? null;
+      workingOwnerRef.current = nextUserId || 'guest';
 
       if (bundle?.siteStatus) {
         setSiteStatus({ ...DEFAULT_SITE_STATUS, ...bundle.siteStatus });
@@ -931,8 +944,11 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
 
       if (isAccountTransition) {
         clearGuestStateStorage();
-        setActiveColorState(DEFAULT_ACTIVE_COLOR);
-        setActivePaletteState([...DEFAULT_ACTIVE_PALETTE]);
+        // A page load of the same account (e.g. Studio to Developer Portal) keeps the palette it was
+        // working with; a different account, or signing in fresh, starts from the defaults.
+        const kept = opts?.forceReset ? null : readWorkingPalette(nextUserId || 'guest');
+        setActiveColorState(kept?.color || DEFAULT_ACTIVE_COLOR);
+        setActivePaletteState(kept ? kept.palette : [...DEFAULT_ACTIVE_PALETTE]);
       }
 
       setUser(nextUser);

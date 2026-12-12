@@ -8,6 +8,7 @@ import {
   PaletteGraderArt,
   PhotoEditorArt,
 } from '../components/design/DesignToolArt.tsx';
+import { SavedShelf } from '../components/saved/SavedShelf.tsx';
 
 /*
  * /design, Design Studio's home page: tools for putting colors to work, sorted by whether the
@@ -101,14 +102,16 @@ export function DesignHomePage() {
         <h2 id="design-home-make" className="text-xl font-semibold text-[var(--text)] mb-4">
           Make something with them
         </h2>
-        <ul className="grid gap-4 grid-cols-1 sm:grid-cols-2">
-          {MAKE.map((tool) => (
-            <li key={tool.id} className="min-w-0">
+        <ul className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          {MAKE.map((tool, i) => (
+            <li key={tool.id} className={`min-w-0 ${i === MAKE.length - 1 ? 'sm:col-span-2 lg:col-span-1' : ''}`}>
               <ToolTile tool={tool} onGo={go} />
             </li>
           ))}
         </ul>
       </section>
+
+      <SavedShelf />
     </div>
   );
 }

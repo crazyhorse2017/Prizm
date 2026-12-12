@@ -135,8 +135,9 @@ const SECTIONS: readonly LegalSection[] = [
         <LegalList
           items={[
             <>
-              <LegalTerm>Essential:</LegalTerm> a secure sign-in cookie keeps you logged in, and your cookie choice
-              is remembered. These are always on.
+              <LegalTerm>Essential:</LegalTerm> a secure sign-in cookie keeps you logged in, your cookie choice is
+              remembered, and the color and palette you're working with are kept for the open tab so they follow you
+              between Prizm's pages. These are always on.
             </>,
             <>
               <LegalTerm>Preferences:</LegalTerm> your theme, accent color, and similar settings saved on your device.

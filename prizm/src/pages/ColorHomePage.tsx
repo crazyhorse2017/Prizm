@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
+import { SavedShelf } from '../components/saved/SavedShelf.tsx';
 import {
   ColorExplorerArt,
   ColorHarmonyArt,
@@ -98,6 +99,8 @@ export function ColorHomePage() {
           ))}
         </ul>
       </section>
+
+      <SavedShelf />
 
       <section aria-labelledby="color-home-elsewhere">
         <h2 id="color-home-elsewhere" className="text-xl font-semibold text-[var(--text)] mb-4">

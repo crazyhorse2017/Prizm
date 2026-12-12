@@ -331,3 +331,12 @@ Above the range is a warning, not an automatic fail.
 - Landing page: the owner's three images (`public/product-art/*.webp`) replace the screenshots; `/` renders no topbar, so the product links live only in the body.
 - Exports: `utils/paletteFormats.ts` adds Less, Stylus, Tailwind v3 config, CSS-in-JS, CSS Modules, Style Dictionary, Tokens Studio, and design files (SVG, PDF, ASE, ACO, Sketch, Procreate). `components/export/PaletteExports.tsx` shows them all, at `/dev/css-generator` (code first) and the new Design Studio page `/design/export` (`palette-export`, design files first). Gating in `plans.ts`: SVG free; the other code formats and design files Plus; Style Dictionary and Tokens Studio Pro, with W3C JSON and the bundle.
 - IDE: a third mode, "Any language" (`code`), holds one file in one of 52 languages (`data/ideLanguages.ts`); the Worker allows only those file names and exactly one file. 13 languages Monaco lacks get Monarch tokenizers in `pages/developer-portal/monacoExtraLanguages.ts`. It highlights and edits; it doesn't run code.
+
+## 17. Build step 6 done (2026-12-12, uncommitted)
+
+- **Saved palettes and colours in both products:** `components/saved/SavedShelf.tsx` sits on the `/color` and `/design` home pages. It reads the account's one list, so a palette saved in either product shows in both. Picking one makes it the palette (or colour) every tool uses; "All saved palettes and colors" opens `/saved`. Signed out, it says where saved things will appear and offers sign-in. Not in the portal.
+- **The working colour and palette follow you across full page loads** (Studio to `/dev` and back): `utils/workingPalette.ts` keeps them in `sessionStorage` for the open tab, tagged with the owner (`guest` or the account id), so a different account never inherits them. Signing out still resets to the defaults. The privacy page's essential storage line says so.
+- **The portal can sign out:** a Sign out button beside the account in its header. It's the same session, so it signs out of Prizm everywhere. The portal already shared sign-in.
+- **Cross-links:** Color Pairing has "Check in Design Studio", which opens the Contrast Checker with the pair (`/design/contrast?fg=&bg=`). Palette Maker's link to the full grade was already there from step 4.
+- **Tests:** a working-palette test in the `cookieConsent` suite.
+- **Not checked locally:** signed-in views (the shelf with real saved items, the portal's Sign out), because the dev server has no account.

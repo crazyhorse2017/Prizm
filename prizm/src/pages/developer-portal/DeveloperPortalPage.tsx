@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Crown, LogIn, UserPlus } from 'lucide-react';
+import { ArrowLeft, Crown, LogIn, LogOut, UserPlus } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
 import { hasProAccess } from '../../utils/plans.ts';
@@ -60,6 +60,7 @@ export function DeveloperPortalPage() {
     setAuthModal,
     openCheckoutModal,
     refreshSession,
+    logout,
     showToast,
     siteStatus,
     constructionBypassedPages,
@@ -384,6 +385,21 @@ export function DeveloperPortalPage() {
                     {user.displayName || user.username}
                   </span>
                 </div>
+
+                {/* Same session as the Studio: signing out here signs out everywhere. */}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await logout();
+                    showToast('Signed out', 'info');
+                  }}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="inline-flex items-center justify-center gap-1.5 px-2.5 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface)] hover:bg-[var(--portal-bg)] text-xs font-medium text-[var(--portal-ink)] min-h-10 min-w-10 cursor-pointer"
+                >
+                  <LogOut size={14} />
+                  <span className="hidden md:inline">Sign out</span>
+                </button>
 
               </>
             )}

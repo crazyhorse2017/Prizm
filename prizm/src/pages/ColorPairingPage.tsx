@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeftRight, Bookmark, Eye, Layers, Plus, Trash2 } from 'lucide-react';
-import { usePrizm } from '../context/PrizmContext.tsx';
+import { ArrowLeftRight, Bookmark, Contrast, Eye, Layers, Plus, Trash2 } from 'lucide-react';
+import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
 import {
   contrastRatio,
   findReadablePartner,
@@ -136,6 +136,20 @@ export function ColorPairingPage() {
           >
             <Layers size={14} /> Open in Palette Maker
           </button>
+          <a
+            href={`${STUDIO_PAGE_TO_PATH.contrast}?fg=${encodeURIComponent(slots[1])}&bg=${encodeURIComponent(slots[0])}`}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              navigate('contrast');
+              // The Contrast Checker reads the pair from the address when it opens.
+              window.history.replaceState(window.history.state, '', `${STUDIO_PAGE_TO_PATH.contrast}?fg=${encodeURIComponent(slots[1])}&bg=${encodeURIComponent(slots[0])}`);
+              window.scrollTo({ top: 0 });
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] prizm-ui-noselect min-h-10"
+          >
+            <Contrast size={14} /> Check in Design Studio
+          </a>
           <button
             type="button"
             onClick={() => savePaletteToAccount(slots, `Pair ${slots.join(' + ')}`)}
