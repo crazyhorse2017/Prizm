@@ -26,7 +26,7 @@ export function ColorPairingPage() {
   const { activeColor, openColorPicker, setActivePalette, savePaletteToAccount, navigate, showToast } =
     usePrizm();
 
-  const [slots, setSlots] = useState<string[]>([activeColor || '#8B75C9', '#0B0F19', '#65BFA5']);
+  const [slots, setSlots] = useState<string[]>([activeColor || '#8B75C9', '#0B0F19']);
 
   const updateSlot = (idx: number, hex: string) => {
     setSlots((prev) => prev.map((c, i) => (i === idx ? hex : c)));
@@ -116,11 +116,11 @@ export function ColorPairingPage() {
           </button>
           <button
             type="button"
-            onClick={() => savePaletteToAccount(slots, `Pair ${slots[0]} + ${slots[1]}`)}
+            onClick={() => savePaletteToAccount(slots, `Pair ${slots.join(' + ')}`)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
-            <Bookmark size={14} /> Save pair
+            <Bookmark size={14} /> {slots.length === 2 ? 'Save pair' : 'Save colors'}
           </button>
         </div>
       </div>

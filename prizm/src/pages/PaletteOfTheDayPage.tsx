@@ -24,7 +24,7 @@ import {
   pickUniformRandomPalette,
 } from '../utils/dailyColor.ts';
 import { apiClient } from '../utils/apiClient.ts';
-import { usePrizm } from '../context/PrizmContext.tsx';
+import { HIDDEN_STUDIO_PAGES, usePrizm } from '../context/PrizmContext.tsx';
 
 export interface DailyPaletteArchiveItem {
   id: string;
@@ -266,14 +266,16 @@ export function PaletteOfTheDayPage() {
             <Layout size={14} />
             Design Preview
           </button>
-          <button
-            type="button"
-            onClick={handleShareToFeed}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer min-h-10"
-          >
-            <Share2 size={14} />
-            Post palette
-          </button>
+          {!HIDDEN_STUDIO_PAGES.has('feed') ? (
+            <button
+              type="button"
+              onClick={handleShareToFeed}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] transition-colors cursor-pointer min-h-10"
+            >
+              <Share2 size={14} />
+              Post palette
+            </button>
+          ) : null}
         </div>
       </div>
 

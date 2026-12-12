@@ -592,6 +592,10 @@ export const DEFAULT_SITE_CONTROLS: SiteControlsState = Object.freeze({
   constructionTitle: 'Under Construction',
   constructionMessage: 'We are deploying updates to Prizm. Check back shortly.',
   constructionEta: '',
+  pageConstructionLockAccess: true,
+  pageConstructionTitle: 'Under Construction',
+  pageConstructionMessage: 'This page is being worked on and will be back soon. Check back shortly.',
+  pageConstructionEta: '',
   freezeTitle: DEFAULT_FREEZE_TITLE,
   freezeEta: '',
   allowAdminBypass: true,
@@ -666,6 +670,22 @@ export async function getSiteControls(db: any): Promise<SiteControlsState> {
           : DEFAULT_SITE_CONTROLS.constructionMessage,
       constructionEta:
         typeof parsed.constructionEta === 'string' ? parsed.constructionEta.trim() : DEFAULT_SITE_CONTROLS.constructionEta,
+      pageConstructionLockAccess:
+        typeof parsed.pageConstructionLockAccess === 'boolean'
+          ? parsed.pageConstructionLockAccess
+          : DEFAULT_SITE_CONTROLS.pageConstructionLockAccess,
+      pageConstructionTitle:
+        typeof parsed.pageConstructionTitle === 'string' && parsed.pageConstructionTitle.trim()
+          ? parsed.pageConstructionTitle.trim().slice(0, 120)
+          : DEFAULT_SITE_CONTROLS.pageConstructionTitle,
+      pageConstructionMessage:
+        typeof parsed.pageConstructionMessage === 'string' && parsed.pageConstructionMessage.trim()
+          ? parsed.pageConstructionMessage.trim().slice(0, 1000)
+          : DEFAULT_SITE_CONTROLS.pageConstructionMessage,
+      pageConstructionEta:
+        typeof parsed.pageConstructionEta === 'string'
+          ? parsed.pageConstructionEta.trim().slice(0, 60)
+          : DEFAULT_SITE_CONTROLS.pageConstructionEta,
       freezeTitle:
         typeof parsed.freezeTitle === 'string' && parsed.freezeTitle.trim()
           ? parsed.freezeTitle.trim().slice(0, 120)
@@ -3115,6 +3135,22 @@ export async function handleAdminRequest(
           : current.constructionMessage,
       constructionEta:
         typeof body?.constructionEta === 'string' ? body.constructionEta.trim() : current.constructionEta,
+      pageConstructionLockAccess:
+        typeof body?.pageConstructionLockAccess === 'boolean'
+          ? body.pageConstructionLockAccess
+          : current.pageConstructionLockAccess,
+      pageConstructionTitle:
+        typeof body?.pageConstructionTitle === 'string' && body.pageConstructionTitle.trim()
+          ? body.pageConstructionTitle.trim().slice(0, 120)
+          : current.pageConstructionTitle,
+      pageConstructionMessage:
+        typeof body?.pageConstructionMessage === 'string' && body.pageConstructionMessage.trim()
+          ? body.pageConstructionMessage.trim().slice(0, 1000)
+          : current.pageConstructionMessage,
+      pageConstructionEta:
+        typeof body?.pageConstructionEta === 'string'
+          ? body.pageConstructionEta.trim().slice(0, 60)
+          : current.pageConstructionEta,
       freezeTitle:
         typeof body?.freezeTitle === 'string' && body.freezeTitle.trim()
           ? body.freezeTitle.trim().slice(0, 120)

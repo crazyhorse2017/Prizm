@@ -218,7 +218,7 @@ function createEmptyAnnouncementDraft(isOwner: boolean = false): AnnouncementDra
     body: 'Share platform updates, curated color highlights, or maintenance notices with Prizm members.',
     badgeLabel: 'UPDATE',
     ctaLabel: 'Explore Studio',
-    ctaUrl: '/explorer',
+    ctaUrl: '/color/explorer',
     colors: [...defaultPreset.colors],
     style: { ...defaultPreset.style },
     priority: 100,
@@ -2864,11 +2864,11 @@ export function DeveloperPage() {
                 <div>
                   <label className="block text-xs text-[var(--text-secondary)] mb-1">CTA URL</label>
                   <input
-            aria-label="/explorer or https://"
+            aria-label="/color/explorer or https://"
                     type="text"
                     value={annDraft.ctaUrl}
                     onChange={(e) => setAnnDraft((p) => ({ ...p, ctaUrl: e.target.value }))}
-                    placeholder="/explorer or https://..."
+                    placeholder="/color/explorer or https://..."
                     className={`w-full px-3 py-2 rounded-xl bg-[var(--background)] border text-xs text-[var(--text)] ${
                       urlIsValid ? 'border-[var(--border)]' : 'border-[var(--danger)]'
                     }`}
@@ -3621,6 +3621,74 @@ export function DeveloperPage() {
                       Clear all
                     </button>
                   </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-medium text-[var(--text)]">
+                      Show Construction Screen Instead of Page Content
+                    </div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                      When enabled, non-admin visitors see the Under Construction screen on locked pages; when disabled, they can still open the page with an Under Construction banner.
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={controlsDraft.pageConstructionLockAccess !== false}
+                    onChange={(checked) =>
+                      setControlsDraft((p) => ({ ...p, pageConstructionLockAccess: checked }))
+                    }
+                    ariaLabel="Show the construction screen on locked pages"
+                    size="sm"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="page-construction-title" className="block text-xs text-[var(--text-secondary)] mb-1">
+                      Construction title
+                    </label>
+                    <input
+                      id="page-construction-title"
+                      type="text"
+                      value={controlsDraft.pageConstructionTitle ?? ''}
+                      onChange={(e) =>
+                        setControlsDraft((p) => ({ ...p, pageConstructionTitle: e.target.value }))
+                      }
+                      placeholder="Under Construction"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="page-construction-eta" className="block text-xs text-[var(--text-secondary)] mb-1">
+                      Expected return / ETA (optional)
+                    </label>
+                    <input
+                      id="page-construction-eta"
+                      type="text"
+                      value={controlsDraft.pageConstructionEta ?? ''}
+                      onChange={(e) =>
+                        setControlsDraft((p) => ({ ...p, pageConstructionEta: e.target.value }))
+                      }
+                      placeholder="e.g. 2-3 days"
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="page-construction-message" className="block text-xs text-[var(--text-secondary)] mb-1">
+                    Construction message
+                  </label>
+                  <textarea
+                    id="page-construction-message"
+                    rows={2}
+                    value={controlsDraft.pageConstructionMessage ?? ''}
+                    onChange={(e) =>
+                      setControlsDraft((p) => ({ ...p, pageConstructionMessage: e.target.value }))
+                    }
+                    placeholder="This page is being worked on and will be back soon. Check back shortly."
+                    className="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)]"
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">

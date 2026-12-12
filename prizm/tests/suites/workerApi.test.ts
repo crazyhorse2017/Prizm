@@ -3714,6 +3714,7 @@ export function register(test: any, assert: any): void {
         new Request('https://prizm.example/api/billing/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: viewerAuth },
+          // The portal's pre-2026-12-12 address: pages cached from before the move still send it.
           body: JSON.stringify({ planId: 'plus_monthly', sandbox: true, returnPath: '/developer-portal' }),
         }),
         env
@@ -3723,9 +3724,9 @@ export function register(test: any, assert: any): void {
       const devPortalParams = new URLSearchParams(stripeCalls[stripeCalls.length - 1].body);
       assert.equal(
         devPortalParams.get('success_url'),
-        'https://prizm.example/developer-portal?checkout=success&session_id={CHECKOUT_SESSION_ID}'
+        'https://prizm.example/dev?checkout=success&session_id={CHECKOUT_SESSION_ID}'
       );
-      assert.equal(devPortalParams.get('cancel_url'), 'https://prizm.example/developer-portal?checkout=canceled');
+      assert.equal(devPortalParams.get('cancel_url'), 'https://prizm.example/dev?checkout=canceled');
 
       const invalidReturnPathRes = await handleApiRequest(
         new Request('https://prizm.example/api/billing/checkout', {
@@ -5207,6 +5208,10 @@ export function register(test: any, assert: any): void {
       constructionTitle: 'Under Construction',
       constructionMessage: 'We are deploying updates to Prizm. Check back shortly.',
       constructionEta: '',
+      pageConstructionLockAccess: true,
+      pageConstructionTitle: 'Under Construction',
+      pageConstructionMessage: 'This page is being worked on and will be back soon. Check back shortly.',
+      pageConstructionEta: '',
       freezeTitle: 'Site Temporarily Frozen',
       freezeEta: '',
       allowAdminBypass: true,

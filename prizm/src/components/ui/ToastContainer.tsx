@@ -8,7 +8,7 @@ export function ToastContainer() {
 
   return (
     <div
-      className="fixed bottom-5 right-5 z-[95] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+      className="fixed top-[4.25rem] lg:top-[4.75rem] inset-x-0 mx-auto z-[95] flex flex-col items-center gap-2 w-full max-w-xs pointer-events-none px-4 sm:px-0"
       aria-live="polite"
     >
       {toasts.map((toast) => {
@@ -29,9 +29,9 @@ export function ToastContainer() {
           <div
             key={toast.id}
             role="status"
-            className="pointer-events-auto prizm-toast-enter flex items-center gap-3 px-4 py-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-2xl text-sm text-[var(--text)]"
+            className="prizm-toast pointer-events-auto prizm-toast-enter relative overflow-hidden w-full flex items-center gap-2.5 pl-3 pr-1 py-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-2xl text-[13px] text-[var(--text)]"
           >
-            <Icon size={17} style={{ color: accentColor }} className="shrink-0" />
+            <Icon size={15} style={{ color: accentColor }} className="shrink-0" />
             <span className="flex-1 leading-snug">{toast.message}</span>
             <button
               type="button"
@@ -41,6 +41,12 @@ export function ToastContainer() {
             >
               <X size={14} />
             </button>
+            <span
+              aria-hidden="true"
+              className="prizm-toast__timer"
+              style={{ backgroundColor: accentColor }}
+              onAnimationEnd={() => dismissToast(toast.id)}
+            />
           </div>
         );
       })}

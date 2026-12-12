@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Cookie, ShieldCheck, ChevronDown, ChevronUp, Check } from 'lucide-react';
+import { ShieldCheck, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 
 export function CookieConsentBanner() {
@@ -45,24 +45,10 @@ export function CookieConsentBanner() {
     <div
       role="region"
       aria-label="Cookie consent banner"
-      className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-lg z-50 bg-[var(--panel)] border border-[var(--border)] rounded-2xl shadow-2xl p-4 sm:p-5 prizm-toast-enter prizm-ui-noselect"
+      className="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-24 sm:right-24 sm:mx-auto sm:max-w-4xl z-50 bg-[var(--panel)] border border-[var(--border)] rounded-2xl shadow-2xl px-4 py-3 prizm-cookie-enter prizm-ui-noselect"
     >
-      <div className="flex items-start gap-3">
-        <div className="p-2 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] shrink-0 mt-0.5">
-          <Cookie size={20} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-sm font-medium text-[var(--text)]">
-            Cookie & storage choices
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
-            Prizm uses essential session cookies for authentication, plus optional local storage to preserve your active palette, colors, and theme between visits.
-          </p>
-        </div>
-      </div>
-
       {customizeOpen && (
-        <div className="mt-3.5 pt-3.5 border-t border-[var(--border)] space-y-3 prizm-modal-enter">
+        <div className="mb-3 pb-3 border-b border-[var(--border)] grid gap-2 sm:grid-cols-3">
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
             <div className="min-w-0 pr-3">
               <div className="text-xs font-medium text-[var(--text)]">Essential session state</div>
@@ -130,14 +116,18 @@ export function CookieConsentBanner() {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-2">
+        <p className="flex-1 min-w-0 text-xs text-[var(--text-secondary)] leading-relaxed">
+          Prizm keeps you signed in with essential cookies. Optional storage remembers your palette and theme between visits.
+        </p>
+        <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={() => setCustomizeOpen((o) => !o)}
           className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors cursor-pointer py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-lg px-1.5 min-h-10"
         >
           <span>Customize</span>
-          {customizeOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          {customizeOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
         </button>
 
         <div className="flex items-center gap-2 ml-auto">
@@ -168,6 +158,7 @@ export function CookieConsentBanner() {
               </button>
             </>
           )}
+        </div>
         </div>
       </div>
     </div>

@@ -7,37 +7,36 @@ import { FEATURED_BADGES } from './home/FeaturedBadgesStrip.tsx';
  * listed and the legal line. Styles: .ft-* in src/styles/home.css.
  */
 
+// One column per product (2026-12-12 split). Prizm AI and the feed leave the footer: the AI becomes the
+// floating chat and the feed is being hidden.
 const GROUPS: { title: string; links: [string, string][] }[] = [
   {
-    title: 'Create',
+    title: 'Color',
     links: [
       ['palette-maker', 'Palette Maker'],
-      ['gradient-generator', 'Gradient Generator'],
-      ['photo-editor', 'Photo Editor'],
       ['eyedropper', 'Image Eyedropper'],
-    ],
-  },
-  {
-    title: 'Explore',
-    links: [
       ['explorer', 'Color Explorer'],
       ['catalog', 'Color Catalog'],
       ['daily-color', 'Color of the Day'],
-      ['contrast', 'Contrast Checker'],
     ],
   },
   {
-    title: 'Community',
+    title: 'Design Studio',
     links: [
-      ['feed', 'Community Feed'],
-      ['messages', 'Messages'],
-      ['ai', 'Prizm AI'],
-      ['updates', 'Updates'],
+      ['photo-editor', 'Photo Editor'],
+      ['gradient-generator', 'Gradient Generator'],
+      ['contrast', 'Contrast Checker'],
+      ['design-preview', 'Design Preview'],
     ],
+  },
+  {
+    title: 'Developer',
+    links: [['css-generator', 'CSS Generator']],
   },
 ];
 
 const STUDIO_LINKS: [string, string][] = [
+  ['updates', 'Updates'],
   ['pricing', 'Pricing'],
   ['faq', 'Questions'],
   ['credits', 'Credits'],
@@ -77,6 +76,13 @@ export function SiteFooter() {
                     </a>
                   </li>
                 ))}
+                {g.title === 'Developer' ? (
+                  <li>
+                    <a href="/dev" target="_blank" rel="noopener noreferrer">
+                      Developer Portal
+                    </a>
+                  </li>
+                ) : null}
               </ul>
             </nav>
           ))}
@@ -96,11 +102,6 @@ export function SiteFooter() {
                   </a>
                 </li>
               ))}
-              <li>
-                <a href="/developer-portal" target="_blank" rel="noopener noreferrer">
-                  Developer Portal
-                </a>
-              </li>
               <li>
                 <a href={STUDIO_PAGE_TO_PATH.settings} onClick={go('settings')}>
                   Settings

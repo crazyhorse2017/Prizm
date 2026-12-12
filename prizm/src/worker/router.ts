@@ -1942,6 +1942,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const enhanced = await enhanceAssistantReplyWithCloudAi({
       env,
       message,
+      currentPage: typeof body?.currentPage === 'string' ? body.currentPage : '',
       activeColor: body?.activeColor || '#8B75C9',
       activePalette: body?.activePalette,
       history: body?.history || [],
@@ -3449,7 +3450,8 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         return json({ ok: false, error: 'Selected plan does not have a Stripe Price ID configured.' }, 400);
       }
 
-      const returnPath = body?.returnPath === '/developer-portal' ? '/developer-portal' : '/';
+      // Pages cached from before the 2026-12-12 move still send the portal's old address. old-path-ok
+      const returnPath = body?.returnPath === '/dev' || body?.returnPath === '/developer-portal' ? '/dev' : '/'; // old-path-ok
 
       const params = new URLSearchParams();
       params.set('mode', isRecurringTier(planId) ? 'subscription' : 'payment');

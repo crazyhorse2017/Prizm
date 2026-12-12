@@ -631,11 +631,11 @@ export function register(test: any, assert: any): void {
       assert.equal(formParams.get('payment_intent_data[metadata][itemId]'), 'prizm-color-wheel-widget');
       assert.equal(
         formParams.get('success_url'),
-        'http://localhost/developer-portal?checkout=success&item=prizm-color-wheel-widget&session_id={CHECKOUT_SESSION_ID}'
+        'http://localhost/dev?checkout=success&item=prizm-color-wheel-widget&session_id={CHECKOUT_SESSION_ID}'
       );
       assert.equal(
         formParams.get('cancel_url'),
-        'http://localhost/developer-portal?checkout=canceled&item=prizm-color-wheel-widget'
+        'http://localhost/dev?checkout=canceled&item=prizm-color-wheel-widget'
       );
 
       // verify-session rejects wrong user

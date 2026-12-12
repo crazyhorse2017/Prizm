@@ -3,19 +3,20 @@ import {
   AlertCircle,
   ArrowUp,
   Bookmark,
-  Bot,
   Coins,
   ImagePlus,
   Layers,
   Lock,
+  Maximize2,
+  Minimize2,
   PanelRight,
   Pipette,
   Sliders,
-  Sparkles,
   SquarePen,
   X,
 } from 'lucide-react';
 import { AiMarkdown } from '../components/ai/AiMarkdown.tsx';
+import { PrismMark } from '../components/ai/PrismMark.tsx';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import {
@@ -128,8 +129,19 @@ function createInitialGuestQuota(): GuestQuotaState {
   };
 }
 
-export function PrizmAiPage() {
+export interface PrizmAiPanelProps {
+  /** 'panel' renders inside the floating chat (FloatingAiChat); 'page' is the old full page. */
+  variant?: 'page' | 'panel';
+  expanded?: boolean;
+  onToggleExpand?: () => void;
+  onClose?: () => void;
+  onBusyChange?: (busy: boolean) => void;
+}
+
+export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand, onClose, onBusyChange }: PrizmAiPanelProps = {}) {
+  const panel = variant === 'panel';
   const {
+    currentPage,
     user,
     planTier,
     isAdmin,
@@ -150,6 +162,7 @@ export function PrizmAiPage() {
     navigate,
     showToast,
   } = usePrizm();
+
 
   // Guest RAM-only quota (never persisted without account; prompts sign-in for cloud daily persistence)
   const [guestQuota, setGuestQuota] = useState<GuestQuotaState>(createInitialGuestQuota);
@@ -193,6 +206,9 @@ export function PrizmAiPage() {
   // Hero: Multi-turn Studio Assistant Chat
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
+  useEffect(() => {
+    onBusyChange?.(chatBusy);
+  }, [chatBusy, onBusyChange]);
   const [chatQuotaError, setChatQuotaError] = useState('');
   const [attachedImageDataUrl, setAttachedImageDataUrl] = useState<string | null>(null);
   const [extractedImageColors, setExtractedImageColors] = useState<string[]>([]);
@@ -405,6 +421,7 @@ export function PrizmAiPage() {
         try {
           const res = await apiClient.aiChat({
             message: content,
+            currentPage,
             activeColor,
             activePalette,
             imageDataUrl: currentImageDataUrl,
@@ -481,6 +498,7 @@ export function PrizmAiPage() {
       const [res] = await Promise.all([
         apiClient.aiChat({
           message: content,
+          currentPage,
           activeColor,
           activePalette,
           imageDataUrl: currentImageDataUrl,
@@ -627,27 +645,33 @@ export function PrizmAiPage() {
     : `${creditsRemainingDisplay} / ${dailyLimitDisplay} credits today`;
 
   return (
-    <div className="prizm-page-enter pb-6">
-      <div className="flex flex-col xl:flex-row gap-5 items-stretch">
+    <div className={panel ? 'h-full flex flex-col' : 'prizm-page-enter pb-6'}>
+      <div className={panel ? `flex-1 min-h-0 flex ${expanded ? 'flex-row' : 'flex-col'}` : 'flex flex-col xl:flex-row gap-5 items-stretch'}>
         {/* ---------- Conversation ---------- */}
         <section
           aria-label="Prizm AI conversation"
-          className="flex-1 min-w-0 flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden h-[calc(100dvh-11rem)] min-h-[34rem]"
+          className={
+            panel
+              ? `flex-1 min-w-0 min-h-0 flex-col bg-[var(--surface)] overflow-hidden ${toolsOpen && !expanded ? 'hidden' : 'flex'}`
+              : 'flex-1 min-w-0 flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden h-[calc(100dvh-11rem)] min-h-[34rem]'
+          }
         >
           {/* Slim header */}
           <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-[var(--border)] prizm-ui-noselect">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
-                <Bot size={17} />
-              </span>
+              <PrismMark busy={chatBusy} size={30} />
               <div className="min-w-0">
-                <h1 className="text-base font-bold text-[var(--text)] leading-tight">Prizm AI</h1>
-                <p className="text-xs text-[var(--text-secondary)] truncate">Help with color, design and frontend code. It uses your active color, <span className="font-mono">{activeColor}</span>, when that helps.</p>
+                {panel ? (
+                  <h2 id="prizm-ai-panel-title" className="text-base font-bold text-[var(--text)] leading-tight">Prizm AI</h2>
+                ) : (
+                  <h1 className="text-base font-bold text-[var(--text)] leading-tight">Prizm AI</h1>
+                )}
+                <p className={`text-xs text-[var(--text-secondary)] truncate ${panel && !expanded ? 'hidden' : ''}`}>Help with color, design and frontend code. It uses your active color, <span className="font-mono">{activeColor}</span>, when that helps.</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
               <span
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--background)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)]"
+                className={`${panel && !expanded ? 'hidden' : 'hidden sm:inline-flex'} items-center gap-1.5 px-2.5 py-1 bg-[var(--background)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)]`}
                 title={user ? 'Credits reset daily at 00:00 UTC' : 'Guest preview credits (sign in to keep them)'}
               >
                 <Coins size={12} className="text-[var(--accent)]" /> {creditsLabel}
@@ -658,7 +682,7 @@ export function PrizmAiPage() {
                   onClick={() =>
                     openCheckoutModal('Unlock 3,000 daily AI credits and unlimited Mood & Theme generation with Prizm Pro.')
                   }
-                  className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
+                  className={`${panel && !expanded ? 'hidden' : 'hidden md:inline-flex'} items-center gap-1 px-2.5 py-1 border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10`}
                 >
                   <CrownBadge label="Pro" size={10} /> More credits
                 </button>
@@ -673,7 +697,7 @@ export function PrizmAiPage() {
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                     : 'border-[var(--border)] bg-[var(--panel)] text-[var(--text)] hover:border-[var(--accent)]'
                 }`}>
-                <PanelRight size={14} /> Tools
+                <PanelRight size={14} /> <span className={panel && !expanded ? 'sr-only' : ''}>Tools</span>
               </button>
               {messages.length > 0 ? (
                 <button
@@ -682,8 +706,29 @@ export function PrizmAiPage() {
                   title="Start a new conversation"
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
                 >
-                  <SquarePen size={14} /> New chat
+                  <SquarePen size={14} /> <span className={panel && !expanded ? 'sr-only' : ''}>New chat</span>
                 </button>
+              ) : null}
+              {panel ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={onToggleExpand}
+                    aria-label={expanded ? 'Make the chat smaller' : 'Make the chat bigger'}
+                    title={expanded ? 'Smaller' : 'Bigger'}
+                    className="hidden sm:inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10"
+                  >
+                    {expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Close Prizm AI"
+                    className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:border-[var(--accent)] text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10"
+                  >
+                    <X size={15} />
+                  </button>
+                </>
               ) : null}
             </div>
           </header>
@@ -698,10 +743,8 @@ export function PrizmAiPage() {
           >
             {messages.length === 0 && !chatBusy ? (
               <div className="h-full flex flex-col items-center justify-center text-center px-4 prizm-ui-noselect">
-                <span className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center mb-4">
-                  <Sparkles size={22} />
-                </span>
-                <h2 className="text-xl font-bold text-[var(--text)]">What are you working on?</h2>
+                <PrismMark size={56} className="mb-4" />
+                <p className="text-xl font-bold text-[var(--text)]">What are you working on?</p>
                 <p className="mt-1.5 text-sm text-[var(--text-secondary)] max-w-md">
                   Ask about colors, palettes, contrast, CSS, or design. You can also attach a screenshot.
                 </p>
@@ -726,9 +769,7 @@ export function PrizmAiPage() {
                     </div>
                   ) : (
                     <div key={idx} className="flex gap-3">
-                      <span className="w-7 h-7 mt-0.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0 prizm-ui-noselect">
-                        <Bot size={15} />
-                      </span>
+                      <PrismMark size={28} className="mt-0.5 prizm-ui-noselect" />
                       <div className="flex-1 min-w-0 space-y-3">
                         {m.isQuotaNotice || m.isErrorNotice ? (
                           <div
@@ -879,14 +920,8 @@ export function PrizmAiPage() {
 
                 {chatBusy ? (
                   <div role="status" aria-label="Prizm AI is thinking" className="flex gap-3 items-center prizm-ui-noselect">
-                    <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
-                      <Bot size={15} />
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-1" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-2" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] prizm-typing-dot prizm-typing-dot-3" />
-                    </span>
+                    <PrismMark busy size={28} />
+                    <span className="text-xs text-[var(--text-secondary)]">Thinking…</span>
                   </div>
                 ) : null}
               </div>
@@ -996,7 +1031,11 @@ export function PrizmAiPage() {
         {toolsOpen ? (
           <aside
             aria-label="Prizm AI tools"
-            className="xl:w-[22rem] shrink-0 rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col overflow-hidden xl:h-[calc(100dvh-11rem)] xl:min-h-[34rem]"
+            className={
+              panel
+                ? `${expanded ? 'w-[22rem] border-l border-[var(--border)]' : 'flex-1'} min-h-0 shrink-0 bg-[var(--surface)] flex flex-col overflow-hidden`
+                : 'xl:w-[22rem] shrink-0 rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col overflow-hidden xl:h-[calc(100dvh-11rem)] xl:min-h-[34rem]'
+            }
           >
             <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)] prizm-ui-noselect">
               <div role="tablist" aria-label="Tools" className="flex gap-1">

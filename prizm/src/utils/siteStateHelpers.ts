@@ -242,6 +242,10 @@ export const DEFAULT_SITE_STATUS: SiteControlsState = {
   constructionMessage:
     'This studio workspace is currently undergoing scheduled maintenance. Check back shortly.',
   constructionEta: '',
+  pageConstructionLockAccess: true,
+  pageConstructionTitle: 'Under Construction',
+  pageConstructionMessage: 'This page is being worked on and will be back soon. Check back shortly.',
+  pageConstructionEta: '',
   freezeTitle: DEFAULT_FREEZE_TITLE,
   freezeEta: '',
   allowAdminBypass: true,

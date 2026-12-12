@@ -33,7 +33,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { usePrizm } from '../context/PrizmContext.tsx';
+import { HIDDEN_STUDIO_PAGES, usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import {
   decryptDirectMessageEnvelope,
@@ -371,13 +371,15 @@ function AttachmentCard({
           <span className="text-xs font-bold text-[var(--accent)]">
             Shared community post
           </span>
-          <button
-            type="button"
-            onClick={onOpenFeed}
-            className="text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
-          >
-            View feed
-          </button>
+          {!HIDDEN_STUDIO_PAGES.has('feed') ? (
+            <button
+              type="button"
+              onClick={onOpenFeed}
+              className="text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
+            >
+              View feed
+            </button>
+          ) : null}
         </div>
         <div className="text-xs font-bold text-[var(--text)]">{attachment.title}</div>
         {attachment.caption ? (

@@ -86,6 +86,9 @@ export function DeveloperPortalPage() {
   useEffect(() => {
     const previousTitle = document.title;
     document.title = 'Prizm Developer Portal: Live Sandbox & Marketplace';
+    // The portal renders outside AppShell's applySeoMeta, so it points Google at its own address.
+    const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) canonical.href = 'https://prizmstudios.app/dev';
     const iconLink = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
     const previousIconHref = iconLink?.getAttribute('href') ?? null;
     if (iconLink) iconLink.setAttribute('href', '/developer-portal-favicon.svg');
@@ -95,7 +98,7 @@ export function DeveloperPortalPage() {
     };
   }, []);
 
-  // Process portal & Pro checkout redirects returned to /developer-portal
+  // Process portal & Pro checkout redirects returned to /dev
   useEffect(() => {
     if (handledReturnRef.current) return;
 
@@ -186,7 +189,7 @@ export function DeveloperPortalPage() {
       'Prizm Pro ($10/mo) adds 5 Developer Marketplace items to your library every 30 days, and they stay yours.',
       {
         initialTier: 'pro_monthly',
-        returnPath: '/developer-portal',
+        returnPath: '/dev',
       },
     );
   }, [openCheckoutModal]);

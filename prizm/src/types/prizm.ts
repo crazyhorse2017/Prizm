@@ -69,7 +69,7 @@ export type RouteId =
   | 'profile'
   | 'settings'
   | 'developer'
-  // Standalone /developer-portal (outside the Studio shell); selectable for Under Construction / Coming Soon
+  // Standalone /dev Developer Portal (outside the Studio shell); selectable for Under Construction / Coming Soon
   | 'developer-portal';
 export type HarmonyType =
   | 'complementary'
@@ -558,6 +558,11 @@ export interface SiteControlsState {
   constructionTitle: string;
   constructionMessage: string;
   constructionEta: string;
+  /** Per-page construction locks (underConstructionPages) have their own screen text, separate from full-site construction. */
+  pageConstructionLockAccess: boolean;
+  pageConstructionTitle: string;
+  pageConstructionMessage: string;
+  pageConstructionEta: string;
   allowAdminBypass: boolean;
   disableRegistrations: boolean;
   disablePosting: boolean;

@@ -1,0 +1,293 @@
+# Product split (/color, /design, /dev) and the full Palette Grader
+
+Status: plan, nothing built. Decided with the owner on 2026-12-12 unless marked **open**.
+
+## 1. The split
+
+One domain and one Worker. The products are paths, so login, data and search ranking stay shared.
+
+| Product | Path | Its job |
+| --- | --- | --- |
+| Prizm (site) | `/` | Landing page and everything that isn't a product: pricing, about, FAQ, credits, privacy, terms, updates |
+| Prizm Color | `/color` | Finding, making and collecting colours |
+| Prizm Design Studio | `/design` | Using colours in real work: images, layouts, accessibility, grading |
+| Developer Portal | `/dev` | Code: the portal, the marketplace, the CSS Generator |
+
+**The sorting rule** is the person's job, not the tool's subject. Someone checking contrast is building an accessible interface, so Contrast Checker belongs in Design. Someone using the eyedropper is collecting colours from a photo, so it belongs in Color.
+
+## 2. Tool map
+
+Page ids in `PrizmContext.tsx` stay the same; only their paths change. Most of the code follows `STUDIO_PAGE_TO_PATH` automatically.
+
+| Page id | Today | New path | Product |
+| --- | --- | --- | --- |
+| `explorer` | `/explorer` | `/color/explorer` | Color |
+| `harmony` | `/harmony` | `/color/harmony` | Color |
+| `pairing` | `/pairing` | `/color/pairing` | Color |
+| `catalog` | `/catalog` | `/color/catalog` | Color |
+| `daily-color` | `/daily-color` | `/color/daily-color` | Color |
+| `daily-palette` | `/daily-palette` | `/color/daily-palette` | Color |
+| `quick-create` | `/quick-create` | `/color/quick-create` | Color |
+| `palette-maker` | `/palette-maker` | `/color/palette-maker` | Color (keeps the quick grade) |
+| `gradient-generator` | `/gradient-generator` | `/design/gradient-generator` | Design |
+| `eyedropper` | `/eyedropper` | `/color/eyedropper` | Color |
+| `photo-editor` | `/photo-editor` | `/design/photo-editor` | Design |
+| `contrast` | `/contrast` | `/design/contrast` | Design |
+| `design-preview` | `/design-preview` | `/design/preview` | Design |
+| `palette-grader` (new) | none | `/design/palette-grader` | Design |
+| `css-generator` | `/css-generator` | `/dev/css-generator` | Dev |
+| Developer Portal | `/developer-portal` | `/dev` | Dev |
+
+The colour mixer is a dialog inside the Color pages, not a page, so it moves with them.
+
+**Staying at the root** (they belong to the account, not one product): feed, messages, saved palettes, Prizm AI, profile (`/u/:name`), settings, Administrator Tools, plus the site pages in section 1.
+
+## 3. Redirects
+
+Every old address answers with a permanent (301) redirect, so links, bookmarks and search ranking carry over.
+
+- Put them in **`public/_redirects`**. Workers Static Assets reads it the same way it already reads `public/_headers`: no Worker code and no change to `run_worker_first`.
+- Every alias points **straight at the final path**, never through another redirect.
+- After the deploy, request each old URL once and confirm a 301 to the right place. A wrong redirect costs ranking.
+
+```
+/explorer            /color/explorer            301
+/color-explorer      /color/explorer            301
+/harmony             /color/harmony             301
+/color-harmony       /color/harmony             301
+/pairing             /color/pairing             301
+/color-pairing       /color/pairing             301
+/catalog             /color/catalog             301
+/color-catalog       /color/catalog             301
+/daily-color         /color/daily-color         301
+/color-of-the-day    /color/daily-color         301
+/cotd                /color/daily-color         301
+/daily-palette       /color/daily-palette       301
+/palette-of-the-day  /color/daily-palette       301
+/quick-create        /color/quick-create        301
+/palette-maker       /color/palette-maker       301
+/gradient-generator  /design/gradient-generator 301
+/gradients           /design/gradient-generator 301
+/eyedropper          /color/eyedropper          301
+/image-eyedropper    /color/eyedropper          301
+/photo-editor        /design/photo-editor       301
+/image-editor        /design/photo-editor       301
+/editor              /design/photo-editor       301
+/contrast            /design/contrast           301
+/contrast-checker    /design/contrast           301
+/design-preview      /design/preview            301
+/css-generator       /dev/css-generator         301
+/developer-portal    /dev                       301
+```
+
+**Also in the same change:**
+- The two path maps in `PrizmContext.tsx` and the portal check (`pathname === '/developer-portal'`).
+- Canonicals in `src/data/seoPages.ts`.
+- `public/sitemap.xml`.
+- The Topbar and footer links, the tool list grouped Make / Check / Explore / Daily and shared (regrouped by product, see section 2), and any link that hard-codes a path.
+- `docs/seo/keyword-map.md`.
+- `verify_repo.py`'s route count, for the new grader page and any product home pages.
+- An Updates entry.
+
+## 4. The Palette Grader: one score, two depths
+
+There is one engine, `src/utils/paletteGrader.ts`, with ten categories. It reuses `contrastRatio`, `oklabDistance`, `simulateColorblindness` (already the Machado 2009 model) and `assignPaletteRoles` from `colorMath.ts`.
+
+- **Palette Maker (/color)** shows the overall score and letter, and the ten categories folded into four groups. It always grades as a **General** palette with the roles guessed automatically.
+- **Palette Grader (/design)** shows the same score with all ten categories, the purpose selector and editable roles. The score changes only when the person changes the purpose or a role, and the page says so ("Graded as a general palette").
+- `gradePalette` in `colorMath.ts` becomes a thin call into the engine. **One test checks that both views give the same total for the same input.**
+- Letters keep today's bands: A from 88, B from 74, C from 58, D from 42, F below.
+
+### Four groups (General weights)
+
+| Group | Categories | Points |
+| --- | --- | --- |
+| Contrast | 2 Text + 3 Interface | 26 |
+| Distinction | 5 Perceptual + 6 Colour vision | 20 |
+| Structure | 1 Complexity + 7 Tonal range + 9 Scales | 26 |
+| Fit | 4 Roles + 8 Hue and chroma + 10 Themes | 28 |
+
+## 5. The ten categories (revised from the owner's draft)
+
+The changes from the draft are mine and up for review.
+
+1. **Each problem is counted once.** Near-duplicate colours are judged only in category 5.
+2. **Contrast is judged on the pairs the roles need,** not the share of all pairs.
+3. **Roles are guessed, then editable.**
+4. **The purpose changes the weights,** not just the warnings.
+
+| # | Category | Measures | Not here |
+| --- | --- | --- | --- |
+| 1 | Palette size and complexity | Swatch count and hue-family count against the purpose's comfortable range; colours with no role | Near-duplicates (5) |
+| 2 | Text contrast | WCAG ratio for each required text pair: text on background, text on surface, label on primary. AA 4.5:1 normal, 3:1 large; AAA as a bonus | Pairs no role uses |
+| 3 | Interface contrast | 3:1 non-text contrast for boundaries the roles imply: primary against background, border or surface against background, focus colour against both | |
+| 4 | Functional coverage | Whether each role the purpose needs has a fitting colour (background, surface, text, primary, accent, neutral; status colours only for UI) | |
+| 5 | Perceptual distinction | Minimum and average pairwise difference; near-duplicates (OKLab ΔE under 0.02 flagged, under 0.012 a hard fail, as today) | |
+| 6 | Colour-vision accessibility | Pairs that stay distinct normally but collapse under protan, deutan or tritan simulation (Machado 2009, full severity; the limits are stated on the page) | |
+| 7 | Tonal range and hierarchy | Lightness span and coverage of light, mid and dark tones; clustering at one lightness | |
+| 8 | Hue and chroma coherence | Outliers in chroma; whether the hues form a recognisable relation. Diagnostic: a deliberate clash can still score well | |
+| 9 | Colour families and scales | Within each hue family: even perceptual lightness steps and a hue drift in one direction | Redundant shades (5) |
+| 10 | Theme flexibility | Whether the required text pairs survive with the background swapped to the palette's darkest or lightest colour | |
+
+**Distance metric:** OKLab ΔE, which the site already uses everywhere. Add CIEDE2000 only if OKLab misjudges real palettes in testing.
+
+### Weights by purpose (starting values, tune on real palettes)
+
+| # | General | UI / design system | Brand identity | Data visualisation |
+| --- | --- | --- | --- | --- |
+| 1 Complexity | 10 | 6 | 14 | 8 |
+| 2 Text contrast | 16 | 18 | 12 | 8 |
+| 3 Interface contrast | 10 | 12 | 4 | 6 |
+| 4 Functional coverage | 12 | 14 | 8 | 4 |
+| 5 Perceptual distinction | 10 | 8 | 12 | 22 |
+| 6 Colour vision | 10 | 8 | 8 | 22 |
+| 7 Tonal range | 8 | 8 | 10 | 10 |
+| 8 Hue and chroma | 8 | 6 | 16 | 10 |
+| 9 Families and scales | 8 | 10 | 6 | 6 |
+| 10 Themes | 8 | 10 | 10 | 4 |
+
+**Comfortable sizes by purpose (category 1):**
+- General: 4 to 7 colours.
+- UI: 6 to 12. A structured scale is expected there.
+- Brand: 2 to 5.
+- Data visualisation: 5 to 10 distinct hues.
+
+Above the range is a warning, not an automatic fail.
+
+### Hard rules
+
+- A failed required text pair (category 2) shows a **WCAG failure notice above the score**, whatever the total, and caps the letter at C.
+- A colour-vision collapse caps the letter at C, and a hard near-duplicate at D, as today.
+
+### Results layout (Design Studio)
+
+1. The letter, the score out of 100, and a one-sentence verdict.
+2. WCAG failures, if any.
+3. The three fixes that would raise the score most, each with the colour to change and what to change it to.
+4. The ten categories, collapsed, each showing **earned / possible** ("12 / 16"). The bar shows the earned share.
+
+**Fixes from the mockups:**
+- "10/100" becomes "10 / 10".
+- The bars show the score, not the weight.
+- Each complexity label (Focused, Structured, High variety, Overloaded) gets its own colour.
+- The "proposed labels" footnote comes off the page.
+- Everything is built in the Grid style: square, no pills.
+
+## 6. Open questions for the owner
+
+1. **Product home pages.** Do `/color`, `/design` and `/dev` get a home page listing their tools? I'd recommend a simple tool list for `/color` and `/design`, otherwise those paths have nothing to show. `/dev` is the portal itself.
+2. **CSS Generator.** The plan says "the full CSS Generator" goes to `/dev`. Is a simpler one meant to stay in Color, or does the one generator just move? And should it sit inside the portal's light theme, or keep the Studio look at `/dev/css-generator`? I'd recommend inside the portal, so `/dev` feels like one product.
+3. **Saved palettes** stay at the root as an account page. Say if they should belong to Prizm Color instead. (Prizm AI is settled: it becomes the floating chat on every page, section 7.)
+4. **Build order.** I'd suggest:
+   1. The grader engine and its test, which changes no URLs.
+   2. The Palette Grader page.
+   3. The path move and redirects, in one deploy.
+
+## 7. Community feed hidden, Prizm AI floats (decided 2026-12-12)
+
+**Feed: hidden, not deleted.** Posts, comments and their tables stay, so it can come back later. Turn off every way in:
+- The Community menu, the footer, the home tool list and the About page.
+- "Share to feed" in Palette Maker and Palette of the Day.
+- The post count and recent posts on public profiles.
+- The message link that opens a shared post.
+- The sitemap and the SEO entry.
+
+`/feed` redirects (302 while hidden, so it can return). Messages moves into "Your account", since a Community menu with one item shouldn't exist.
+
+**Prizm AI becomes a floating chat.**
+- A launcher in the bottom-right corner opens a panel: about 400 px wide on desktop, a full-screen sheet on phones.
+- It's the only chat. `/prizm-ai` redirects, and the panel has an expand button for long conversations.
+- It reads the page it's open on (the active palette, the grade), so questions need no pasting.
+- Quiet until clicked: no greeting pop-up, no bounce, no unread dot.
+- Hidden in the Developer Portal, whose editor needs the corner.
+
+**Who sits where:**
+- **Toasts:** top centre, slightly smaller, just below the top bar, never over it.
+- **Cookie banner:** bottom centre, wide and short, clear of both corners. On phones it takes the full width, so the chat launcher waits until the visitor has answered it. The banner shows once.
+- **Chat launcher:** bottom right, above the safe-area inset.
+
+**Mascot (decided 2026-12-12): direction A, the prism.** At rest the launcher shows the prism with a short, narrow spectrum. The spectrum **replaces the typing dots**: while Prizm AI is working, it fans out quickly and smoothly (about 200 ms on the ease-out curve `cubic-bezier(0.32, 0.72, 0, 1)`), then breathes gently (a small sine-driven spread, roughly 1.2 s a cycle) until the answer starts, and settles back in about 150 ms. It plays in the launcher and beside the answer being written, never as a separate dots animation. With reduced motion the spectrum stays still and fades its opacity instead. The owner may still draw alternatives.
+
+## 8. Color Pairing (decided 2026-12-12)
+
+**Done 2026-12-12, uncommitted:**
+- The page opens with two colours (the active colour and a dark ink), so one pair card.
+- "Save pair" becomes "Save colors" past two.
+- The saved name lists every colour.
+
+**Partner suggestions, added on top.** Every pair card keeps its contrast, WCAG and colour-blind measurements exactly as they are. Pairing gains:
+- Pick a colour and Prizm suggests partners: complementary, analogous, and a dark and a light that read on it.
+- One click adds a suggestion as a slot, where it gets the full pair card.
+- Each suggestion shows its contrast ratio against the picked colour, so readable partners stand out before they're added.
+
+## 9. Where we stopped (2026-12-12)
+
+- **Owner to decide:** nothing open. Next is build step 1 (restore point, then move the tools), when the owner says go.
+- **Uncommitted:** this spec and the Color Pairing two-colour default. Typecheck and verify_repo pass, but the page hasn't been checked in a browser.
+- **Next build step once approved:** the grader engine and its test.
+
+## 10. Owner's answers to section 6 (2026-12-12)
+
+1. **Home pages:** `/color`, `/design` and `/dev` each get a home page listing their tools. The main landing page at `/` is **rebuilt completely**, keeping only its general layout and the hero animation.
+2. **Generators:** "full" meant the formats (CSS variables, SCSS, Tailwind v4, W3C tokens), which the CSS Generator already exports. Generators go into `/dev`. **Open:** does the Gradient Generator count? See below.
+3. **Saved palettes** sync across Prizm Color and Design Studio, and are not shown in the Developer Portal. They're one account's data on one domain, so both products read the same list; each shows its own way in.
+4. **Build order** (owner's, with my notes):
+   1. **Restore point, then move the tools.** Tag the current commit and copy the project folder (as before the Grid redesign). The tools aren't copied in code: they move by changing their paths, plus the redirects in section 3. The shared shell (top bar, footer, account menu, saved palettes) moves here too, so every later step plugs into it.
+   2. **Rebuild the main landing page:** pricing, product displays, credits, settings and accounts. The site-wide changes go in here too: the floating Prizm AI chat, the hidden feed, and the new toast and cookie-banner positions.
+   3. **Build `/color`:** home page, plus Color Pairing's partner suggestions.
+   4. **Build `/design`:** home page, plus the grader engine, its test and the Palette Grader page.
+   5. **Build `/dev`:** home page, with the generators moved into the portal.
+   6. **Connect and sync:** cross-links between products (Palette Maker's "Full grade in Design Studio", Pairing's "Check in Design Studio"), saved palettes in both, and the home-page tool lists.
+   7. **Final checks and review.**
+
+**Still open:** whether the Gradient Generator moves to `/dev` with the other generators or stays in Color.
+
+### Follow-up answers (2026-12-12)
+
+- **Gradient Generator goes to `/design/gradient-generator`** (tool map and redirects updated). The CSS Generator is the only generator in `/dev`.
+- **Every link opens the new path** (`/color/explorer`, never `/explorer`). Most links already go through `getStudioPagePath`, so they follow the path map automatically. Add a `verify_repo.py` check that fails when any source file hard-codes an old path, so none slip through.
+- **The landing page has no tool buttons.** Each tool's link lives on its product's home page (`/color`, `/design`, `/dev`) and in that product's menu. The landing page links to the three products.
+- **Step 6 means syncing the account and saved palettes and colours across the three products.** Because all three run on one domain, one login and one database, most of this comes from step 1. Step 6 makes sure of it:
+  - One sign-in works in Color, Design Studio and the Developer Portal. The portal is a separate page, so check its session too.
+  - Saved palettes and saved colours appear in both Color and Design Studio. They're not shown in the portal.
+  - The active colour and palette carry over when moving between `/color` and `/design`.
+  - Signing out anywhere signs out everywhere.
+
+## 11. Build step 1 done (2026-12-12, uncommitted)
+
+- **Restore point:**
+  - Git tag `before-product-split-2026-12-12` (local only, not pushed).
+  - Folder copy at `C:\Users\Ghost\.claude\prizm-backup-before-product-split-2026-12-12`.
+- **Every tool is on its new path.** The old paths stay as fallback aliases in `STUDIO_PATH_TO_PAGE`. `/dev` is the portal and `/developer-portal` still opens it.
+- **Redirects:** `public/_redirects` sends all 27 old addresses straight to their new homes with a 301. Cloudflare confirms Workers read this file natively. Check it on the live site after the push.
+- **Stripe checkout** returns to `/dev`, and the server also accepts the old `/developer-portal` return path from pages cached before the move.
+- **Every link uses the new paths:** SEO canonicals, the sitemap (new dates), `llms.txt`, the keyword map, `index.html` and the default announcement link.
+- **`verify_repo.py` blocks old addresses:** a new check fails when an old address is hard-coded anywhere or a redirect is missing.
+- **The portal sets its own canonical** (`/dev`); before, it reported the home page.
+- **The top bar is grouped by product:** Color (Make, Explore, Daily picks), Design Studio, Developer (CSS Generator and the Developer Portal), Community, Workspace. Home left the menus, since the logo links home.
+- **The footer** has columns Color, Design Studio and Developer, plus the site column, which gained Updates. Prizm AI and the feed left the footer early (step 2 removes them anyway).
+- **Not done yet:**
+  - The Updates-page entry, written when the move goes live.
+  - The product home pages `/color`, `/design` and `/dev`, built in steps 3 to 5. Until then `/color` and `/design` show the 404 page.
+
+## 12. Build step 2 done (2026-12-12, uncommitted)
+
+- **Landing page** (`HomePage.tsx`, `home.css`):
+  - The PrismLight hero is unchanged.
+  - One section each for Prizm Color, Design Studio and the Developer Portal: a screenshot, what it's for, its tools as plain text, and an "Open" button.
+  - "One account for all three".
+  - Free, Plus and Pro, taken from `PLAN_CATALOG`.
+  - A closing call to action.
+- **Prizm AI is a floating chat** (`components/ai/FloatingAiChat.tsx`):
+  - Opened by a prism button at the bottom right, with `PrismMark.tsx` as the mascot. Its spectrum fans out while the chat is thinking.
+  - The panel can be expanded.
+  - `navigate('ai')` opens the chat.
+  - `/prizm-ai` and `/ai` redirect to `/?chat=open`.
+  - The worker tells the AI which page the person is on (`currentPage`).
+- **The feed is hidden, and its data is kept.**
+  - `HIDDEN_STUDIO_PAGES` in PrizmContext sends `'feed'` to home.
+  - Every "post to feed" entry point is hidden.
+  - The Community menu is gone. The avatar menu shows the notification count.
+  - `/feed` and `/community` redirect to `/`. Both pages are noindex and out of the sitemap.
+- **Toasts** appear at the top center. A 2px countdown bar in the toast's color runs for 1.5 s and closes it; pointing at or focusing the toast pauses it. **The cookie banner** is a wide, short strip at the bottom center.
+- **Per-page construction** has its own title, message, ETA and screen-or-banner switch (`pageConstruction*` in site controls). The site-wide Under Construction card keeps its own text. The owner chose to keep both sets.

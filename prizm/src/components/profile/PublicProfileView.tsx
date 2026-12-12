@@ -12,7 +12,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { usePrizm } from '../../context/PrizmContext.tsx';
+import { HIDDEN_STUDIO_PAGES, usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
 import { MentionText } from '../ui/MentionText.tsx';
 import { SocialBrandIcon } from '../ui/SocialBrandIcon.tsx';
@@ -326,13 +326,13 @@ export function PublicProfileView({ username }: { username: string }) {
         </section>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <section className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+          <section className={`${!HIDDEN_STUDIO_PAGES.has('feed') ? 'lg:col-span-5' : 'lg:col-span-12'} rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4`}>
             <h2 className="text-sm font-bold text-[var(--text)] prizm-ui-noselect">About</h2>
             {data.stats ? (
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 {(
                   [
-                    ['Posts', data.stats.postsCount],
+                    ...(!HIDDEN_STUDIO_PAGES.has('feed') ? ([['Posts', data.stats.postsCount]] as const) : []),
                     ['Friends', data.stats.friendsCount],
                     ['Saved Colors', data.stats.savedColorsCount],
                     ['Saved Palettes', data.stats.savedPalettesCount],
@@ -382,6 +382,7 @@ export function PublicProfileView({ username }: { username: string }) {
             </div>
           </section>
 
+          {!HIDDEN_STUDIO_PAGES.has('feed') ? (
           <section className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
             <h2 className="text-sm font-bold text-[var(--text)] prizm-ui-noselect">
               Recent posts
@@ -433,6 +434,7 @@ export function PublicProfileView({ username }: { username: string }) {
               </div>
             )}
           </section>
+          ) : null}
         </div>
       )}
     </div>

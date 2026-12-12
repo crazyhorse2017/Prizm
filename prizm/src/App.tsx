@@ -22,6 +22,7 @@ import {
 import { ToastContainer } from './components/ui/ToastContainer.tsx';
 import { ConfirmModal } from './components/ui/ConfirmModal.tsx';
 import { CookieConsentBanner } from './components/ui/CookieConsentBanner.tsx';
+import { FloatingAiChat } from './components/ai/FloatingAiChat.tsx';
 import { CvdScreenFilterSvg } from './components/ui/CvdScreenFilterSvg.tsx';
 
 import { HomePage } from './pages/HomePage.tsx';
@@ -328,7 +329,8 @@ function AppShell() {
   const continuedPastConstruction =
     constructionLocked &&
     !isSiteFreezeLocked(siteStatus, user) &&
-    constructionBypassedPages.includes(canonicalPage);
+    (constructionBypassedPages.includes(canonicalPage) ||
+      (!siteStatus?.underConstructionAll && siteStatus?.pageConstructionLockAccess === false));
   const underConstruction = constructionLocked && !continuedPastConstruction;
   const comingSoonMarked = isRouteMarkedComingSoon(currentPage, siteStatus);
   const comingSoonLocked =
@@ -506,7 +508,7 @@ function AppShell() {
 
       {/* Floating Exit Pill for Screen-Wide CVD Simulation (OUTSIDE filtered container to prevent containing-block trap and keep sharp) */}
       {isScreenCvdActive && (
-        <div className="fixed bottom-4 right-4 z-[65] prizm-ui-noselect pointer-events-auto">
+        <div className="fixed bottom-4 left-4 z-[65] prizm-ui-noselect pointer-events-auto">
           <button
             type="button"
             onClick={() =>
@@ -530,6 +532,7 @@ function AppShell() {
       <FlaggedUsernameModal />
       <SuspendedLockOverlay />
       <CookieConsentBanner />
+      <FloatingAiChat />
       <ToastContainer />
     </>
   );

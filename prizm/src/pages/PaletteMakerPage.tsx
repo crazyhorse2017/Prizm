@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { PALETTE_PRESETS, matchingPresetId } from '../data/palettePresets.ts';
 import type { PalettePreset } from '../data/palettePresets.ts';
-import { usePrizm } from '../context/PrizmContext.tsx';
+import { HIDDEN_STUDIO_PAGES, usePrizm } from '../context/PrizmContext.tsx';
 import {
   PALETTE_MAX_COLORS,
   PALETTE_MIN_COLORS,
@@ -222,17 +222,19 @@ export function PaletteMakerPage() {
           <button type="button" onClick={() => navigate('css-generator')} className={quietBtn}>
             <Code2 size={16} /> Export CSS
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!requireAuth('Sign in to share palettes with the Prizm community.')) return;
-              setShareOpen((o) => !o);
-            }}
-            aria-expanded={shareOpen}
-            className={quietBtn}
-          >
-            <Share2 size={16} /> Share to feed
-          </button>
+          {!HIDDEN_STUDIO_PAGES.has('feed') ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (!requireAuth('Sign in to share palettes with the Prizm community.')) return;
+                setShareOpen((o) => !o);
+              }}
+              aria-expanded={shareOpen}
+              className={quietBtn}
+            >
+              <Share2 size={16} /> Share to feed
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => {

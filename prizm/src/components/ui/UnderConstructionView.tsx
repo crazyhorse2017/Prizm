@@ -14,14 +14,17 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
 
   // A Global Site Freeze shows its own title / message / ETA on every page for non-admins.
   const frozen = isSiteFreezeLocked(siteStatus, user);
+  // A per-page lock (not the whole site) uses the Per-Page Construction text from Administrator Tools.
+  const pageOnly = !frozen && !siteStatus?.underConstructionAll;
   const title = frozen
     ? siteStatus?.freezeTitle?.trim() || DEFAULT_FREEZE_TITLE
-    : siteStatus?.constructionTitle?.trim() || 'Under Construction';
+    : (pageOnly ? siteStatus?.pageConstructionTitle : siteStatus?.constructionTitle)?.trim() || 'Under Construction';
   const message = frozen
     ? siteStatus?.freezeMessage?.trim() || DEFAULT_FREEZE_MESSAGE
-    : siteStatus?.constructionMessage?.trim() ||
+    : (pageOnly ? siteStatus?.pageConstructionMessage : siteStatus?.constructionMessage)?.trim() ||
       'This studio workspace is currently undergoing scheduled maintenance. Check back shortly.';
-  const eta = (frozen ? siteStatus?.freezeEta : siteStatus?.constructionEta)?.trim() || '';
+  const eta =
+    (frozen ? siteStatus?.freezeEta : pageOnly ? siteStatus?.pageConstructionEta : siteStatus?.constructionEta)?.trim() || '';
   const wholeSiteLocked = frozen || Boolean(siteStatus?.underConstructionAll);
 
   return (
@@ -142,16 +145,24 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
  * Slim reminder shown above a page the visitor entered with "Continue Anyway".
  */
 export function ConstructionContinueNotice({ pageId }: { pageId: string }) {
+  const { siteStatus } = usePrizm();
   const pageLabel = getRouteOptionLabel(pageId);
+  const title = siteStatus?.pageConstructionTitle?.trim() || 'Under Construction';
+  const eta = siteStatus?.pageConstructionEta?.trim() || '';
   return (
     <div className="mb-4 rounded-xl border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text)]">
       <div className="flex items-center gap-2">
         <Wrench size={14} className="text-[var(--warning)] shrink-0" />
         <span>
-          <strong className="font-medium">Under Construction:</strong> {pageLabel} may not work as expected
-          right now.
+          <strong className="font-medium">{title}:</strong> {pageLabel} may not work as expected right now.
         </span>
       </div>
+      {eta ? (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text-secondary)]">
+          <Clock size={11} />
+          <span>{eta}</span>
+        </span>
+      ) : null}
       <BugReportLink pageLabel={pageLabel} className="shrink-0">
         Report a bug
       </BugReportLink>

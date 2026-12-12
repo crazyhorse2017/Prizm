@@ -226,8 +226,8 @@ export function register(test: any, assert: any): void {
     assert.equal(document.title, SEO_PAGES['gradient-generator'].title);
     assert.equal(meta('meta[name="description"]'), SEO_PAGES['gradient-generator'].description);
     assert.equal(meta('meta[name="robots"]'), 'index, follow');
-    assert.equal(meta('meta[property="og:url"]'), 'https://prizmstudios.app/gradient-generator');
-    assert.equal(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'), 'https://prizmstudios.app/gradient-generator');
+    assert.equal(meta('meta[property="og:url"]'), 'https://prizmstudios.app/design/gradient-generator');
+    assert.equal(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'), 'https://prizmstudios.app/design/gradient-generator');
     applySeoMeta(SEO_PAGES.settings);
     assert.equal(meta('meta[name="robots"]'), 'noindex, follow');
     document.title = before;

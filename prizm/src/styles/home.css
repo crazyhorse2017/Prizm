@@ -114,103 +114,78 @@
   outline-offset: 3px;
 }
 
-/* 2. The tools, as an index set at title size in four columns. */
-.hm-tools {
-  padding-block: var(--section-gap) var(--section-gap-s);
+/* 2. The products: one sheet each, a split of the hero's light. A band of the spectrum marks its top edge. */
+.hm-product {
+  padding-block: var(--section-gap-s);
 }
-.hm-tools__head {
-  grid-column: 1 / span 7;
-  margin-bottom: var(--space-2xl);
+.hm-product:first-of-type {
+  padding-top: var(--section-gap);
 }
-.hm-tools__groups {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2xl) var(--gap-columns);
+.hm-product .hm-cols {
+  align-items: center;
+  row-gap: var(--space-xl);
 }
-.hm-tools__group h3 {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--color-muted);
-  padding-bottom: var(--space-sm);
-  margin-bottom: var(--space-sm);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-}
-.hm-tools__group ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-.hm-tool {
+.hm-product__text {
+  grid-column: 1 / span 5;
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  padding-block: var(--space-xs);
-  font: var(--display-weight) var(--text-title) / 1.15 var(--font-display);
-  letter-spacing: -0.015em;
-  color: var(--color-ink);
-  text-decoration: none;
-  transition: color var(--dur-short) var(--ease-out);
+  flex-direction: column;
+  align-items: flex-start;
+  border-top: 6px solid var(--hm-band);
+  padding-top: var(--space-lg);
 }
-.hm-tool:hover {
-  color: var(--color-mark);
+.hm-product__text h2 {
+  font-size: var(--text-display-s);
+  max-width: 12ch;
 }
-.hm-tool:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+.hm .hm-product__job {
+  margin-top: var(--space-md);
+  font-size: var(--text-lead);
+  max-width: 34ch;
 }
-.hm-tool__soon {
-  font: 500 var(--text-sm) / 1 var(--font-body);
-  letter-spacing: 0;
+.hm .hm-product__tools {
+  margin-top: var(--space-md);
+  font-size: var(--text-sm);
   color: var(--color-muted);
+  max-width: 40ch;
+}
+.hm-product__text .hm-btn {
+  margin-top: var(--space-xl);
+}
+.hm-product__shot {
+  grid-column: 7 / -1;
+}
+.hm-product--flip .hm-product__text {
+  grid-column: 8 / -1;
+  grid-row: 1;
+}
+.hm-product--flip .hm-product__shot {
+  grid-column: 1 / span 6;
+  grid-row: 1;
 }
 
-/* 3. The product, screen by screen: one large capture behind a segmented control. */
-.hm-screens {
+/* 3. The shared account: a quiet sheet on paper-2, heading left, words and action right. */
+.hm-account {
   background: var(--color-paper-2);
   padding-block: var(--section-gap-s);
 }
-.hm-screens__top {
+.hm-account .hm-cols {
   align-items: end;
   row-gap: var(--space-lg);
-  margin-bottom: var(--space-xl);
 }
-.hm-screens__top h2 {
-  grid-column: 1 / span 5;
+.hm-account h2 {
+  grid-column: 1 / span 6;
 }
-.hm-tabs {
-  grid-column: 1 / -1;
-  justify-self: start;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2xs);
+.hm-account__body {
+  grid-column: 8 / -1;
 }
-.hm-tab {
-  min-height: 40px;
-  padding-inline: var(--space-md);
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  font: 500 var(--text-sm) / 1 var(--font-body);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+.hm-account__body p {
+  font-size: var(--text-lead);
+  max-width: 36ch;
 }
-.hm-tab:hover {
-  background: var(--color-paper-3);
+.hm-account__body .hm-actions {
+  margin-top: var(--space-md);
 }
-.hm-tab[aria-selected="true"] {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-.hm-tab:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
+
 .hm-shot {
   margin: 0;
 }
@@ -240,89 +215,58 @@
   color: var(--color-muted);
 }
 
-/* 4–5. Blend the contrast field into the closing red sheet. */
+/* 4–5. Blend the plans' ultramarine into the closing red sheet. */
 .hm-end-gradient {
   background: linear-gradient(180deg, var(--color-field) 0%, var(--color-mark) 100%);
 }
-.hm-end-gradient > .hm-check,
+.hm-end-gradient > .hm-plans,
 .hm-end-gradient > .hm-close {
   background: transparent;
 }
 
-/* 4. A field that holds a control: the contrast check, live, on the ultramarine. */
-.hm-check {
-  background: var(--color-field);
+/* 4. The plans on the ultramarine field. Every figure comes from PLAN_CATALOG. */
+.hm-plans {
   color: var(--color-field-ink);
   padding-block: var(--section-gap-s);
   --color-focus: var(--color-field-ink);
 }
-.hm-check .hm-label {
-  color: inherit;
+.hm-plans .hm-link:hover {
+  color: var(--color-field-ink);
+  text-decoration-thickness: 2px;
 }
-.hm-check__intro {
-  grid-column: 1 / span 5;
-  display: grid;
-  align-content: start;
-  gap: var(--space-lg);
+.hm-plans__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md) var(--space-lg);
 }
-.hm-check__intro p {
-  font-size: var(--text-lead);
-  line-height: 1.4;
-  max-width: 30ch;
-}
-.hm-check__inputs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-lg);
-  margin-top: var(--space-md);
-}
-.hm-input {
-  display: grid;
-  gap: var(--space-2xs);
-}
-.hm-input input {
-  width: 100%;
-  min-height: 52px;
+.hm-plans__list {
+  list-style: none;
+  margin: var(--space-2xl) 0 0;
   padding: 0;
-  border: 0;
-  border-bottom: var(--rule-hair) solid color-mix(in oklch, var(--color-field-ink) 70%, transparent);
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font: 500 var(--text-title) / 1 var(--font-code);
-  caret-color: currentColor;
-}
-.hm-input input:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 4px;
-}
-.hm-input__help {
-  min-height: 1lh;
-  font-size: var(--text-sm);
-}
-.hm-check__result {
-  grid-column: 7 / -1;
   display: grid;
-  align-content: start;
-  gap: var(--space-lg);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-columns);
 }
-.hm-check__ratio {
-  font: var(--display-weight) var(--text-poster) / 0.9 var(--font-display);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
+.hm-plans__list li {
+  border-top: var(--rule-hair) solid color-mix(in oklch, var(--color-field-ink) 45%, transparent);
+  padding-top: var(--space-md);
 }
-.hm-check__verdict {
-  font-size: var(--text-lead);
-  font-weight: 500;
-}
-.hm-check__sample {
-  padding: var(--space-xl);
-  font: var(--display-weight) var(--text-title) / 1.2 var(--font-display);
-}
-.hm-check__sample span {
-  display: block;
+.hm .hm-plans__price {
   margin-top: var(--space-xs);
-  font: 400 var(--text-md) / 1.5 var(--font-body);
+  font: var(--display-weight) var(--text-section) / 1 var(--font-display);
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+}
+.hm-plans__price span {
+  font: 500 var(--text-md) / 1 var(--font-body);
+  letter-spacing: 0;
+}
+.hm-plans__list p:last-child {
+  margin-top: var(--space-sm);
+  font-size: var(--text-md);
+  max-width: 26ch;
 }
 
 /* 5. The close: the one red field on the page. */
@@ -357,36 +301,29 @@
   text-decoration-thickness: 2px;
 }
 
-/* Under 60rem every remaining sheet stacks in reading order. */
+/* Under 60rem every sheet stacks in reading order: words first, then the screen. */
 @media (max-width: 60rem) {
-  .hm-tools__head,
-  .hm-screens__top h2,
-  .hm-tabs,
-  .hm-check__intro,
-  .hm-check__result,
+  .hm-product__text,
+  .hm-product--flip .hm-product__text,
+  .hm-product__shot,
+  .hm-product--flip .hm-product__shot,
+  .hm-account h2,
+  .hm-account__body,
   .hm-close h2,
   .hm-close .hm-actions {
     grid-column: 1 / -1;
-  }
-  .hm-tabs {
-    justify-self: start;
-  }
-  .hm-tools__groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-row: auto;
   }
 }
 @media (max-width: 40rem) {
-  .hm-tools__groups,
-  .hm-check__inputs {
+  .hm-plans__list {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hm-btn,
-  .hm-link,
-  .hm-tool,
-  .hm-tab {
+  .hm-link {
     transition: none;
   }
   .hm-btn--primary:active,

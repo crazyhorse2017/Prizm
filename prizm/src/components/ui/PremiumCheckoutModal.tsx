@@ -53,7 +53,7 @@ function formatDollars(cents: number): string {
 
 export interface PremiumCheckoutModalProps {
   initialTier?: PlanTier;
-  returnPath?: '/' | '/developer-portal';
+  returnPath?: '/' | '/dev';
 }
 
 function getIntervalFromTier(tier?: PlanTier): IntervalTab {
@@ -405,7 +405,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                   <span>
                     Unlocks all{' '}
                     <a
-                      href="/developer-portal"
+                      href="/dev"
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}

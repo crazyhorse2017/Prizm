@@ -7,7 +7,6 @@ import type {
 } from 'react';
 import {
   Bookmark,
-  Bot,
   ChevronDown,
   Code2,
   Compass,
@@ -32,7 +31,6 @@ import {
   Tag,
   Terminal,
   User,
-  Users,
   Wand2,
   X,
 } from 'lucide-react';
@@ -51,7 +49,7 @@ function hueStyle(hue: string | undefined): CSSProperties | undefined {
   return hue ? ({ '--nav-hue': hue } as CSSProperties) : undefined;
 }
 type NavSection = { label: string; items: NavItem[] };
-type CategoryId = 'explore' | 'create' | 'community' | 'workspace';
+type CategoryId = 'color' | 'design' | 'dev' | 'workspace';
 type MenuId = CategoryId | 'account';
 type NavCategory = { id: CategoryId; label: string; sections: NavSection[] };
 
@@ -61,13 +59,20 @@ type NavCategory = { id: CategoryId; label: string; sections: NavSection[] };
  */
 export const NAV_CATEGORIES: NavCategory[] = [
   {
-    id: 'explore',
-    label: 'Explore',
+    id: 'color',
+    label: 'Color',
     sections: [
       {
-        label: 'Explore and learn',
+        label: 'Make',
         items: [
-          { id: 'home', hue: '#6F86C9', label: 'Home', hint: 'Start here', icon: Home },
+          { id: 'quick-create', hue: '#7C6FD0', label: 'Quick Create', hint: 'Instant palettes', icon: Wand2 },
+          { id: 'palette-maker', hue: '#4F9A7A', label: 'Palette Maker', hint: 'Build by hand', icon: Sliders },
+          { id: 'eyedropper', hue: '#4F9BCF', label: 'Image Eyedropper', hint: 'Colors from images', icon: Pipette },
+        ],
+      },
+      {
+        label: 'Explore',
+        items: [
           { id: 'explorer', hue: '#3FA7A9', label: 'Color Explorer', hint: 'Inspect any color', icon: Compass },
           { id: 'harmony', hue: '#8B75C9', label: 'Color Harmony', hint: 'Harmony rules', icon: Layers },
           { id: 'pairing', hue: '#C9759A', label: 'Color Pairing', hint: 'Colors that work together', icon: Palette },
@@ -84,46 +89,28 @@ export const NAV_CATEGORIES: NavCategory[] = [
     ],
   },
   {
-    id: 'create',
-    label: 'Create',
+    id: 'design',
+    label: 'Design Studio',
     sections: [
       {
-        label: 'Create',
+        label: 'Tools',
         items: [
-          { id: 'quick-create', hue: '#7C6FD0', label: 'Quick Create', hint: 'Instant palettes', icon: Wand2 },
-          { id: 'palette-maker', hue: '#4F9A7A', label: 'Palette Maker', hint: 'Build by hand', icon: Sliders },
-          { id: 'gradient-generator', hue: '#D0716F', label: 'Gradient Generator', hint: 'Blend colors', icon: Palette },
-          { id: 'eyedropper', hue: '#4F9BCF', label: 'Image Eyedropper', hint: 'Colors from images', icon: Pipette },
           { id: 'photo-editor', hue: '#D6669B', label: 'Photo Editor', hint: 'Adjust, filters & effects', icon: SlidersHorizontal },
-        ],
-      },
-      {
-        label: 'Check and export',
-        items: [
+          { id: 'gradient-generator', hue: '#D0716F', label: 'Gradient Generator', hint: 'Blend colors', icon: Palette },
           { id: 'contrast', hue: '#7A9E4F', label: 'Contrast Checker', hint: 'WCAG contrast', icon: Contrast },
           { id: 'design-preview', hue: '#A06FC9', label: 'Design Preview', hint: 'See it on a UI', icon: Layout },
-          { id: 'css-generator', hue: '#4F7FC9', label: 'CSS Generator', hint: 'Export code', icon: Code2 },
         ],
       },
     ],
   },
   {
-    id: 'community',
-    label: 'Community',
+    id: 'dev',
+    label: 'Developer',
     sections: [
       {
-        label: 'Community',
+        label: 'Code',
         items: [
-          { id: 'feed', hue: '#C9804F', label: 'Community Feed', hint: 'Shared palettes', icon: Users },
-          { id: 'messages', hue: '#3FA88A', label: 'Messages', hint: 'Direct messages', icon: MessageSquare },
-          { id: 'ai', hue: '#9B7BD6', label: 'Prizm AI', hint: 'Ask about color', icon: Bot },
-        ],
-      },
-      {
-        label: 'Your account',
-        items: [
-          { id: 'saved', hue: '#C7A23F', label: 'Saved Palettes', hint: 'Your library', icon: Bookmark },
-          { id: 'profile', hue: '#5F94C9', label: 'Profile', hint: 'Profile & friends', icon: User },
+          { id: 'css-generator', hue: '#4F7FC9', label: 'CSS Generator', hint: 'Export code', icon: Code2 },
         ],
       },
     ],
@@ -156,9 +143,11 @@ const ADMIN_ITEM: NavItem = {
 const RESOURCE_HUES = { portal: '#5B8FD6', credits: '#B08A5A', keyboard: '#8C80B4' };
 
 /** Hue per route id, so the account menu matches the same destinations in the mega menus. */
-const ITEM_HUES: Record<string, string> = Object.fromEntries(
-  NAV_CATEGORIES.flatMap((c) => c.sections.flatMap((s) => s.items.map((i) => [i.id, i.hue])))
-);
+const ITEM_HUES: Record<string, string> = {
+  ...Object.fromEntries(NAV_CATEGORIES.flatMap((c) => c.sections.flatMap((s) => s.items.map((i) => [i.id, i.hue])))),
+  // Account pages live only in the avatar menu (the Community menu went with the feed, 2026-12-12).
+  messages: '#3FA88A', saved: '#C7A23F', profile: '#5F94C9',
+};
 
 const ACCOUNT_ITEM_IDS = ['profile', 'messages', 'settings', 'saved'];
 const ACCOUNT_ICONS: Record<string, LucideIcon> = {
@@ -322,7 +311,7 @@ export function Topbar() {
   useEffect(() => {
     if (!mobileDrawerOpen) return;
     setOpenMenu(null);
-    setMobileExpanded(categoryOf(currentPage) || 'explore');
+    setMobileExpanded(categoryOf(currentPage) || 'color');
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -476,10 +465,9 @@ export function Topbar() {
     </div>
   );
 
-  const resourceLinks = (
-    <>
+  const portalLink = (
       <a
-        href="/developer-portal"
+        href="/dev"
         target="_blank"
         rel="noopener noreferrer"
         data-nav-entry
@@ -501,6 +489,10 @@ export function Topbar() {
         </span>
         <ExternalLink size={13} className="shrink-0 opacity-80" aria-hidden="true" />
       </a>
+  );
+
+  const resourceLinks = (
+    <>
       <a
         href="/credits"
         data-nav-entry
@@ -554,6 +546,7 @@ export function Topbar() {
         <div className="space-y-0.5">
           {section.items.map((item) => renderItem(item, { withHint }))}
           {cat.id === 'workspace' && section.label === 'Workspace' ? shortcutsEntry : null}
+          {cat.id === 'dev' ? portalLink : null}
         </div>
       </div>
     ));
@@ -667,14 +660,6 @@ export function Topbar() {
                         : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'
                   }`}>
                   {cat.label}
-                  {cat.id === 'community' && communityAlerts > 0 ? (
-                    <span
-                      className="px-1.5 py-0.5 text-xs font-semibold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
-                      aria-label={`${communityAlerts} new`}
-                    >
-                      {countLabel(communityAlerts)}
-                    </span>
-                  ) : null}
                   <ChevronDown
                     size={14}
                     aria-hidden="true"
@@ -787,11 +772,13 @@ export function Topbar() {
                 openMenu === 'account' ? 'border-[var(--accent)]' : 'border-transparent hover:border-[var(--border)]'
               }`}>
               {avatar('w-8 h-8')}
-              {incomingFriendRequestsCount > 0 ? (
+              {communityAlerts > 0 ? (
                 <span
-                  aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-[var(--accent)] border-2 border-[var(--surface)]"
-                />
+                  aria-label={`${communityAlerts} new`}
+                  className="absolute -top-1 -right-1 min-w-4 h-4 px-1 text-[10px] font-semibold leading-4 text-center bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+                >
+                  {countLabel(communityAlerts)}
+                </span>
               ) : null}
             </button>
 
@@ -882,11 +869,6 @@ export function Topbar() {
                         {isActive ? <span className="sr-only"> (current section)</span> : null}
                       </span>
                       <span className="flex items-center gap-2">
-                        {cat.id === 'community' && communityAlerts > 0 ? (
-                          <span className="px-1.5 py-0.5 text-xs font-semibold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums">
-                            {countLabel(communityAlerts)}
-                          </span>
-                        ) : null}
                         <ChevronDown
                           size={16}
                           aria-hidden="true"

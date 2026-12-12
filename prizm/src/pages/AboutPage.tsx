@@ -281,9 +281,6 @@ export function AboutPage() {
             <a className="hm-btn hm-btn--primary" href={STUDIO_PAGE_TO_PATH.explorer} onClick={go('explorer')}>
               Explore the tools
             </a>
-            <a className="hm-link" href={STUDIO_PAGE_TO_PATH.feed} onClick={go('feed')}>
-              Visit the community
-            </a>
           </div>
         </div>
       </section>

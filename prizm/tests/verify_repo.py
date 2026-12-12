@@ -1268,8 +1268,39 @@ def verify_source_modules():
     print(f"PASS: Verified {len(files)} TS/TSX source files (imports, exports, lucide icons, JSX tags, 29 routes)")
 
 
+# Product split (2026-12-12): tools live under /color, /design and /dev. Old addresses only survive as
+# redirects in public/_redirects and as fallback aliases in PrizmContext's STUDIO_PATH_TO_PAGE.
+# A line that must keep an old address on purpose carries the marker "old-path-ok".
+OLD_TOOL_PATHS = (
+    "/explorer", "/harmony", "/pairing", "/catalog", "/daily-color", "/daily-palette", "/quick-create",
+    "/palette-maker", "/eyedropper", "/gradient-generator", "/photo-editor", "/contrast", "/design-preview",
+    "/css-generator", "/developer-portal",
+)
+
+
+def verify_no_old_tool_paths():
+    pattern = re.compile(r"""(["'`])(%s)(["'`?#])""" % "|".join(re.escape(x) for x in OLD_TOOL_PATHS))
+    targets = [p for p in (ROOT / "src").rglob("*.ts*") if p.name != "PrizmContext.tsx"]
+    targets += [ROOT / "index.html", ROOT / "public" / "sitemap.xml", ROOT / "public" / "llms.txt"]
+    hits = []
+    for path in targets:
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if pattern.search(line) and "old-path-ok" not in line:
+                hits.append(f"{path.relative_to(ROOT)}:{n}: {line.strip()[:120]}")
+    context = (ROOT / "src" / "context" / "PrizmContext.tsx").read_text(encoding="utf-8")
+    start = context.index("export const STUDIO_PAGE_TO_PATH")
+    page_to_path = context[start:context.index("});", start)]
+    hits += [f"STUDIO_PAGE_TO_PATH still uses {m.group(2)}" for m in pattern.finditer(page_to_path)]
+    redirects = (ROOT / "public" / "_redirects").read_text(encoding="utf-8")
+    missing = [x for x in OLD_TOOL_PATHS if not re.search(r"^%s\s" % re.escape(x), redirects, re.M)]
+    assert not missing, f"public/_redirects has no redirect for: {missing}"
+    assert not hits, "Old tool addresses still hard-coded (use getStudioPagePath / STUDIO_PAGE_TO_PATH):\n" + "\n".join(hits)
+    print(f"PASS: No old tool addresses left; {len(OLD_TOOL_PATHS)} old paths redirect in public/_redirects")
+
+
 if __name__ == "__main__":
     verify_configs()
     verify_sqlite_schema_and_worker_queries()
     verify_source_modules()
+    verify_no_old_tool_paths()
     ts_strip.self_test()

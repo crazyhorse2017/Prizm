@@ -13,6 +13,8 @@ import type { SafetyFlag } from './aiSafety.ts';
 export interface EnhanceCloudAiInput {
   env?: Env;
   message: string;
+  /** The Prizm page the floating chat was opened on (a route id like 'palette-maker'). */
+  currentPage?: string;
   activeColor?: string;
   activePalette?: string[];
   history?: Array<{ role: string; text?: string; swatches?: string[]; mode?: string }>;
@@ -213,6 +215,7 @@ export async function enhanceAssistantReplyWithCloudAi(
   const {
     env,
     message,
+    currentPage = '',
     activeColor = '#8B75C9',
     activePalette = [],
     history = [],
@@ -242,7 +245,10 @@ export async function enhanceAssistantReplyWithCloudAi(
   }
 
   const calculated = CALCULATED_MODES.has(baseResult.mode);
+  // Only a plain route id gets into the prompt.
+  const pageId = /^[a-z][a-z-]{0,39}$/.test(String(currentPage)) ? String(currentPage) : '';
   const contextText = [
+    pageId ? `The person is using Prizm's ${pageId} page.` : '',
     `Active color: ${activeColor}`,
     `Active palette: ${(activePalette || []).join(', ') || 'none'}`,
     cleanExtracted.length > 0 ? `Colors extracted from the attached image: ${cleanExtracted.join(', ')}` : '',

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Code2, RotateCcw, Share2, Sliders, Undo2 } from 'lucide-react';
-import { usePrizm } from '../context/PrizmContext.tsx';
+import { HIDDEN_STUDIO_PAGES, usePrizm } from '../context/PrizmContext.tsx';
 import { assignPaletteRoles, recommendedTextColor } from '../utils/colorMath.ts';
 import type { PaletteRoles } from '../utils/colorMath.ts';
 import { CustomSelect } from '../components/ui/CustomSelect.tsx';
@@ -107,18 +107,20 @@ export function DesignPreviewPage() {
           >
             <Sliders size={14} /> Edit swatches
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!requireAuth('Sign in to post your Webpage Palette creation to the Community Feed.')) {
-                return;
-              }
-              shareWebpagePaletteToFeed(roles);
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-medium hover:opacity-90 cursor-pointer min-h-10"
-          >
-            <Share2 size={14} /> Post Webpage Palette
-          </button>
+          {!HIDDEN_STUDIO_PAGES.has('feed') ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (!requireAuth('Sign in to post your Webpage Palette creation to the Community Feed.')) {
+                  return;
+                }
+                shareWebpagePaletteToFeed(roles);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-medium hover:opacity-90 cursor-pointer min-h-10"
+            >
+              <Share2 size={14} /> Post Webpage Palette
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => navigate('css-generator')}

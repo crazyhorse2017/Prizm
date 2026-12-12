@@ -104,7 +104,7 @@ export function isDeveloperPortalRoute(
   pathname: string = typeof window !== 'undefined' ? window.location.pathname : ''
 ): boolean {
   const normalized = pathname.replace(/\/+$/, '') || '/';
-  return normalized === '/developer-portal';
+  return normalized === '/dev' || normalized === '/dev';
 }
 
 const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
@@ -147,20 +147,20 @@ export const NOT_FOUND_PAGE = 'not-found';
 
 export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.freeze({
   home: '/',
-  explorer: '/explorer',
-  harmony: '/harmony',
-  pairing: '/pairing',
-  catalog: '/catalog',
-  'daily-color': '/daily-color',
-  'daily-palette': '/daily-palette',
-  'quick-create': '/quick-create',
-  'palette-maker': '/palette-maker',
-  'gradient-generator': '/gradient-generator',
-  eyedropper: '/eyedropper',
-  'photo-editor': '/photo-editor',
-  contrast: '/contrast',
-  'design-preview': '/design-preview',
-  'css-generator': '/css-generator',
+  explorer: '/color/explorer',
+  harmony: '/color/harmony',
+  pairing: '/color/pairing',
+  catalog: '/color/catalog',
+  'daily-color': '/color/daily-color',
+  'daily-palette': '/color/daily-palette',
+  'quick-create': '/color/quick-create',
+  'palette-maker': '/color/palette-maker',
+  'gradient-generator': '/design/gradient-generator',
+  eyedropper: '/color/eyedropper',
+  'photo-editor': '/design/photo-editor',
+  contrast: '/design/contrast',
+  'design-preview': '/design/preview',
+  'css-generator': '/dev/css-generator',
   feed: '/feed',
   messages: '/messages',
   updates: '/updates',
@@ -180,31 +180,45 @@ export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.free
 export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.freeze({
   '/': 'home',
   '/home': 'home',
+  '/color/explorer': 'explorer',
   '/explorer': 'explorer',
   '/color-explorer': 'explorer',
+  '/color/harmony': 'harmony',
   '/harmony': 'harmony',
   '/color-harmony': 'harmony',
+  '/color/pairing': 'pairing',
   '/pairing': 'pairing',
   '/color-pairing': 'pairing',
+  '/color/catalog': 'catalog',
   '/catalog': 'catalog',
   '/color-catalog': 'catalog',
+  '/color/daily-color': 'daily-color',
   '/daily-color': 'daily-color',
   '/color-of-the-day': 'daily-color',
   '/cotd': 'daily-color',
+  '/color/daily-palette': 'daily-palette',
   '/daily-palette': 'daily-palette',
   '/palette-of-the-day': 'daily-palette',
+  '/color/quick-create': 'quick-create',
   '/quick-create': 'quick-create',
+  '/color/palette-maker': 'palette-maker',
   '/palette-maker': 'palette-maker',
+  '/design/gradient-generator': 'gradient-generator',
   '/gradient-generator': 'gradient-generator',
   '/gradients': 'gradient-generator',
+  '/color/eyedropper': 'eyedropper',
   '/eyedropper': 'eyedropper',
   '/image-eyedropper': 'eyedropper',
+  '/design/photo-editor': 'photo-editor',
   '/photo-editor': 'photo-editor',
   '/image-editor': 'photo-editor',
   '/editor': 'photo-editor',
+  '/design/contrast': 'contrast',
   '/contrast': 'contrast',
   '/contrast-checker': 'contrast',
+  '/design/preview': 'design-preview',
   '/design-preview': 'design-preview',
+  '/dev/css-generator': 'css-generator',
   '/css-generator': 'css-generator',
   '/feed': 'feed',
   '/community': 'feed',
@@ -237,14 +251,22 @@ export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.free
   '/acknowledgements': 'credits',
 });
 
+/**
+ * Pages switched off without deleting them: their data and code stay, and every way in lands on Home.
+ * The community feed was hidden on 2026-12-12; remove it from this set to bring it back.
+ */
+export const HIDDEN_STUDIO_PAGES: ReadonlySet<string> = new Set(['feed']);
+
+const unhidePage = (page: string): string => (HIDDEN_STUDIO_PAGES.has(page) ? 'home' : page);
+
 export function resolveStudioTargetPage(pageId: string | null | undefined): string {
   const trimmed = String(pageId || '').trim().toLowerCase();
   if (!trimmed || trimmed === 'theory') return 'home';
   const asPath = trimmed.startsWith('/') ? trimmed.replace(/\/+$/, '') || '/' : `/${trimmed}`;
   if (STUDIO_PATH_TO_PAGE[asPath]) {
-    return STUDIO_PATH_TO_PAGE[asPath];
+    return unhidePage(STUDIO_PATH_TO_PAGE[asPath]);
   }
-  return VALID_STUDIO_PAGES.has(trimmed) ? trimmed : 'home';
+  return VALID_STUDIO_PAGES.has(trimmed) ? unhidePage(trimmed) : 'home';
 }
 
 export function getStudioPagePath(pageId: string | null | undefined): string {
@@ -269,7 +291,7 @@ export function resolveStudioPageFromLocation(
   }
   const normalizedPath = (String(pathname || '/').trim().toLowerCase().replace(/\/+$/, '')) || '/';
   if (normalizedPath !== '/' && STUDIO_PATH_TO_PAGE[normalizedPath]) {
-    return STUDIO_PATH_TO_PAGE[normalizedPath];
+    return unhidePage(STUDIO_PATH_TO_PAGE[normalizedPath]);
   }
   if (search) {
     const pageParam = new URLSearchParams(search).get('page');
@@ -289,7 +311,7 @@ export interface ModalReasonState {
 
 export interface CheckoutModalState extends ModalReasonState {
   initialTier?: PlanTier;
-  returnPath?: '/' | '/developer-portal';
+  returnPath?: '/' | '/dev';
 }
 
 export interface PrizmContextValue {
@@ -331,7 +353,7 @@ export interface PrizmContextValue {
   checkoutModal: CheckoutModalState;
   openCheckoutModal: (
     reason?: string,
-    options?: { initialTier?: PlanTier; returnPath?: '/' | '/developer-portal' }
+    options?: { initialTier?: PlanTier; returnPath?: '/' | '/dev' }
   ) => void;
   closeCheckoutModal: () => void;
   cookieConsent: CookieConsentState;
@@ -386,6 +408,9 @@ export interface PrizmContextValue {
   setShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   mobileDrawerOpen: boolean;
   setMobileDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  /** The floating Prizm AI chat (bottom right). navigate('ai') opens it instead of a page. */
+  aiChatOpen: boolean;
+  setAiChatOpen: React.Dispatch<React.SetStateAction<boolean>>;
   webpagePostDraft: WebpagePaletteRoles | null;
   setWebpagePostDraft: React.Dispatch<React.SetStateAction<WebpagePaletteRoles | null>>;
   designPreviewRoles: WebpagePaletteRoles | null;
@@ -438,6 +463,16 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     }
     return resolveStudioPageFromLocation(window.location.pathname, window.location.search);
   });
+  // Prizm AI is a floating chat, not a page: /prizm-ai and ?chat=open land on Home with the chat open.
+  const [aiChatOpen, setAiChatOpen] = useState<boolean>(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('chat') === 'open'
+  );
+  useEffect(() => {
+    if (currentPage !== 'ai') return;
+    setCurrentPage('home');
+    setAiChatOpen(true);
+    window.history?.replaceState?.({ page: 'home' }, '', '/');
+  }, [currentPage]);
   const [viewedProfileUsername, setViewedProfileUsername] = useState<string | null>(() => {
     if (typeof window === 'undefined' || isDeveloperPortalRoute()) {
       return null;
@@ -587,7 +622,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const openCheckoutModal = useCallback(
     (
       reason: string = '',
-      options?: { initialTier?: PlanTier; returnPath?: '/' | '/developer-portal' }
+      options?: { initialTier?: PlanTier; returnPath?: '/' | '/dev' }
     ) => {
       setCheckoutModal({
         open: true,
@@ -610,10 +645,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback((message: string, type: string = 'info') => {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    // ToastContainer removes it when its countdown bar runs out (hover or focus pauses it).
     setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 2800);
   }, []);
 
   const dismissToast = useCallback((id: string) => {
@@ -1094,7 +1127,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     const sessionId = params.get('session_id');
     const portalItemId = params.get('item');
 
-    // Standalone /developer-portal handles its own portal & Pro checkout redirects cleanly
+    // Standalone /dev (the Developer Portal) handles its own portal & Pro checkout redirects cleanly
     if (
       (checkoutState === 'success' || checkoutState === 'canceled') &&
       (isDeveloperPortalRoute() || portalItemId)
@@ -1148,6 +1181,11 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
 
   const navigate = useCallback((pageId: string) => {
     const target = resolveStudioTargetPage(pageId);
+    if (target === 'ai' && !isDeveloperPortalRoute()) {
+      setAiChatOpen(true);
+      setMobileDrawerOpen(false);
+      return;
+    }
     const targetPath = getStudioPagePath(target);
     if (isDeveloperPortalRoute()) {
       window.location.assign(targetPath);
@@ -1614,6 +1652,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     setShortcutsOpen,
     mobileDrawerOpen,
     setMobileDrawerOpen,
+    aiChatOpen,
+    setAiChatOpen,
     webpagePostDraft,
     setWebpagePostDraft,
     designPreviewRoles,

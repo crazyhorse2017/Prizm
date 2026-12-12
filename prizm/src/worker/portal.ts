@@ -582,9 +582,9 @@ export async function handlePortalRequest(
       form.set('mode', 'payment');
       form.set(
         'success_url',
-        `${url.origin}/developer-portal?checkout=success&item=${encodedItem}&session_id={CHECKOUT_SESSION_ID}`
+        `${url.origin}/dev?checkout=success&item=${encodedItem}&session_id={CHECKOUT_SESSION_ID}`
       );
-      form.set('cancel_url', `${url.origin}/developer-portal?checkout=canceled&item=${encodedItem}`);
+      form.set('cancel_url', `${url.origin}/dev?checkout=canceled&item=${encodedItem}`);
       form.set('client_reference_id', userId);
       form.set('line_items[0][price_data][currency]', 'usd');
       form.set('line_items[0][price_data][unit_amount]', String(item.priceCents));

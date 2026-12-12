@@ -485,13 +485,22 @@ code,
 @keyframes prizmToastIn {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(-8px) scale(0.97);
   }
 }
+
+/* The cookie strip rises from the bottom edge it sits on. */
+@keyframes prizmCookieIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.prizm-cookie-enter {
+  animation: prizmCookieIn 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
 
 @keyframes prizmPageIn {
   from {
@@ -510,6 +519,30 @@ code,
 
 .prizm-toast-enter {
   animation: prizmToastIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* The countdown bar is the toast's timer: when it empties, the toast closes (onAnimationEnd).
+   Pointing at or focusing the toast pauses it so nobody loses a message mid-read. It keeps
+   running under reduced motion, as a progress indicator should. */
+@keyframes prizmToastTimer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.prizm-toast__timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  transform-origin: left;
+  animation: prizmToastTimer 1500ms linear forwards;
+}
+
+.prizm-toast:hover .prizm-toast__timer,
+.prizm-toast:focus-within .prizm-toast__timer {
+  animation-play-state: paused;
 }
 
 /* Grid keeps pages still: no entrance animation (state changes only). The class stays as a hook. */
@@ -737,9 +770,23 @@ html:not(.dark)[data-high-contrast="true"] .prizm-prodo-badge { --badge-fg: #0F4
   transform: scale(1.1) rotate(-4deg);
 }
 
+/* Reduced motion: Prizm AI's prism keeps its spectrum still and pulses its opacity while it works. */
+@keyframes prizmPrismPulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prizm-prism[data-busy='true'] .prizm-prism__rays {
+    animation: prizmPrismPulse 600ms ease-in-out infinite alternate;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .prizm-modal-enter,
   .prizm-toast-enter,
+  .prizm-cookie-enter,
   .prizm-page-enter,
   .prizm-typing-dot {
     animation: none !important;

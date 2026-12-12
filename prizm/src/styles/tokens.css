@@ -26,6 +26,14 @@
   --color-print-dark: oklch(19% 0.022 266);
   --color-print-light: oklch(97.5% 0.005 90);
 
+  /* The spectrum Prizm AI's prism throws (PrismMark): red to violet at one lightness band, fixed in both modes. */
+  --color-spectrum-1: oklch(63% 0.21 29);
+  --color-spectrum-2: oklch(73% 0.17 62);
+  --color-spectrum-3: oklch(85% 0.16 95);
+  --color-spectrum-4: oklch(70% 0.17 150);
+  --color-spectrum-5: oklch(62% 0.17 245);
+  --color-spectrum-6: oklch(57% 0.2 300);
+
   /* Faces: one neo-grotesque in two optical cuts; mono only for code and colour codes. */
   --font-display: "Radio Canada Big", "Radio Canada", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Radio Canada", ui-sans-serif, system-ui, sans-serif;

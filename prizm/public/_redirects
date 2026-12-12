@@ -1,0 +1,36 @@
+# Product split (2026-12-12): every tool moved under /color, /design or /dev.
+# Old addresses and their aliases go straight to the new path (never through another redirect).
+/explorer            /color/explorer             301
+/color-explorer      /color/explorer             301
+/harmony             /color/harmony              301
+/color-harmony       /color/harmony              301
+/pairing             /color/pairing              301
+/color-pairing       /color/pairing              301
+/catalog             /color/catalog              301
+/color-catalog       /color/catalog              301
+/daily-color         /color/daily-color          301
+/color-of-the-day    /color/daily-color          301
+/cotd                /color/daily-color          301
+/daily-palette       /color/daily-palette        301
+/palette-of-the-day  /color/daily-palette        301
+/quick-create        /color/quick-create         301
+/palette-maker       /color/palette-maker        301
+/eyedropper          /color/eyedropper           301
+/image-eyedropper    /color/eyedropper           301
+/gradient-generator  /design/gradient-generator  301
+/gradients           /design/gradient-generator  301
+/photo-editor        /design/photo-editor        301
+/image-editor        /design/photo-editor        301
+/editor              /design/photo-editor        301
+/contrast            /design/contrast            301
+/contrast-checker    /design/contrast            301
+/design-preview      /design/preview             301
+/css-generator       /dev/css-generator          301
+/developer-portal    /dev                        301
+
+# The community feed is hidden, not deleted (2026-12-12): 302 so it can come back.
+/feed / 302
+/community / 302
+# Prizm AI is the floating chat now: open it on the home page.
+/prizm-ai /?chat=open 301
+/ai /?chat=open 301

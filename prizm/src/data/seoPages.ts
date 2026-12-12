@@ -31,98 +31,98 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     title: 'Color Explorer: HEX, RGB, HSL & OKLCH Converter — Prizm',
     description:
       'Inspect any color in HEX, RGB, HSL, HSV, CMYK and OKLCH, see its meaning, shades and matching colors, and copy color codes in one click. Free, no signup.',
-    path: '/explorer',
+    path: '/color/explorer',
     index: true,
   },
   harmony: {
     title: 'Color Harmony Generator & Interactive Color Wheel — Prizm',
     description:
       'Find complementary, analogous, triadic, split-complementary, tetradic and monochromatic colors on an interactive color wheel. Free color harmony tool.',
-    path: '/harmony',
+    path: '/color/harmony',
     index: true,
   },
   pairing: {
     title: 'Color Combination Finder: Colors That Go Together — Prizm',
     description:
       'Find colors that go together. Test color pairs on live headlines, body text and UI samples with WCAG contrast scores before you use them in a design.',
-    path: '/pairing',
+    path: '/color/pairing',
     index: true,
   },
   catalog: {
     title: 'Color Names Catalog: 975 Named Colors with HEX Codes — Prizm',
     description:
       'Browse 975 named colors by family with HEX, RGB and HSL codes, color meaning and psychology, and similar shades. Search by name or code for free.',
-    path: '/catalog',
+    path: '/color/catalog',
     index: true,
   },
   'daily-color': {
     title: 'Color of the Day: Daily Color Inspiration — Prizm',
     description:
       'A new color every day with its codes, meaning, matching palettes and design ideas. Daily color inspiration for designers, developers and artists.',
-    path: '/daily-color',
+    path: '/color/daily-color',
     index: true,
   },
   'daily-palette': {
     title: 'Palette of the Day: Daily Color Palette Inspiration — Prizm',
     description:
       'A fresh color palette every day with HEX codes and previews, ready to copy or open in the Palette Maker. Daily color palette inspiration for your designs.',
-    path: '/daily-palette',
+    path: '/color/daily-palette',
     index: true,
   },
   'quick-create': {
     title: 'Random Color Palette Generator: Instant Palettes — Prizm',
     description:
       'Generate beautiful random color palettes in one click from any base color or harmony rule. Flip swatches, copy HEX codes and save your favorites.',
-    path: '/quick-create',
+    path: '/color/quick-create',
     index: true,
   },
   'palette-maker': {
     title: 'Color Palette Maker with Accessibility Grade — Prizm',
     description:
       'Build a custom color palette of 2–10 colors, name each swatch, start from curated presets, and get an instant accessibility grade. Free palette maker.',
-    path: '/palette-maker',
+    path: '/color/palette-maker',
     index: true,
   },
   'gradient-generator': {
     title: 'CSS Gradient Generator: Linear, Radial & Conic — Prizm',
     description:
       'Create smooth multi-color CSS gradients: linear, radial and conic, in OKLCH, Lab or sRGB. Copy the CSS code or export a PNG background. Free and online.',
-    path: '/gradient-generator',
+    path: '/design/gradient-generator',
     index: true,
   },
   eyedropper: {
     title: 'Image Color Picker: Extract Colors from Images — Prizm',
     description:
       'Pick exact colors from any image with a pixel loupe and extract its dominant color palette. Upload, paste or drop an image, or load one from a link.',
-    path: '/eyedropper',
+    path: '/color/eyedropper',
     index: true,
   },
   'photo-editor': {
     title: 'Free Online Photo Editor: Filters & Color Effects — Prizm',
     description:
       'Adjust exposure, contrast, saturation and hue, apply filters and color effects, and export a PNG, all in your browser. A free online photo editor.',
-    path: '/photo-editor',
+    path: '/design/photo-editor',
     index: true,
   },
   contrast: {
     title: 'Color Contrast Checker: WCAG AA & AAA — Prizm',
     description:
       'Check text and background color contrast against WCAG 2.2 AA and AAA, preview it live, preview color blindness, and get accessible color fixes. Free tool.',
-    path: '/contrast',
+    path: '/design/contrast',
     index: true,
   },
   'design-preview': {
     title: 'Website Color Scheme Preview: Test Palettes on a UI — Prizm',
     description:
       'Preview your color palette on a live website mockup: map colors to background, surface, buttons and text, try presets, and share your webpage palette.',
-    path: '/design-preview',
+    path: '/design/preview',
     index: true,
   },
   'css-generator': {
     title: 'CSS Color Variables & Design Tokens Generator — Prizm',
     description:
       'Turn a color palette into CSS custom properties, SCSS variables, Tailwind theme colors and design tokens JSON. Copy the code or download a bundle.',
-    path: '/css-generator',
+    path: '/dev/css-generator',
     index: true,
   },
   feed: {
@@ -130,14 +130,16 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     description:
       'Discover color palettes, gradients, webpage themes and code snippets shared by designers and developers in the Prizm community. Like, save and reuse them.',
     path: '/feed',
-    index: true,
+    // Hidden 2026-12-12 (data kept).
+    index: false,
   },
   ai: {
     title: 'Prizm AI: AI Color Palette Generator & Color Assistant',
     description:
       'Describe a mood, brand or idea and Prizm AI suggests color palettes, explains color theory, and helps you choose website and UI colors. Try it free.',
     path: '/prizm-ai',
-    index: true,
+    // Prizm AI is the floating chat now; /prizm-ai redirects to it.
+    index: false,
   },
   updates: {
     title: 'Updates & Changelog — Prizm',

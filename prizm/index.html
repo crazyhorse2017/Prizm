@@ -82,7 +82,7 @@
       // preference cookies were accepted. See src/utils/sessionHint.ts.
       (function () {
         try {
-          if (location.pathname === '/developer-portal') return;
+          if (location.pathname === '/dev') return;
           var s = window.localStorage;
           var hint = JSON.parse(s.getItem('prizm_session_hint_v1') || 'null');
           var prefs = hint && hint.signedIn === true ? hint.settings : null;
@@ -103,7 +103,7 @@
       // can draw with the banner already in place instead of jumping down when it arrives.
       (function () {
         try {
-          if (location.pathname === '/developer-portal' || !window.fetch) return;
+          if (location.pathname === '/dev' || !window.fetch) return;
           window.__prizmAnnouncements = fetch('/api/announcements', { credentials: 'same-origin' })
             .then(function (r) { return r.ok ? r.json() : null; })
             .catch(function () { return null; });

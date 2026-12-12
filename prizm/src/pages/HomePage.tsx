@@ -1,73 +1,66 @@
-import { useId, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
-import { contrastRatio, normalizeHex } from '../utils/colorMath.ts';
-import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
+import { PLAN_CATALOG } from '../utils/plans.ts';
+import type { PlanDefinition } from '../utils/plans.ts';
 import { PRIZM_SCREENSHOTS, screenshotUrl } from '../data/screenshots.ts';
 import PrismLight from '../components/PrismLight.tsx';
 
 /*
  * Home page, Hallmark "Grid" theme (styles in src/styles/home.css, tokens in src/styles/tokens.css).
- * Sheets in order: the PrismLight hero (owner-supplied 2026-12-10; its 11 images live in
- * public/prizm-hero/ and it renders the page's only <h1>), the tools as an index, the product
- * screen by screen, a live contrast check on the ultramarine, one statement, and the red close.
+ * Rebuilt 2026-12-12 for the product split: the PrismLight hero (owner-built, kept as is; it renders
+ * the page's only <h1>), then the light it splits, one band per product: Prizm Color, Design Studio,
+ * Developer Portal. Then the one account they share, the plans on the ultramarine, and the red close.
+ * No tool buttons here: each tool is linked from its product's home page and menu.
  */
 
 const HERO = `${import.meta.env.BASE_URL}prizm-hero`;
 
-const TOOL_GROUPS: { title: string; tools: [string, string][] }[] = [
+const shot = (file: string) => PRIZM_SCREENSHOTS.find((s) => s.file === file);
+
+const PRODUCTS: ReadonlyArray<{
+  name: string;
+  href: string;
+  job: string;
+  tools: string[];
+  screen: string;
+  band: string;
+}> = [
   {
-    title: 'Make',
-    tools: [
-      ['palette-maker', 'Palette Maker'],
-      ['gradient-generator', 'Gradient Generator'],
-      ['quick-create', 'Quick Create'],
-      ['photo-editor', 'Photo Editor'],
-    ],
+    name: 'Prizm Color',
+    href: '/color',
+    job: 'Find colors, build palettes and keep the ones you like.',
+    tools: ['Palette Maker', 'Quick Create', 'Image Eyedropper', 'Color Explorer', 'Harmony', 'Pairing', 'Catalog', 'Color of the Day'],
+    screen: 'palette-maker-1.webp',
+    band: 'var(--color-spectrum-1)',
   },
   {
-    title: 'Check',
-    tools: [
-      ['contrast', 'Contrast Checker'],
-      ['pairing', 'Color Pairing'],
-      ['design-preview', 'Design Preview'],
-      ['css-generator', 'CSS Generator'],
-    ],
+    name: 'Design Studio',
+    href: '/design',
+    job: 'Put a palette to work: on photos, in gradients, on a real layout, at a readable contrast.',
+    tools: ['Photo Editor', 'Gradient Generator', 'Contrast Checker', 'Design Preview'],
+    screen: 'contrast-checker-1.webp',
+    band: 'var(--color-spectrum-4)',
   },
   {
-    title: 'Explore',
-    tools: [
-      ['explorer', 'Color Explorer'],
-      ['catalog', 'Color Catalog'],
-      ['harmony', 'Color Harmony'],
-      ['eyedropper', 'Image Eyedropper'],
-    ],
-  },
-  {
-    title: 'Daily and shared',
-    tools: [
-      ['daily-color', 'Color of the Day'],
-      ['daily-palette', 'Palette of the Day'],
-      ['ai', 'Prizm AI'],
-      ['feed', 'Community Feed'],
-    ],
+    name: 'Developer Portal',
+    href: '/dev',
+    job: 'Turn colors into code, and find components and templates ready to drop in.',
+    tools: ['CSS Generator', 'Code editor', 'Marketplace'],
+    screen: 'css-generator-1.webp',
+    band: 'var(--color-spectrum-5)',
   },
 ];
 
-/** Screens shown in the switcher: existing captures of the real product. */
-const SCREEN_FILES = [
-  'palette-maker-1.webp',
-  'gradient-generator-1.webp',
-  'color-harmony-1.webp',
-  'contrast-checker-1.webp',
-  'css-generator-1.webp',
+const PLANS: ReadonlyArray<{ name: string; plan: PlanDefinition }> = [
+  { name: 'Free', plan: PLAN_CATALOG.free },
+  { name: 'Plus', plan: PLAN_CATALOG.plus_monthly },
+  { name: 'Pro', plan: PLAN_CATALOG.pro_monthly },
 ];
-const SCREENS = SCREEN_FILES.map((file) => PRIZM_SCREENSHOTS.find((s) => s.file === file)).filter(
-  (s): s is (typeof PRIZM_SCREENSHOTS)[number] => Boolean(s)
-);
+
+const monthly = (cents: number) => (cents === 0 ? '$0' : `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`);
 
 export function HomePage() {
-  const { navigate, siteStatus } = usePrizm();
+  const { navigate, user, requireAuth } = usePrizm();
 
   // Real links (crawlable, middle-click opens a tab), routed in-app on a normal click.
   const go = (page: string) => (e: MouseEvent<HTMLAnchorElement>) => {
@@ -92,187 +85,100 @@ export function HomePage() {
         spillSpectrumSrc={`${HERO}/spill-spectrum.webp`}
       />
 
-      {/* 2. Every tool, as an index. */}
-      <section className="hm-tools" aria-labelledby="hm-tools-title">
+      {/* 2. The three products, each a band of the light the hero splits. */}
+      {PRODUCTS.map((p, i) => {
+        const screen = shot(p.screen);
+        return (
+          <section
+            key={p.href}
+            className={`hm-product${i % 2 ? ' hm-product--flip' : ''}`}
+            style={{ ['--hm-band' as string]: p.band }}
+            aria-labelledby={`hm-product-${i}`}
+          >
+            <div className="hm-container hm-cols">
+              <div className="hm-product__text">
+                <h2 id={`hm-product-${i}`}>{p.name}</h2>
+                <p className="hm-product__job">{p.job}</p>
+                <p className="hm-product__tools">{p.tools.join(', ')}</p>
+                <a className="hm-btn hm-btn--primary" href={p.href}>
+                  Open {p.name}
+                </a>
+              </div>
+              {screen ? (
+                <figure className="hm-shot hm-product__shot">
+                  <div className="hm-shot__frame">
+                    <img src={screenshotUrl(screen.file)} alt={screen.alt} width={1920} height={1080} loading="lazy" decoding="async" />
+                  </div>
+                </figure>
+              ) : null}
+            </div>
+          </section>
+        );
+      })}
+
+      {/* 3. One account across all three. */}
+      <section className="hm-account" aria-labelledby="hm-account-title">
         <div className="hm-container hm-cols">
-          <div className="hm-tools__head">
-            <h2 id="hm-tools-title">Sixteen tools in one studio</h2>
-          </div>
-          <div className="hm-tools__groups">
-            {TOOL_GROUPS.map((group) => (
-              <nav key={group.title} className="hm-tools__group" aria-label={group.title}>
-                <h3>{group.title}</h3>
-                <ul>
-                  {group.tools.map(([page, label]) => (
-                    <li key={page}>
-                      <a className="hm-tool" href={STUDIO_PAGE_TO_PATH[page]} onClick={go(page)}>
-                        {label}
-                        {isRouteMarkedComingSoon(page, siteStatus) ? <span className="hm-tool__soon">Coming soon</span> : null}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ))}
+          <h2 id="hm-account-title">One account for all three</h2>
+          <div className="hm-account__body">
+            <p>
+              Palettes and colors you save in Prizm Color open in Design Studio, and the same sign-in works in the Developer
+              Portal.
+            </p>
+            <div className="hm-actions">
+              {user ? (
+                <a className="hm-link" href={STUDIO_PAGE_TO_PATH.saved} onClick={go('saved')}>
+                  Your saved palettes
+                </a>
+              ) : (
+                <button type="button" className="hm-link" onClick={() => requireAuth('Create a free Prizm account to save palettes and colors.')}>
+                  Create a free account
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 3. The product, one screen at a time. */}
-      <ScreensSwitcher go={go} />
-
       <div className="hm-end-gradient">
-        {/* 4. A working contrast check on the ultramarine field. */}
-        <ContrastField go={go} />
+        {/* 4. The plans, read from PLAN_CATALOG so they match what Stripe charges. */}
+        <section className="hm-plans" aria-labelledby="hm-plans-title">
+          <div className="hm-container">
+            <div className="hm-plans__head">
+              <h2 id="hm-plans-title">Free to start</h2>
+              <a className="hm-link" href={STUDIO_PAGE_TO_PATH.pricing} onClick={go('pricing')}>
+                Compare plans
+              </a>
+            </div>
+            <ul className="hm-plans__list">
+              {PLANS.map(({ name, plan }) => (
+                <li key={name}>
+                  <h3>{name}</h3>
+                  <p className="hm-plans__price">
+                    {monthly(plan.priceCents)}
+                    {plan.priceCents ? <span>/mo</span> : null}
+                  </p>
+                  <p>
+                    {plan.maxSavedPalettes} saved palettes, {plan.dailyAiCredits.toLocaleString('en-US')} Prizm AI credits a day
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
 
         {/* 5. The close: the red field. */}
         <section className="hm-close" aria-labelledby="hm-close-title">
           <div className="hm-container hm-cols">
             <h2 id="hm-close-title">Start with one color</h2>
             <div className="hm-actions">
-              <a className="hm-btn hm-btn--primary" href={STUDIO_PAGE_TO_PATH['palette-maker']} onClick={go('palette-maker')}>
-                Open the Palette Maker
+              <a className="hm-btn hm-btn--primary" href="/color">
+                Open Prizm Color
               </a>
             </div>
           </div>
         </section>
       </div>
     </div>
-  );
-}
-
-type Go = (page: string) => (e: MouseEvent<HTMLAnchorElement>) => void;
-
-function ScreensSwitcher({ go }: { go: Go }) {
-  const [active, setActive] = useState(0);
-  const baseId = useId();
-  const shot = SCREENS[active];
-  if (!shot) return null;
-  const isPortal = shot.file.startsWith('developer-portal');
-
-  return (
-    <section className="hm-screens" aria-labelledby="hm-screens-title">
-      <div className="hm-container">
-        <div className="hm-cols hm-screens__top">
-          <h2 id="hm-screens-title">What each tool looks like</h2>
-          <div className="hm-tabs" role="tablist" aria-label="Screens">
-            {SCREENS.map((s, i) => (
-              <button
-                key={s.file}
-                type="button"
-                role="tab"
-                id={`${baseId}-tab-${i}`}
-                aria-selected={i === active}
-                aria-controls={`${baseId}-panel`}
-                tabIndex={i === active ? 0 : -1}
-                className="hm-tab"
-                onClick={() => setActive(i)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-                  e.preventDefault();
-                  const next = (i + (e.key === 'ArrowRight' ? 1 : SCREENS.length - 1)) % SCREENS.length;
-                  setActive(next);
-                  document.getElementById(`${baseId}-tab-${next}`)?.focus();
-                }}
-              >
-                {s.title === 'Developer Portal IDE' ? 'Developer Portal' : s.title === 'Color details' ? 'Color Catalog' : s.title}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <figure className="hm-shot" role="tabpanel" id={`${baseId}-panel`} aria-labelledby={`${baseId}-tab-${active}`}>
-          <div className="hm-shot__frame">
-            <img src={screenshotUrl(shot.file)} alt={shot.alt} width={1920} height={1080} loading="lazy" decoding="async" />
-          </div>
-          <figcaption>
-            <span>{shot.caption}</span>
-            {isPortal ? (
-              <a className="hm-link" href="/developer-portal" target="_blank" rel="noopener noreferrer">
-                Open the Developer Portal
-              </a>
-            ) : shot.route ? (
-              <a className="hm-link" href={STUDIO_PAGE_TO_PATH[shot.route] || '/'} onClick={go(shot.route)}>
-                Open {shot.route === 'catalog' ? 'the Color Catalog' : `the ${shot.title}`}
-              </a>
-            ) : null}
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-  );
-}
-
-function verdictFor(ratio: number): string {
-  if (ratio >= 7) return 'Passes AAA for body text.';
-  if (ratio >= 4.5) return 'Passes AA for body text, not AAA.';
-  if (ratio >= 3) return 'Large text only. Body text needs 4.5:1.';
-  return 'Fails for text at any size.';
-}
-
-function ContrastField({ go }: { go: Go }) {
-  const [fg, setFg] = useState('#F6F5F1');
-  const [bg, setBg] = useState('#2B3A8F');
-  const fgHex = normalizeHex(fg);
-  const bgHex = normalizeHex(bg);
-  const ratio = fgHex && bgHex ? contrastRatio(fgHex, bgHex) : null;
-
-  return (
-    <section className="hm-check" aria-labelledby="hm-check-title">
-      <div className="hm-container hm-cols">
-        <div className="hm-check__intro">
-          <h2 id="hm-check-title">Will this text read?</h2>
-          <p>Type two colors. The WCAG contrast ratio updates as you type.</p>
-          <div className="hm-check__inputs">
-            <label className="hm-input">
-              <span className="hm-label">Text color</span>
-              <input
-                type="text"
-                name="hm-text-color"
-                inputMode="text"
-                autoComplete="off"
-                spellCheck={false}
-                value={fg}
-                onChange={(e) => setFg(e.target.value)}
-                aria-invalid={!fgHex}
-                aria-describedby="hm-fg-help"
-              />
-              <span id="hm-fg-help" className="hm-input__help" role={fgHex ? undefined : 'alert'}>{fgHex ? '' : 'Use a HEX code, like #1A2B3C.'}</span>
-            </label>
-            <label className="hm-input">
-              <span className="hm-label">Background</span>
-              <input
-                type="text"
-                name="hm-background-color"
-                inputMode="text"
-                autoComplete="off"
-                spellCheck={false}
-                value={bg}
-                onChange={(e) => setBg(e.target.value)}
-                aria-invalid={!bgHex}
-                aria-describedby="hm-bg-help"
-              />
-              <span id="hm-bg-help" className="hm-input__help" role={bgHex ? undefined : 'alert'}>{bgHex ? '' : 'Use a HEX code, like #1A2B3C.'}</span>
-            </label>
-          </div>
-          <div className="hm-actions">
-            <a className="hm-link" href={STUDIO_PAGE_TO_PATH.contrast} onClick={go('contrast')}>
-              Open the Contrast Checker
-            </a>
-          </div>
-        </div>
-
-        <div className="hm-check__result" aria-live="polite">
-          {ratio ? <p className="hm-check__ratio">{`${ratio.toFixed(2)}:1`}</p> : null}
-          <p className="hm-check__verdict">{ratio ? verdictFor(ratio) : 'Enter two HEX codes to see the ratio.'}</p>
-          {fgHex && bgHex ? (
-            <p className="hm-check__sample" style={{ color: fgHex, backgroundColor: bgHex }}>
-              Headline in your colors
-              <span>Body text at 16px, the size most paragraphs use.</span>
-            </p>
-          ) : null}
-        </div>
-      </div>
-    </section>
   );
 }

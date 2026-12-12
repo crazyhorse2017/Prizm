@@ -30,28 +30,28 @@ Long-tail = phrases the page content should mention naturally.
 | Page | Primary | Secondary | Long-tail (content) |
 |---|---|---|---|
 | `/` | **free color palette generator**, **color tools** | free online color tools, online color studio, color website, all in one color tool, color toolkit, color tools without signup | color tools for designers, color tools for developers, color tools for creatives, color tools for creative projects, color website for designers, color website for developers, browser based color tools, no download color tools, free color tools for designers and developers |
-| `/palette-maker` | **color palette maker** | color palette creator, custom color palette generator, color palette builder, color palette editor | how to make a color palette, how to create a color palette, how many colors should a website have, color palette generator with hex codes, accessible color palette generator |
-| `/quick-create` | **random color palette generator** | color scheme generator, color combination generator, color palette generator from one color | aesthetic color palette generator, generate color palette from scratch, color scheme generator from a single color |
-| `/harmony` | **color harmony generator**, **color wheel** | complementary / analogous / triadic / tetradic / split complementary / monochromatic color generator, interactive color wheel, online color wheel | what is color harmony, what is a complementary color scheme, how to find complementary colors, color harmony explained |
-| `/pairing` | **colors that go together** | color combination finder, matching colors generator, color matching tool | what colors go together, colors that complement each other, how to combine colors, colors that clash, colors that should not be combined, color compatibility checker |
-| `/gradient-generator` | **CSS gradient generator** | linear / radial / conic gradient generator, gradient background generator, multi color gradient generator | how to make a CSS gradient, gradient CSS code, OKLCH gradient generator, smooth color gradients, gradient background maker |
-| `/explorer` | **HEX to RGB / HSL / OKLCH converter** | color code converter, color picker with HEX RGB HSL, color format converter | what is the difference between RGB and HSL, how to convert HEX to RGB, OKLCH color picker |
-| `/catalog` | **color names** (975 named colors) | color name finder, color codes list, HTML color names | color meaning, color psychology, find color by name |
-| `/contrast` | **color contrast checker** | WCAG contrast checker, contrast ratio checker, accessible color checker | WCAG AA AAA, how to create accessible color combinations, color blindness simulator |
-| `/eyedropper` | **image color picker** | extract colors from image, color palette from image, image to color palette | get HEX code from image, pick color from screenshot, paste image color picker |
-| `/photo-editor` | **free online photo editor** | photo filters online, adjust saturation online | color effects, edit photo colors online |
-| `/design-preview` | **website color scheme preview** | test color palette on website, UI color palette preview | website color palette, landing page color scheme, how to choose website colors |
-| `/css-generator` | **CSS color variables generator** | design tokens generator, Tailwind color palette generator, SCSS color variables | CSS custom properties color palette, color palette generator with CSS export, how to create color variables in CSS |
+| `/color/palette-maker` | **color palette maker** | color palette creator, custom color palette generator, color palette builder, color palette editor | how to make a color palette, how to create a color palette, how many colors should a website have, color palette generator with hex codes, accessible color palette generator |
+| `/color/quick-create` | **random color palette generator** | color scheme generator, color combination generator, color palette generator from one color | aesthetic color palette generator, generate color palette from scratch, color scheme generator from a single color |
+| `/color/harmony` | **color harmony generator**, **color wheel** | complementary / analogous / triadic / tetradic / split complementary / monochromatic color generator, interactive color wheel, online color wheel | what is color harmony, what is a complementary color scheme, how to find complementary colors, color harmony explained |
+| `/color/pairing` | **colors that go together** | color combination finder, matching colors generator, color matching tool | what colors go together, colors that complement each other, how to combine colors, colors that clash, colors that should not be combined, color compatibility checker |
+| `/design/gradient-generator` | **CSS gradient generator** | linear / radial / conic gradient generator, gradient background generator, multi color gradient generator | how to make a CSS gradient, gradient CSS code, OKLCH gradient generator, smooth color gradients, gradient background maker |
+| `/color/explorer` | **HEX to RGB / HSL / OKLCH converter** | color code converter, color picker with HEX RGB HSL, color format converter | what is the difference between RGB and HSL, how to convert HEX to RGB, OKLCH color picker |
+| `/color/catalog` | **color names** (975 named colors) | color name finder, color codes list, HTML color names | color meaning, color psychology, find color by name |
+| `/design/contrast` | **color contrast checker** | WCAG contrast checker, contrast ratio checker, accessible color checker | WCAG AA AAA, how to create accessible color combinations, color blindness simulator |
+| `/color/eyedropper` | **image color picker** | extract colors from image, color palette from image, image to color palette | get HEX code from image, pick color from screenshot, paste image color picker |
+| `/design/photo-editor` | **free online photo editor** | photo filters online, adjust saturation online | color effects, edit photo colors online |
+| `/design/preview` | **website color scheme preview** | test color palette on website, UI color palette preview | website color palette, landing page color scheme, how to choose website colors |
+| `/dev/css-generator` | **CSS color variables generator** | design tokens generator, Tailwind color palette generator, SCSS color variables | CSS custom properties color palette, color palette generator with CSS export, how to create color variables in CSS |
 
 ## 3. AI, daily inspiration, community
 
 | Page | Primary | Secondary / long-tail |
 |---|---|---|
 | `/prizm-ai` | **AI color palette generator** | AI color scheme generator, AI color assistant, AI palette from text description, AI website color palette generator, AI color theory assistant |
-| `/daily-color` | **color of the day** | daily color inspiration, daily color discovery |
-| `/daily-palette` | **palette of the day** | daily color palette, daily color palette generator, color palette inspiration |
+| `/color/daily-color` | **color of the day** | daily color inspiration, daily color discovery |
+| `/color/daily-palette` | **palette of the day** | daily color palette, daily color palette generator, color palette inspiration |
 | `/feed` | **color palette inspiration** | color palette ideas, aesthetic color combinations, community color palettes, discover color palettes |
-| `/developer-portal` | **online CSS playground** | live CSS editor, HTML CSS JavaScript playground, UI component marketplace, CSS snippets, Prizm Developer Portal |
+| `/dev` | **online CSS playground** | live CSS editor, HTML CSS JavaScript playground, UI component marketplace, CSS snippets, Prizm Developer Portal |
 
 ## 4. Needs new content first (don't target yet)
 
@@ -68,7 +68,7 @@ guide before it can rank. Highest value first:
 - **Duplicates**: `UI/UX color palette generator`, `monochromatic color palette generator`, `color palette ideas`, `color palette inspiration`, `color inspiration`, `color palette for illustrations`, `color tools for developers`, `aesthetic gradient generator` and `how to find complementary colors` each appear twice (kept once).
 - **Too vague to win or convert**: `color utilities`, `color workspace`, `color ecosystem`, `next generation color tools`, `design tool ecosystem`, `intelligent color combinations`, `adaptive color palettes`, `modern creative web applications`. Nobody searches these, so they waste title space.
 - **Unrelated to what Prizm offers**: `productivity tools for developers`, `useful websites for developers`, `indie maker tools`, `tools for indie hackers`, `online tools for independent creators`. Broad lists dominated by "top 50 tools" articles. Better earned by getting Prizm *listed in* those articles (backlinks).
-- **Off-intent**: `bad color combinations`, `colors that don't go together`. Low value alone; covered by `/pairing` content (`colors that clash`).
+- **Off-intent**: `bad color combinations`, `colors that don't go together`. Low value alone; covered by `/color/pairing` content (`colors that clash`).
 
 ## 6. Added (missing from your list, and Prizm already does them)
 
@@ -95,8 +95,8 @@ structured data.
 
 **Step 3: Ask Google to index the main pages now**
 Paste each into the **URL Inspection** bar at the top, then press **Request indexing**:
-`https://prizmstudios.app/`, `/palette-maker`, `/gradient-generator`, `/harmony`, `/contrast`,
-`/eyedropper`, `/explorer`, `/prizm-ai`, `/about`. (Google limits this to roughly 10 a day.)
+`https://prizmstudios.app/`, `/color/palette-maker`, `/design/gradient-generator`, `/color/harmony`, `/design/contrast`,
+`/color/eyedropper`, `/color/explorer`, `/prizm-ai`, `/about`. (Google limits this to roughly 10 a day.)
 
 **Step 4: Check the structured data**
 Open search.google.com/test/rich-results, enter `https://prizmstudios.app/`. It should find
