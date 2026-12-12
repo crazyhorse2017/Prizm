@@ -17,7 +17,7 @@ import { CrownBadge } from './CrownBadge.tsx';
 
 export const CHECKOUT_REASON_LABELS: Record<string, string> = Object.freeze({
   'sidebar-footer': 'Unlock higher limits, more AI credits, advanced token exports, and your public Gold Crown badge.',
-  'pro-export': 'Unlock SCSS, Tailwind v4 @theme, W3C Design Tokens JSON, and full bundle exports with Prizm Plus or Pro.',
+  'pro-export': 'Unlock code exports and swatch files for Adobe, Sketch and Procreate with Prizm Plus, or token JSON and the full bundle with Pro.',
   'storage-limit': 'Storage quota reached. Upgrade to Prizm Plus (15 palettes / 50 colors) or Pro (50 palettes / 200 colors).',
   'batch-export': 'Unlock batch library exports (.txt, SCSS, Tailwind, W3C JSON) with Prizm Pro.',
   'profile-billing': 'Choose Prizm Plus or Prizm Pro and wear the Gold Crown badge next to your profile across Prizm.',
@@ -340,7 +340,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                 </li>
                 <li className="flex items-center gap-2">
                   <Check size={14} className="shrink-0 text-[var(--accent)]" />
-                  <span>Unlock <strong className="text-[var(--text)]">SCSS</strong> &amp; <strong className="text-[var(--text)]">Tailwind v4 @theme</strong> exports</span>
+                  <span><strong className="text-[var(--text)]">Code exports</strong> (Sass, Less, Tailwind) &amp; <strong className="text-[var(--text)]">swatch files</strong> for Adobe, Sketch &amp; Procreate</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
@@ -398,7 +398,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                 </li>
                 <li className="flex items-center gap-2">
                   <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
-                  <span><strong className="text-[var(--text)]">All exports</strong>: SCSS, Tailwind v4, W3C JSON, .txt &amp; Full Bundle</span>
+                  <span><strong className="text-[var(--text)]">All exports</strong>: every code format, token JSON &amp; the full bundle</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />

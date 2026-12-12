@@ -44,9 +44,9 @@ function priceLine(plan: PlanDefinition): { price: string; note: string; save?: 
 }
 
 function exportsLine(plan: PlanDefinition): string {
-  if (plan.allowFullBundleExports) return 'All formats, including W3C JSON and full bundles';
-  if (plan.allowProExports) return 'PNG, CSS, SCSS and Tailwind v4';
-  return 'PNG and CSS';
+  if (plan.allowFullBundleExports) return 'Everything, plus token JSON and the full bundle';
+  if (plan.allowProExports) return 'Sass, Less, Tailwind and more, plus Adobe, Sketch and Procreate swatches';
+  return 'PNG, CSS and SVG';
 }
 
 const ROWS: ReadonlyArray<{ label: string; value: (plan: PlanDefinition) => string }> = [

@@ -755,7 +755,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const owner = workingOwnerRef.current;
     if (owner) writeWorkingPalette(owner, { color: activeColor, palette: activePalette });
-  }, [activeColor, activePalette, user]);
+    // backendStatus.checked: also save once the owner is known, for changes made while it loaded.
+  }, [activeColor, activePalette, user, backendStatus.checked]);
 
   // Persist guest state locally ONLY in unauthenticated Guest Mode when allowed by cookie consent
   useEffect(() => {

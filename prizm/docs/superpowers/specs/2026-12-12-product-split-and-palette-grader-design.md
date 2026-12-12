@@ -340,3 +340,11 @@ Above the range is a warning, not an automatic fail.
 - **Cross-links:** Color Pairing has "Check in Design Studio", which opens the Contrast Checker with the pair (`/design/contrast?fg=&bg=`). Palette Maker's link to the full grade was already there from step 4.
 - **Tests:** a working-palette test in the `cookieConsent` suite.
 - **Not checked locally:** signed-in views (the shelf with real saved items, the portal's Sign out), because the dev server has no account.
+
+## 18. Step 7, final checks (2026-12-12, uncommitted)
+
+- **Live redirects:** all 31 old addresses in `_redirects` answer 301 straight to their new path on prizmstudios.app. Every sitemap URL answers 200.
+- **Phone width:** 12 pages (landing, the three product homes, CSS Generator, Palette Export, Palette Grader, Pairing, Contrast, Palette Maker, Pricing, Updates) fit 375px with no sideways overflow. No console errors live on `/color`, `/design/export` and `/dev`.
+- **Fixed:** the plan descriptions, the pricing table's export row and the checkout dialog named only the old formats; they now name the new code formats and swatch files by tier. The Updates page has a v6.0 entry for the split (the step 1 to-do).
+- **Fixed:** the working palette is also saved once the session is known, so a change made while the page was still loading isn't lost.
+- **Still to check by hand, signed in, on the live site:** the saved shelf with real items, the portal's Sign out, the Live IDE's "Any language" mode, and a downloaded .ase/.aco/Procreate/Sketch file opened in its app.

@@ -132,7 +132,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowDeveloperPortal: false,
     unlimited: false,
     description:
-      '$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',
+      '$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, Sass, Less, Stylus, Tailwind and CSS-in-JS exports plus Adobe, Sketch, Procreate and PDF swatch files, and Gold Crown badge.',
   }),
   plus_yearly: Object.freeze({
     id: 'plus_yearly' as PlanTier,
@@ -161,7 +161,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowDeveloperPortal: false,
     unlimited: false,
     description:
-      '$45.00/yr ($3.75/mo effective — 25% off, save $15/yr) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',
+      '$45.00/yr ($3.75/mo effective — 25% off, save $15/yr) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, Sass, Less, Stylus, Tailwind and CSS-in-JS exports plus Adobe, Sketch, Procreate and PDF swatch files, and Gold Crown badge.',
   }),
   plus_lifetime: Object.freeze({
     id: 'plus_lifetime' as PlanTier,
@@ -190,7 +190,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowDeveloperPortal: false,
     unlimited: false,
     description:
-      '$70.00 one-time unlock (pays for itself in 14 months) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, SCSS & Tailwind v4 exports, and Gold Crown badge.',
+      '$70.00 one-time unlock (pays for itself in 14 months) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, Sass, Less, Stylus, Tailwind and CSS-in-JS exports plus Adobe, Sketch, Procreate and PDF swatch files, and Gold Crown badge.',
   }),
   pro_monthly: Object.freeze({
     id: 'pro_monthly' as PlanTier,
@@ -219,7 +219,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowDeveloperPortal: true,
     unlimited: false,
     description:
-      '$10.00/mo ($6.00 first month — 40% off) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports (SCSS, Tailwind v4, W3C JSON, full bundle), Developer Tools, and Gold Crown badge.',
+      '$10.00/mo ($6.00 first month — 40% off) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports (every code format, design token JSON, swatch files and the full bundle), Developer Tools, and Gold Crown badge.',
   }),
   pro_yearly: Object.freeze({
     id: 'pro_yearly' as PlanTier,
