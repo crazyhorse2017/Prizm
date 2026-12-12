@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { PALETTE_PRESETS, matchingPresetId } from '../data/palettePresets.ts';
 import type { PalettePreset } from '../data/palettePresets.ts';
-import { HIDDEN_STUDIO_PAGES, usePrizm } from '../context/PrizmContext.tsx';
+import { HIDDEN_STUDIO_PAGES, STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
 import {
   PALETTE_MAX_COLORS,
   PALETTE_MIN_COLORS,
@@ -402,22 +402,32 @@ export function PaletteMakerPage() {
 
           <p className="text-base text-[var(--text)] leading-relaxed">{grade.summary}</p>
 
-          <dl className="grid grid-cols-3">
-            <div className="pr-4" title="The strongest text pair in the palette">
-              <dt className="text-sm text-[var(--text-secondary)]">Best pair</dt>
-              <dd className="mt-1 font-mono text-lg font-bold text-[var(--text)]">{grade.bestContrast}:1</dd>
-            </div>
-            <div className="px-4 border-l border-[var(--border)]" title="Colors that have at least one partner they can be read on at 4.5:1 (WCAG AA)">
-              <dt className="text-sm text-[var(--text-secondary)]">Readable colors</dt>
-              <dd className="mt-1 font-mono text-lg font-bold text-[var(--text)]">
-                {grade.readableCount}/{grade.colorCount}
-              </dd>
-            </div>
-            <div className="pl-4 border-l border-[var(--border)]" title="How well colors stay apart under red-green and blue-yellow color blindness">
-              <dt className="text-sm text-[var(--text-secondary)]">Colorblind clarity</dt>
-              <dd className="mt-1 font-mono text-lg font-bold text-[var(--text)]">{grade.cvdDistinctScore}%</dd>
-            </div>
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3">
+            {grade.groups.map((g) => (
+              <div key={g.name}>
+                <dt className="text-sm text-[var(--text-secondary)]">{g.name}</dt>
+                <dd className="mt-1 font-mono text-base text-[var(--text)]">
+                  {g.earned} / {g.possible}
+                </dd>
+                <dd aria-hidden="true" className="mt-1 h-1.5 bg-[var(--panel)]">
+                  <span className="block h-full bg-[var(--color-field)]" style={{ width: `${Math.round((g.earned / g.possible) * 100)}%` }} />
+                </dd>
+              </div>
+            ))}
           </dl>
+
+          <a
+            href={STUDIO_PAGE_TO_PATH['palette-grader']}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              navigate('palette-grader');
+              window.scrollTo({ top: 0 });
+            }}
+            className="inline-block text-sm font-semibold text-[var(--text)] underline underline-offset-4"
+          >
+            Full grade in Design Studio
+          </a>
 
           {grade.advice.length > 0 ? (
             <ul className="text-base text-[var(--text)]">
@@ -438,24 +448,25 @@ export function PaletteMakerPage() {
             </summary>
             <ul className="mt-3 space-y-2 leading-relaxed">
               <li>
-                <strong className="font-medium text-[var(--text)]">Readability, 40 points:</strong> how strong your best
-                text pair is. Full points at 7:1 (WCAG AAA).
+                <strong className="font-medium text-[var(--text)]">Contrast, 26 points:</strong> text on the background,
+                text on the surface and labels on the primary (WCAG 4.5:1), plus 3:1 for controls and icons.
               </li>
               <li>
-                <strong className="font-medium text-[var(--text)]">Coverage, 30 points:</strong> how many colors have at
-                least one color they&rsquo;re readable on.
+                <strong className="font-medium text-[var(--text)]">Distinction, 20 points:</strong> no two colors look
+                almost identical, including with red-green or blue-yellow color blindness.
               </li>
               <li>
-                <strong className="font-medium text-[var(--text)]">Separation, 15 points:</strong> no two colors look
-                almost identical.
+                <strong className="font-medium text-[var(--text)]">Structure, 26 points:</strong> a comfortable number of
+                colors, a full range from dark to light, and even steps between shades of one color.
               </li>
               <li>
-                <strong className="font-medium text-[var(--text)]">Colorblind safety, 15 points:</strong> colors stay
-                distinct with red-green or blue-yellow color blindness.
+                <strong className="font-medium text-[var(--text)]">Fit, 28 points:</strong> a color for each job, hues
+                that belong together, and text that still reads on a light or dark version.
               </li>
             </ul>
             <p className="mt-3 leading-relaxed">
-              The grade measures how readable text is on these colors. It says nothing about whether the palette looks good.
+              Prizm guesses each color&rsquo;s job and grades it as a general palette. The Palette Grader in Design
+              Studio shows all ten categories and lets you set the purpose and the roles; the total is the same.
             </p>
           </details>
         </section>

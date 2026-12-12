@@ -196,7 +196,7 @@ export function register(test: any, assert: any): void {
     // (verify_repo.py checks that every App.tsx route has an entry here.)
     const routes = Object.keys(SEO_PAGES);
     // 30 Studio pages + the 'not-found' (404) screen.
-    assert.equal(routes.length, 31, 'one entry per Studio page, plus the 404 screen');
+    assert.equal(routes.length, 33, 'one entry per Studio page, plus the 404 screen');
     assert.equal(SEO_PAGES['not-found'].index, false, '404 screen is noindex');
     const titles = new Set<string>();
     const descriptions = new Set<string>();
@@ -459,7 +459,8 @@ export function register(test: any, assert: any): void {
       CONSTRUCTION_ROUTE_OPTIONS.some((opt) => opt.id === 'developer-portal'),
       true
     );
-    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 23);
+    assert.equal(CONSTRUCTION_ROUTE_OPTIONS.length, 26);
+    for (const id of ['color-home', 'design-home', 'palette-grader']) assert.ok(CONSTRUCTION_ROUTE_OPTIONS.some((opt) => opt.id === id), id);
     assert.ok(CONSTRUCTION_ROUTE_OPTIONS.some((opt) => opt.id === 'photo-editor'));
   });
 

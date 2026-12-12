@@ -292,7 +292,7 @@ Above the range is a warning, not an automatic fail.
 - **Toasts** appear at the top center. A 2px countdown bar in the toast's color runs for 1.5 s and closes it; pointing at or focusing the toast pauses it. **The cookie banner** is a wide, short strip at the bottom center.
 - **Per-page construction** has its own title, message, ETA and screen-or-banner switch (`pageConstruction*` in site controls). The site-wide Under Construction card keeps its own text. The owner chose to keep both sets.
 
-## 13. Build step 3 done (2026-12-12, uncommitted)
+## 13. Build step 3 done (2026-12-12, pushed as 8c77058)
 
 - **`/color` home page** (`ColorHomePage.tsx`, page id `color-home`):
   - The header shows "Your color", which opens the picker.
@@ -307,3 +307,12 @@ Above the range is a warning, not an automatic fail.
   Each suggestion shows "Aa" in that color on the base, with its contrast ratio. One click adds it as a slot. Colors already in a slot are left out, and with four slots the cards are disabled with a note.
 - **Fixed:** `/developer-portal` opens the portal again locally (a slip from step 1; live it was covered by the redirect).
 - **Not done:** `color-home` isn't in the admin page-lock list.
+
+## 14. Build step 4 done (2026-12-12, uncommitted)
+
+- **Engine:** `src/utils/paletteGrader.ts` (`gradePaletteFull`, `guessGradeRoles`, the weights table from section 5). Palette Maker's `gradePalette` in `colorMath.ts` is now a thin call to it with purpose General and guessed roles, so both pages give the same total. The category id `interface` was renamed `controls`, because the test runner's type stripper reads an `interface:` key as a declaration.
+- **Tests:** a new `paletteGrader` suite (9 tests). `colorMath` was updated: Coolors ocean and forest now grade C 73, because no label reads on their primary at 4.5:1.
+- **`/design/palette-grader`** (`PaletteGraderPage.tsx`): a purpose selector, colors with editable roles (the swatch opens the color picker), "Guess the roles again", the letter, score, verdict and caps, WCAG failures above the fixes, up to 3 fixes with Apply, and the ten categories as expandable rows with bars. Role edits hold until the palette changes size.
+- **`/design`** (`DesignHomePage.tsx`): "Check your colors" (Palette Grader, Contrast Checker, Design Preview) and "Make something with them" (Gradient Generator, Photo Editor), with fixed-color drawings in `components/design/DesignToolArt.tsx`. They reuse `Art` and the colors that are now exported from `components/color/ToolArt.tsx`.
+- **Palette Maker:** the grade shows the four groups (Contrast, Distinction, Structure, Fit) with bars and links to the full grade. "How the grade works" describes the new groups.
+- **Registration:** both pages are in PrizmContext, App, seoPages, the sitemap, the topbar (Design Studio gets an "All of Design Studio" home link and a Palette Grader item) and the admin page-lock list (`color-home` too). Route count is 32, SEO entries 33, lock options 26.

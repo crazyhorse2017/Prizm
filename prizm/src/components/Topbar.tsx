@@ -8,6 +8,7 @@ import type {
 import {
   Bookmark,
   ChevronDown,
+  ClipboardCheck,
   Code2,
   Compass,
   Contrast,
@@ -92,10 +93,12 @@ export const NAV_CATEGORIES: NavCategory[] = [
   {
     id: 'design',
     label: 'Design Studio',
+    home: { id: 'design-home', label: 'All of Design Studio' },
     sections: [
       {
         label: 'Tools',
         items: [
+          { id: 'palette-grader', hue: '#C2563B', label: 'Palette Grader', hint: 'Grade a palette', icon: ClipboardCheck },
           { id: 'photo-editor', hue: '#D6669B', label: 'Photo Editor', hint: 'Adjust, filters & effects', icon: SlidersHorizontal },
           { id: 'gradient-generator', hue: '#D0716F', label: 'Gradient Generator', hint: 'Blend colors', icon: Palette },
           { id: 'contrast', hue: '#7A9E4F', label: 'Contrast Checker', hint: 'WCAG contrast', icon: Contrast },

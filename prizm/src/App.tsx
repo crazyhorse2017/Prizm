@@ -40,6 +40,8 @@ import {
 // after the page settles, so moving to another page is still instant.
 const PAGE_LOADERS = {
   colorHome: () => import('./pages/ColorHomePage.tsx').then((m) => ({ default: m.ColorHomePage })),
+  designHome: () => import('./pages/DesignHomePage.tsx').then((m) => ({ default: m.DesignHomePage })),
+  paletteGrader: () => import('./pages/PaletteGraderPage.tsx').then((m) => ({ default: m.PaletteGraderPage })),
   explorer: () => import('./pages/ColorExplorerPage.tsx').then((m) => ({ default: m.ColorExplorerPage })),
   harmony: () => import('./pages/ColorHarmonyPage.tsx').then((m) => ({ default: m.ColorHarmonyPage })),
   pairing: () => import('./pages/ColorPairingPage.tsx').then((m) => ({ default: m.ColorPairingPage })),
@@ -72,6 +74,8 @@ const PAGE_LOADERS = {
 };
 
 const ColorHomePage = lazy(PAGE_LOADERS.colorHome);
+const DesignHomePage = lazy(PAGE_LOADERS.designHome);
+const PaletteGraderPage = lazy(PAGE_LOADERS.paletteGrader);
 const ColorExplorerPage = lazy(PAGE_LOADERS.explorer);
 const ColorHarmonyPage = lazy(PAGE_LOADERS.harmony);
 const ColorPairingPage = lazy(PAGE_LOADERS.pairing);
@@ -247,6 +251,10 @@ function PageSwitch({ currentPage }: { currentPage: string }) {
       return <ContrastCheckerPage />;
     case 'design-preview':
       return <DesignPreviewPage />;
+    case 'design-home':
+      return <DesignHomePage />;
+    case 'palette-grader':
+      return <PaletteGraderPage />;
     case 'css-generator':
       return <CssGeneratorPage />;
     case 'feed':
@@ -297,6 +305,9 @@ const PAGE_TITLES: Record<string, string> = {
   'photo-editor': 'Photo Editor',
   contrast: 'Contrast Checker',
   'design-preview': 'Design Preview',
+  'color-home': 'Prizm Color',
+  'design-home': 'Design Studio',
+  'palette-grader': 'Palette Grader',
   'css-generator': 'CSS Generator',
   feed: 'Community Feed',
   messages: 'Messages — Prizm',

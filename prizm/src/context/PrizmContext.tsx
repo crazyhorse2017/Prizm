@@ -109,6 +109,8 @@ export function isDeveloperPortalRoute(
 
 const VALID_STUDIO_PAGES: ReadonlySet<string> = new Set([
   'color-home',
+  'design-home',
+  'palette-grader',
   'home',
   'explorer',
   'harmony',
@@ -162,6 +164,8 @@ export const STUDIO_PAGE_TO_PATH: Readonly<Record<string, string>> = Object.free
   'photo-editor': '/design/photo-editor',
   contrast: '/design/contrast',
   'design-preview': '/design/preview',
+  'design-home': '/design',
+  'palette-grader': '/design/palette-grader',
   'css-generator': '/dev/css-generator',
   feed: '/feed',
   messages: '/messages',
@@ -183,6 +187,8 @@ export const STUDIO_PATH_TO_PAGE: Readonly<Record<string, string>> = Object.free
   '/': 'home',
   '/home': 'home',
   '/color': 'color-home',
+  '/design': 'design-home',
+  '/design/palette-grader': 'palette-grader',
   '/color/explorer': 'explorer',
   '/explorer': 'explorer',
   '/color-explorer': 'explorer',

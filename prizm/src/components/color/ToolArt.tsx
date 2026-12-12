@@ -7,21 +7,21 @@ import type { ReactNode } from 'react';
  * Colors come from the spectrum tokens and are outlined so they hold up in light and dark mode.
  */
 
-const RED = 'var(--color-spectrum-1)';
-const ORANGE = 'var(--color-spectrum-2)';
-const YELLOW = 'var(--color-spectrum-3)';
-const GREEN = 'var(--color-spectrum-4)';
-const BLUE = 'var(--color-spectrum-5)';
-const VIOLET = 'var(--color-spectrum-6)';
-const RAINBOW = [RED, ORANGE, YELLOW, GREEN, BLUE];
+export const RED = 'var(--color-spectrum-1)';
+export const ORANGE = 'var(--color-spectrum-2)';
+export const YELLOW = 'var(--color-spectrum-3)';
+export const GREEN = 'var(--color-spectrum-4)';
+export const BLUE = 'var(--color-spectrum-5)';
+export const VIOLET = 'var(--color-spectrum-6)';
+export const RAINBOW = [RED, ORANGE, YELLOW, GREEN, BLUE];
 /** Edges that read on both themes: a mid grey that is neither paper nor ink. */
-const EDGE = '#7C818C';
+export const EDGE = '#7C818C';
 /** The art's own background, used to cut gaps where one shape passes over another. */
-const GROUND = 'var(--panel)';
+export const GROUND = 'var(--panel)';
 /** Outline ink for drawn objects, the same in both themes. */
-const INK_LINE = '#15171C';
+export const INK_LINE = '#15171C';
 
-function Art({ children }: { children: ReactNode }) {
+export function Art({ children }: { children: ReactNode }) {
   return (
     <svg viewBox="0 0 240 112" className="block w-full h-28" aria-hidden="true" focusable="false">
       {children}

@@ -48,6 +48,20 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     path: '/color',
     index: true,
   },
+  'design-home': {
+    title: 'Design Studio — Palette Grader, Contrast & Previews | Prizm',
+    description:
+      'Prizm Design Studio: grade a palette for UI, brand or charts, check WCAG contrast, preview colors on a real interface, and make gradients and photo edits.',
+    path: '/design',
+    index: true,
+  },
+  'palette-grader': {
+    title: 'Palette Grader: Score Your Color Palette — Prizm',
+    description:
+      'Grade a color palette out of 100 across ten categories: WCAG text contrast, color blindness, tonal range, harmony and more, with the fixes that raise it most.',
+    path: '/design/palette-grader',
+    index: true,
+  },
   pairing: {
     title: 'Color Combination Finder: Colors That Go Together — Prizm',
     description:

@@ -958,11 +958,18 @@ export function register(test: any, assert: any): void {
     // Harmonious palettes with an AA pair but no extreme anchor: at least a B (were D/F before).
     for (const [name, pal] of [
       ['Coolors classic', ['#264653', '#2A9D8F', '#E9C46A', '#F4A261', '#E76F51']],
-      ['Coolors ocean', ['#05668D', '#028090', '#00A896', '#02C39A', '#F0F3BD']],
-      ['Coolors forest', ['#DAD7CD', '#A3B18A', '#588157', '#3A5A40', '#344E41']],
       ['GitHub light (white + off-white surface)', ['#FFFFFF', '#F6F8FA', '#24292F', '#0969DA', '#1A7F37']],
     ] as [string, string[]][]) {
       assert.ok(['A', 'B'].includes(g(pal).grade), `${name} should be A or B (got ${g(pal).grade} ${g(pal).score})`);
+    }
+    // No colorful color carries a readable label, so the required "label on primary" pair fails AA:
+    // the grade holds at C and the advice says which pair.
+    for (const [name, pal] of [
+      ['Coolors ocean', ['#05668D', '#028090', '#00A896', '#02C39A', '#F0F3BD']],
+      ['Coolors forest', ['#DAD7CD', '#A3B18A', '#588157', '#3A5A40', '#344E41']],
+    ] as [string, string[]][]) {
+      assert.equal(g(pal).grade, 'C', `${name} is held at C (got ${g(pal).grade} ${g(pal).score})`);
+      assert.ok(g(pal).advice.some((a) => a.startsWith('Label on primary')), `${name} names the failing pair`);
     }
     // No readable pair at all: still F.
     assert.equal(g(['#F94144', '#F3722C', '#F8961E', '#F9C74F', '#90BE6D']).grade, 'F', 'sunset has no readable pair');
@@ -981,7 +988,8 @@ export function register(test: any, assert: any): void {
     assert.equal(nord.colorCount, 5);
     assert.ok(nord.readableCount >= 4);
     assert.ok(nord.cvdDistinctScore >= 90);
-    // Contrast is capped at AAA: 7:1 and 21:1 earn the same readability.
-    assert.equal(g(['#000000', '#FFFFFF']).score, 100);
+    // Black and white reads perfectly but is a small general palette with no primary: an A, not 100.
+    assert.equal(g(['#000000', '#FFFFFF']).grade, 'A');
+    assert.ok(g(['#000000', '#FFFFFF']).score < 100);
   });
 }
