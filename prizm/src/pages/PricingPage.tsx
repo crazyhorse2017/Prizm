@@ -130,10 +130,8 @@ export function PricingPage() {
                     const { price, note, save } = priceLine(c.plan);
                     return (
                       <td key={c.name}>
-                        <span className="pr-table__price">
-                          {price}
-                          {save ? <span className="pr-save">Save {save}%!</span> : null}
-                        </span>
+                        <span className="pr-table__price">{price}</span>
+                        {save ? <span className="pr-save">Save {save}% a year</span> : null}
                         {note ? <span className="pr-table__note">{note}</span> : null}
                       </td>
                     );

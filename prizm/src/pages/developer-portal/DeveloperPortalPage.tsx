@@ -3,13 +3,9 @@ import {
   ArrowLeft,
   Code2,
   Crown,
-  Layers,
   LogIn,
   Library,
   Package,
-  ShieldCheck,
-  Sparkles,
-  Terminal,
   UserPlus,
 } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
@@ -307,11 +303,11 @@ export function DeveloperPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveView('catalog')}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all min-h-10 ${
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
                   activeView === 'catalog'
                     ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] shadow-xs border border-[var(--portal-border)]'
                     : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)]'
-                }`}>
+}`}>
                 <Package size={14} className={activeView === 'catalog' ? 'text-[var(--portal-accent)]' : ''} />
                 <span>Developer marketplace</span>
               </button>
@@ -319,11 +315,11 @@ export function DeveloperPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveView('library')}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all min-h-10 ${
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
                   activeView === 'library'
                     ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] shadow-xs border border-[var(--portal-border)]'
                     : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)]'
-                }`}>
+}`}>
                 <Library size={14} className={activeView === 'library' ? 'text-[var(--portal-accent)]' : ''} />
                 <span>Library</span>
               </button>
@@ -331,11 +327,11 @@ export function DeveloperPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveView('ide')}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all min-h-10 ${
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
                   activeView === 'ide'
                     ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] shadow-xs border border-[var(--portal-border)]'
                     : 'text-[var(--portal-muted)] hover:text-[var(--portal-ink)]'
-                }`}>
+}`}>
                 <Code2 size={14} className={activeView === 'ide' ? 'text-[var(--portal-accent)]' : ''} />
                 <span>Live web & CSS IDE</span>
                 {loadedAsset && (
@@ -367,7 +363,7 @@ export function DeveloperPortalPage() {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--portal-accent)] hover:bg-[var(--portal-accent)] text-xs font-medium text-[var(--color-field-ink)] transition-colors shadow-xs min-h-10"
                 >
                   <UserPlus size={14} />
-                  <span className="hidden sm:inline">Create Free account</span>
+                  <span className="hidden sm:inline">Create a free account</span>
                   <span className="sm:hidden">Sign up</span>
                 </button>
               </div>
@@ -412,33 +408,33 @@ export function DeveloperPortalPage() {
             <button
               type="button"
               onClick={() => setActiveView('catalog')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all min-h-10 ${
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
                 activeView === 'catalog'
                   ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] border border-[var(--portal-border)] shadow-xs'
                   : 'text-[var(--portal-muted)]'
-              }`}>
+}`}>
               <Package size={14} />
               <span>Marketplace</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveView('library')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all min-h-10 ${
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
                 activeView === 'library'
                   ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] border border-[var(--portal-border)] shadow-xs'
                   : 'text-[var(--portal-muted)]'
-              }`}>
+}`}>
               <Library size={14} />
               <span>Library</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveView('ide')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all min-h-10 ${
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition min-h-10 ${
                 activeView === 'ide'
                   ? 'bg-[var(--portal-surface)] text-[var(--portal-ink)] border border-[var(--portal-border)] shadow-xs'
                   : 'text-[var(--portal-muted)]'
-              }`}>
+}`}>
               <Code2 size={14} />
               <span>Live IDE</span>
             </button>
@@ -465,79 +461,29 @@ export function DeveloperPortalPage() {
         ) : !user ? (
           /* Account Required Gate (Zero IDE / Marketplace interaction for signed-out visitors) */
           <section className="flex-1 flex items-center justify-center px-4 py-12 sm:py-16">
-            <div className="portal-stagger-in w-full max-w-2xl rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm overflow-hidden">
-              <div className="portal-hero-shimmer px-6 sm:px-10 pt-8 pb-7 border-b border-[var(--portal-border)]">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[var(--portal-surface)]/90 border border-[var(--portal-border)] text-[var(--portal-accent)] text-xs font-bold uppercase tracking-wider">
-                  <ShieldCheck size={14} />
-                  <span>Account Required • Free & Pro Access</span>
-                </div>
-
-                <h1 className="mt-4 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--portal-ink)]">
-                  Sign in to access the Prizm Developer Portal
-                </h1>
-                <p className="mt-2.5 text-sm leading-relaxed text-[var(--portal-muted)]">
-                  Build and preview isolated HTML/CSS/JS interfaces and design-system tokens in the
-                  Daylight Sandbox IDE, sync drafts to the cloud, and browse documented UI
-                  components, templates, snippets, and CLI tools.
-                </p>
-
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleOpenSignIn}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--portal-accent)] hover:bg-[var(--portal-accent)] text-sm font-medium text-[var(--color-field-ink)] transition-colors shadow-xs min-h-10"
-                  >
-                    <LogIn size={16} />
-                    <span>Sign in</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleOpenCreateAccount}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[var(--portal-border)] bg-[var(--portal-surface)] hover:bg-[var(--portal-bg)] text-sm font-medium text-[var(--portal-ink)] transition-colors min-h-10"
-                  >
-                    <UserPlus size={16} />
-                    <span>Create Free account</span>
-                  </button>
-                  <a
-                    href="/"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[var(--portal-muted)] hover:text-[var(--portal-ink)] transition-colors"
-                  >
-                    <ArrowLeft size={14} />
-                    <span>Return to Prizm app</span>
-                  </a>
-                </div>
-              </div>
-
-              <div className="px-6 sm:px-10 py-6 bg-[var(--portal-bg)] grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-4">
-                  <div className="w-8 h-8 rounded-lg bg-[var(--portal-surface-muted)] text-[var(--portal-accent)] flex items-center justify-center mb-2.5">
-                    <Terminal size={16} />
-                  </div>
-                  <h2 className="text-xs font-bold text-[var(--portal-ink)]">Sandboxed web & CSS IDE</h2>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--portal-muted)]">
-                    Edit HTML/CSS/JS or CSS/SCSS/Tailwind token sheets with responsive frames and live console capture.
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-4">
-                  <div className="w-8 h-8 rounded-lg bg-[var(--portal-surface-muted)] text-[#059669] flex items-center justify-center mb-2.5">
-                    <Layers size={16} />
-                  </div>
-                  <h2 className="text-xs font-bold text-[var(--portal-ink)]">Free IDE for every account</h2>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--portal-muted)]">
-                    The Sandbox IDE (Monaco editor, live preview, console) is free with any Prizm account. Marketplace items are paid or included with Pro.
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-4">
-                  <div className="w-8 h-8 rounded-lg bg-[#FFFBEB] text-[#D97706] flex items-center justify-center mb-2.5">
-                    <Sparkles size={16} />
-                  </div>
-                  <h2 className="text-xs font-bold text-[var(--portal-ink)]">Cloud drafts & Pro bundle</h2>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--portal-muted)]">
-                    IDE workspaces sync automatically. Unlock single items ($5–$35 one-time) or the whole marketplace with Prizm Pro.
-                  </p>
-                </div>
+            <div className="w-full max-w-xl">
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--portal-ink)]">
+                Sign in to use the developer portal
+              </h1>
+              <p className="mt-3 text-base leading-relaxed text-[var(--portal-muted)]">
+                The code editor is free with any Prizm account. Components, templates, snippets and CLI tools
+                cost $5 to $35 each, or come with Pro.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <button
+                  type="button"
+                  onClick={handleOpenSignIn}
+                  className="inline-flex items-center px-5 py-2.5 bg-[var(--portal-accent)] text-sm font-medium text-[var(--color-field-ink)] transition-colors min-h-10"
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenCreateAccount}
+                  className="text-sm font-medium text-[var(--portal-ink)] underline underline-offset-4 min-h-10"
+                >
+                  Create a free account
+                </button>
               </div>
             </div>
           </section>

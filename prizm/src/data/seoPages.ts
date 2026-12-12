@@ -184,7 +184,7 @@ export const SEO_PAGES: Record<string, SeoPage> = {
   credits: {
     title: 'Credits: Open-Source Code, Fonts and Services — Prizm',
     description:
-      'The open-source libraries, fonts and services Prizm Studios is built with, what each one does for the site, and the license it is released under.',
+      'The open-source libraries, fonts and services Prizm Studios is built with, their licenses, and the documentation and Claude skills it was learned from.',
     path: '/credits',
     index: true,
   },

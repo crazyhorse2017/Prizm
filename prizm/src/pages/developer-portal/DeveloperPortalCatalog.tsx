@@ -596,7 +596,7 @@ export function DeveloperPortalCatalog({
               <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-border)] text-xs font-medium text-[var(--portal-ink)] tabular-nums">
                 <Unlock size={13} className="text-[var(--portal-emerald)]" />
                 {unlockedCount} of {items.length} unlocked
-                <span className="text-[var(--portal-muted)] font-medium">· {effectivePlanLabel}</span>
+                <span className="text-[var(--portal-muted)] font-medium">, {effectivePlanLabel}</span>
               </span>
             )}
             {allowance && (

@@ -342,7 +342,7 @@ export function PublicProfileView({ username }: { username: string }) {
                     key={label}
                     className="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"
                   >
-                    <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                    <div className="text-xs font-medium text-[var(--text-secondary)] prizm-ui-noselect">
                       {label}
                     </div>
                     <div className="font-mono font-bold text-[var(--text)] mt-0.5">{value}</div>

@@ -153,15 +153,15 @@ function ColorDetailModal({
           style={{ backgroundColor: displayHex, color: recommendedTextColor(displayHex) }}
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 prizm-ui-noselect">
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 prizm-ui-noselect">
+              <span className="text-xs font-medium prizm-swatch-chip">
                 {item.family}
               </span>
-              <span className="px-2.5 py-1 rounded-full text-xs font-medium prizm-swatch-chip">
+              <span className="text-xs font-medium prizm-swatch-chip">
                 {item.temperature}, {item.brightness}
               </span>
               {cvdMode !== 'normal' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium prizm-swatch-chip">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium prizm-swatch-chip">
                   <Eye size={12} />
                   <span>
                     {cvdLabel}: {displayHex}
@@ -193,7 +193,7 @@ function ColorDetailModal({
                 {item.hex}
               </span>
               {cvdMode !== 'normal' && (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md prizm-swatch-chip font-mono text-xs select-text">
+                <span className="inline-flex items-center gap-1.5 rounded-md prizm-swatch-chip font-mono text-xs select-text">
                   <span
                     className="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0"
                     style={{ backgroundColor: item.hex }}
@@ -209,7 +209,7 @@ function ColorDetailModal({
         <div className="p-5 sm:p-6 space-y-5 text-xs leading-relaxed">
           {/* Copyable HEX / RGB / HSL / OKLCH Rows */}
           <div>
-            <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
+            <div className="font-bold text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
               Color formats
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -221,7 +221,7 @@ function ColorDetailModal({
                     className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                      <div className="text-xs font-bold text-[var(--text-secondary)] prizm-ui-noselect">
                         {row.label}
                       </div>
                       <code className="block font-mono text-xs font-medium text-[var(--text)] truncate select-text mt-0.5">
@@ -255,7 +255,7 @@ function ColorDetailModal({
           {/* Encyclopedia Copy */}
           <div className="space-y-3">
             <div>
-              <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
+              <div className="font-bold text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
                 Description
               </div>
               <p className="text-[var(--text)] text-xs sm:text-sm leading-relaxed select-text">
@@ -264,7 +264,7 @@ function ColorDetailModal({
             </div>
 
             <div>
-              <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
+              <div className="font-bold text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
                 History &amp; heritage
               </div>
               <p className="text-[var(--text)] text-xs sm:text-sm leading-relaxed select-text">
@@ -274,7 +274,7 @@ function ColorDetailModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-3.5 rounded-xl bg-[var(--panel)]">
-                <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
+                <div className="font-bold text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
                   Psychology &amp; mood
                 </div>
                 <p className="text-[var(--text)] select-text">{item.psychology}</p>
@@ -286,7 +286,7 @@ function ColorDetailModal({
               </div>
 
               <div className="p-3.5 rounded-xl bg-[var(--panel)]">
-                <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
+                <div className="font-bold text-[var(--text-secondary)] mb-1 prizm-ui-noselect">
                   Design applications
                 </div>
                 <p className="text-[var(--text)] select-text">{applicationsText}</p>
@@ -296,7 +296,7 @@ function ColorDetailModal({
 
           {/* WCAG Contrast vs #FFFFFF and #0F172A */}
           <div>
-            <div className="font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
+            <div className="font-bold text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
               WCAG 2.1 Contrast Scores
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

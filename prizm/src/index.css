@@ -390,9 +390,9 @@
 
 /* Chips drawn on top of a user's color swatch. The swatch already picks black or white text for
    itself, so a dark tint behind dark text would only cut contrast: outline the chip instead. */
+/* Text that sits on a colour swatch: plain, in the swatch's own text colour. */
 .prizm-swatch-chip {
   background-color: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent);
 }
 
 /* Placeholders: readable hint text (was ~3.3:1 on light panels). In the base layer so a

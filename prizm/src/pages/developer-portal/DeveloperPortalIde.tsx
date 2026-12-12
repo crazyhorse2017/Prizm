@@ -736,7 +736,7 @@ export function DeveloperPortalIde({
           {/* Preview Stage */}
           <div className="flex-1 bg-[var(--portal-surface-muted)]/70 p-3 flex justify-center overflow-auto min-h-[340px]">
             <div
-              className="h-full min-h-[320px] transition-all duration-200 rounded-xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm overflow-hidden"
+              className="h-full min-h-[320px] transition duration-200 rounded-xl border border-[var(--portal-border)] bg-[var(--portal-surface)] shadow-sm overflow-hidden"
               style={{ width: VIEWPORT_WIDTHS[viewport], maxWidth: '100%' }}
             >
               <iframe
@@ -809,7 +809,7 @@ export function DeveloperPortalIde({
                       <span className="text-xs text-[var(--portal-muted)] shrink-0 pt-0.5 tabular-nums">
                         {entry.timestamp}
                       </span>
-                      <span className="uppercase text-xs font-bold shrink-0 pt-0.5 w-10">
+                      <span className="text-xs font-bold shrink-0 pt-0.5 w-10">
                         {entry.level}
                       </span>
                       <span className="break-all whitespace-pre-wrap">{entry.text}</span>

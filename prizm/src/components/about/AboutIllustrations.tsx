@@ -110,7 +110,7 @@ export function ToolHub() {
             <path key={c} d={`M 22 21 L 38 ${15 + i * 4} L 38 ${17.5 + i * 4} Z`} fill={c} />
           ))}
         </svg>
-        <span className="text-xs font-bold tracking-wide text-[var(--text)]">Prizm</span>
+        <span className="text-xs font-bold text-[var(--text)]">Prizm</span>
       </div>
     </div>
   );
@@ -135,10 +135,7 @@ function BrowserFrame({ tabs, children, label }: { tabs: ReactNode; children: Re
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-lg overflow-hidden" role="img" aria-label={label}>
       <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-0 bg-[var(--panel)]">
-        <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]" />
-        <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]" />
-        <span className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
-        <div className="ml-2 flex-1 min-w-0 flex items-end gap-0.5 overflow-hidden">{tabs}</div>
+        <div className="flex-1 min-w-0 flex items-end gap-0.5 overflow-hidden">{tabs}</div>
       </div>
       <div className="p-4">{children}</div>
     </div>
@@ -150,7 +147,7 @@ export function TabsBeforeAfter() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-4">
       <div className="space-y-2">
-        <div className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">Before</div>
+        <div className="text-xs font-bold text-[var(--text-secondary)]">Before</div>
         <BrowserFrame
           label="A browser window crowded with more than ten tool tabs"
           tabs={TAB_LABELS.map((t, i) => (
@@ -180,7 +177,7 @@ export function TabsBeforeAfter() {
       </div>
 
       <div className="space-y-2">
-        <div className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">After</div>
+        <div className="text-xs font-bold text-[var(--text-secondary)]">After</div>
         <BrowserFrame
           label="One browser tab with Prizm, holding every tool"
           tabs={
@@ -223,11 +220,7 @@ function EditorWindow({
       }`}
     >
       <div className="flex items-center justify-between px-3.5 py-2 bg-[var(--panel)] border-b border-[var(--border)]">
-        <span className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">{title}</span>
-        <span className="flex gap-1">
-          <span className="w-2 h-2 rounded-full bg-[var(--border)]" />
-          <span className="w-2 h-2 rounded-full bg-[var(--border)]" />
-        </span>
+        <span className="text-xs font-bold text-[var(--text-secondary)]">{title}</span>
       </div>
       <div className="flex flex-wrap gap-1.5 px-3 pt-3">
         {files.map((f) => (
@@ -266,7 +259,7 @@ export function StackBeforeAfter() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div className="space-y-2">
-        <div className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">Before: earlier projects</div>
+        <div className="text-xs font-bold text-[var(--text-secondary)]">Before: earlier projects</div>
         <EditorWindow
           tone="old"
           title="Static site"
@@ -285,7 +278,7 @@ export function StackBeforeAfter() {
         />
       </div>
       <div className="space-y-2">
-        <div className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent-text)]">After: Prizm</div>
+        <div className="text-xs font-bold text-[var(--accent-text)]">After: Prizm</div>
         <EditorWindow
           tone="new"
           title="Prizm Studios"
@@ -359,7 +352,7 @@ export function NameChain() {
             <div className="w-24 h-20 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-md flex items-center justify-center">
               {st.art}
             </div>
-            <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">{st.label}</span>
+            <span className="text-xs font-bold text-[var(--text-secondary)]">{st.label}</span>
           </div>
           {i < steps.length - 1 ? (
             <svg viewBox="0 0 24 12" className="w-6 h-3 mb-6 text-[var(--text-secondary)]" aria-hidden="true">

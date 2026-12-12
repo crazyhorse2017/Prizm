@@ -47,7 +47,7 @@ export function KeyboardShortcutsModal() {
         <div className="p-6 overflow-y-auto space-y-5">
           {categories.map((cat) => (
             <div key={cat}>
-              <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-2.5">
+              <div className="text-xs font-medium text-[var(--text-secondary)] mb-2.5">
                 {cat}
               </div>
               <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--background)]">

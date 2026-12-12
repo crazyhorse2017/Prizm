@@ -383,7 +383,7 @@ export function AdminBadgesTab({
                     <div className="text-xs font-medium text-[var(--text)] truncate flex items-center gap-1.5">
                       <span className="truncate">{badge.name}</span>
                       {isPresetBadgeId(badge.id) && (
-                        <span className="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)] shrink-0">
                           Preset
                         </span>
                       )}
@@ -462,7 +462,7 @@ export function AdminBadgesTab({
               {editingId ? 'Edit Badge' : 'Create Badge'}
             </h3>
             <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--panel)] border border-[var(--border)]">
-              <span className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+              <span className="text-xs text-[var(--text-secondary)]">
                 Preview
               </span>
               <UserIdentityBadges
@@ -619,7 +619,7 @@ export function AdminBadgesTab({
                       />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
+                        className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition duration-150 motion-reduce:transition-none"
                       >
                         {hoverText}
                       </span>
@@ -637,7 +637,7 @@ export function AdminBadgesTab({
                     <ChevronDown size={16} />
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium tracking-wide whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150 motion-reduce:transition-none"
+                      className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 z-40 px-2 py-0.5 rounded-md text-xs font-medium whitespace-nowrap bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-lg opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition duration-150 motion-reduce:transition-none"
                     >
                       Show all {BADGE_ICON_CATALOG.length} icons
                     </span>

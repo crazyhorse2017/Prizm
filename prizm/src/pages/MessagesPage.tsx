@@ -180,7 +180,7 @@ function AvatarBox({
   }
   return (
     <div
-      className={`${sizeClass} rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-[var(--accent)] font-bold flex items-center justify-center uppercase shrink-0`}
+      className={`${sizeClass} rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-[var(--accent)] font-bold flex items-center justify-center shrink-0`}
     >
       {(name || '?').slice(0, 1)}
     </div>
@@ -368,7 +368,7 @@ function AttachmentCard({
     return (
       <div className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--background)]/85 p-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+          <span className="text-xs font-bold text-[var(--accent)]">
             Shared community post
           </span>
           <button
@@ -1842,7 +1842,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
           {/* Friends Quick Strip when starting new DM */}
           {friends.length > 0 && !compact ? (
             <div className="space-y-1.5">
-              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] px-1">
+              <div className="text-xs font-bold text-[var(--text-secondary)] px-1">
                 Friends quick pick
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -1939,7 +1939,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                             {t.unreadCount > 99 ? '99+' : t.unreadCount}
                           </span>
                         ) : t.isIncomingRequest ? (
-                          <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-bold uppercase">
+                          <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-bold">
                             Request
                           </span>
                         ) : lastIsMine && latest?.readAt ? (
@@ -2047,7 +2047,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                       role="menu"
                       className="absolute right-0 top-full mt-1.5 z-30 w-60 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-1.5"
                     >
-                      <div className="px-2.5 pt-1.5 pb-1 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                      <div className="px-2.5 pt-1.5 pb-1 text-xs font-bold text-[var(--text-secondary)] prizm-ui-noselect">
                         Message history (your copy)
                       </div>
                       {(
@@ -2161,7 +2161,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                       {showDay ? (
                         <div className="flex items-center gap-3 py-1 prizm-ui-noselect" role="separator">
                           <span className="flex-1 h-px bg-[var(--border)]" />
-                          <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+                          <span className="text-xs font-medium text-[var(--text-secondary)]">
                             {formatDayLabel(record.createdAt, nowMs)}
                           </span>
                           <span className="flex-1 h-px bg-[var(--border)]" />

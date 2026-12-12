@@ -590,7 +590,7 @@ export function FeedPage() {
                             }}
                           >
                             {roleMeta ? (
-                              <span className="px-1.5 py-0.5 rounded bg-black/55 text-white text-xs uppercase tracking-wider">
+                              <span className="px-1.5 py-0.5 rounded bg-black/55 text-white text-xs">
                                 {roleMeta.shortLabel}
                               </span>
                             ) : (
@@ -694,7 +694,7 @@ export function FeedPage() {
                           <span>Webpage Palette</span>
                         </div>
                         <span
-                          className="px-2 py-0.5 rounded text-xs font-bold uppercase"
+                          className="px-2 py-0.5 rounded text-xs font-bold"
                           style={{
                             backgroundColor: postWebpageRoles.accent,
                             color: recommendedTextColor(postWebpageRoles.accent),
@@ -1108,7 +1108,7 @@ export function FeedPage() {
                         className="w-full h-9 rounded-lg border border-white/15"
                         style={{ backgroundColor: webpageRoles[role.key] }}
                       />
-                      <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                      <div className="text-xs font-bold text-[var(--text-secondary)]">
                         {role.label}
                       </div>
                       <div className="text-xs font-mono font-medium text-[var(--text)]">
@@ -1178,7 +1178,7 @@ export function FeedPage() {
                         color: recommendedTextColor(webpageRoles.secondary),
                       }}
                     >
-                      <span className="text-xs uppercase font-bold opacity-80">
+                      <span className="text-xs font-bold opacity-80">
                         Secondary panel
                       </span>
                       <span className="text-xs font-medium">

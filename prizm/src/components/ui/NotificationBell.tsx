@@ -215,7 +215,7 @@ export function NotificationBell() {
                               className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)]"
                             />
                           ) : (
-                            <span className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-bold flex items-center justify-center uppercase">
+                            <span className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-bold flex items-center justify-center">
                               {name.slice(0, 1)}
                             </span>
                           )}

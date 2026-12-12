@@ -176,7 +176,7 @@ export function ColorHarmonyPage() {
         {/* Interactive Color Wheel Card */}
         <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 flex flex-col items-center justify-between">
           <div className="w-full flex items-center justify-between mb-3 prizm-ui-noselect">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+            <span className="text-xs font-bold text-[var(--text-secondary)]">
               Chromatic Wheel ({baseHsl.h}°)
             </span>
             <span className="text-xs font-mono text-[var(--accent)]">{currentOption.label}</span>
@@ -289,11 +289,11 @@ export function ColorHarmonyPage() {
                     key={tab}
                     type="button"
                     onClick={() => setInputTab(tab)}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium uppercase cursor-pointer prizm-ui-noselect min-h-10 ${
+                    className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10 ${
                       inputTab === tab
                         ? 'bg-[var(--panel)] text-[var(--accent)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
-                    }`}>
+}`}>
                     {tab}
                   </button>
                 ))}

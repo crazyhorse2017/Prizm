@@ -6,7 +6,6 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
-  ArrowUpRight,
   Bookmark,
   Bot,
   ChevronDown,
@@ -14,6 +13,7 @@ import {
   Compass,
   Contrast,
   ExternalLink,
+  Feather,
   History,
   Home,
   Info,
@@ -153,7 +153,7 @@ const ADMIN_ITEM: NavItem = {
   icon: Terminal,
 };
 
-const RESOURCE_HUES = { portal: '#5B8FD6', cssReference: '#B08A5A', keyboard: '#8C80B4' };
+const RESOURCE_HUES = { portal: '#5B8FD6', credits: '#B08A5A', keyboard: '#8C80B4' };
 
 /** Hue per route id, so the account menu matches the same destinations in the mega menus. */
 const ITEM_HUES: Record<string, string> = Object.fromEntries(
@@ -174,7 +174,6 @@ const ACCOUNT_LABELS: Record<string, string> = {
   saved: 'Saved Palettes',
 };
 
-const CSS_REFERENCE_URL = 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value';
 
 const HOVER_CLOSE_DELAY_MS = 220;
 const HOVER_CLICK_GRACE_MS = 450;
@@ -410,14 +409,14 @@ export function Topbar() {
           <span
             title="Coming Soon"
             aria-label="Coming Soon"
-            className="px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide leading-none bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/35"
+            className="px-1.5 py-0.5 text-xs font-medium leading-none bg-[var(--accent-soft)] text-[var(--accent)]"
           >
             Soon
           </span>
         ) : null}
         {messages ? (
           <span
-            className="px-1.5 py-0.5 rounded-full text-xs font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+            className="px-1.5 py-0.5 text-xs font-semibold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
             aria-label={`${totalDmAlerts} unread message or request${totalDmAlerts === 1 ? '' : 's'}`}
           >
             {countLabel(totalDmAlerts)}
@@ -425,7 +424,7 @@ export function Topbar() {
         ) : null}
         {friends ? (
           <span
-            className="px-1.5 py-0.5 rounded-full text-xs font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+            className="px-1.5 py-0.5 text-xs font-semibold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
             aria-label={`${incomingFriendRequestsCount} pending friend request${incomingFriendRequestsCount === 1 ? '' : 's'}`}
           >
             {countLabel(incomingFriendRequestsCount)}
@@ -503,27 +502,26 @@ export function Topbar() {
         <ExternalLink size={13} className="shrink-0 opacity-80" aria-hidden="true" />
       </a>
       <a
-        href={CSS_REFERENCE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+        href="/credits"
         data-nav-entry
-        onClick={() => {
-          closeMenus();
-          setMobileDrawerOpen(false);
+        aria-current={currentPage === 'credits' ? 'page' : undefined}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          go('credits');
         }}
         className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
       >
         <span
           className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border prizm-nav-hue"
-          style={hueStyle(RESOURCE_HUES.cssReference)}
+          style={hueStyle(RESOURCE_HUES.credits)}
         >
-          <ArrowUpRight size={15} />
+          <Feather size={15} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-medium text-[var(--text)] truncate">CSS reference</span>
-          <span className="block text-xs truncate">MDN color values</span>
+          <span className="block text-[13px] font-medium text-[var(--text)] truncate">Credits</span>
+          <span className="block text-xs truncate">The code and guides behind Prizm</span>
         </span>
-        <ArrowUpRight size={13} className="shrink-0 opacity-80" aria-hidden="true" />
       </a>
     </>
   );
@@ -671,7 +669,7 @@ export function Topbar() {
                   {cat.label}
                   {cat.id === 'community' && communityAlerts > 0 ? (
                     <span
-                      className="px-1.5 py-0.5 rounded-full text-xs font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+                      className="px-1.5 py-0.5 text-xs font-semibold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
                       aria-label={`${communityAlerts} new`}
                     >
                       {countLabel(communityAlerts)}
@@ -746,7 +744,7 @@ export function Topbar() {
               {totalDmAlerts > 0 ? (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold leading-4 text-center tabular-nums border border-[var(--surface)]"
+                  className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold leading-4 text-center tabular-nums border border-[var(--surface)]"
                 >
                   {countLabel(totalDmAlerts)}
                 </span>
@@ -792,7 +790,7 @@ export function Topbar() {
               {incomingFriendRequestsCount > 0 ? (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--accent)] border-2 border-[var(--surface)]"
+                  className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-[var(--accent)] border-2 border-[var(--surface)]"
                 />
               ) : null}
             </button>
@@ -885,7 +883,7 @@ export function Topbar() {
                       </span>
                       <span className="flex items-center gap-2">
                         {cat.id === 'community' && communityAlerts > 0 ? (
-                          <span className="px-1.5 py-0.5 rounded-full text-xs font-bold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums">
+                          <span className="px-1.5 py-0.5 text-xs font-semibold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums">
                             {countLabel(communityAlerts)}
                           </span>
                         ) : null}

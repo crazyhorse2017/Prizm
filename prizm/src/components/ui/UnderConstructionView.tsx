@@ -57,7 +57,7 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium uppercase tracking-wider bg-[var(--warning)]/12 border border-[var(--warning)]/30 text-[var(--warning)]">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--warning)]/12 border border-[var(--warning)]/30 text-[var(--warning)]">
             <Wrench size={12} />
             <span>{frozen ? 'Site Freeze' : 'Studio Maintenance'}</span>
           </div>

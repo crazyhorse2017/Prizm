@@ -573,7 +573,7 @@ export function ProfilePage() {
             ? user.effectivePlanLabel || entitlements.label || 'Paid'
             : 'Free';
     return (
-      <span className="px-3 py-1 rounded-full bg-[var(--panel)] text-[var(--text-secondary)] border border-[var(--border)] text-xs font-bold whitespace-nowrap">
+      <span className="px-3 py-1 bg-[var(--panel)] text-[var(--text-secondary)] border border-[var(--border)] text-xs font-medium whitespace-nowrap">
         {label}
       </span>
     );
@@ -625,7 +625,7 @@ export function ProfilePage() {
                 </span>
                 <span className="text-sm font-mono text-[var(--text-secondary)]">@{user.username}</span>
                 {user.verifiedEmail && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-[var(--success)] text-xs font-bold">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-500/15 text-[var(--success)] text-xs font-medium">
                     <CheckCircle2 size={11} /> Email verified
                   </span>
                 )}
@@ -650,7 +650,7 @@ export function ProfilePage() {
 
           {/* Prompt SVG Avatar Generator */}
           <div className="p-3.5 rounded-2xl bg-[var(--panel)] space-y-2 prizm-ui-noselect">
-            <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+            <div className="text-xs font-medium text-[var(--text-secondary)]">
               Zero-API AI Geometric Avatar Generator
             </div>
             <div className="flex gap-2">
@@ -751,7 +751,7 @@ export function ProfilePage() {
             {/* Plan Entitlements Summary */}
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="p-2.5 rounded-xl bg-[var(--panel)]">
-                <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                <div className="text-xs font-medium text-[var(--text-secondary)] prizm-ui-noselect">
                   Storage quota
                 </div>
                 <div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">
@@ -760,7 +760,7 @@ export function ProfilePage() {
               </div>
 
               <div className="p-2.5 rounded-xl bg-[var(--panel)]">
-                <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                <div className="text-xs font-medium text-[var(--text-secondary)] prizm-ui-noselect">
                   Daily AI credits
                 </div>
                 <div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">
@@ -769,7 +769,7 @@ export function ProfilePage() {
               </div>
 
               <div className="p-2.5 rounded-xl bg-[var(--panel)]">
-                <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                <div className="text-xs font-medium text-[var(--text-secondary)] prizm-ui-noselect">
                   Mood synthesis
                 </div>
                 <div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">
@@ -778,7 +778,7 @@ export function ProfilePage() {
               </div>
 
               <div className="p-2.5 rounded-xl bg-[var(--panel)]">
-                <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                <div className="text-xs font-medium text-[var(--text-secondary)] prizm-ui-noselect">
                   Token exports
                 </div>
                 <div className="font-mono font-bold text-[var(--text)] mt-0.5 select-text">
@@ -948,7 +948,7 @@ export function ProfilePage() {
                 <CreditCard size={16} className="text-[var(--accent)]" /> Payment methods vault
               </h2>
               {entitlements.allowVault && (
-                <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-secondary)]">
+                <span className="text-xs font-mono uppercase text-[var(--text-secondary)]">
                   Sandbox masked
                 </span>
               )}
@@ -1081,7 +1081,7 @@ export function ProfilePage() {
 
             {(friendRequests?.incoming?.length || 0) > 0 && (
               <div className="space-y-2 pt-1">
-                <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                <div className="text-xs font-bold text-[var(--text-secondary)] prizm-ui-noselect">
                   Incoming Friend Requests ({friendRequests.incoming.length})
                 </div>
                 <div className="space-y-2">
@@ -1118,7 +1118,7 @@ export function ProfilePage() {
 
             {(friendRequests?.outgoing?.length || 0) > 0 && (
               <div className="space-y-2 pt-1">
-                <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                <div className="text-xs font-bold text-[var(--text-secondary)] prizm-ui-noselect">
                   Sent Requests ({friendRequests.outgoing.length})
                 </div>
                 <div className="space-y-2">
@@ -1129,7 +1129,7 @@ export function ProfilePage() {
                     >
                       <FriendPeerInfo peer={req} onOpen={openUserProfile} />
                       <div className="flex items-center gap-2 shrink-0 prizm-ui-noselect">
-                        <span className="px-2 py-0.5 rounded-full bg-[var(--panel)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)]">
+                        <span className="px-2 py-0.5 bg-[var(--panel)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)]">
                           Pending
                         </span>
                         <button
@@ -1341,10 +1341,10 @@ export function ProfilePage() {
 
                 {verifyModal.simulatedCode && (
                   <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)] text-center">
-                    <div className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+                    <div className="text-xs text-[var(--text-secondary)]">
                       Local Sandbox Code (Email key unset)
                     </div>
-                    <div className="text-2xl font-mono font-bold text-[var(--accent)] tracking-widest mt-1 select-text">
+                    <div className="text-2xl font-mono font-bold text-[var(--accent)] mt-1 select-text">
                       {verifyModal.simulatedCode}
                     </div>
                   </div>
@@ -1368,7 +1368,7 @@ export function ProfilePage() {
                     }}
                     maxLength={6}
                     placeholder="Enter 6-digit code..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-center text-base tracking-widest text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono text-center text-base text-[var(--text)] focus:border-[var(--accent)] focus:outline-none select-text"
                     autoFocus
                   />
                   {verifyModal.error && (

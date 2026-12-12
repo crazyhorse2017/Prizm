@@ -3792,7 +3792,7 @@ export function DeveloperPage() {
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="truncate">{routeOpt.label}</span>
                           {marked ? (
-                            <span className="px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-full text-xs font-bold bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">
                               Soon
                             </span>
                           ) : null}
@@ -3886,7 +3886,7 @@ export function DeveloperPage() {
             ) : (
               groupByLocalDay(filteredAuditLogs, auditTzOffset).map((group) => (
                 <section key={group.day} aria-label={formatDayHeading(group.day)} className="space-y-2">
-                  <h3 className="sticky top-0 z-10 -mx-1 px-1 py-1 bg-[var(--surface)] text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center justify-between gap-2">
+                  <h3 className="sticky top-0 z-10 -mx-1 px-1 py-1 bg-[var(--surface)] text-xs font-bold text-[var(--text-secondary)] flex items-center justify-between gap-2">
                     <span>{formatDayHeading(group.day)}</span>
                     <span className="font-mono normal-case tracking-normal">
                       {group.entries.length} entr{group.entries.length === 1 ? 'y' : 'ies'}

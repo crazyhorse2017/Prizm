@@ -11,7 +11,6 @@ import {
   Share2,
   Shuffle,
   Sliders,
-  Sparkles,
 } from 'lucide-react';
 import { COLOR_CATALOG } from '../data/colorCatalog.ts';
 import type { ColorEntry } from '../types/prizm.ts';
@@ -213,17 +212,11 @@ export function PaletteOfTheDayPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-medium mb-2">
-            <Sparkles size={13} />
-            <span>7,046,099,994,318 combinations, Harmonically Cohesive, Zero Duplicates</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text)]">
               {paletteTitle}
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)]">
-              {isCustomRoll ? `Custom Roll #${drawCount}` : 'Featured Palette of the Day'}
-            </span>
+            {isCustomRoll ? <span className="text-sm text-[var(--text-secondary)]">Your roll {drawCount}</span> : null}
           </div>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
             Five colors drawn each day from the {COLOR_CATALOG.length} named colors in the Prizm catalog.
@@ -237,7 +230,7 @@ export function PaletteOfTheDayPage() {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium hover:opacity-95 transition-opacity cursor-pointer shadow-md min-h-10"
           >
             <Shuffle size={14} />
-            Randomize 5 Colors
+            Randomize 5 colors
           </button>
           {isCustomRoll && officialPick && (
             <button
@@ -293,19 +286,11 @@ export function PaletteOfTheDayPage() {
             return (
               <div
                 key={`${entry.hex}-${idx}`}
-                className="relative flex flex-col justify-between p-5 transition-all group"
+                className="relative flex flex-col justify-between p-5 group"
                 style={{ backgroundColor: entry.hex, color: fg }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider backdrop-blur-md"
-                    style={{
-                      backgroundColor:
-                        fg === '#FFFFFF' ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.35)',
-                    }}
-                  >
-                    #{idx + 1}, {entry.family || 'Catalog'}
-                  </span>
+                  <span className="text-xs font-medium">{entry.family || 'Catalog'}</span>
                   <button
                     type="button"
                     onClick={() => copyValue(entry.hex, entry.hex, copyId)}
@@ -337,7 +322,7 @@ export function PaletteOfTheDayPage() {
           <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <Palette size={14} className="text-[var(--accent)]" />
             <span className="font-medium text-[var(--text)]">{paletteTitle}</span>
-            <span>· 5 unique catalog slots (dark to light harmonic progression)</span>
+            <span>5 colors, dark to light</span>
           </div>
           <button
             type="button"
@@ -393,7 +378,7 @@ export function PaletteOfTheDayPage() {
                         onClick={() => copyValue(fmt.val, `${entry.name} ${fmt.label}`, fmtKey)}
                         className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--accent)] text-left transition-colors cursor-pointer min-h-10"
                       >
-                        <span className="text-xs font-bold uppercase text-[var(--text-secondary)]">
+                        <span className="text-xs font-bold text-[var(--text-secondary)]">
                           {fmt.label}
                         </span>
                         <span className="font-mono text-xs text-[var(--text)] truncate">
@@ -457,11 +442,11 @@ export function PaletteOfTheDayPage() {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectArchivePalette(item)}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                  className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                     isSelected
                       ? 'border-[var(--accent)] bg-[var(--accent-soft)]/30'
                       : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)]/60'
-                  }`}
+}`}
                 >
                   <div className="flex h-8 rounded-lg overflow-hidden border border-black/10 mb-2">
                     {item.colors.map((c, idx) => (

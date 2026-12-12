@@ -19,14 +19,21 @@ interface LegalPageProps {
   intro: ReactNode;
   lastUpdated: string;
   sections: readonly LegalSection[];
+  /** Optional drawing beside the title (decorative, hidden from screen readers). */
+  mark?: ReactNode;
 }
 
-export function LegalPage({ title, intro, lastUpdated, sections }: LegalPageProps) {
+export function LegalPage({ title, intro, lastUpdated, sections, mark }: LegalPageProps) {
   return (
     <article className="hm doc prizm-page-enter">
       <header className="doc-top">
         <div className="hm-container hm-cols">
           <h1 className="doc-top__title">{title}</h1>
+          {mark ? (
+            <div className="doc-top__mark" aria-hidden="true">
+              {mark}
+            </div>
+          ) : null}
           <div className="doc-top__intro">
             <div className="doc-top__lede">{intro}</div>
             <p className="doc-top__meta">Last updated: {lastUpdated}</p>

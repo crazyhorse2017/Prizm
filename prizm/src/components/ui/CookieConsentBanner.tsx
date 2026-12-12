@@ -68,7 +68,7 @@ export function CookieConsentBanner() {
               <div className="text-xs font-medium text-[var(--text)]">Essential session state</div>
               <div className="text-xs text-[var(--text-secondary)]">Required for login sessions and API security.</div>
             </div>
-            <span className="shrink-0 text-xs font-medium text-[var(--accent)] bg-[var(--accent-soft)] px-2 py-0.5 rounded-full flex items-center gap-1">
+            <span className="shrink-0 text-xs text-[var(--text-secondary)] flex items-center gap-1">
               <ShieldCheck size={12} />
               Always active
             </span>

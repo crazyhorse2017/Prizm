@@ -900,7 +900,7 @@ export function ImageEyedropperPage() {
             {/* Recent Sampled Swatches Strip */}
             <div className="pt-2 space-y-2">
               <div className="flex items-center justify-between prizm-ui-noselect">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                <span className="text-xs font-bold text-[var(--text-secondary)]">
                   Recent Sampled Swatches ({recentSamples.length})
                 </span>
                 {recentSamples.length > 0 && (
@@ -925,11 +925,11 @@ export function ImageEyedropperPage() {
                       key={hex}
                       type="button"
                       onClick={() => setSelectedHex(hex)}
-                      className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs font-mono cursor-pointer transition-all prizm-ui-noselect min-h-10 ${
+                      className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs font-mono cursor-pointer transition prizm-ui-noselect min-h-10 ${
                         selectedHex === hex
                           ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)] font-bold'
                           : 'border-[var(--border)] bg-[var(--background)] text-[var(--text)] hover:border-[var(--accent)]'
-                      }`}>
+}`}>
                       <span
                         className="w-4 h-4 rounded-md border border-white/15 shrink-0"
                         style={{ backgroundColor: hex }}
@@ -951,9 +951,9 @@ export function ImageEyedropperPage() {
               className="p-5 min-h-[116px] flex flex-col justify-between"
               style={{ backgroundColor: selectedHex, color: recommendedTextColor(selectedHex) }}
             >
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider prizm-ui-noselect">
+              <div className="flex items-center justify-between text-xs font-bold prizm-ui-noselect">
                 <span>Selected pixel</span>
-                <span className="px-2 py-0.5 rounded-full prizm-swatch-chip">{nearestCatalogMatch}</span>
+                <span className="prizm-swatch-chip">{nearestCatalogMatch}</span>
               </div>
               <div className="text-2xl font-mono font-bold tracking-tight select-text">
                 {selectedHex}
@@ -973,7 +973,7 @@ export function ImageEyedropperPage() {
                     className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]"
                   >
                     <div className="min-w-0">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mr-2 prizm-ui-noselect">
+                      <span className="text-xs font-bold text-[var(--text-secondary)] mr-2 prizm-ui-noselect">
                         {row.label}
                       </span>
                       <code className="font-mono text-xs text-[var(--text)] select-text">
@@ -1097,7 +1097,7 @@ export function ImageEyedropperPage() {
 
                       <div className="h-2 rounded-full bg-[var(--panel)] overflow-hidden">
                         <div
-                          className="h-full rounded-full transition-all"
+                          className="h-full rounded-full transition"
                           style={{
                             width: `${Math.min(100, Math.max(4, Math.round(cluster.share * 100)))}%`,
                             backgroundColor: cluster.hex,

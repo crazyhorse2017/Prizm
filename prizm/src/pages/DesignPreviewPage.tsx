@@ -133,8 +133,8 @@ export function DesignPreviewPage() {
       {/* Presets: six colors, one per webpage role */}
       <section aria-labelledby="design-presets-title" className="space-y-2.5">
         <div className="flex items-center justify-between gap-3 prizm-ui-noselect">
-          <h2 id="design-presets-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-            Presets <span className="normal-case tracking-normal font-medium">· 6 colors, one per role</span>
+          <h2 id="design-presets-title" className="text-xs font-bold text-[var(--text-secondary)]">
+            Presets<span className="font-medium">, 6 colors, one per role</span>
           </h2>
           {undoRoles ? (
             <button
@@ -168,7 +168,7 @@ export function DesignPreviewPage() {
                 <div className="mt-2.5 flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-[var(--text)] truncate">{preset.name}</span>
                   {active ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-[var(--accent)]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)]">
                       <Check size={11} /> In use
                     </span>
                   ) : null}
@@ -239,7 +239,7 @@ export function DesignPreviewPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-4">
               <span
-                className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
+                className="inline-block px-3 py-1 rounded-full text-xs font-bold"
                 style={{
                   backgroundColor: roles.accent,
                   color: recommendedTextColor(roles.accent),
@@ -281,7 +281,7 @@ export function DesignPreviewPage() {
               className="lg:col-span-5 rounded-2xl p-5 border space-y-4"
               style={{ backgroundColor: roles.surface, borderColor: 'rgba(148,163,184,0.2)' }}
             >
-              <div className="text-xs font-bold uppercase tracking-wider opacity-70">
+              <div className="text-xs font-bold opacity-70">
                 Weekly throughput
               </div>
               <div className="text-3xl font-mono font-bold" style={{ color: roles.accent }}>

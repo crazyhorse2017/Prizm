@@ -400,7 +400,7 @@ export function PostCommentsPanel({
       />
     ) : (
       <div
-        className={`${sizeClass} rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-bold flex items-center justify-center uppercase shrink-0`}
+        className={`${sizeClass} rounded-[20%] bg-[var(--accent-soft)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-bold flex items-center justify-center shrink-0`}
       >
         {name.slice(0, 1)}
       </div>
@@ -452,7 +452,7 @@ export function PostCommentsPanel({
                 </>
               )}
               <span className="text-xs text-[var(--text-secondary)]">
-                · {formatCommentTime(comment.createdAt)}
+                {formatCommentTime(comment.createdAt)}
                 {isEdited ? ', edited' : ''}
               </span>
             </div>
@@ -628,7 +628,7 @@ export function PostCommentsPanel({
                           View {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
                         </span>
                         <span className="text-[var(--text-secondary)] font-normal">
-                          · latest {formatCommentTime(thread.replies[replyCount - 1].createdAt)}
+                          latest {formatCommentTime(thread.replies[replyCount - 1].createdAt)}
                         </span>
                       </button>
                     )}

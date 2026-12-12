@@ -402,7 +402,7 @@ export function AuthPromptModal() {
                     <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/35 flex items-center justify-between gap-3">
                       <div className="text-xs text-[var(--text)]">
                         Sandbox delivery: Code{' '}
-                        <span className="font-mono font-medium tracking-wider">{simulatedResetCode}</span>
+                        <span className="font-mono font-medium">{simulatedResetCode}</span>
                       </div>
                       <button
                         type="button"
@@ -423,7 +423,7 @@ export function AuthPromptModal() {
                     value={resetCode}
                     onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="6-digit recovery code"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono tracking-[0.25em] text-[var(--text)] placeholder:text-[var(--text-secondary)] placeholder:tracking-normal placeholder:font-sans focus:border-[var(--accent)] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono text-[var(--text)] placeholder:text-[var(--text-secondary)] placeholder:tracking-normal placeholder:font-sans focus:border-[var(--accent)] focus:outline-none"
                     required
                   />
 

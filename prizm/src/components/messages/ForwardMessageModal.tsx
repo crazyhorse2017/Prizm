@@ -110,7 +110,7 @@ export function ForwardMessageModal({
                   {t.avatarDataUrl ? (
                     <img src={t.avatarDataUrl} alt="" className="w-8 h-8 rounded-[20%] object-cover border border-[var(--border)] shrink-0" />
                   ) : (
-                    <span className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0 uppercase">
+                    <span className="w-8 h-8 rounded-[20%] bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">
                       {(t.displayName || t.username).slice(0, 1)}
                     </span>
                   )}

@@ -183,8 +183,8 @@ export function ColorExplorerPage() {
               title="Click to open Prizm Color Picker"
             >
               <div className="flex items-center justify-between prizm-ui-noselect">
-                <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider prizm-swatch-chip prizm-ui-noselect">
-                  {info.family} Family, Click to Pick
+                <span className="text-xs font-medium prizm-swatch-chip prizm-ui-noselect">
+                  {info.family} family
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium prizm-ui-noselect">
                   <Pipette size={14} /> Edit color
@@ -205,7 +205,7 @@ export function ColorExplorerPage() {
                   className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[var(--panel)] hover:bg-[var(--panel-hover)] transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+                    <div className="text-xs font-bold text-[var(--text-secondary)] prizm-ui-noselect">
                       {fc.label}
                     </div>
                     <code className="block font-mono text-xs text-[var(--text)] truncate mt-0.5 select-text">
@@ -573,7 +573,7 @@ export function ColorExplorerPage() {
         <aside className="xl:col-span-4 space-y-5">
           {/* This color & Accessibility */}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+            <h3 className="text-sm font-bold text-[var(--text-secondary)] prizm-ui-noselect">
               This color
             </h3>
             <div className="flex items-center gap-3.5">
@@ -622,7 +622,7 @@ export function ColorExplorerPage() {
 
           {/* 10 Quick Colors */}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 prizm-ui-noselect">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-3 prizm-ui-noselect">
+            <h3 className="text-sm font-bold text-[var(--text-secondary)] mb-3 prizm-ui-noselect">
               Quick colors
             </h3>
             <div className="grid grid-cols-5 gap-2 prizm-ui-noselect">
@@ -643,7 +643,7 @@ export function ColorExplorerPage() {
 
           {/* Launch Color Mixer + Contrast Shortcut */}
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5 prizm-ui-noselect">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
+            <h3 className="text-sm font-bold text-[var(--text-secondary)] mb-2 prizm-ui-noselect">
               Open in another tool
             </h3>
             <button

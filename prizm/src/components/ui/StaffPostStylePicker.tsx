@@ -136,7 +136,7 @@ export function StaffPostStyleBadge({ style }: { style?: PostStyleConfig | null 
   const accent = style.accentColor || '#8B75C9';
   return (
     <span
-      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border shrink-0"
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border shrink-0"
       style={{
         backgroundColor: `${accent}22`,
         borderColor: `${accent}66`,

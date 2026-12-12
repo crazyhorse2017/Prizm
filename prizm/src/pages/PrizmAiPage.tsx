@@ -647,7 +647,7 @@ export function PrizmAiPage() {
             </div>
             <div className="flex items-center gap-1.5">
               <span
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)]"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--background)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)]"
                 title={user ? 'Credits reset daily at 00:00 UTC' : 'Guest preview credits (sign in to keep them)'}
               >
                 <Coins size={12} className="text-[var(--accent)]" /> {creditsLabel}
@@ -658,7 +658,7 @@ export function PrizmAiPage() {
                   onClick={() =>
                     openCheckoutModal('Unlock 3,000 daily AI credits and unlimited Mood & Theme generation with Prizm Pro.')
                   }
-                  className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
+                  className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                 >
                   <CrownBadge label="Pro" size={10} /> More credits
                 </button>
@@ -865,7 +865,7 @@ export function PrizmAiPage() {
                                 key={f}
                                 type="button"
                                 onClick={() => sendAssistantMessage(f)}
-                                className="px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] hover:text-[var(--text)] text-xs text-[var(--text-secondary)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
+                                className="px-3 py-1.5 border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] hover:text-[var(--text)] text-xs text-[var(--text-secondary)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
                               >
                                 {f}
                               </button>
@@ -1007,7 +1007,7 @@ export function PrizmAiPage() {
                     role="tab"
                     aria-selected={toolsTab === t}
                     onClick={() => setToolsTab(t)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer min-h-10 ${
+                    className={`px-3 py-1.5 text-xs font-medium cursor-pointer min-h-10 ${
                       toolsTab === t
                         ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)]'

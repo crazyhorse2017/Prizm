@@ -40,7 +40,7 @@ export function ComingSoonView({ pageId }: ComingSoonProps) {
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium uppercase tracking-wider bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-[var(--accent)]">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--accent-soft)] border border-[var(--accent)]/35 text-[var(--accent)]">
             <Sparkles size={12} />
             <span>{pageLabel}, Coming Soon</span>
           </div>

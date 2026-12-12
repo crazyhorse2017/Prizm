@@ -275,11 +275,11 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                   key={opt.id}
                   type="button"
                   onClick={() => setIntervalTab(opt.id)}
-                  className={`px-3.5 py-2 rounded-xl text-left sm:text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
+                  className={`px-3.5 py-2 rounded-xl text-left sm:text-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
                     active
                       ? 'bg-[var(--surface)] border border-[var(--accent)] shadow-sm text-[var(--text)]'
                       : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text)]'
-                  }`}>
+}`}>
                   <div className="text-xs font-bold">{opt.label}</div>
                   <div className="text-xs font-medium text-[var(--crown-gold)] mt-0.5">
                     {opt.tag}
@@ -318,7 +318,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                   <h3 className="text-base font-bold text-[var(--text)]">Prizm Plus</h3>
                   <CrownBadge label={plusPlan.badge} size={11} />
                 </div>
-                <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
                   {renderDiscountPill(plusPlan)}
                 </span>
               </div>
@@ -376,7 +376,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
                   <h3 className="text-base font-bold text-[var(--text)]">Prizm Pro</h3>
                   <CrownBadge label={proPlan.badge} size={11} />
                 </div>
-                <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/30">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/30">
                   {renderDiscountPill(proPlan)}
                 </span>
               </div>

@@ -105,7 +105,7 @@ export function SuspendedLockOverlay() {
             <Lock size={22} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 mb-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 mb-2">
               <ShieldAlert size={12} />
               Account suspended
             </div>
@@ -123,7 +123,7 @@ export function SuspendedLockOverlay() {
         </div>
 
         <div className="mt-5 rounded-2xl bg-[var(--panel)] border border-[var(--border)] p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+          <p className="text-xs font-medium text-[var(--text-secondary)] mb-1">
             Suspension reason
           </p>
           <p className="text-sm text-[var(--text)] leading-relaxed">{reason}</p>

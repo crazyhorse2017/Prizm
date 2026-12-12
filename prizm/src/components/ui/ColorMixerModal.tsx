@@ -156,7 +156,7 @@ export function ColorMixerModal() {
               className="p-6 min-h-[168px] flex flex-col justify-between transition-colors"
               style={{ backgroundColor: mixedHex, color: recommendedTextColor(mixedHex) }}
             >
-              <span className="text-xs font-medium uppercase tracking-widest opacity-80">
+              <span className="text-xs font-medium opacity-80">
                 Blended result
               </span>
               <div>

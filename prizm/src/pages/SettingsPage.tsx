@@ -191,11 +191,11 @@ export function SettingsPage() {
                     setSettings((prev) => ({ ...prev, accent: preset.id }));
                     showToast(`Accent set to ${preset.label}`);
                   }}
-                  className={`p-3 rounded-2xl border text-left transition-all cursor-pointer prizm-ui-noselect ${
+                  className={`p-3 rounded-2xl border text-left transition cursor-pointer prizm-ui-noselect ${
                     selected
                       ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                       : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--text-secondary)]'
-                  }`}
+}`}
                 >
                   <div className="flex items-start justify-between gap-1 mb-2">
                     <span
@@ -204,12 +204,12 @@ export function SettingsPage() {
                     />
                     <div className="flex flex-wrap items-center justify-end gap-1">
                       {preset.isDefault && (
-                        <span className="px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)]">
+                        <span className="px-1.5 py-0.5 text-xs font-medium bg-[var(--panel)] border border-[var(--border)] text-[var(--text-secondary)]">
                           Default
                         </span>
                       )}
                       {selected && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-contrast)]">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-xs font-medium bg-[var(--accent)] text-[var(--accent-contrast)]">
                           <Check size={9} /> Active
                         </span>
                       )}
@@ -224,11 +224,11 @@ export function SettingsPage() {
 
           {/* Static Account-Bound Custom Accent Card */}
           <div
-            className={`p-4 rounded-2xl border transition-all flex flex-wrap items-center justify-between gap-4 ${
+            className={`p-4 rounded-2xl border transition flex flex-wrap items-center justify-between gap-4 ${
               settings.accent === 'custom' || settings.accent === 'active'
                 ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                 : 'border-[var(--border)] bg-[var(--background)]'
-            }`}
+}`}
           >
             <div className="flex items-center gap-3.5 min-w-0 flex-1">
               <div
@@ -246,7 +246,7 @@ export function SettingsPage() {
                     {settings.customAccentHex || DEFAULT_CUSTOM_ACCENT_HEX}
                   </code>
                   {(settings.accent === 'custom' || settings.accent === 'active') && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--accent)] text-[var(--accent-contrast)] prizm-ui-noselect">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-[var(--accent)] text-[var(--accent-contrast)] prizm-ui-noselect">
                       <Check size={10} /> Active
                     </span>
                   )}
@@ -309,7 +309,7 @@ export function SettingsPage() {
             <div className="flex items-center gap-2">
               <Sliders size={17} className="text-[var(--accent)]" />
               <h2 className="text-base font-bold text-[var(--text)]">High contrast mode</h2>
-              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
+              <span className="px-2 py-0.5 text-xs font-medium bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] prizm-ui-noselect">
                 {highContrastEnabled ? 'WCAG AAA Active' : 'Standard'}
               </span>
             </div>
@@ -339,7 +339,7 @@ export function SettingsPage() {
               }`}
             >
               <span
-                className={`block w-3.5 h-3.5 rounded-full bg-white shadow-sm absolute top-[3px] transition-all ${
+                className={`block w-3.5 h-3.5 rounded-full bg-white shadow-sm absolute top-[3px] transition-transform ${
                   highContrastEnabled ? 'left-[19px]' : 'left-[3px]'
                 }`}
               />
@@ -377,16 +377,16 @@ export function SettingsPage() {
                   }));
                   showToast(`CVD mode set to ${mode.label}`);
                 }}
-                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer prizm-ui-noselect ${
+                className={`p-3 rounded-2xl border text-left transition cursor-pointer prizm-ui-noselect ${
                   active
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                     : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--text-secondary)]'
-                }`}
+}`}
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="text-xs font-bold text-[var(--text)]">{mode.label}</div>
                   {active && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-xs font-medium bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0">
                       <Check size={9} /> Active
                     </span>
                   )}
@@ -427,7 +427,7 @@ export function SettingsPage() {
                   }`}
                 >
                   <span
-                    className={`block w-4 h-4 rounded-full bg-white shadow-sm transition-all absolute top-1 ${
+                    className={`block w-4 h-4 rounded-full bg-white shadow-sm transition-transform absolute top-1 ${
                       cvdAssistEnabled ? 'left-5' : 'left-1'
                     }`}
                   />
@@ -477,7 +477,7 @@ export function SettingsPage() {
                   }`}
                 >
                   <span
-                    className={`block w-4 h-4 rounded-full bg-white shadow-sm transition-all absolute top-1 ${
+                    className={`block w-4 h-4 rounded-full bg-white shadow-sm transition-transform absolute top-1 ${
                       cvdSimulateEnabled ? 'left-5' : 'left-1'
                     }`}
                   />
@@ -547,7 +547,7 @@ export function SettingsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Cookie size={18} className="text-[var(--accent)]" />
               <h2 className="text-base font-bold text-[var(--text)]">Cookie preferences</h2>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent)] prizm-ui-noselect">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent)] prizm-ui-noselect">
                 <ShieldCheck size={12} /> {consentSummary.label}
               </span>
             </div>
@@ -637,7 +637,7 @@ export function SettingsPage() {
         <div className="space-y-4">
           {categories.map((cat) => (
             <div key={cat}>
-              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+              <div className="text-xs font-bold text-[var(--text-secondary)] mb-2">
                 {cat}
               </div>
               <div className="divide-y divide-[var(--border)] rounded-2xl bg-[var(--background)]">

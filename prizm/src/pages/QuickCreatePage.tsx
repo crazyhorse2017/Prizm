@@ -198,11 +198,11 @@ export function QuickCreatePage() {
                     );
                     setManualErr('');
                   }}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium uppercase cursor-pointer prizm-ui-noselect min-h-10 ${
+                  className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer prizm-ui-noselect min-h-10 ${
                     inputMode === tab
                       ? 'bg-[var(--panel)] text-[var(--accent)]'
                       : 'text-[var(--text-secondary)]'
-                  }`}>
+}`}>
                   {tab}
                 </button>
               ))}

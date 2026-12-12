@@ -396,9 +396,9 @@ function AppShell() {
             {/* Hidden on every page (Grid redesign): each screen opens with its own h1, so this label only
                 repeated it (Hallmark 54). Kept in the markup for the profile handle it can show. */}
             <div className="hidden items-center gap-4 mb-5 pb-3 border-b border-[var(--border)]/60 prizm-ui-noselect">
-              <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)] truncate">
+              <div className="text-xs font-semibold text-[var(--text-secondary)] truncate">
                 {currentPage === 'profile' && viewedProfileUsername
-                  ? `Profile · @${viewedProfileUsername}`
+                  ? `Profile, @${viewedProfileUsername}`
                   : PAGE_TITLES[currentPage] || 'Prizm Studio'}
               </div>
             </div>

@@ -145,7 +145,7 @@ export function EmojiPicker({
       ) : null}
 
       <div className="flex-1 min-h-0 overflow-y-auto p-2">
-        <div className="px-1 pb-1 text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)] prizm-ui-noselect">
+        <div className="px-1 pb-1 text-xs font-medium text-[var(--text-secondary)] prizm-ui-noselect">
           {heading}
         </div>
         {shown.length === 0 && !query.trim() && activeCat === 'recent' ? (
