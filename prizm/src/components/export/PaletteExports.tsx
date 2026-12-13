@@ -7,30 +7,12 @@ import { labelColors } from '../../utils/paletteImages.ts';
 import { downloadZipFile } from '../../utils/zipWriter.ts';
 import { nearestCatalogName } from '../../data/colorCatalog.ts';
 import { PALETTE_PRESETS, matchingPresetId } from '../../data/palettePresets.ts';
-import {
-  copyTextToClipboard,
-  downloadTextFile,
-  formatCssVariablesExport,
-  formatScssExport,
-  formatTailwindThemeExport,
-  formatW3cTokensJson,
-} from '../../utils/exportHelpers.ts';
-import {
-  buildAcoFile,
-  buildAseFile,
-  buildPdfSwatches,
-  buildProcreateSwatches,
-  downloadBytes,
-  formatCssInJsExport,
-  formatCssModulesExport,
-  formatLessExport,
-  formatSketchPalette,
-  formatStyleDictionaryJson,
-  formatStylusExport,
-  formatSvgSwatches,
-  formatTailwindV3Config,
-  formatTokensStudioJson,
-} from '../../utils/paletteFormats.ts';
+import { copyTextToClipboard, downloadTextFile } from '../../utils/exportHelpers.ts';
+import { downloadBytes } from '../../utils/paletteFormats.ts';
+import { BUNDLE_FORMATS, cleanBundleFormats } from '../../utils/bundleFormats.ts';
+import type { BundleGroup } from '../../utils/bundleFormats.ts';
+import { exportFormatPlan } from '../../utils/plans.ts';
+import { BundleFormatsModal } from '../saved/BundleFormatsModal.tsx';
 
 /*
  * Every palette export in one place, shared by the CSS Generator (/dev/css-generator) and Design
@@ -41,12 +23,66 @@ import {
 type Plan = 'plus' | 'pro' | null;
 
 type CodeFormat = { id: string; label: string; file: string; mime: string; plan: Plan; about: string; code: string };
-type DesignFile = { id: string; label: string; app: string; file: string; mime: string; plan: Plan; bytes: () => Uint8Array | string };
+type DesignFile = { id: string; label: string; app: string; group: BundleGroup; file: string; mime: string; plan: Plan; bytes: () => Uint8Array | string };
 
 const PLAN_NAME = { plus: 'Plus', pro: 'Pro' };
 
+// What each code format is for, shown above its preview.
+const ABOUT: Record<string, string> = {
+  css: 'Custom properties on :root.',
+  scss: 'Sass variables.',
+  less: 'Less variables.',
+  stylus: 'Stylus variables.',
+  tailwind: 'A Tailwind v4 @theme block to import in your main CSS.',
+  tailwind3: 'A tailwind.config.js that adds the colors as prizm-*.',
+  cssinjs: 'A theme object for Styled Components, Emotion or Vanilla Extract.',
+  cssmodules: 'CSS Modules @value names to import into any module.',
+  txt: 'The colors as plain text.',
+  json: 'Design Tokens Community Group (DTCG) JSON.',
+  styledictionary: 'Source tokens for Style Dictionary to build into any platform.',
+  tokensstudio: 'A token set to load into Tokens Studio for Figma.',
+  plainjson: 'A plain JSON object of names and values.',
+  csv: 'Names and values for a spreadsheet.',
+  android: 'A colors.xml resource for Android.',
+  compose: 'Color values for Jetpack Compose.',
+  swiftui: 'Colors for SwiftUI.',
+  flutter: 'Colors for Flutter.',
+};
+
+// Card title and where each file opens.
+const FILES: Record<string, [string, string]> = {
+  png: ['PNG swatch sheet', 'Any app or website'],
+  svg: ['SVG swatch sheet', 'Any browser or vector app'],
+  pdf: ['PDF swatch sheet', 'Print or share'],
+  eps: ['EPS swatch sheet', 'Print shops and vector apps'],
+  html: ['HTML swatch page', 'Opens in any browser'],
+  social: ['Instagram post', '1080×1350'],
+  story: ['Instagram story', '1080×1920'],
+  wallpaper: ['Phone wallpaper', '1170×2532, OKLCH gradient'],
+  desktop: ['Desktop wallpaper', '2560×1440, OKLCH gradient'],
+  ase: ['Adobe Swatch Exchange (.ase)', 'Illustrator, Photoshop, InDesign, Affinity'],
+  aco: ['Photoshop swatches (.aco)', 'Photoshop'],
+  sketch: ['Sketch palette', 'Sketch, with the Sketch Palettes plugin'],
+  procreate: ['Procreate swatches', 'Procreate on iPad'],
+  gpl: ['GIMP palette (.gpl)', 'GIMP, Inkscape, Krita'],
+  paintnet: ['Paint.NET palette', 'Paint.NET'],
+  jascpal: ['JASC palette (.pal)', 'Paint Shop Pro, Aseprite'],
+  soc: ['LibreOffice palette (.soc)', 'LibreOffice, OpenOffice'],
+  corel: ['CorelDRAW palette (.xml)', 'CorelDRAW'],
+};
+
+const MIME: Record<string, string> = {
+  css: 'text/css', scss: 'text/x-scss', less: 'text/x-less', styl: 'text/x-stylus', js: 'text/javascript',
+  json: 'application/json', txt: 'text/plain', csv: 'text/csv', xml: 'application/xml', kt: 'text/plain',
+  swift: 'text/plain', dart: 'text/plain', png: 'image/png', svg: 'image/svg+xml', pdf: 'application/pdf',
+  eps: 'application/postscript', html: 'text/html', gpl: 'text/plain', pal: 'text/plain', soc: 'application/xml',
+};
+const mimeOf = (file: string) => MIME[file.slice(file.lastIndexOf('.') + 1)] || 'application/octet-stream';
+
+const FILE_GROUPS: BundleGroup[] = ['Images and print', 'Design apps'];
+
 export function PaletteExports({ title, intro, designFirst = false }: { title: string; intro: string; designFirst?: boolean }) {
-  const { activePalette, navigate, showToast, canUseExport, openCheckoutModal } = usePrizm();
+  const { activePalette, navigate, showToast, canUseExport, openCheckoutModal, settings, setSettings } = usePrizm();
   const [mode] = useExportNaming();
   const labeled = useMemo(() => labelColors(activePalette), [activePalette]);
   const names = labeled.map((c) => c.name);
@@ -55,33 +91,35 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
   const paletteTitle = PALETTE_PRESETS.find((p) => p.id === presetId)?.name || `${nearestCatalogName(activePalette[0] || '#000000')} palette`;
   const slug = paletteTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'prizm-palette';
   const [active, setActive] = useState('css');
+  const [bundleOpen, setBundleOpen] = useState(false);
 
+  // Every format comes from the shared list in utils/bundleFormats.ts: code and tokens preview here, the rest download.
   const code: CodeFormat[] = useMemo(
-    () => [
-      { id: 'css', label: 'CSS', file: `${slug}-variables.css`, mime: 'text/css', plan: null, about: 'Custom properties on :root.', code: formatCssVariablesExport(activePalette, mode) },
-      { id: 'scss', label: 'SCSS', file: `${slug}-variables.scss`, mime: 'text/x-scss', plan: 'plus', about: 'Sass variables.', code: formatScssExport(activePalette, mode) },
-      { id: 'less', label: 'Less', file: `${slug}-variables.less`, mime: 'text/x-less', plan: 'plus', about: 'Less variables.', code: formatLessExport(activePalette, mode) },
-      { id: 'stylus', label: 'Stylus', file: `${slug}-variables.styl`, mime: 'text/x-stylus', plan: 'plus', about: 'Stylus variables.', code: formatStylusExport(activePalette, mode) },
-      { id: 'tailwind', label: 'Tailwind v4', file: `${slug}-tailwind-theme.css`, mime: 'text/css', plan: 'plus', about: 'A Tailwind v4 @theme block to import in your main CSS.', code: formatTailwindThemeExport(activePalette, mode) },
-      { id: 'tailwind3', label: 'Tailwind v3', file: `${slug}-tailwind.config.js`, mime: 'text/javascript', plan: 'plus', about: 'A tailwind.config.js that adds the colors as prizm-*.', code: formatTailwindV3Config(activePalette, mode) },
-      { id: 'cssinjs', label: 'CSS-in-JS', file: `${slug}-theme.js`, mime: 'text/javascript', plan: 'plus', about: 'A theme object for Styled Components, Emotion or Vanilla Extract.', code: formatCssInJsExport(activePalette, mode) },
-      { id: 'cssmodules', label: 'CSS Modules', file: `${slug}-colors.module.css`, mime: 'text/css', plan: 'plus', about: 'CSS Modules @value names to import into any module.', code: formatCssModulesExport(activePalette, mode) },
-      { id: 'json', label: 'W3C JSON', file: `${slug}-tokens.json`, mime: 'application/json', plan: 'pro', about: 'Design Tokens Community Group (DTCG) JSON.', code: formatW3cTokensJson(activePalette, slug, mode) },
-      { id: 'styledictionary', label: 'Style Dictionary', file: `${slug}-style-dictionary.json`, mime: 'application/json', plan: 'pro', about: 'Source tokens for Style Dictionary to build into any platform.', code: formatStyleDictionaryJson(activePalette, mode) },
-      { id: 'tokensstudio', label: 'Tokens Studio', file: `${slug}-tokens-studio.json`, mime: 'application/json', plan: 'pro', about: 'A token set to load into Tokens Studio for Figma.', code: formatTokensStudioJson(activePalette, mode) },
-    ],
-    [activePalette, mode, slug]
+    () =>
+      BUNDLE_FORMATS.filter((f) => f.group === 'Code' || f.group === 'Design tokens').map((f) => ({
+        id: f.id,
+        label: f.label,
+        file: `${slug}-${f.file}`,
+        mime: mimeOf(f.file),
+        plan: exportFormatPlan(f.id),
+        about: ABOUT[f.id] || f.label,
+        code: String(f.build(activePalette, paletteTitle, mode, names)).replace(/\n+$/, ''),
+      })),
+    [activePalette, mode, slug, paletteTitle, labeled]
   );
 
   const design: DesignFile[] = useMemo(
-    () => [
-      { id: 'svg', label: 'SVG swatch sheet', app: 'Any browser or vector app', file: `${slug}-swatches.svg`, mime: 'image/svg+xml', plan: null, bytes: () => formatSvgSwatches(activePalette, names, paletteTitle) },
-      { id: 'pdf', label: 'PDF swatch sheet', app: 'Print or share', file: `${slug}-swatches.pdf`, mime: 'application/pdf', plan: 'plus', bytes: () => buildPdfSwatches(activePalette, paletteTitle, names) },
-      { id: 'ase', label: 'Adobe Swatch Exchange (.ase)', app: 'Illustrator, Photoshop, InDesign, Affinity', file: `${slug}-adobe.ase`, mime: 'application/octet-stream', plan: 'plus', bytes: () => buildAseFile(activePalette, names) },
-      { id: 'aco', label: 'Photoshop swatches (.aco)', app: 'Photoshop', file: `${slug}-photoshop.aco`, mime: 'application/octet-stream', plan: 'plus', bytes: () => buildAcoFile(activePalette, names) },
-      { id: 'sketch', label: 'Sketch palette', app: 'Sketch, with the Sketch Palettes plugin', file: `${slug}-sketch.sketchpalette`, mime: 'application/json', plan: 'plus', bytes: () => formatSketchPalette(activePalette) },
-      { id: 'procreate', label: 'Procreate swatches', app: 'Procreate on iPad', file: `${slug}-procreate.swatches`, mime: 'application/zip', plan: 'plus', bytes: () => buildProcreateSwatches(activePalette, paletteTitle) },
-    ],
+    () =>
+      BUNDLE_FORMATS.filter((f) => FILE_GROUPS.includes(f.group)).map((f) => ({
+        id: f.id,
+        label: FILES[f.id]?.[0] || f.label,
+        app: FILES[f.id]?.[1] || '',
+        group: f.group,
+        file: `${slug}-${f.file}`,
+        mime: mimeOf(f.file),
+        plan: exportFormatPlan(f.id),
+        bytes: () => f.build(activePalette, paletteTitle, mode, names),
+      })),
     [activePalette, mode, labeled, slug, paletteTitle]
   );
 
@@ -105,35 +143,39 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
     showToast(`Downloaded ${f.file}`, 'success');
   };
 
-  const downloadBundle = () => {
-    if (!canBundle) return unlock('pro', 'The full bundle');
+  const openBundle = () => (canBundle ? setBundleOpen(true) : unlock('pro', 'The full bundle'));
+
+  const downloadBundle = (ids: string[]) => {
+    const chosen = BUNDLE_FORMATS.filter((f) => ids.includes(f.id));
     downloadZipFile(`${slug}.zip`, [
-      ...code.map((f) => ({ name: `${slug}/code/${f.file}`, content: `${f.code}\n` })),
-      ...design.map((f) => ({ name: `${slug}/design/${f.file}`, content: f.bytes() })),
+      ...chosen.map((f) => {
+        const out = f.build(activePalette, paletteTitle, mode, names);
+        return { name: `${slug}/${slug}-${f.file}`, content: typeof out === 'string' ? `${out.replace(/\n+$/, '')}\n` : out };
+      }),
       {
         name: `${slug}/README.md`,
         content: [
           `# ${paletteTitle}`,
           '',
-          `Colors: ${activePalette.join(', ')}`,
+          `Colors: ${labeled.map((c) => `${c.name} ${c.hex}`).join(', ')}`,
           '',
-          '| File | Use it for |',
+          '| File | Format |',
           '| --- | --- |',
-          ...code.map((f) => `| code/${f.file} | ${f.label}: ${f.about} |`),
-          ...design.map((f) => `| design/${f.file} | ${f.label}: ${f.app} |`),
+          ...chosen.map((f) => `| ${slug}-${f.file} | ${f.label} |`),
           '',
           'Made with Prizm: https://prizmstudios.app',
           '',
         ].join('\n'),
       },
     ]);
+    setBundleOpen(false);
     showToast(`Downloaded ${slug}.zip`, 'success');
   };
 
   const codeSection = (
     <section aria-labelledby="pe-code" className="space-y-3">
       <h2 id="pe-code" className="text-lg font-semibold text-[var(--text)]">Code</h2>
-      <div className="flex gap-1 overflow-x-auto border-b border-[var(--border)] prizm-ui-noselect" role="tablist" aria-label="Code format">
+      <div className="flex flex-wrap gap-x-1 border-b border-[var(--border)] prizm-ui-noselect" role="tablist" aria-label="Code format">
         {code.map((f) => (
           <button
             key={f.id}
@@ -215,32 +257,37 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
   );
 
   const designSection = (
-    <section aria-labelledby="pe-design" className="space-y-3">
-      <h2 id="pe-design" className="text-lg font-semibold text-[var(--text)]">Design files</h2>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {design.map((f) => {
-          const open = canUseExport(f.id);
-          return (
-            <li key={f.id}>
-              <button
-                type="button"
-                onClick={() => saveDesignFile(f)}
-                className="w-full h-full text-left flex items-start justify-between gap-3 border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--text-secondary)] p-4 cursor-pointer"
-              >
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-[var(--text)]">{f.label}</span>
-                  <span className="block text-sm text-[var(--text-secondary)] mt-0.5">{f.app}</span>
-                </span>
-                {open ? (
-                  <Download size={16} className="shrink-0 mt-0.5 text-[var(--text-secondary)]" aria-hidden="true" />
-                ) : (
-                  <CrownBadge label={PLAN_NAME[f.plan || 'pro']} size={12} className="shrink-0 mt-0.5" />
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+    <section aria-labelledby="pe-design" className="space-y-4">
+      <h2 id="pe-design" className="text-lg font-semibold text-[var(--text)]">Files</h2>
+      {FILE_GROUPS.map((group) => (
+        <div key={group} className="space-y-2">
+          <h3 className="text-sm font-semibold text-[var(--text)]">{group}</h3>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {design.filter((f) => f.group === group).map((f) => {
+            const open = canUseExport(f.id);
+            return (
+              <li key={f.id}>
+                <button
+                  type="button"
+                  onClick={() => saveDesignFile(f)}
+                  className="w-full h-full text-left flex items-start justify-between gap-3 border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--text-secondary)] p-4 cursor-pointer"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-[var(--text)]">{f.label}</span>
+                    <span className="block text-sm text-[var(--text-secondary)] mt-0.5">{f.app}</span>
+                  </span>
+                  {open ? (
+                    <Download size={16} className="shrink-0 mt-0.5 text-[var(--text-secondary)]" aria-hidden="true" />
+                  ) : (
+                    <CrownBadge label={PLAN_NAME[f.plan || 'pro']} size={12} className="shrink-0 mt-0.5" />
+                  )}
+                </button>
+              </li>
+            );
+          })}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 
@@ -261,11 +308,11 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
           </button>
           <button
             type="button"
-            onClick={downloadBundle}
+            onClick={openBundle}
             className="inline-flex items-center gap-1.5 px-3.5 min-h-10 text-sm font-medium cursor-pointer"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
-            <Layers size={14} /> Download everything (.zip)
+            <Layers size={14} /> Download a bundle (.zip)
             {!canBundle && <CrownBadge label="Pro" size={12} />}
           </button>
         </div>
@@ -279,6 +326,19 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
         </div>
         <NamingToggle className="self-start sm:self-auto" />
       </div>
+
+      <BundleFormatsModal
+        open={bundleOpen}
+        initial={cleanBundleFormats(settings.bundleFormats)}
+        paletteCount={1}
+        subtitle={`Pick the formats for ${paletteTitle}. They download as one .zip.`}
+        onClose={() => setBundleOpen(false)}
+        onSave={(ids) => {
+          setSettings({ bundleFormats: ids });
+          showToast('Bundle formats saved', 'success');
+        }}
+        onDownload={downloadBundle}
+      />
 
       {designFirst ? designSection : codeSection}
       {designFirst ? codeSection : designSection}

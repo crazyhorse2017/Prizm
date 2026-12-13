@@ -10,13 +10,15 @@ type Props = {
   open: boolean;
   initial: string[];
   paletteCount: number;
+  /** Replaces the line under the title (it counts library palettes by default). */
+  subtitle?: string;
   onClose: () => void;
   onSave: (ids: string[]) => void;
   onDownload: (ids: string[]) => void;
 };
 
 /** Picks which formats go into the saved library's .zip, and can remember the choice. */
-export function BundleFormatsModal({ open, initial, paletteCount, onClose, onSave, onDownload }: Props) {
+export function BundleFormatsModal({ open, initial, paletteCount, subtitle, onClose, onSave, onDownload }: Props) {
   const [picked, setPicked] = useState<string[]>(initial);
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -58,7 +60,7 @@ export function BundleFormatsModal({ open, initial, paletteCount, onClose, onSav
               Export bundle
             </h3>
             <p className="text-sm text-[var(--text-secondary)] mt-1">
-              Each of your {paletteCount} palette{paletteCount === 1 ? '' : 's'} gets a folder with the formats you pick.
+              {subtitle || `Each of your ${paletteCount} palette${paletteCount === 1 ? '' : 's'} gets a folder with the formats you pick.`}
             </p>
           </div>
           <button

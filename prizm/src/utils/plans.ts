@@ -26,11 +26,19 @@ export const ADMIN_PERMISSION_KEYS: readonly AdminPermissionKey[] = [
   'site_controls',
 ];
 
-const FREE_EXPORT_FORMATS = new Set(['png', 'css', 'svg']);
-// Plus: other stylesheet languages and the design-app swatch files.
-const PLUS_EXPORT_FORMATS = new Set(['scss', 'tailwind', 'less', 'stylus', 'tailwind3', 'cssinjs', 'cssmodules', 'ase', 'aco', 'sketch', 'procreate', 'pdf']);
-// Pro: the token JSON formats and the full bundle.
-const PRO_ONLY_EXPORT_FORMATS = new Set(['json', 'txt', 'bundle', 'styledictionary', 'tokensstudio']);
+// Free: the basics plus the social images and wallpapers (Palette Maker's export dialog gives those away too).
+const FREE_EXPORT_FORMATS = new Set(['png', 'css', 'svg', 'social', 'story', 'wallpaper', 'desktop']);
+// Plus: other stylesheet languages, print files and the design-app swatch files.
+const PLUS_EXPORT_FORMATS = new Set(['scss', 'tailwind', 'less', 'stylus', 'tailwind3', 'cssinjs', 'cssmodules', 'ase', 'aco', 'sketch', 'procreate', 'pdf', 'eps', 'html', 'gpl', 'paintnet', 'jascpal', 'soc', 'corel']);
+// Pro: token and platform formats, plain text and the full bundle.
+const PRO_ONLY_EXPORT_FORMATS = new Set(['json', 'txt', 'bundle', 'styledictionary', 'tokensstudio', 'plainjson', 'csv', 'android', 'compose', 'swiftui', 'flutter']);
+
+/** The lowest paid plan that unlocks an export format, or null when it's free. */
+export function exportFormatPlan(format: string): 'plus' | 'pro' | null {
+  const id = format.trim().toLowerCase();
+  if (FREE_EXPORT_FORMATS.has(id)) return null;
+  return PLUS_EXPORT_FORMATS.has(id) ? 'plus' : 'pro';
+}
 
 const RECURRING_TIERS = new Set<string>([
   'plus_monthly',
@@ -774,9 +782,9 @@ export function resolveUserIdentitySummary(
 
 /**
  * Determine whether the given tier permits exporting in the requested format.
- * Free: png, css, svg
- * Plus: adds scss, less, stylus, tailwind (v4 and v3), CSS-in-JS, CSS Modules, ase, aco, sketch, procreate, pdf
- * Pro, Moderator & Owner/Admin: everything, adding W3C json, Style Dictionary, Tokens Studio, txt, bundle
+ * Free: png, css, svg, the Instagram images and the wallpapers
+ * Plus: adds the other stylesheet languages, print files (pdf, eps, html) and every design-app palette
+ * Pro, Moderator & Owner/Admin: everything, adding token, platform and plain-text formats and the bundle
  */
 export function canUseExportFormat(
   tier: string | PlanTier,

@@ -1,0 +1,22 @@
+{
+  "name": "Prizm Studios",
+  "short_name": "Prizm",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B0F19",
+  "theme_color": "#0B0F19",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ],
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": { "application/vnd.prizm+zip": [".prizm"] },
+      "icons": [{ "src": "/prizm-file.svg", "sizes": "any", "type": "image/svg+xml" }],
+      "launch_type": "single-client"
+    }
+  ]
+}

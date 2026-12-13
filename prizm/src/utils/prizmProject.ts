@@ -5,6 +5,8 @@
  */
 import { createZip } from './zipWriter.ts';
 
+/** A .prizm file is a renamed .zip; this is its media type (manifest.webmanifest's file handler uses it too). */
+export const PRIZM_PROJECT_MIME = 'application/vnd.prizm+zip';
 export const PRIZM_PROJECT_FORMAT = 'prizm-project';
 export const PRIZM_PROJECT_VERSION = 1;
 export const MAX_PROJECT_BYTES = 50 * 1024 * 1024;

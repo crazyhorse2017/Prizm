@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Prizm project</title>
+  <path fill="#7FA6D6" stroke="#012178" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="M 245 258 Q 256 252 267 258 L 470 365 Q 481 371 470 377 L 267 484 Q 256 490 245 484 L 42 377 Q 31 371 42 365 Z"/>
+  <path fill="#E4A677" stroke="#012178" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="M 245 144 Q 256 138 267 144 L 470 251 Q 481 257 470 263 L 267 370 Q 256 376 245 370 L 42 263 Q 31 257 42 251 Z"/>
+  <path fill="#AABC90" stroke="#012178" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="M 245 30 Q 256 24 267 30 L 470 137 Q 481 143 470 149 L 267 256 Q 256 262 245 256 L 42 149 Q 31 143 42 137 Z"/>
+</svg>

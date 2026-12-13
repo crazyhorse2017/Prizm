@@ -263,6 +263,11 @@ export function register(test: any, assert: any): void {
     }
 
     assert.equal(canUseExportFormat('owner', 'unknown_fmt'), false);
+    assert.equal(canUseExportFormat('free', 'wallpaper'), true);
+    assert.equal(canUseExportFormat('free', 'gpl'), false);
+    assert.equal(canUseExportFormat('plus_monthly', 'gpl'), true);
+    assert.equal(canUseExportFormat('plus_monthly', 'swiftui'), false);
+    assert.equal(canUseExportFormat('pro_monthly', 'swiftui'), true);
     assert.equal(canUseExportFormat('free', ''), false);
     assert.equal(canUseExportFormat('owner', null as any), false);
   });
