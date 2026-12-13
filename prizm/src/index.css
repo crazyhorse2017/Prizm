@@ -13,9 +13,9 @@
 @import "./styles/pages.css";
 
 /* Tailwind's own scale, set to the theme: square corners, no drop shadows, untracked labels,
-   Radio Canada as the sans. (Avatars keep their rounded-[20%] square; pills keep rounded-full.) */
+   Excalifont as the sans. (Avatars keep their rounded-[20%] square; pills keep rounded-full.) */
 @theme {
-  --font-sans: "Radio Canada", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Excalifont", "Radio Canada", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius-xs: 0;
   --radius-sm: 0;
@@ -1045,4 +1045,68 @@ button[role="switch"]::after {
   .prizm-topbar * {
     transition-duration: 0s !important;
   }
+}
+
+/* Landing menus (Topbar): the panel drops in, and a product's or category's contents fade in as they swap. */
+@keyframes prizm-menu-drop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes prizm-sketch-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.prizm-menu-drop {
+  animation: prizm-menu-drop 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.prizm-sketch-fade {
+  animation: prizm-sketch-fade 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .prizm-menu-drop,
+  .prizm-sketch-fade {
+    animation: none;
+  }
+}
+
+/* Excalifont (Excalidraw, SIL Open Font License 1.1): its Latin file only, pinned, from jsDelivr (allowed by
+   the CSP's font-src). One weight exists, so everything set in it stays at 400 rather than a faked bold. */
+@font-face {
+  font-family: "Excalifont";
+  src: url("https://cdn.jsdelivr.net/npm/@excalidraw/excalidraw@0.18.1/dist/prod/fonts/Excalifont/Excalifont-Regular-a88b72a24fb54c9f94e3b5fdaa7481c9.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20-7E, U+A0-FF, U+2013-2014, U+2018-201E, U+2026;
+}
+.prizm-sketch,
+.prizm-sketch * {
+  font-family: var(--font-sketch);
+  font-weight: 400;
+}
+
+/* Marketplace category swap in the landing menu: a quick cross-fade with no movement, so sweeping
+   the list reads as one panel changing rather than jumping. */
+@keyframes prizm-sketch-swap {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.prizm-sketch-swap {
+  animation: prizm-sketch-swap 140ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prizm-sketch-swap {
+    animation: none;
+  }
+}
+
+/* Excalifont has a single weight, and the browser's own thickening for bold is faint: bold text also
+   gets a thin stroke in its own colour so it reads clearly heavier than regular text. */
+.font-semibold,
+.font-bold,
+.font-extrabold,
+.font-black,
+strong,
+b {
+  -webkit-text-stroke: min(0.035em, 0.9px) currentColor;
 }

@@ -6,7 +6,6 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
-  ArrowRight,
   Bookmark,
   Bug,
   ChevronDown,
@@ -46,6 +45,7 @@ import { MessagesQuickModal } from './messages/MessagesQuickModal.tsx';
 import { getRouteOptionLabel, isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
 import { openBugReportEmail } from './ui/BugReportButton.tsx';
 import { MARKETPLACE_CATEGORIES, MARKETPLACE_PRODUCTS } from '../data/marketplaceCatalog.ts';
+import { SketchArrow, SketchBox, SketchPeek, SketchUnderline } from './ui/Sketch.tsx';
 
 /** `hue`: the item's own soft color, used for its icon tile (see .prizm-nav-hue in index.css). */
 type NavItem = { id: string; label: string; hint: string; icon: LucideIcon; hue: string };
@@ -162,13 +162,19 @@ const RESOURCE_HUES = { credits: '#B08A5A', keyboard: '#8C80B4', bug: '#C9606E' 
  */
 const PRODUCT_IDS: CategoryId[] = ['color', 'design', 'dev'];
 const PRODUCT_NAMES: Record<string, string> = { color: 'Prizm Color', design: 'Design Studio', dev: 'Developer Portal' };
+/** Each product's pen colour: three of the prism's spectrum bands (tokens.css). */
+const PRODUCT_INKS: Record<string, string> = {
+  color: 'var(--color-spectrum-1)',
+  design: 'var(--color-spectrum-6)',
+  dev: 'var(--color-spectrum-5)',
+};
 /** The portal is a separate page load, so these are plain links. */
 const PORTAL_TOOLS: { label: string; href: string }[] = [
   { label: 'CSS Generator', href: '/dev/css-generator' },
   { label: 'Live IDE', href: '/dev?tab=ide' },
   { label: 'Your library', href: '/dev?tab=library' },
 ];
-/** '' = the three products, 'color' | 'design' | 'dev' = one product, 'dev:<category>' = one Marketplace category. */
+/** '' = nothing open yet, else the open product ('color' | 'design' | 'dev'). */
 type ProductsView = string;
 const LANDING_MENUS: { id: LandingMenuId; label: string }[] = [
   { id: 'products', label: 'Products' },
@@ -246,10 +252,15 @@ export function Topbar() {
 
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
   const [productsView, setProductsView] = useState<ProductsView>('');
-  // Every time Products opens it starts at the three products.
+  /** Inside the Developer Portal: 'tools' or a Marketplace category id. */
+  const [devView, setDevView] = useState('tools');
+  // Every time Products opens it starts at the three names.
   useEffect(() => {
-    if (openMenu !== 'products') setProductsView('');
-  }, [openMenu]);
+    if (openMenu !== 'products' && !mobileDrawerOpen) {
+      setProductsView('');
+      setDevView('tools');
+    }
+  }, [openMenu, mobileDrawerOpen]);
   const [messagesModalOpen, setMessagesModalOpen] = useState(false);
   const closeMessagesModal = useCallback(() => setMessagesModalOpen(false), []);
   const [mobileExpanded, setMobileExpanded] = useState<CategoryId | null>(null);
@@ -291,7 +302,13 @@ export function Topbar() {
     setOpenMenu(null);
   }, [cancelClose]);
 
+  const pinned = useRef(false);
+  useEffect(() => {
+    if (!openMenu) pinned.current = false;
+  }, [openMenu]);
+
   const scheduleClose = useCallback(() => {
+    if (pinned.current) return;
     cancelClose();
     closeTimer.current = window.setTimeout(() => {
       closeTimer.current = null;
@@ -393,11 +410,15 @@ export function Topbar() {
   const onTriggerClick = (id: MenuId) => {
     cancelClose();
     if (openMenu === id) {
-      // A click right after hover-opening is the same intent; keep it open.
-      if (Date.now() - hoverOpenedAt.current < HOVER_CLICK_GRACE_MS) return;
+      // A click on a hover-opened menu (or right after hover opened it) pins it open.
+      if (!pinned.current || Date.now() - hoverOpenedAt.current < HOVER_CLICK_GRACE_MS) {
+        pinned.current = true;
+        return;
+      }
       setOpenMenu(null);
     } else {
       hoverOpenedAt.current = 0;
+      pinned.current = true;
       setOpenMenu(id);
     }
   };
@@ -626,143 +647,238 @@ export function Topbar() {
       </span>
     );
 
-  /** Drill into a level and put focus on its heading, so keyboard users keep their place. */
-  const drill = (view: ProductsView) => {
-    setProductsView(view);
-    window.requestAnimationFrame(() => panelRefs.current.products?.querySelector<HTMLElement>('[data-drill-head]')?.focus());
+  /** Moves the Products menu to a product (hover, click, tap or focus all do it). */
+  // Hover intent for the Marketplace list: a category shows once the pointer rests on it for a beat,
+  // so sweeping across the list doesn't flash every category on the way.
+  const devPreviewTimer = useRef<number | null>(null);
+  const cancelDevPreview = () => {
+    if (devPreviewTimer.current !== null) window.clearTimeout(devPreviewTimer.current);
+    devPreviewTimer.current = null;
+  };
+  const previewDev = (key: string) => {
+    cancelDevPreview();
+    devPreviewTimer.current = window.setTimeout(() => {
+      devPreviewTimer.current = null;
+      setDevView(key);
+    }, 70);
+  };
+  useEffect(() => cancelDevPreview, []);
+
+  const showProduct = (id: string) => {
+    setProductsView(id);
+    if (id !== 'dev') setDevView('tools');
   };
 
-  const drillHead = (label: string, back: ProductsView, size: 'lg' | 'md') => (
-    <button
-      type="button"
-      data-nav-entry
-      data-drill-head={size === 'lg' ? '' : undefined}
-      onClick={() => drill(back)}
-      aria-expanded="true"
-      aria-label={`${label}, open. Back to ${back === '' ? 'all products' : PRODUCT_NAMES[back] || back}`}
-      className={`inline-flex items-center gap-2 min-h-10 cursor-pointer text-[var(--text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-        size === 'lg' ? 'font-[family-name:var(--font-display)] text-2xl font-semibold' : 'text-base font-medium'
+  /** The menus' one hover effect: a hand-drawn line under the text (and its icon), shown on hover or when `on`. */
+  const hoverLine = (seed: string, on = false) => (
+    <span
+      aria-hidden="true"
+      className={`absolute left-2 right-2 bottom-1 transition-opacity duration-150 motion-reduce:transition-none ${
+        on ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
       }`}
     >
-      {label}
-      <ChevronDown size={size === 'lg' ? 22 : 16} aria-hidden="true" />
-    </button>
+      <SketchUnderline color="var(--sketch-ink)" seed={seed} />
+    </span>
   );
 
-  const toolLink = (key: string, label: string, onPick: { page?: string; href?: string }) =>
-    onPick.href ? (
-      <a
-        key={key}
-        href={onPick.href}
-        data-nav-entry
-        className="flex items-center min-h-10 px-2 text-sm text-[var(--text)] hover:bg-[var(--panel)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] py-1.5 leading-snug"
-      >
+  const sketchLink = (key: string, label: string, onPick: { page?: string; href?: string; run?: () => void }) => {
+    const cls =
+      'group relative flex w-fit items-center min-h-10 px-2 py-1.5 text-base leading-snug text-left text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
+    const mark = hoverLine(key);
+    return onPick.href ? (
+      <a key={key} href={onPick.href} data-nav-entry className={cls}>
         {label}
+        {mark}
       </a>
     ) : (
+      <button key={key} type="button" data-nav-entry onClick={() => (onPick.run ? onPick.run() : go(onPick.page!))} className={cls}>
+        {label}
+        {mark}
+      </button>
+    );
+  };
+
+  /** The open product's box: its tools, or for the Developer Portal its Tools and Marketplace. */
+  const productBody = (id: string, compact: boolean) => {
+    const cat = NAV_CATEGORIES.find((c) => c.id === id);
+    if (id !== 'dev') {
+      return (
+        <>
+          <div className={`grid ${compact ? 'grid-cols-2' : 'grid-cols-3'} gap-x-4`}>
+            {cat!.sections.flatMap((sec) => sec.items).map((item) => sketchLink(item.id, item.label, { page: item.id }))}
+          </div>
+          {cat?.home ? (
+            <button
+              type="button"
+              data-nav-entry
+              onClick={() => go(cat.home!.id)}
+              className="group relative mt-2 inline-flex items-center gap-1.5 min-h-10 px-2 text-sm text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              Open {PRODUCT_NAMES[id]}
+              <SketchArrow size={16} color="var(--sketch-ink)" />
+              {hoverLine(`open-${id}`)}
+            </button>
+          ) : null}
+        </>
+      );
+    }
+    const category = MARKETPLACE_CATEGORIES.find((c) => c.id === devView);
+    const entry = (key: string, label: string) => (
       <button
         key={key}
         type="button"
         data-nav-entry
-        onClick={() => go(onPick.page!)}
-        className="flex items-center min-h-10 px-2 text-sm text-left text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] py-1.5 leading-snug"
+        aria-pressed={devView === key}
+        onPointerEnter={(e) => {
+          if (!compact && e.pointerType === 'mouse') previewDev(key);
+        }}
+        onPointerLeave={cancelDevPreview}
+        onFocus={() => {
+          if (!compact) setDevView(key);
+        }}
+        onClick={() => {
+          cancelDevPreview();
+          setDevView(compact && devView === key ? '' : key);
+        }}
+        className={`group relative flex w-fit items-center gap-2 min-h-10 px-2 text-sm text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+          devView === key ? 'text-[var(--text)]' : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
+        }`}
       >
         {label}
+        <SketchPeek size={16} looking={devView === key} color={devView === key ? 'var(--sketch-ink)' : 'currentColor'} />
+        {hoverLine(`dev-${key}`, devView === key)}
       </button>
     );
-
-  const renderProductsMenu = () => {
-    const view = productsView;
-    const productId = view.startsWith('dev') ? 'dev' : view;
-    const category = view.startsWith('dev:') ? MARKETPLACE_CATEGORIES.find((c) => `dev:${c.id}` === view) : undefined;
-    const cat = NAV_CATEGORIES.find((c) => c.id === productId);
-    return (
-      <div className="p-6">
-        <p className="text-base font-semibold text-[var(--text)]">Products</p>
-        <p className="text-sm text-[var(--text-secondary)]">Color tools, a design studio and a developer portal.</p>
-
-        {view === '' ? (
-          <ul className="mt-6 space-y-6">
-            {PRODUCT_IDS.map((id) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  data-nav-entry
-                  onClick={() => drill(id)}
-                  aria-expanded="false"
-                  className="group inline-flex items-center gap-3 min-h-14 border-b-2 border-[var(--text)] font-[family-name:var(--font-display)] text-3xl font-semibold text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                >
-                  {PRODUCT_NAMES[id]}
-                  <ArrowRight size={26} aria-hidden="true" className="transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="mt-5">
-            <div className="flex items-center justify-between gap-4">
-              {drillHead(PRODUCT_NAMES[productId], '', 'lg')}
-              {cat?.home ? (
-                <button
-                  type="button"
-                  data-nav-entry
-                  onClick={() => go(cat.home!.id)}
-                  className="min-h-10 text-sm text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                >
-                  Open {PRODUCT_NAMES[productId]}
-                </button>
-              ) : null}
-            </div>
-
-            <div className="mt-3 border border-[var(--border)] p-4">
-              {productId !== 'dev' ? (
-                <div className="grid grid-cols-3 gap-x-4 gap-y-1">
-                  {cat!.sections.flatMap((sec) => sec.items).map((item) => toolLink(item.id, item.label, { page: item.id }))}
-                </div>
-              ) : category ? (
-                <>
-                  <p className="text-sm text-[var(--text-secondary)]">Marketplace</p>
-                  {drillHead(category.label, 'dev', 'md')}
-                  <div className="mt-2 grid grid-cols-3 gap-x-4 gap-y-1">
-                    {MARKETPLACE_PRODUCTS.filter((p) => p.category === category.id).map((p) =>
-                      toolLink(p.id, p.name, { href: `/dev?tab=catalog&category=${category.id}&product=${encodeURIComponent(p.id)}` })
-                    )}
-                  </div>
-                  <a
-                    href={`/dev?tab=catalog&category=${category.id}`}
-                    data-nav-entry
-                    className="mt-3 inline-flex items-center min-h-10 px-2 text-sm text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  >
-                    All {category.label.toLowerCase()} in the Marketplace
-                  </a>
-                </>
-              ) : (
-                <div className="grid grid-cols-2">
-                  <div className="pr-6 border-r border-dashed border-[var(--border)]">
-                    <p className="mb-1 text-base font-medium text-[var(--text)]">Marketplace</p>
-                    {MARKETPLACE_CATEGORIES.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        data-nav-entry
-                        onClick={() => drill(`dev:${c.id}`)}
-                        aria-expanded="false"
-                        className="group w-full flex items-center gap-2 min-h-10 px-2 text-sm text-left text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                      >
-                        {c.label}
-                        <ArrowRight size={14} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
-                      </button>
-                    ))}
-                  </div>
-                  <div className="pl-6">
-                    <p className="mb-1 text-base font-medium text-[var(--text)]">Tools</p>
-                    {PORTAL_TOOLS.map((t) => toolLink(t.href, t.label, { href: t.href }))}
-                  </div>
-                </div>
+    const detail = (
+      <div key={devView} className="prizm-sketch-swap min-w-0">
+        {category ? (
+          <>
+            {compact ? null : <p className="px-2 text-base font-semibold text-[var(--text)]">{category.label}</p>}
+            <div className={`mt-1 grid ${compact ? 'grid-cols-1' : 'grid-cols-3'} gap-x-4`}>
+              {MARKETPLACE_PRODUCTS.filter((pr) => pr.category === category.id).map((pr) =>
+                sketchLink(pr.id, pr.name, { href: `/dev?tab=catalog&category=${category.id}&product=${encodeURIComponent(pr.id)}` })
               )}
             </div>
+            <a
+              href={`/dev?tab=catalog&category=${category.id}`}
+              data-nav-entry
+              className="group relative mt-1 inline-flex items-center gap-1.5 min-h-10 px-2 text-sm text-[var(--text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              All {category.label.toLowerCase()}
+              <SketchArrow size={16} color="var(--sketch-ink)" />
+              {hoverLine(`all-${category.id}`)}
+            </a>
+          </>
+        ) : devView === 'tools' ? (
+          <>
+            {compact ? null : <p className="px-2 text-base font-semibold text-[var(--text)]">Tools</p>}
+            <div className="mt-1">{PORTAL_TOOLS.map((t) => sketchLink(t.href, t.label, { href: t.href }))}</div>
+            <a
+              href="/dev"
+              data-nav-entry
+              className="group relative mt-1 inline-flex items-center gap-1.5 min-h-10 px-2 text-sm text-[var(--text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              Open Developer Portal
+              <SketchArrow size={16} color="var(--sketch-ink)" />
+              {hoverLine('open-dev')}
+            </a>
+          </>
+        ) : null}
+      </div>
+    );
+    if (compact) {
+      // Phones: one list; tapping a group opens it underneath.
+      return (
+        <div>
+          {entry('tools', 'Tools')}
+          {devView === 'tools' ? <div className="pl-2 pb-2">{detail}</div> : null}
+          <p className="mt-2 px-2 text-xs text-[var(--text-secondary)]">Marketplace</p>
+          {MARKETPLACE_CATEGORIES.map((c) => (
+            <div key={c.id}>
+              {entry(c.id, c.label)}
+              {devView === c.id ? <div className="pl-2 pb-2">{detail}</div> : null}
+            </div>
+          ))}
+        </div>
+      );
+    }
+    return (
+      <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-6">
+        <div className="pr-4 border-r border-dashed border-[var(--border)]">
+          {entry('tools', 'Tools')}
+          <p className="mt-3 mb-1 px-2 text-xs text-[var(--text-secondary)]">Marketplace</p>
+          {MARKETPLACE_CATEGORIES.map((c) => entry(c.id, c.label))}
+        </div>
+        {detail}
+      </div>
+    );
+  };
+
+  /** The three product names, each with a hand-drawn underline and arrow in its own colour. */
+  const productHeading = (id: string, compact: boolean) => {
+    const open = productsView === id;
+    return (
+      <button
+        key={id}
+        type="button"
+        data-nav-entry
+        aria-expanded={open}
+        aria-controls="prizm-products-body"
+        onPointerEnter={(e) => {
+          if (!compact && e.pointerType === 'mouse') showProduct(id);
+        }}
+        onFocus={() => {
+          if (!compact) showProduct(id);
+        }}
+        onClick={() => (compact && open ? setProductsView('') : showProduct(id))}
+        style={{ '--sketch-ink': PRODUCT_INKS[id] } as CSSProperties}
+        className="group relative inline-flex flex-col items-start cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+      >
+        <span className="inline-flex items-center gap-2 text-2xl text-[var(--text)]">
+          {PRODUCT_NAMES[id]}
+          <SketchArrow size={20} down={open} color={PRODUCT_INKS[id]} />
+        </span>
+        <SketchUnderline color={PRODUCT_INKS[id]} seed={`head-${id}`} strong={open} className="mt-0.5" />
+      </button>
+    );
+  };
+
+  const resourceEntries = () => (
+    <>
+      {sketchLink('pricing', 'Pricing', { page: 'pricing' })}
+      {sketchLink('credits', 'Credits', { page: 'credits' })}
+      {sketchLink('about', 'About us', { page: 'about' })}
+      {sketchLink('settings', 'Settings', { page: 'settings' })}
+      {sketchLink('shortcuts', 'Keyboard shortcuts', { run: openShortcuts })}
+      {sketchLink('updates', 'Updates', { page: 'updates' })}
+      {showAdmin ? sketchLink('developer', 'Administrator Tools', { page: 'developer' }) : null}
+    </>
+  );
+
+  const renderProductsMenu = () => {
+    const open = productsView;
+    return (
+      <div className="p-6 prizm-sketch">
+        <p className="text-xl text-[var(--text)]">Products</p>
+        <p className="text-base text-[var(--text-secondary)]">Color tools, a design studio and a developer portal.</p>
+        <div className="mt-5 flex flex-wrap gap-x-10 gap-y-3">{PRODUCT_IDS.map((id) => productHeading(id, false))}</div>
+        {/* The box opens smoothly under the names (grid rows 0fr to 1fr). */}
+        <div
+          id="prizm-products-body"
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
+            open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="min-h-0 overflow-hidden" inert={!open}>
+            {open ? (
+              <div style={{ '--sketch-ink': PRODUCT_INKS[open] } as CSSProperties} className="pt-4 pb-1 px-1">
+                <SketchBox seed={`box-${open}`} color={PRODUCT_INKS[open]} className="p-4">
+                  <div key={open} className="prizm-sketch-fade">{productBody(open, false)}</div>
+                </SketchBox>
+              </div>
+            ) : null}
           </div>
-        )}
+        </div>
       </div>
     );
   };
@@ -827,7 +943,7 @@ export function Topbar() {
                   onPointerEnter={onTriggerPointerEnter(cat.id)}
                   onClick={() => onTriggerClick(cat.id)}
                   onKeyDown={onTriggerKeyDown(cat.id)}
-                  className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
+                  className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl ${landing ? "prizm-sketch text-base" : "text-[13px] font-medium"} transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
                     isOpen
                       ? 'bg-[var(--panel)] text-[var(--text)]'
                       : isActive
@@ -861,21 +977,22 @@ export function Topbar() {
               role="region"
               aria-label={openMenu === 'products' ? 'Products menu' : 'Resources menu'}
               onKeyDown={handlePanelArrowKeys}
+              onPointerDown={() => {
+                pinned.current = true;
+              }}
               className={`absolute left-0 top-full ${
-                openMenu === 'products' ? 'w-[min(54rem,calc(100vw-10rem))]' : 'w-72'
-              } max-h-[calc(100vh-5rem)] overflow-y-auto border border-t-0 border-[var(--border)] bg-[var(--surface)] shadow-2xl`}
+                openMenu === 'products' ? 'w-[min(68rem,calc(100vw-4rem))]' : 'w-80'
+              } max-h-[calc(100vh-5rem)] overflow-y-auto border border-t-0 border-[var(--border)] bg-[var(--surface)] shadow-2xl prizm-menu-drop`}
             >
               {openMenu === 'products' ? (
                 renderProductsMenu()
               ) : (
-                <div className="p-2 space-y-0.5">
-                  {renderItem(workspaceItem('pricing'), { withHint: true })}
-                  {resourceLinks}
-                  {renderItem(workspaceItem('about'), { withHint: true })}
-                  {renderItem(workspaceItem('settings'), { withHint: true })}
-                  {shortcutsEntry}
-                  {renderItem(workspaceItem('updates'), { withHint: true })}
-                  {showAdmin ? renderItem(ADMIN_ITEM, { withHint: true }) : null}
+                <div className="p-6 prizm-sketch" style={{ '--sketch-ink': 'var(--color-spectrum-2)' } as CSSProperties}>
+                  <p className="text-xl text-[var(--text)]">Resources</p>
+                  <p className="text-base text-[var(--text-secondary)]">Plans, help and what's new.</p>
+                  <SketchBox seed="box-resources" color="var(--color-spectrum-2)" className="mt-4 p-2">
+                    {resourceEntries()}
+                  </SketchBox>
                 </div>
               )}
             </div>
@@ -890,6 +1007,9 @@ export function Topbar() {
               role="region"
               aria-label={`${openCategory.label} menu`}
               onKeyDown={handlePanelArrowKeys}
+              onPointerDown={() => {
+                pinned.current = true;
+              }}
               className={`absolute left-0 top-full ${
                 openColumns.length > 2 ? 'w-[min(52rem,calc(100vw-10rem))]' : 'w-[min(36rem,calc(100vw-10rem))]'
               } max-h-[calc(100vh-5rem)] overflow-y-auto rounded-b-2xl border border-t-0 border-[var(--border)] bg-[var(--surface)] shadow-2xl`}
@@ -998,6 +1118,9 @@ export function Topbar() {
                 role="region"
                 aria-label="Account menu"
                 onKeyDown={handlePanelArrowKeys}
+                onPointerDown={() => {
+                  pinned.current = true;
+                }}
                 className="absolute right-0 top-full w-64 max-w-[calc(100vw-1.5rem)] rounded-b-2xl rounded-tl-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl p-2"
               >
                 <div className="flex items-center gap-2.5 px-2.5 pt-1.5 pb-2.5 mb-1 border-b border-[var(--border)]">
@@ -1077,6 +1200,33 @@ export function Topbar() {
             aria-label="Primary navigation"
             className="lg:hidden fixed inset-x-0 top-14 z-50 max-h-[calc(100dvh-3.5rem)] overflow-y-auto bg-[var(--surface)] border-b border-[var(--border)] shadow-2xl"
           >
+            {landing ? (
+              <div className="prizm-sketch max-w-3xl mx-auto p-5 space-y-7">
+                <section>
+                  <p className="text-xl text-[var(--text)]">Products</p>
+                  <div className="mt-3 space-y-4">
+                    {PRODUCT_IDS.map((id) => (
+                      <div key={id}>
+                        {productHeading(id, true)}
+                        {productsView === id ? (
+                          <div style={{ '--sketch-ink': PRODUCT_INKS[id] } as CSSProperties} className="prizm-sketch-fade pt-3">
+                            <SketchBox seed={`mbox-${id}`} color={PRODUCT_INKS[id]} className="p-3">
+                              {productBody(id, true)}
+                            </SketchBox>
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+                <section style={{ '--sketch-ink': 'var(--color-spectrum-2)' } as CSSProperties}>
+                  <p className="text-xl text-[var(--text)]">Resources</p>
+                  <SketchBox seed="mbox-resources" color="var(--color-spectrum-2)" className="mt-3 p-2">
+                    {resourceEntries()}
+                  </SketchBox>
+                </section>
+              </div>
+            ) : (
             <div className="max-w-3xl mx-auto p-3 sm:p-4 space-y-1.5">
               {NAV_CATEGORIES.map((cat) => {
                 const expanded = mobileExpanded === cat.id;
@@ -1114,6 +1264,7 @@ export function Topbar() {
                 );
               })}
             </div>
+            )}
           </nav>
         </>
       ) : null}

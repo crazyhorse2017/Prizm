@@ -293,6 +293,8 @@ const lightMask = (reveal: boolean) =>
     ),
   ].join(', ');
 const LAMP_MASK = lightMask(false);
+/** The lamp sits at the centre of its sliding layer (see moveLightTo). */
+const LIGHT_AT_CENTRE = { [LAMP.x]: '50%', [LAMP.y]: '50%' } as CSSProperties;
 const NEON_MASK = lightMask(true);
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 const easeInOutSine = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
@@ -335,7 +337,8 @@ export default function PrismLight({
   const uid = `prism${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const sectionRef = useRef<HTMLElement>(null);
   const lampRef = useRef<HTMLDivElement>(null);
-  const neonRef = useRef<HTMLImageElement>(null);
+  const neonRef = useRef<HTMLDivElement>(null);
+  const neonInnerRef = useRef<HTMLDivElement>(null);
   const spillWhiteRef = useRef<HTMLImageElement>(null);
   const spillSpectrumRef = useRef<HTMLImageElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -359,16 +362,46 @@ export default function PrismLight({
     const section = sectionRef.current;
     const lamp = lampRef.current;
     const neon = neonRef.current;
-    if (!section || !lamp || !neon) return;
+    const neonInner = neonInnerRef.current;
+    const neonParent = neon?.parentElement;
+    if (!section || !lamp || !neon || !neonInner || !neonParent) return;
     const layers = [lamp, neon];
+    const parents = [section, neonParent];
     const setAll = (name: string, value: string) => {
       layers.forEach((layer) => layer.style.setProperty(name, value));
     };
-    const placeAt = (xName: string, yName: string, clientX: number, clientY: number) => {
-      const boxes = layers.map((layer) => layer.getBoundingClientRect());
+    // The lamp's light is a mask drawn once, centred in an oversized layer; the layer slides under the
+    // pointer by transform, so moving the light never redraws the mask (redrawing it every frame was
+    // the hero's lag). The neon letters stay put inside their sliding window by an opposite shift.
+    const shifts = layers.map(() => ({ x: 0, y: 0 }));
+    const measure = () => parents.map((parent) => parent.getBoundingClientRect());
+    const bursts: { start: number; live: boolean; pageX: number; pageY: number }[] = Array.from({ length: BURST.pool }, () => ({
+      start: 0,
+      live: false,
+      pageX: 0,
+      pageY: 0,
+    }));
+    const placeBurst = (slot: number, boxes: DOMRect[]) => {
+      const burst = bursts[slot];
       layers.forEach((layer, index) => {
-        layer.style.setProperty(xName, `${Math.round(clientX - boxes[index].left)}px`);
-        layer.style.setProperty(yName, `${Math.round(clientY - boxes[index].top)}px`);
+        const x = burst.pageX - window.scrollX - boxes[index].left - shifts[index].x;
+        const y = burst.pageY - window.scrollY - boxes[index].top - shifts[index].y;
+        layer.style.setProperty(burstVar(slot, 'x'), `${Math.round(x)}px`);
+        layer.style.setProperty(burstVar(slot, 'y'), `${Math.round(y)}px`);
+      });
+    };
+    const moveLightTo = (clientX: number, clientY: number) => {
+      const boxes = measure();
+      const sizes = layers.map((layer) => ({ w: layer.offsetWidth, h: layer.offsetHeight }));
+      layers.forEach((layer, index) => {
+        const x = Math.round(clientX - boxes[index].left - sizes[index].w / 2);
+        const y = Math.round(clientY - boxes[index].top - sizes[index].h / 2);
+        shifts[index] = { x, y };
+        layer.style.transform = `translate(${x}px, ${y}px)`;
+      });
+      neonInner.style.transform = `translate(${-shifts[1].x}px, ${-shifts[1].y}px)`;
+      bursts.forEach((burst, slot) => {
+        if (burst.live) placeBurst(slot, boxes);
       });
     };
     registerLamp();
@@ -394,7 +427,7 @@ export default function PrismLight({
       paintedY = pointerY;
       paintedScrollX = scrollX;
       paintedScrollY = scrollY;
-      placeAt(LAMP.x, LAMP.y, pointerX, pointerY);
+      moveLightTo(pointerX, pointerY);
       if (!active) {
         active = true;
         setIntensity(true);
@@ -418,7 +451,6 @@ export default function PrismLight({
       if (active) schedule();
     };
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const bursts: { start: number; live: boolean }[] = Array.from({ length: BURST.pool }, () => ({ start: 0, live: false }));
     let nextSlot = 0;
     let burstFrame = 0;
     const animateBursts = (now: number) => {
@@ -433,7 +465,7 @@ export default function PrismLight({
         setAll(burstVar(slot, 'r'), grow.toFixed(4));
         setAll(burstVar(slot, 'a'), strength.toFixed(4));
         if (fade >= 1) {
-          burst.live = false;
+          bursts[slot] = { ...burst, live: false };
           setAll(burstVar(slot, 'r'), '0');
           setAll(burstVar(slot, 'a'), '0');
         }
@@ -444,8 +476,8 @@ export default function PrismLight({
       if (event.button !== 0) return;
       const slot = nextSlot;
       nextSlot = (nextSlot + 1) % BURST.pool;
-      placeAt(burstVar(slot, 'x'), burstVar(slot, 'y'), event.clientX, event.clientY);
-      bursts[slot] = { start: performance.now(), live: true };
+      bursts[slot] = { start: performance.now(), live: true, pageX: event.clientX + window.scrollX, pageY: event.clientY + window.scrollY };
+      placeBurst(slot, measure());
       if (!burstFrame) burstFrame = requestAnimationFrame(animateBursts);
     };
     section.addEventListener('pointermove', track, { passive: true });
@@ -850,15 +882,28 @@ export default function PrismLight({
             </g>
           </g>
         </svg>
-        <img
+        <div
           ref={neonRef}
-          src={neonSrc}
-          alt=""
-          draggable={false}
-          decoding="async"
-          className="absolute block"
-          style={{ ...placed(NEON_BOX), mixBlendMode: 'screen', maskImage: NEON_MASK, WebkitMaskImage: NEON_MASK }}
-        />
+          className="absolute left-0 top-0"
+          style={{
+            width: '300%',
+            height: '300%',
+            transform: 'translate(-33.3333%, -33.3333%)',
+            willChange: 'transform',
+            mixBlendMode: 'screen',
+            maskImage: NEON_MASK,
+            WebkitMaskImage: NEON_MASK,
+            ...LIGHT_AT_CENTRE,
+          }}
+        >
+          <div
+            ref={neonInnerRef}
+            className="absolute left-0 top-0"
+            style={{ width: '33.3333%', height: '33.3333%', transform: 'translate(100%, 100%)', willChange: 'transform' }}
+          >
+            <img src={neonSrc} alt="" draggable={false} decoding="async" className="absolute block" style={placed(NEON_BOX)} />
+          </div>
+        </div>
         <img
           ref={spillWhiteRef}
           src={spillWhiteSrc}
@@ -1021,8 +1066,13 @@ export default function PrismLight({
       <div
         ref={lampRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute left-0 top-0"
         style={{
+          width: '200%',
+          height: '200%',
+          transform: 'translate(-25%, -25%)',
+          willChange: 'transform',
+          ...LIGHT_AT_CENTRE,
           backdropFilter: LAMP_FILTER,
           WebkitBackdropFilter: LAMP_FILTER,
           maskImage: LAMP_MASK,

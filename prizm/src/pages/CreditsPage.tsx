@@ -26,8 +26,9 @@ const CODE: readonly Credit[] = [
 ];
 
 const FONTS: readonly Credit[] = [
-  ['Radio Canada Big', 'https://fonts.google.com/specimen/Radio+Canada+Big', 'SIL Open Font License 1.1', 'Headings'],
-  ['Radio Canada', 'https://fonts.google.com/specimen/Radio+Canada', 'SIL Open Font License 1.1', 'Body text'],
+  ['Excalifont', 'https://plus.excalidraw.com/excalifont', 'SIL Open Font License 1.1', 'All text'],
+  ['Radio Canada Big', 'https://fonts.google.com/specimen/Radio+Canada+Big', 'SIL Open Font License 1.1', 'Characters Excalifont lacks'],
+  ['Radio Canada', 'https://fonts.google.com/specimen/Radio+Canada', 'SIL Open Font License 1.1', 'Characters Excalifont lacks'],
   ['JetBrains Mono', 'https://www.jetbrains.com/lp/mono/', 'SIL Open Font License 1.1', 'Code and color values'],
 ];
 
