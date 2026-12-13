@@ -41,7 +41,7 @@
 ## Settled (owner, 2026-12-12)
 
 1. **Built from scratch.** The zip only shows the kind of logic a full editor needs. No Brightloom code, names, assets or layout go into Prizm, and nothing is copied or ported. flashraw is a separate MIT library, used as-is with credit.
-2. **Design plan.** The editor, Projects, RAW, LUTs and AI tools need the Design plan (or All of Prizm); see `2026-12-12-product-plans-design.md`. Gate with `hasProduct(entitlements, 'design')` in the UI and the Worker (the plans shipped 2026-12-13). Free users keep the current Photo Editor.
+2. **Design plan.** The editor, Projects, RAW, LUTs and AI tools need the Design plan (or Prizm Full); see `2026-12-12-product-plans-design.md`. Gate with `hasProduct(entitlements, 'design')` in the UI and the Worker (the plans shipped 2026-12-13). Free users keep the current Photo Editor.
 3. **AI model:** chosen at build time from Google's current image-capable models, then priced in AI credits per edit.
 
 ## Build checklist (for the session that builds it)
@@ -50,3 +50,30 @@
 - Use erasable TypeScript only. Keep the engine in `src/utils/photoPro/*` with a test suite in `tests/suites/` (curves, HSL, LUT parsing, crop math, undo stack).
 - Run `typecheck.py`, `verify_repo.py` and `run_js_tests.py all`. Then check it in the browser at 1280 and 1920 wide, and confirm the desktop-only note shows on a phone.
 - Add an Updates entry, a spec note, and a CREDITS line for flashraw.
+
+## Status (2026-12-13)
+
+**Built** (slice 1, then the Develop pass). The feature list came from the 97 reference screenshots, used only as a checklist:
+- **Develop:** light; color with Pick a neutral and As shot; a tone curve with region sliders (highlights, lights, darks, shadows and three splits); the color mixer; grading with luminance per wheel and blending; detail (texture, clarity, dehaze, sharpening with radius, detail and masking, luminance and color noise reduction); lens corrections (distortion, vignetting, purple and green defringe).
+- **Effects:**
+  - vignette with midpoint, roundness and feather;
+  - grain with size and roughness;
+  - optics: fringing, halation, bloom, diffusion and glow;
+  - film damage: dust and scratches;
+  - a light leak with five shapes and three blends;
+  - tilt-shift and motion blur;
+  - Vary, which reseeds the random parts.
+- **Masks:** linear, radial, brush, luminance range and color range, eight per photo and four of them brush masks. Each has invert, amount and 16 local adjustments, plus on-photo handles, brush painting (paint, erase, size, feather, flow) and a red overlay.
+- **Crop:** 5:4 and 2:3, vertical and horizontal perspective, and Auto level (a structure-tensor horizon finder).
+- **Frame:** six borders, five formats (including 4:5 post and 9:16 story), a date stamp and up to 12 draggable text layers. It is drawn over the live photo and composited on export.
+- **Presets:** five built in; your own are saved in this browser when preference cookies are allowed. Presets can be shared as a `prizm-preset:` text line.
+- **History tab:** snapshots per photo; copy and paste of the develop settings (Ctrl+Shift+C and Ctrl+Shift+V).
+- **Histogram:** a waveform view, plus a pixel readout (hex, RGB and HSL).
+- **Open in Pro**, from the free editor, arrives looking the same as it did there. Colour-only edits travel as a 65-point LUT on the untouched original: the look "From Photo Editor", whose strength stays adjustable, with Before/After showing the real original. Blur, sharpen, effects and filter vignette or grain depend on position, so with those everything is baked in. The handoff is kept on the device in IndexedDB for an hour, so reloading Pro reopens the photo.
+
+**Deferred**, from the screenshots:
+- **Library:** library and culling (flags, stars, compare), and Projects (these wait on the `prizm-photos` R2 bucket).
+- **Retouching:** healing, clone and remove; touch-to-adjust; paint with light.
+- **Modes:** soft proofing; a Simple mode.
+- **AI:** the AI assistant and "match a vibe"; sky, subject, skin, object and select-by-description masks; refine, snap and shift edge on masks.
+- **Output:** carousel or multi-image posts; an edit replay video; RAW through flashraw.

@@ -132,6 +132,13 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     path: '/design/photo-editor',
     index: true,
   },
+  'photo-editor-pro': {
+    title: 'Photo Editor Pro: Curves, Color Grading & LUTs — Prizm',
+    description:
+      'A full photo editor in your browser: tone curves, a color mixer, color grading, looks and .cube LUTs, crop and straighten, a histogram and full-size export.',
+    path: '/design/photo-editor-pro',
+    index: true,
+  },
   contrast: {
     title: 'Color Contrast Checker: WCAG AA & AAA — Prizm',
     description:
@@ -198,9 +205,9 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     index: true,
   },
   pricing: {
-    title: 'Pricing: Color, Design, Developer, All of Prizm — Prizm',
+    title: 'Pricing: Color, Design, Developer, Full — Prizm',
     description:
-      'Prizm’s color tools are free. Compare Color, Design, Developer and All of Prizm: limits, AI credits, export formats, marketplace items and refunds.',
+      'Prizm’s color tools are free. Compare Color, Design, Developer and Full: limits, AI credits, export formats, marketplace items and refunds.',
     path: '/pricing',
     index: true,
   },

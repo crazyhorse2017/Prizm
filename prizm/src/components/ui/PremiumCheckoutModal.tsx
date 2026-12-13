@@ -10,10 +10,10 @@ export const CHECKOUT_REASON_LABELS: Record<string, string> = Object.freeze({
   'sidebar-footer': 'Higher limits, more AI credits, the paid exports and the Gold Crown.',
   'pro-export': 'Design-app files come with Prizm Design; code and token files with Prizm Developer.',
   'storage-limit': `Storage limit reached. Any paid plan saves ${PRODUCT_LIMITS.some.palettes} palettes and ${PRODUCT_LIMITS.some.colors} colors.`,
-  'batch-export': 'Library exports come with Prizm Developer or All of Prizm.',
+  'batch-export': 'Library exports come with Prizm Developer or Prizm Full.',
   'profile-billing': 'Pick the parts of Prizm you use. Every paid plan wears the Gold Crown.',
-  'ai-quota': `Daily AI credits used up. Any paid plan gives ${PRODUCT_LIMITS.some.aiCredits.toLocaleString('en-US')} a day, All of Prizm ${PRODUCT_LIMITS.all.aiCredits.toLocaleString('en-US')}.`,
-  'ai-mood-quota': 'Daily mood generations used up. All of Prizm makes them unlimited.',
+  'ai-quota': `Daily AI credits used up. Any paid plan gives ${PRODUCT_LIMITS.some.aiCredits.toLocaleString('en-US')} a day, Prizm Full ${PRODUCT_LIMITS.all.aiCredits.toLocaleString('en-US')}.`,
+  'ai-mood-quota': 'Daily mood generations used up. Prizm Full makes them unlimited.',
   'image-export': 'Print and design-app files come with Prizm Design.',
 });
 
@@ -25,7 +25,7 @@ const PLAN_ROWS: ReadonlyArray<{ base: string; name: string; includes: string }>
   { base: 'design', name: 'Design', includes: 'Print and design-app files: PDF, ASE, ACO, Sketch, Procreate and more' },
   { base: 'developer', name: 'Developer', includes: 'Code and token files, the bundle, 5 marketplace items a month' },
   { base: 'color_design', name: 'Color + Design', includes: 'Both plans on one subscription' },
-  { base: 'all', name: 'All of Prizm', includes: 'Everything, with the highest limits and unlimited moods' },
+  { base: 'all', name: 'Full', includes: 'Everything, with the highest limits and unlimited moods' },
 ];
 
 const planId = (base: string, interval: IntervalTab) => `${base}_${interval}` as PlanTier;
@@ -246,7 +246,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
         <p className="mt-4 text-sm text-[var(--text-secondary)]">
           Every plan saves {PRODUCT_LIMITS.some.palettes} palettes and {PRODUCT_LIMITS.some.colors} colors, gives{' '}
           {PRODUCT_LIMITS.some.aiCredits.toLocaleString('en-US')} AI credits a day and wears the Gold Crown{' '}
-          <CrownBadge label="Gold Crown" showLabel={false} size={11} />. All of Prizm raises those to {PRODUCT_LIMITS.all.palettes},{' '}
+          <CrownBadge label="Gold Crown" showLabel={false} size={11} />. Prizm Full raises those to {PRODUCT_LIMITS.all.palettes},{' '}
           {PRODUCT_LIMITS.all.colors.toLocaleString('en-US')} and {PRODUCT_LIMITS.all.aiCredits.toLocaleString('en-US')}.
         </p>
 

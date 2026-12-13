@@ -914,7 +914,7 @@ function buildProLockReply(format: string): string {
   };
   const label = labels[format] || 'Token bundles';
   return (
-    `${label} come with Prizm Developer or All of Prizm. ` +
+    `${label} come with Prizm Developer or Prizm Full. ` +
     'or copy the Free Light and Dark CSS custom properties preview below.'
   );
 }

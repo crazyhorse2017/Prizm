@@ -204,7 +204,7 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
   const isProOrOwner = Boolean(user) && hasProAccess(entitlements);
   const aiStep = nextLimitStep(entitlements);
   const creditsPitch = aiStep
-    ? `${aiStep.name === 'All of Prizm' ? 'All of Prizm' : 'Any paid plan'} gives ${aiStep.aiCredits.toLocaleString()} AI credits a day${aiStep.name === 'All of Prizm' ? ' and unlimited mood generations' : ''}.`
+    ? `${aiStep.name === 'Full' ? 'Prizm Full' : 'Any paid plan'} gives ${aiStep.aiCredits.toLocaleString()} AI credits a day${aiStep.name === 'Full' ? ' and unlimited mood generations' : ''}.`
     : 'Daily AI credits reset at 00:00 UTC.';
 
   // Hero: Multi-turn Studio Assistant Chat
@@ -356,10 +356,10 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
         if (res.status === 402 || res.code === 'AI_QUOTA_EXCEEDED' || res.data?.code === 'AI_QUOTA_EXCEEDED') {
           const errMsg =
             res.data?.error ||
-            'Daily mood and AI credit quota reached. All of Prizm includes unlimited mood generations.';
+            'Daily mood and AI credit quota reached. Prizm Full includes unlimited mood generations.';
           setMoodQuotaError(errMsg);
           showToast(errMsg, 'warning');
-          openCheckoutModal('Daily mood quota reached. All of Prizm includes unlimited mood generations.', { initialTier: 'all_monthly' });
+          openCheckoutModal('Daily mood quota reached. Prizm Full includes unlimited mood generations.', { initialTier: 'all_monthly' });
           return;
         }
         if (res.status !== 0) {
@@ -818,7 +818,7 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
                           <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] prizm-ui-noselect">
                             <span className="text-xs text-[var(--text)]">
                               <strong>{PRO_FORMAT_LABELS[m.proLockedFormat] || 'This export format'}</strong> needs{' '}
-                              Prizm Developer or All of Prizm. Plain CSS variables are always free.
+                              Prizm Developer or Prizm Full. Plain CSS variables are always free.
                             </span>
                             <button
                               type="button"

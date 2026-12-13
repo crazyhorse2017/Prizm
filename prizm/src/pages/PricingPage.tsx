@@ -66,7 +66,7 @@ export function PricingPage() {
     { name: 'Color', plan: PLAN_CATALOG[`color_${billing}` as PlanTier] },
     { name: 'Design', plan: PLAN_CATALOG[`design_${billing}` as PlanTier] },
     { name: 'Developer', plan: PLAN_CATALOG[`developer_${billing}` as PlanTier] },
-    { name: 'All of Prizm', plan: PLAN_CATALOG[`all_${billing}` as PlanTier] },
+    { name: 'Full', plan: PLAN_CATALOG[`all_${billing}` as PlanTier] },
   ];
   const pair = PLAN_CATALOG[`color_design_${billing}` as PlanTier];
 
@@ -86,7 +86,7 @@ export function PricingPage() {
           <h1 className="doc-top__title">Pricing</h1>
           <div className="doc-top__lede">
             <p>
-              The color tools are free. Each plan adds one part of Prizm, and All of Prizm adds all three.
+              The color tools are free. Each plan adds one part of Prizm, and Prizm Full adds all three.
             </p>
           </div>
         </div>
@@ -202,7 +202,7 @@ export function PricingPage() {
           </h2>
           <div className="doc-sec__body">
             <p>
-              Items in the Developer Marketplace cost $5 to $35 each, paid once. Prizm Developer and All of Prizm add up
+              Items in the Developer Marketplace cost $5 to $35 each, paid once. Prizm Developer and Full add up
               to 5 items to your library every 30 days, and you can buy more on top. Items you add with your plan or buy
               stay unlocked on your account, even after the plan ends. Items you haven&apos;t added lock again when it
               ends.

@@ -250,12 +250,17 @@ export interface PhotoEditState {
   adjustments: PhotoAdjustments;
   filter: string;
   effect: string;
+  /** How noticeable the effect is, 0–100. 50 is each effect's standard look; missing means 50. */
+  effectStrength?: number;
 }
+
+export const DEFAULT_EFFECT_STRENGTH = 50;
 
 export const DEFAULT_EDIT_STATE: Readonly<PhotoEditState> = Object.freeze({
   adjustments: { ...DEFAULT_ADJUSTMENTS },
   filter: 'none',
   effect: 'none',
+  effectStrength: DEFAULT_EFFECT_STRENGTH,
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -338,8 +343,9 @@ function applySharpenOrBlur(px: PixelBuffer, amount: number): void {
   }
 }
 
-function effectPixelate(px: PixelBuffer): void {
-  const size = Math.max(3, Math.round(unit(px) / 45));
+function effectPixelate(px: PixelBuffer, f: number): void {
+  const size = Math.round(Math.max(3, unit(px) / 45) * f);
+  if (size < 2) return;
   const { width: w, height: h, data: d } = px;
   for (let by = 0; by < h; by += size) {
     for (let bx = 0; bx < w; bx += size) {
@@ -363,7 +369,12 @@ function effectPixelate(px: PixelBuffer): void {
   }
 }
 
-function effectPosterize(px: PixelBuffer, levels: number = 4): void {
+/** Fewer colour levels as f grows: 4 at the standard look, 2 at most, about 22 near zero. */
+function posterizeLevels(f: number): number {
+  return Math.max(2, Math.min(32, Math.round(4 * Math.pow(2, (1 - f) * 2.5))));
+}
+
+function effectPosterize(px: PixelBuffer, levels: number): void {
   const step = 255 / (levels - 1);
   const d = px.data;
   for (let i = 0; i < d.length; i += 4) {
@@ -380,11 +391,12 @@ function sampleInto(src: Uint8ClampedArray, w: number, h: number, x: number, y: 
   out[o] = src[i]; out[o + 1] = src[i + 1]; out[o + 2] = src[i + 2]; out[o + 3] = src[i + 3];
 }
 
-function effectWater(px: PixelBuffer): void {
+function effectWater(px: PixelBuffer, f: number): void {
   const { width: w, height: h } = px;
   const src = new Uint8ClampedArray(px.data);
   const u = unit(px);
-  const amp = u / 55;
+  const amp = (u / 55) * f;
+  if (amp < 0.3) return;
   const period = u / 9;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -395,9 +407,11 @@ function effectWater(px: PixelBuffer): void {
   }
 }
 
-function effectHalftone(px: PixelBuffer): void {
+function effectHalftone(px: PixelBuffer, f: number): void {
   const { width: w, height: h, data: d } = px;
-  const cell = Math.max(4, Math.round(unit(px) / 38));
+  // Up to the standard look the dots fade in over the photo; past it they grow.
+  const cell = Math.max(4, Math.round((unit(px) / 38) * Math.max(1, f)));
+  const mixIn = Math.min(1, f);
   const paper = [246, 242, 233];
   const src = new Uint8ClampedArray(d);
   for (let by = 0; by < h; by += cell) {
@@ -420,31 +434,34 @@ function effectHalftone(px: PixelBuffer): void {
         for (let x = bx; x < xEnd; x++) {
           const i = (y * w + x) * 4;
           const inside = (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= radius * radius;
-          d[i] = inside ? r : paper[0];
-          d[i + 1] = inside ? g : paper[1];
-          d[i + 2] = inside ? b : paper[2];
+          const o0 = inside ? r : paper[0];
+          const o1 = inside ? g : paper[1];
+          const o2 = inside ? b : paper[2];
+          d[i] = src[i] + (o0 - src[i]) * mixIn;
+          d[i + 1] = src[i + 1] + (o1 - src[i + 1]) * mixIn;
+          d[i + 2] = src[i + 2] + (o2 - src[i + 2]) * mixIn;
         }
       }
     }
   }
 }
 
-function effectVhs(px: PixelBuffer): void {
+function effectVhs(px: PixelBuffer, f: number): void {
   const { width: w, height: h } = px;
   const src = new Uint8ClampedArray(px.data);
   const d = px.data;
-  const shift = Math.max(1, Math.round(unit(px) / 140));
+  const shift = Math.round(Math.max(1, unit(px) / 140) * f);
   const lineGap = Math.max(2, Math.round(unit(px) / 260));
   for (let y = 0; y < h; y++) {
     // occasional horizontal tracking jitter
     const jitter = hashNoise(y * 7919) > 0.985 ? Math.round((hashNoise(y) - 0.5) * shift * 6) : 0;
-    const scan = Math.floor(y / lineGap) % 2 === 0 ? 1 : 0.82;
+    const scan = Math.floor(y / lineGap) % 2 === 0 ? 1 : Math.max(0.5, 1 - 0.18 * f);
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4;
       const rx = Math.min(w - 1, Math.max(0, x + shift + jitter));
       const bx = Math.min(w - 1, Math.max(0, x - shift + jitter));
       const gx = Math.min(w - 1, Math.max(0, x + jitter));
-      const noise = (hashNoise(i) - 0.5) * 22;
+      const noise = (hashNoise(i) - 0.5) * 22 * f;
       d[i] = clamp255(src[(y * w + rx) * 4] * scan + noise);
       d[i + 1] = clamp255(src[(y * w + gx) * 4 + 1] * scan + noise);
       d[i + 2] = clamp255(src[(y * w + bx) * 4 + 2] * scan + noise);
@@ -453,11 +470,12 @@ function effectVhs(px: PixelBuffer): void {
 }
 
 /** Kuwahara filter: an oil-painting look that keeps edges. */
-function effectPainting(px: PixelBuffer): void {
+function effectPainting(px: PixelBuffer, f: number): void {
   const { width: w, height: h } = px;
+  const r = Math.min(12, Math.round(Math.max(2, Math.min(6, Math.round(unit(px) / 160))) * f));
+  if (r < 1) return;
   const src = new Uint8ClampedArray(px.data);
   const d = px.data;
-  const r = Math.max(2, Math.min(6, Math.round(unit(px) / 160)));
   // Summed-area tables (r, g, b, luminance, luminance²) make each region O(1).
   const W = w + 1;
   const sR = new Float64Array(W * (h + 1));
@@ -552,17 +570,49 @@ export function renderPhoto(src: PixelBuffer, state: PhotoEditState): PixelBuffe
 
   applySharpenOrBlur(out, state.adjustments.sharpen);
 
-  switch (state.effect) {
-    case 'pixelate': effectPixelate(out); break;
-    case 'blur': boxBlur(out, unit(out) / 60); break;
-    case 'posterize': effectPosterize(out, 4); break;
-    case 'water': effectWater(out); break;
-    case 'halftone': effectHalftone(out); break;
-    case 'vhs': effectVhs(out); break;
-    case 'painting': effectPainting(out); break;
-    default: break;
+  // 0 = no effect, 1 = the standard look (strength 50), 2 = twice as strong.
+  const f = Math.max(0, Math.min(100, state.effectStrength ?? DEFAULT_EFFECT_STRENGTH)) / DEFAULT_EFFECT_STRENGTH;
+  if (f > 0) {
+    switch (state.effect) {
+      case 'pixelate': effectPixelate(out, f); break;
+      case 'blur': boxBlur(out, (unit(out) / 60) * f); break;
+      case 'posterize': effectPosterize(out, posterizeLevels(f)); break;
+      case 'water': effectWater(out, f); break;
+      case 'halftone': effectHalftone(out, f); break;
+      case 'vhs': effectVhs(out, f); break;
+      case 'painting': effectPainting(out, f); break;
+      default: break;
+    }
   }
   return out;
+}
+
+/**
+ * The per-pixel colour part of renderPhoto (filter matrix, adjustments and solarize), on 0..255 values.
+ * Vignette, grain, sharpen/blur and effects depend on position, so they aren't part of it.
+ */
+export type ColorFn = (r: number, g: number, b: number) => [number, number, number];
+
+export function colorTransform(state: PhotoEditState): ColorFn {
+  const filter = getFilterDef(state.filter);
+  const m = compose(filter.matrix, adjustmentMatrix(state.adjustments));
+  return (r0, g0, b0) => {
+    let r = m[0] * r0 + m[1] * g0 + m[2] * b0 + m[3];
+    let g = m[4] * r0 + m[5] * g0 + m[6] * b0 + m[7];
+    let b = m[8] * r0 + m[9] * g0 + m[10] * b0 + m[11];
+    if (filter.solarize) {
+      r = clamp255(r); g = clamp255(g); b = clamp255(b);
+      if (r > 128) r = 255 - r; if (g > 128) g = 255 - g; if (b > 128) b = 255 - b;
+      r *= 1.9; g *= 1.9; b *= 1.9;
+    }
+    return [clamp255(r), clamp255(g), clamp255(b)];
+  };
+}
+
+/** True when the edits include anything that depends on position (blur, sharpen, effects, a filter's vignette or grain). */
+export function hasSpatialEdits(state: PhotoEditState): boolean {
+  const filter = getFilterDef(state.filter);
+  return state.adjustments.sharpen !== 0 || state.effect !== 'none' || !!filter.vignette || !!filter.grain;
 }
 
 export function hasEdits(state: PhotoEditState): boolean {

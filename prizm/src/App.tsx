@@ -54,6 +54,7 @@ const PAGE_LOADERS = {
   gradients: () => import('./pages/GradientGeneratorPage.tsx').then((m) => ({ default: m.GradientGeneratorPage })),
   eyedropper: () => import('./pages/ImageEyedropperPage.tsx').then((m) => ({ default: m.ImageEyedropperPage })),
   photoEditor: () => import('./pages/PhotoEditorPage.tsx').then((m) => ({ default: m.PhotoEditorPage })),
+  photoEditorPro: () => import('./pages/PhotoEditorProPage.tsx').then((m) => ({ default: m.PhotoEditorProPage })),
   contrast: () => import('./pages/ContrastCheckerPage.tsx').then((m) => ({ default: m.ContrastCheckerPage })),
   designPreview: () => import('./pages/DesignPreviewPage.tsx').then((m) => ({ default: m.DesignPreviewPage })),
   feed: () => import('./pages/FeedPage.tsx').then((m) => ({ default: m.FeedPage })),
@@ -88,6 +89,7 @@ const PaletteMakerPage = lazy(PAGE_LOADERS.paletteMaker);
 const GradientGeneratorPage = lazy(PAGE_LOADERS.gradients);
 const ImageEyedropperPage = lazy(PAGE_LOADERS.eyedropper);
 const PhotoEditorPage = lazy(PAGE_LOADERS.photoEditor);
+const PhotoEditorProPage = lazy(PAGE_LOADERS.photoEditorPro);
 const ContrastCheckerPage = lazy(PAGE_LOADERS.contrast);
 const DesignPreviewPage = lazy(PAGE_LOADERS.designPreview);
 const FeedPage = lazy(PAGE_LOADERS.feed);
@@ -257,6 +259,8 @@ function PageSwitch({ currentPage }: { currentPage: string }) {
       return <ImageEyedropperPage />;
     case 'photo-editor':
       return <PhotoEditorPage />;
+    case 'photo-editor-pro':
+      return <PhotoEditorProPage />;
     case 'contrast':
       return <ContrastCheckerPage />;
     case 'design-preview':
@@ -313,6 +317,7 @@ const PAGE_TITLES: Record<string, string> = {
   'gradient-generator': 'Gradient Generator',
   eyedropper: 'Image Eyedropper',
   'photo-editor': 'Photo Editor',
+  'photo-editor-pro': 'Photo Editor Pro',
   contrast: 'Contrast Checker',
   'design-preview': 'Design Preview',
   'color-home': 'Prizm Color',
@@ -394,7 +399,7 @@ function AppShell() {
 
   // Pages composed as full-width sheets (Hallmark Grid redesign); everything else keeps the boxed column.
   const isFullSheetPage =
-    ['home', 'about', 'privacy', 'terms', 'pricing', 'faq', 'credits', NOT_FOUND_PAGE].includes(currentPage) && !underConstruction && !comingSoonLocked;
+    ['home', 'about', 'privacy', 'terms', 'pricing', 'faq', 'credits', 'photo-editor-pro', NOT_FOUND_PAGE].includes(currentPage) && !underConstruction && !comingSoonLocked;
 
   const isScreenCvdActive = Boolean(
     settings?.cvdMode &&

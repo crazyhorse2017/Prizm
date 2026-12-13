@@ -3336,7 +3336,7 @@ export function register(test: any, assert: any): void {
       envDay1
     );
     const proMeBody = await proMe.json();
-    // Premium had Pro-level access, so it now carries all three products and All of Prizm's credits.
+    // Premium had Pro-level access, so it now carries all three products and Prizm Full's credits.
     assert.equal(proMeBody.aiQuota.dailyLimit, 3000);
     assert.equal(proMeBody.user.entitlements.unlimitedMoodUses, true);
     assert.ok(proMeBody.aiQuota.freeMoodUsesRemaining === null || proMeBody.aiQuota.freeMoodUsesRemaining === Infinity);
@@ -7104,7 +7104,7 @@ export function register(test: any, assert: any): void {
     );
     assert.equal(chatLimitRes.status, 402);
     const chatLimitBody = await chatLimitRes.json();
-    assert.ok(chatLimitBody.error.includes('All of Prizm 3,000'), `Expected 3,000 daily credits in error, got: ${chatLimitBody.error}`);
+    assert.ok(chatLimitBody.error.includes('Prizm Full 3,000'), `Expected 3,000 daily credits in error, got: ${chatLimitBody.error}`);
   });
 
   test('Task 5: Mutual Friend Requests (pending, accept, deny/decline, cancel, auto-accept, 403/404/409, reciprocal unfriend, admin delete cleanup)', async () => {

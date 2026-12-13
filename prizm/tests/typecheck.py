@@ -49,11 +49,12 @@ TYPE_PACKAGES = [
     "@types/react",
     "@types/react-dom",
     "lucide-react",
+    "@types/three",
     "@cloudflare/workers-types",
     "vite",
 ]
 # Transitive type-only dependencies (resolved from the dependent package's package.json).
-TRANSITIVE = {"@types/react": ["csstype"]}
+TRANSITIVE = {"@types/react": ["csstype"], "@types/three": ["@types/webxr"]}
 
 TSCONFIG_COMPILER_OPTIONS = {
     "target": "ES2022",
@@ -187,6 +188,9 @@ def build_vfs() -> dict:
         name = path.name
         # Skip Cloudflare's per-compatibility-date copies; the root index.d.ts is what resolves.
         if rel.startswith("node_modules/@cloudflare/workers-types/") and rel.count("/") > 3:
+            continue
+        # three.js add-on types (examples/) are never imported by Prizm and pull in unrelated packages.
+        if rel.startswith("node_modules/@types/three/examples/"):
             continue
         if name == "package.json" or name.endswith((".d.ts", ".d.mts", ".d.cts")):
             files["/" + rel] = path.read_text(encoding="utf-8", errors="replace")

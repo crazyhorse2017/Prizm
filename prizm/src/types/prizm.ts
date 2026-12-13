@@ -73,6 +73,7 @@ export type RouteId =
   | 'daily-palette'
   | 'eyedropper'
   | 'photo-editor'
+  | 'photo-editor-pro'
   | 'quick-create'
   | 'palette-maker'
   | 'saved-palettes'

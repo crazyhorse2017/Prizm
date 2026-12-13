@@ -65,7 +65,7 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <p>
         Yes. Items you buy, and items you add to your library with your plan, stay unlocked on your account even
-        after the plan ends. Prizm Developer and All of Prizm add up to 5 items every 30 days. You may use unlocked code in personal and commercial work, but not
+        after the plan ends. Prizm Developer and Full add up to 5 items every 30 days. You may use unlocked code in personal and commercial work, but not
         resell or share the source files.
       </p>
     ),

@@ -58,7 +58,7 @@ const PRODUCTS: ReadonlyArray<{
 const PLANS: ReadonlyArray<{ name: string; plan: PlanDefinition; from?: boolean }> = [
   { name: 'Free', plan: PLAN_CATALOG.free },
   { name: 'Color, Design or Developer', plan: PLAN_CATALOG.color_monthly, from: true },
-  { name: 'All of Prizm', plan: PLAN_CATALOG.all_monthly },
+  { name: 'Full', plan: PLAN_CATALOG.all_monthly },
 ];
 
 const monthly = (cents: number) => (cents === 0 ? '$0' : `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`);

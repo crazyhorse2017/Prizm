@@ -518,7 +518,7 @@ export async function handlePortalRequest(
     }
     if (!hasPro || !item.freeWithPro || !allowance) {
       return portalJson(
-        { ok: false, code: 'ENTITLEMENT_REQUIRED', error: 'Adding items to your library needs Prizm Developer or All of Prizm.' },
+        { ok: false, code: 'ENTITLEMENT_REQUIRED', error: 'Adding items to your library needs Prizm Developer or Prizm Full.' },
         403
       );
     }

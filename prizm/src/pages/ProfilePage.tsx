@@ -814,7 +814,7 @@ export function ProfilePage() {
                   style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
                   <CrownBadge label="paid plans" showLabel={false} size={13} className="border-0 bg-white/20 text-white" />
-                  <span>{planTier === 'free' ? 'See plans' : 'Get All of Prizm'}</span>
+                  <span>{planTier === 'free' ? 'See plans' : 'Get Prizm Full'}</span>
                 </button>
               )}
 

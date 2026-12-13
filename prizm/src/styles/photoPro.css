@@ -1,0 +1,19 @@
+/* Photo Editor Pro: colours the editor draws with, as tokens (Grid system, tokens.css). */
+.pro-editor {
+  --pro-stage: color-mix(in oklch, var(--background) 82%, black);
+  --pro-crop: oklch(0.98 0 0);
+  --pro-tag-bg: oklch(0.16 0.01 270 / 0.72);
+  --pro-tag-text: oklch(0.98 0 0);
+  --pro-crop-guide: oklch(0.98 0 0 / 0.35);
+  --pro-crop-shade: oklch(0.1 0 0 / 0.55);
+  --pro-red: oklch(0.63 0.21 27);
+  --pro-green: oklch(0.7 0.17 150);
+  --pro-blue: oklch(0.6 0.19 262);
+  --pro-red-soft: oklch(0.63 0.21 27 / 0.45);
+  --pro-green-soft: oklch(0.7 0.17 150 / 0.45);
+  --pro-blue-soft: oklch(0.6 0.19 262 / 0.45);
+  --pro-luma: color-mix(in oklch, var(--text-secondary) 35%, transparent);
+  --pro-temp-track: linear-gradient(to right, oklch(0.62 0.13 250), oklch(0.86 0.14 85));
+  --pro-tint-track: linear-gradient(to right, oklch(0.7 0.17 145), oklch(0.65 0.2 330));
+  --pro-hue-track: linear-gradient(to right in oklch longer hue, oklch(0.7 0.15 0), oklch(0.7 0.15 360));
+}

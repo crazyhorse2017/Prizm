@@ -125,7 +125,7 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
   );
 
   const unlock = (plan: Plan, what: string) =>
-    openCheckoutModal(`${what} comes with Prizm ${PLAN_NAME[plan || 'developer']} or All of Prizm.`, {
+    openCheckoutModal(`${what} comes with Prizm ${PLAN_NAME[plan || 'developer']} or Prizm Full.`, {
       initialTier: plan === 'design' ? 'design_monthly' : 'developer_monthly',
     });
 
@@ -237,7 +237,7 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
             <div className="absolute inset-0 bg-[var(--panel)]/85 flex flex-col items-center justify-center p-4 text-center gap-2.5 prizm-ui-noselect">
               <CrownBadge label={PLAN_NAME[current.plan || 'developer']} size={14} />
               <p className="text-sm text-[var(--text)]">
-                {current.label} comes with Prizm {PLAN_NAME[current.plan || 'developer']} or All of Prizm.
+                {current.label} comes with Prizm {PLAN_NAME[current.plan || 'developer']} or Prizm Full.
               </p>
               <button
                 type="button"

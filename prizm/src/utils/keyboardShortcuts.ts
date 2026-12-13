@@ -52,6 +52,14 @@ export const KEYBOARD_SHORTCUTS: ShortcutItem[] = [
   { id: 'dialog-theme', category: 'Dialogs & Controls', keys: 'T', description: 'Toggle Dark / Light application theme' },
   { id: 'dialog-esc', category: 'Dialogs & Controls', keys: 'Esc', description: 'Close active modal, color picker, mixer, or mobile drawer' },
   { id: 'dialog-slider-arrows', category: 'Dialogs & Controls', keys: '← / →', description: 'Fine-adjust focused custom slider tracks step by step' },
+
+  { id: 'pro-tools', category: 'Photo Editor Pro', keys: 'V / C / W / I', description: 'Move, crop and straighten, white balance picker, pick a color into Prizm' },
+  { id: 'pro-undo', category: 'Photo Editor Pro', keys: 'Ctrl+Z / Ctrl+Shift+Z', description: 'Undo and redo (Ctrl+Y also redoes)' },
+  { id: 'pro-compare', category: 'Photo Editor Pro', keys: 'Space or \\ (hold) / Y', description: 'Show the original while held, or split before and after' },
+  { id: 'pro-clip', category: 'Photo Editor Pro', keys: 'J', description: 'Clipping warnings: lost highlights red, lost shadows blue' },
+  { id: 'pro-zoom', category: 'Photo Editor Pro', keys: 'Z / Ctrl+0 / Ctrl+1', description: 'Toggle zoom, fit the photo, or view it at 100%' },
+  { id: 'pro-crop', category: 'Photo Editor Pro', keys: 'Ctrl+[ / Ctrl+] / Enter / Esc', description: 'Rotate left or right; apply or cancel a crop' },
+  { id: 'pro-auto', category: 'Photo Editor Pro', keys: 'Ctrl+Shift+L / Ctrl+Shift+E', description: 'Auto light; export' },
 ];
 
 export function isEditableTarget(target: any): boolean {
@@ -74,6 +82,8 @@ export function resolveKeyboardShortcut(event: any, isModalOpen: boolean = false
   if (isModalOpen) return null;
   if (event.ctrlKey || event.altKey || event.metaKey) return null;
   if (isEditableTarget(event.target)) return null;
+  // Photo Editor Pro has its own keys while focus is inside it (only ? and Esc stay global).
+  if (key !== '?' && typeof event.target?.closest === 'function' && event.target.closest('[data-photo-pro]')) return null;
 
   if (NAV_SHORTCUT_PAGES[key]) {
     return { action: 'NAVIGATE', pageId: NAV_SHORTCUT_PAGES[key] };

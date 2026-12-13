@@ -25,7 +25,14 @@ function state(overrides: any = {}) {
     adjustments: { ...DEFAULT_ADJUSTMENTS, ...(overrides.adjustments || {}) },
     filter: overrides.filter || 'none',
     effect: overrides.effect || 'none',
+    effectStrength: overrides.effectStrength,
   };
+}
+
+function diff(a: any, b: any): number {
+  let t = 0;
+  for (let i = 0; i < a.data.length; i += 4) t += Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]);
+  return t;
 }
 
 export function register(test: any, assert: any): void {
@@ -71,6 +78,24 @@ export function register(test: any, assert: any): void {
     assert.ok(sepia[0] >= sepia[1] && sepia[1] >= sepia[2], 'sepia is warm brown');
 
     assert.equal(ADJUSTMENT_CONTROLS.length, 9);
+  });
+
+  test('photo editor: effect strength 0 changes nothing, and more strength changes more', () => {
+    const src = generatePlaceholderPhoto(120, 90);
+    for (const e of PHOTO_EFFECTS) {
+      if (e.id === 'none') continue;
+      const off = diff(src, renderPhoto(src, state({ effect: e.id, effectStrength: 0 })));
+      const low = diff(src, renderPhoto(src, state({ effect: e.id, effectStrength: 20 })));
+      const std = diff(src, renderPhoto(src, state({ effect: e.id })));
+      const high = diff(src, renderPhoto(src, state({ effect: e.id, effectStrength: 100 })));
+      assert.equal(off, 0, `${e.id} at 0 leaves the photo alone`);
+      assert.ok(low < std, `${e.id} grows with strength (${low} < ${std})`);
+      // Past the standard look halftone's dots get bigger, not denser, so it differs rather than adds.
+      if (e.id === 'halftone') assert.ok(high !== std, 'halftone changes past 50');
+      else assert.ok(std < high, `${e.id} grows past 50 (${std} < ${high})`);
+    }
+    // Missing strength is the standard look.
+    assert.equal(diff(renderPhoto(src, state({ effect: 'water' })), renderPhoto(src, state({ effect: 'water', effectStrength: 50 }))), 0);
   });
 
   test('photo editor: every filter and effect renders a same-size, opaque image', () => {

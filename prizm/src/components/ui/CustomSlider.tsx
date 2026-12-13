@@ -128,7 +128,7 @@ export function CustomSlider({
               className="h-full rounded-full"
               style={{
                 width: `${pct}%`,
-                backgroundColor: 'var(--accent)',
+                backgroundColor: 'var(--slider-fill)',
               }}
             />
           )}

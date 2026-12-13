@@ -41,6 +41,8 @@
   :root {
     --crown-gold: #E0AF68;
     --crown-gold-soft: rgba(224, 175, 104, 0.16);
+    /* Fill of plain sliders (ones without their own colour track); fixed, whatever the accent. */
+    --slider-fill: #727D9C;
   }
 
   :root,

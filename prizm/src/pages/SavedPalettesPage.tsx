@@ -109,7 +109,7 @@ export function SavedPalettesPage() {
   const canExportTxt = canUseExport('txt');
   const limitStep = nextLimitStep(entitlements);
   const storageMessage = limitStep
-    ? `Storage quota reached. ${limitStep.name === 'All of Prizm' ? 'All of Prizm' : 'Any paid plan'} saves up to ${limitStep.palettes} palettes and ${limitStep.colors.toLocaleString()} colors.`
+    ? `Storage quota reached. ${limitStep.name === 'Full' ? 'Prizm Full' : 'Any paid plan'} saves up to ${limitStep.palettes} palettes and ${limitStep.colors.toLocaleString()} colors.`
     : 'Storage quota reached.';
   const openStorageCheckout = () =>
     openCheckoutModal(storageMessage, limitStep ? { initialTier: limitStep.tier } : undefined);
@@ -198,7 +198,7 @@ export function SavedPalettesPage() {
 
   const handleBatchCssExport = () => {
     if (!canExportBundle) {
-      openCheckoutModal('Library exports come with Prizm Developer or All of Prizm.', { initialTier: 'developer_monthly' });
+      openCheckoutModal('Library exports come with Prizm Developer or Prizm Full.', { initialTier: 'developer_monthly' });
       return;
     }
     if (savedPalettes.length === 0) {
@@ -215,7 +215,7 @@ export function SavedPalettesPage() {
 
   const handleBatchBundleExport = () => {
     if (!canExportBundle) {
-      openCheckoutModal('Download your whole palette library as one .zip with Prizm Developer or All of Prizm.', {
+      openCheckoutModal('Download your whole palette library as one .zip with Prizm Developer or Prizm Full.', {
         initialTier: 'developer_monthly',
       });
       return;
@@ -270,7 +270,7 @@ export function SavedPalettesPage() {
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--crown-gold-soft)] border border-[var(--crown-gold)]/40 text-[var(--text)] text-xs font-medium hover:border-[var(--crown-gold)] cursor-pointer transition-colors min-h-10"
                 title={`Upgrade to ${limitStep.name}`}
               >
-                <CrownBadge label={limitStep.name === 'All of Prizm' ? 'All of Prizm' : 'paid plans'} showLabel={false} size={11} />
+                <CrownBadge label={limitStep.name === 'Full' ? 'Prizm Full' : 'paid plans'} showLabel={false} size={11} />
                 <span>Upgrade ({limitStep.palettes} palettes / {limitStep.colors.toLocaleString()} colors)</span>
               </button>
             )}
@@ -515,7 +515,7 @@ export function SavedPalettesPage() {
                       type="button"
                       onClick={() => {
                         if (!canExportTxt) {
-                          openCheckoutModal('Plain-text and token exports come with Prizm Developer or All of Prizm.', {
+                          openCheckoutModal('Plain-text and token exports come with Prizm Developer or Prizm Full.', {
                             initialTier: 'developer_monthly',
                           });
                           return;

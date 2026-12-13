@@ -46,7 +46,7 @@ export function exportFormatProduct(format: string): 'design' | 'developer' | nu
 export const PRODUCTS: readonly PrizmProduct[] = ['color', 'design', 'developer'];
 export const PRODUCT_LABELS: Record<PrizmProduct, string> = { color: 'Color', design: 'Design', developer: 'Developer' };
 
-// Shared limits (owner, 2026-12-12): any one product plan raises them, All of Prizm raises them most.
+// Shared limits (owner, 2026-12-12): any one product plan raises them, Prizm Full raises them most.
 export const PRODUCT_LIMITS = {
   free: { palettes: 10, colors: 25, aiCredits: 300 },
   some: { palettes: 100, colors: 250, aiCredits: 1500 },
@@ -442,8 +442,8 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
   // Color and Design together cost the same as buying both; it exists so one subscription can hold two products.
   color_design_monthly: productPlan('color_design_monthly', 'Color + Design', ['color', 'design'], 'month', 1298, 1298),
   color_design_yearly: productPlan('color_design_yearly', 'Color + Design', ['color', 'design'], 'year', 12998, 1298),
-  all_monthly: productPlan('all_monthly', 'All of Prizm', ['color', 'design', 'developer'], 'month', 1899, 1899),
-  all_yearly: productPlan('all_yearly', 'All of Prizm', ['color', 'design', 'developer'], 'year', 18999, 1899),
+  all_monthly: productPlan('all_monthly', 'Full', ['color', 'design', 'developer'], 'month', 1899, 1899),
+  all_yearly: productPlan('all_yearly', 'Full', ['color', 'design', 'developer'], 'year', 18999, 1899),
   owner: Object.freeze({
     id: 'owner' as PlanTier,
     tierGroup: 'owner' as TierGroup,
@@ -729,7 +729,7 @@ export function planChangeProblem(currentTier: string, target: string, lifetimeT
 }
 
 /**
- * The next step up for the shared limits, for upgrade prompts: any plan from free, All of Prizm from
+ * The next step up for the shared limits, for upgrade prompts: any plan from free, Prizm Full from
  * one or two products, nothing once the account has all three or is unlimited.
  */
 export function nextLimitStep(entitlements: Partial<TierEntitlements> | null | undefined): {
@@ -745,7 +745,7 @@ export function nextLimitStep(entitlements: Partial<TierEntitlements> | null | u
   const step = owned === 0 ? PRODUCT_LIMITS.some : PRODUCT_LIMITS.all;
   return {
     tier: owned === 0 ? 'color_monthly' : 'all_monthly',
-    name: owned === 0 ? 'any paid plan' : 'All of Prizm',
+    name: owned === 0 ? 'any paid plan' : 'Full',
     palettes: step.palettes,
     colors: step.colors,
     aiCredits: step.aiCredits,
@@ -884,7 +884,7 @@ function baseTierEntitlements(
 }
 
 /**
- * Pro-level access: every product (All of Prizm, grandfathered Pro and Premium, moderators, staff).
+ * Pro-level access: every product (Prizm Full, grandfathered Pro and Premium, moderators, staff).
  * Gates that belong to one product use hasProduct instead.
  */
 export function hasProAccess(entitlements?: Partial<TierEntitlements> | null): boolean {

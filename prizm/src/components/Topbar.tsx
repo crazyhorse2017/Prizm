@@ -27,6 +27,7 @@ import {
   Settings,
   Sliders,
   SlidersHorizontal,
+  Aperture,
   Sparkles,
   Sun,
   Tag,
@@ -100,6 +101,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
         items: [
           { id: 'palette-grader', hue: '#C2563B', label: 'Palette Grader', hint: 'Grade a palette', icon: ClipboardCheck },
           { id: 'photo-editor', hue: '#D6669B', label: 'Photo Editor', hint: 'Adjust, filters & effects', icon: SlidersHorizontal },
+          { id: 'photo-editor-pro', hue: '#B8507F', label: 'Photo Editor Pro', hint: 'Curves, looks & LUTs', icon: Aperture },
           { id: 'gradient-generator', hue: '#D0716F', label: 'Gradient Generator', hint: 'Blend colors', icon: Palette },
           { id: 'contrast', hue: '#7A9E4F', label: 'Contrast Checker', hint: 'WCAG contrast', icon: Contrast },
           { id: 'design-preview', hue: '#A06FC9', label: 'Design Preview', hint: 'See it on a UI', icon: Layout },

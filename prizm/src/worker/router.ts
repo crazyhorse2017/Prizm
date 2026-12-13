@@ -155,7 +155,7 @@ function computePlanExpiry(planId: string, nowIso: string): string | null {
 function storageLimitMessage(entitlements: any, kind: 'palettes' | 'colors'): string {
   const limit = kind === 'palettes' ? entitlements.maxSavedPalettes : entitlements.maxSavedColors;
   const step = nextLimitStep(entitlements);
-  const more = step ? ` ${step.name === 'All of Prizm' ? 'All of Prizm' : 'Any paid plan'} saves up to ${(kind === 'palettes' ? step.palettes : step.colors).toLocaleString('en-US')}.` : '';
+  const more = step ? ` ${step.name === 'Full' ? 'Prizm Full' : 'Any paid plan'} saves up to ${(kind === 'palettes' ? step.palettes : step.colors).toLocaleString('en-US')}.` : '';
   return `You've saved ${limit.toLocaleString('en-US')} ${kind}, the most your plan holds.${more}`;
 }
 
@@ -1820,7 +1820,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
                 ok: false,
                 code: 'AI_QUOTA_EXCEEDED',
                 error:
-                  `Daily AI credit quota exceeded for today. You used your ${entitlements.dailyFreeMoodUses} free mood generations and have insufficient AI credits (40 credits needed). Credits reset at 00:00 UTC. All of Prizm includes unlimited mood generations.`,
+                  `Daily AI credit quota exceeded for today. You used your ${entitlements.dailyFreeMoodUses} free mood generations and have insufficient AI credits (40 credits needed). Credits reset at 00:00 UTC. Prizm Full includes unlimited mood generations.`,
                 aiQuota: quota,
               },
               402
@@ -1906,7 +1906,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
             {
               ok: false,
               code: 'AI_QUOTA_EXCEEDED',
-              error: `Daily AI credit quota exceeded for today (${cost} credits needed, ${quota.creditsRemaining} remaining). Credits reset at 00:00 UTC. Any paid plan gives 1,500 a day and All of Prizm 3,000.`,
+              error: `Daily AI credit quota exceeded for today (${cost} credits needed, ${quota.creditsRemaining} remaining). Credits reset at 00:00 UTC. Any paid plan gives 1,500 a day and Prizm Full 3,000.`,
               aiQuota: quota,
             },
             402
@@ -3463,7 +3463,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       return json(
         {
           ok: false,
-          error: 'Invalid plan selected. Choose Color, Design, Developer or All of Prizm.',
+          error: 'Invalid plan selected. Choose Color, Design, Developer or Prizm Full.',
         },
         400
       );

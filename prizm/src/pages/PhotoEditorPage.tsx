@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
-import { Ban, Eye, ImagePlus, RotateCcw, Share, SlidersHorizontal, Upload } from 'lucide-react';
+import { Ban, Eye, ImagePlus, RotateCcw, Share, SlidersHorizontal, SquareArrowOutUpRight, Upload } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { CustomSlider } from '../components/ui/CustomSlider.tsx';
 import {
   ADJUSTMENT_CONTROLS,
   DEFAULT_ADJUSTMENTS,
+  DEFAULT_EFFECT_STRENGTH,
   PHOTO_EFFECTS,
   PHOTO_FILTERS,
   generatePlaceholderPhoto,
@@ -14,6 +15,8 @@ import {
   renderPhoto,
 } from '../utils/photoEditor.ts';
 import type { PhotoAdjustments, PhotoEditState, PixelBuffer } from '../utils/photoEditor.ts';
+import { animatePortal, drawPortalGlass } from '../utils/comparePortal.ts';
+import { freeEditsLut, planHandoff, setProHandoff } from '../utils/photoPro/handoff.ts';
 
 type EditorTab = 'adjust' | 'filters' | 'effects';
 
@@ -124,18 +127,23 @@ function buildPlaceholder(): LoadedPhoto {
 }
 
 export function PhotoEditorPage() {
-  const { showToast, openConfirm } = usePrizm();
+  const { showToast, openConfirm, navigate } = usePrizm();
   const [photo, setPhoto] = useState<LoadedPhoto | null>(null);
   const [tab, setTab] = useState<EditorTab>('adjust');
   const [edits, setEdits] = useState<PhotoEditState>({
     adjustments: { ...DEFAULT_ADJUSTMENTS },
     filter: 'none',
     effect: 'none',
+    effectStrength: DEFAULT_EFFECT_STRENGTH,
   });
+  const effectStrength = edits.effectStrength ?? DEFAULT_EFFECT_STRENGTH;
   const [comparing, setComparing] = useState(false);
   const [busy, setBusy] = useState<'' | 'opening' | 'exporting'>('');
   const [dragOver, setDragOver] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const originalRef = useRef<HTMLCanvasElement | null>(null);
+  const originalSrc = useRef<HTMLCanvasElement | null>(null);
+  const portal = useRef({ p: 0, phase: 0 });
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const frameRef = useRef(0);
 
@@ -171,10 +179,36 @@ export function PhotoEditorPage() {
     frameRef.current = requestAnimationFrame(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      drawPixels(canvas, comparing ? photo.preview : renderPhoto(photo.preview, edits));
+      drawPixels(canvas, renderPhoto(photo.preview, edits));
     });
     return () => cancelAnimationFrame(frameRef.current);
-  }, [photo, edits, comparing]);
+  }, [photo, edits]);
+
+  // The original sits over the edit, hidden until hold-to-compare opens it through the glass portal.
+  useEffect(() => {
+    const el = originalRef.current;
+    if (!photo || !el) return;
+    originalSrc.current = originalSrc.current || document.createElement('canvas');
+    drawPixels(originalSrc.current, photo.preview);
+    el.width = photo.preview.width;
+    el.height = photo.preview.height;
+    portal.current.p = 0;
+  }, [photo]);
+  useEffect(
+    () =>
+      animatePortal(
+        portal.current.p,
+        comparing ? 1 : 0,
+        (p, phase) => {
+          portal.current = { p, phase };
+          const el = originalRef.current;
+          const ctx = el?.getContext('2d');
+          if (el && ctx && originalSrc.current) drawPortalGlass(ctx, originalSrc.current, el.width, el.height, p, phase);
+        },
+        portal.current.phase
+      ),
+    [comparing]
+  );
 
   // Filter / effect thumbnails from the current photo.
   const thumbnails = useMemo(() => {
@@ -203,7 +237,7 @@ export function PhotoEditorPage() {
       confirmLabel: 'Reset',
       destructive: true,
     });
-    if (ok) setEdits({ adjustments: { ...DEFAULT_ADJUSTMENTS }, filter: 'none', effect: 'none' });
+    if (ok) setEdits({ adjustments: { ...DEFAULT_ADJUSTMENTS }, filter: 'none', effect: 'none', effectStrength: DEFAULT_EFFECT_STRENGTH });
   };
 
   const loadFile = (file: File | null | undefined) => {
@@ -278,6 +312,33 @@ export function PhotoEditorPage() {
       } catch {
         setBusy('');
         showToast('Export failed. Try a smaller photo.', 'error');
+      }
+    }, 30);
+  };
+
+  // Open in Pro: the photo arrives looking exactly as it does here (see utils/photoPro/handoff.ts).
+  const openInPro = () => {
+    if (!photo || busy) return;
+    setBusy('exporting');
+    window.setTimeout(() => {
+      try {
+        const plan = planHandoff(edits);
+        const size = fitWithin(photo.width, photo.height, EXPORT_MAX);
+        const full = photo.image ? readPixels(photo.image, size.width, size.height) : (photo.placeholder as PixelBuffer);
+        const canvas = document.createElement('canvas');
+        drawPixels(canvas, plan === 'bake' ? renderPhoto(full, edits) : full);
+        canvas.toBlob(async (blob) => {
+          if (!blob) {
+            setBusy('');
+            return showToast('Could not hand the photo over. Try a smaller photo.', 'error');
+          }
+          await setProHandoff({ blob, name: photo.name, lut: plan === 'lut' ? freeEditsLut(edits) : null, baked: plan === 'bake', at: Date.now() });
+          setBusy('');
+          navigate('photo-editor-pro');
+        }, 'image/png');
+      } catch {
+        setBusy('');
+        showToast('Could not hand the photo over. Try a smaller photo.', 'error');
       }
     }, 30);
   };
@@ -412,12 +473,37 @@ export function PhotoEditorPage() {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-4 gap-x-2.5 gap-y-3">
-                {PHOTO_EFFECTS.map((e) =>
-                  renderTile(e.id, e.label, e.id === 'none' ? undefined : thumbnails.effects[e.id], edits.effect === e.id, () =>
-                    setEdits((prev) => ({ ...prev, effect: e.id }))
-                  )
-                )}
+              <div className="space-y-4">
+                <div className="grid grid-cols-4 gap-x-2.5 gap-y-3">
+                  {PHOTO_EFFECTS.map((e) =>
+                    renderTile(e.id, e.label, e.id === 'none' ? undefined : thumbnails.effects[e.id], edits.effect === e.id, () =>
+                      setEdits((prev) => ({ ...prev, effect: e.id }))
+                    )
+                  )}
+                </div>
+                {edits.effect !== 'none' ? (
+                  <div>
+                    <div className="flex items-center justify-between text-xs mb-0.5 prizm-ui-noselect">
+                      <span className="font-medium text-[var(--text)]">Strength</span>
+                      <button
+                        type="button"
+                        onClick={() => setEdits((prev) => ({ ...prev, effectStrength: DEFAULT_EFFECT_STRENGTH }))}
+                        title="Reset strength"
+                        className="font-mono text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+                      >
+                        {effectStrength}
+                      </button>
+                    </div>
+                    <CustomSlider
+                      ariaLabel={`${PHOTO_EFFECTS.find((e) => e.id === edits.effect)?.label || 'Effect'} strength`}
+                      value={effectStrength}
+                      min={0}
+                      max={100}
+                      showValue={false}
+                      onChange={(v) => setEdits((prev) => ({ ...prev, effectStrength: v }))}
+                    />
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
@@ -447,6 +533,15 @@ export function PhotoEditorPage() {
             >
               <Share size={16} /> {busy === 'exporting' ? 'Exporting…' : 'Export'}
             </button>
+            <button
+              type="button"
+              onClick={openInPro}
+              disabled={!photo || busy !== ''}
+              title="Keep working on this photo, with these edits, in Photo Editor Pro"
+              className="col-span-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-sm font-medium text-[var(--text)] cursor-pointer disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
+            >
+              <SquareArrowOutUpRight size={16} /> Open in Pro
+            </button>
           </div>
         </section>
 
@@ -459,18 +554,44 @@ export function PhotoEditorPage() {
           }}
           onDragLeave={() => setDragOver(false)}
           onDrop={onDrop}
-          className={`relative rounded-3xl border bg-[var(--surface)] p-4 sm:p-6 min-h-[22rem] flex flex-col items-center justify-center gap-3 transition-colors ${
+          tabIndex={-1}
+          // Hold Space or \ over the photo to see the original (Space keeps its job on buttons).
+          onKeyDown={(e) => {
+            const t = e.target as HTMLElement;
+            if (!photo || !hasEdits(edits) || e.repeat) return;
+            if (e.key === '\\' || (e.key === ' ' && !t.closest('button, a, input, textarea'))) {
+              e.preventDefault();
+              setComparing(true);
+            }
+          }}
+          onKeyUp={(e) => {
+            if (e.key === '\\' || e.key === ' ') setComparing(false);
+          }}
+          onBlur={() => setComparing(false)}
+          className={`relative outline-none rounded-3xl border bg-[var(--surface)] p-4 sm:p-6 min-h-[22rem] flex flex-col items-center justify-center gap-3 transition-colors ${
             dragOver ? 'border-[var(--accent)] border-dashed' : 'border-[var(--border)]'
           }`}
         >
           {photo ? (
             <>
-              <canvas
-                ref={canvasRef}
-                role="img"
-                aria-label={`${photo.name} with edits applied`}
-                className="max-w-full max-h-[70vh] w-auto h-auto rounded-lg shadow-lg"
-              />
+              <div className="relative max-w-full">
+                <canvas
+                  ref={canvasRef}
+                  role="img"
+                  aria-label={comparing ? `${photo.name}, original` : `${photo.name} with edits applied`}
+                  className="block max-w-full max-h-[70vh] w-auto h-auto rounded-lg shadow-lg"
+                />
+                <canvas
+                  ref={originalRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 w-full h-full rounded-lg"
+                />
+                {comparing ? (
+                  <span className="pointer-events-none absolute top-2 left-2 px-2 py-0.5 text-xs font-medium bg-[var(--text)] text-[var(--background)] prizm-ui-noselect">
+                    Before
+                  </span>
+                ) : null}
+              </div>
               <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)] prizm-ui-noselect">
                 <span className="font-mono truncate">
                   {photo.name}, {photo.width}×{photo.height}
@@ -490,6 +611,8 @@ export function PhotoEditorPage() {
                     }}
                     onKeyUp={() => setComparing(false)}
                     onBlur={() => setComparing(false)}
+                    aria-pressed={comparing}
+                    title="Hold, or click the photo and hold Space or \\"
                     disabled={!hasEdits(edits)}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] font-medium text-[var(--text)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
                   >

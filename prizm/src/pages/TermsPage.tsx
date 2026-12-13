@@ -80,7 +80,7 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <LegalList
         items={[
-          'Prizm’s core tools are free. Paid plans (Color, Design, Developer and All of Prizm) add higher limits and extra features, at the prices shown at checkout. Plus, Pro and Premium are no longer sold; accounts that have them keep everything those plans included.',
+          'Prizm’s core tools are free. Paid plans (Color, Design, Developer and Full) add higher limits and extra features, at the prices shown at checkout. Plus, Pro and Premium are no longer sold; accounts that have them keep everything those plans included.',
           'Payments are processed by Stripe. Monthly and yearly plans renew automatically until you cancel. You can cancel any time in your settings; cancelling stops future charges and moves your account back to the free plan right away, or to a one-time plan you bought before.',
           'Yearly plans are billed once a year, in advance, for the whole year. A yearly plan’s per-month price is its yearly price divided by 12 and is not a monthly charge; the full yearly amount is shown at checkout before you pay.',
           'One-time unlocks and Developer Portal items bought individually are one-time purchases that do not renew.',
@@ -97,7 +97,7 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          Prizm Developer and All of Prizm (and the earlier Pro plan) include up to 5 Developer Portal items every 30
+          Prizm Developer and Full (and the earlier Pro plan) include up to 5 Developer Portal items every 30
           days. You choose them by adding them to your library, and you name the project you will use each one in;
           that name is recorded on its license. Unused items do not carry over. An item you add with your plan or buy
           stays unlocked and licensed to you after the plan ends. Items you have not added lock again when it ends.
