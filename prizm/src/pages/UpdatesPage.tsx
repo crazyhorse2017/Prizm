@@ -19,6 +19,19 @@ import { CustomSelect } from '../components/ui/CustomSelect.tsx';
 
 const BASELINE_UPDATES: SiteUpdateEntry[] = [
   {
+    id: 'baseline-v6-1-exports',
+    version: 'v6.1',
+    category: 'feature',
+    title: 'Export colors, palettes and gradients as images',
+    summaryWhat:
+      'Color Explorer, Color of the Day, Palette Maker and the Gradient Generator each have an Export button. A color exports as a card with every format and its tints and shades, an Instagram story, phone and desktop wallpapers, its values and a CSS variable. A palette exports as swatch sheets, an Instagram post and story, and wallpapers drawn as a smooth gradient through its colors. A gradient exports as a card listing its stops, an image, wallpapers and CSS. Download one file or all of them as a .zip, each named after the color, palette or gradient. Also new: Saltwater Sunset, the sixth preset in Palette Maker and Design Preview.',
+    happenedAt: '2026-12-12T23:00:00.000Z',
+    authorUsername: 'ghostrider279',
+    authorDisplayName: 'Prizm Team',
+    createdAt: '2026-12-12T23:00:00.000Z',
+    updatedAt: '2026-12-12T23:00:00.000Z',
+  },
+  {
     id: 'baseline-v6-product-split',
     version: 'v6.0',
     category: 'release',
