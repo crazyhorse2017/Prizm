@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ColorExportModal } from '../components/export/ColorExportModal.tsx';
 import {
   AlertCircle,
   Blend,
@@ -7,6 +8,7 @@ import {
   Clock,
   Compass,
   Copy,
+  Download,
   Pipette,
   RotateCcw,
   Sparkles,
@@ -104,6 +106,7 @@ export function ColorOfTheDayPage() {
   } = usePrizm();
 
   const [loading, setLoading] = useState(true);
+  const [exportOpen, setExportOpen] = useState(false);
   const [isOfflinePreview, setIsOfflinePreview] = useState(false);
   const [todayPick, setTodayPick] = useState<DailyPickState | null>(null);
   const [inspectedPick, setInspectedPick] = useState<DailyPickState | null>(null);
@@ -277,6 +280,13 @@ export function ColorOfTheDayPage() {
 
   return (
     <div className="prizm-page-enter space-y-6 pb-12 max-w-6xl">
+      <ColorExportModal
+        open={exportOpen}
+        hex={displayHex}
+        name={catalogMeta.name}
+        onClose={() => setExportOpen(false)}
+        onDone={(m) => showToast(m, 'success')}
+      />
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -404,6 +414,13 @@ export function ColorOfTheDayPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
             >
               <Blend size={14} /> Mix color
+            </button>
+            <button
+              type="button"
+              onClick={() => setExportOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--accent)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
+            >
+              <Download size={14} /> Export
             </button>
             <button
               type="button"

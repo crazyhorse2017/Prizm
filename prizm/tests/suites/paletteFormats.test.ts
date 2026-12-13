@@ -1,6 +1,7 @@
 import { BUNDLE_FORMATS, buildLibraryBundle, cleanBundleFormats } from '../../src/utils/bundleFormats.ts';
 import { resolveNextSessionPreferences } from '../../src/utils/siteStateHelpers.ts';
 import { COLOR_CATALOG, nearestCatalogName } from '../../src/data/colorCatalog.ts';
+import { buildColorCardImage, buildColorDesktopWallpaper, buildColorPhoneWallpaper, buildColorStoryImage, formatColorCss, formatColorValuesText } from '../../src/utils/paletteImages.ts';
 import { formatTailwindThemeExport, formatW3cTokensJson } from '../../src/utils/exportHelpers.ts';
 import {
   buildAcoFile,
@@ -53,6 +54,19 @@ export function register(test: any, assert: any): void {
     const svgFiles = buildLibraryBundle([{ name: 'Mono', colors: ['#000000', '#FFFFFF'] }], ['svg']);
     const svg = String(svgFiles.find((f) => f.name.endsWith('.svg'))?.content);
     assert.ok(svg.includes(blackName) && svg.includes('#000000'), 'the SVG sheet shows the name and the unchanged hex');
+  });
+
+  test('single color: values, CSS and every image build', () => {
+    const hex = '#4DD1AC';
+    const name = nearestCatalogName(hex);
+    const txt = formatColorValuesText(hex);
+    ['#4DD1AC', 'rgb(77, 209, 172)', 'OKLCH', 'CMYK', 'Contrast with white 1.90:1'].forEach((part) => assert.ok(txt.includes(part), `values has ${part}`));
+    assert.ok(txt.startsWith(name), 'values open with the catalog name');
+    assert.ok(formatColorCss(hex, 'Daily Pick').includes('--color-daily-pick: #4DD1AC;'), 'CSS uses the given name');
+    [buildColorCardImage(hex), buildColorStoryImage(hex), buildColorPhoneWallpaper(hex), buildColorDesktopWallpaper(hex)].forEach((png, i) => {
+      assert.equal(png[0], 0x89, `image ${i} is a PNG`);
+      assert.equal(png[1], 0x50, `image ${i} is a PNG`);
+    });
   });
 
   test('naming option reaches every code exporter', () => {

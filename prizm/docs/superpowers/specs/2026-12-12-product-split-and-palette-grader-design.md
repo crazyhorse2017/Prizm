@@ -355,3 +355,4 @@ Above the range is a warning, not an automatic fail.
 - Image exports and app palette files label each color with the nearest `COLOR_CATALOG` name (`nearestCatalogName`, exact match first, else OKLab distance). The color is never changed; code exports keep their token names.
 - Images (`src/utils/paletteImages.ts`): swatch sheet, square post and story with the palette name and the Prizm mark, phone and desktop wallpapers. The Gradient Generator adds "Card with color names" beside the plain PNG.
 - Favicons: `/color*` uses `/color-favicon.svg` (palette), `/design*` uses `/design-favicon.svg` (vector polygon), the rest `/favicon.svg`; `/dev` keeps its own.
+- Single-color exports (`ColorExportModal`, builders in `paletteImages.ts`), from an Export button on Color Explorer and Color of the day: color card (1080×1350), Instagram story, phone and desktop wallpapers, every value (.txt) and a CSS variable, singly or as one .zip. Free, like every PNG export.

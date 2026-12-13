@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { ColorExportModal } from '../components/export/ColorExportModal.tsx';
 import {
   Blend,
   Bookmark,
   CheckCircle2,
   Copy,
+  Download,
   Eye,
   Layers,
   Pipette,
@@ -80,6 +82,7 @@ export function ColorExplorerPage() {
   const [harmonyMode, setHarmonyMode] = useState<HarmonyType>('complementary');
 
   const formats = useMemo(() => getAllColorFormats(activeColor), [activeColor]);
+  const [exportOpen, setExportOpen] = useState(false);
   const info = useMemo(() => describeColor(activeColor), [activeColor]);
   const harmonyColors = useMemo(
     () => generateHarmony(activeColor, harmonyMode),
@@ -125,6 +128,7 @@ export function ColorExplorerPage() {
 
   return (
     <div className="prizm-page-enter space-y-6 pb-12">
+      <ColorExportModal open={exportOpen} hex={activeColor} onClose={() => setExportOpen(false)} onDone={(m) => showToast(m, 'success')} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Color Explorer</h1>
@@ -157,6 +161,14 @@ export function ColorExplorerPage() {
           >
             <Send size={14} />
             Send in DM
+          </button>
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
+          >
+            <Download size={14} />
+            Export
           </button>
           <button
             type="button"

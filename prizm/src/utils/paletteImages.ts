@@ -1,4 +1,4 @@
-import { contrastRatio, normalizeHex } from './colorMath.ts';
+import { contrastRatio, generateTintsAndShades, getAllColorFormats, normalizeHex } from './colorMath.ts';
 import { nearestCatalogName } from '../data/colorCatalog.ts';
 
 /*
@@ -333,4 +333,193 @@ export function buildDesktopWallpaper(colors: string[]): Uint8Array {
     if (i === list.length - 1) drawMark(ctx, x + colW - pad, H - 190, 30, ink);
   });
   return canvasBytes(canvas);
+}
+
+// ---------------------------------------------------------------- one color
+
+const NEAR_BLACK = '#0B0F19';
+
+/** The seven value formats the color pages show, in their order. */
+export function colorValueRows(hex: string): Array<[string, string]> {
+  const f = getAllColorFormats(hex).strings;
+  return [['HEX', f.hex], ['RGB', f.rgb], ['HSL', f.hsl], ['HSV', f.hsv], ['HWB', f.hwb], ['CMYK', f.cmyk], ['OKLCH', f.oklch]];
+}
+
+/** The color's text pairings: the better of white or near-black on it, and it on the better of the two. */
+function colorPairs(c: LabeledColor): Array<{ bg: string; fg: string; line: string; ratio: number }> {
+  const onWhite = contrastRatio(c.hex, '#FFFFFF');
+  const onDark = contrastRatio(c.hex, NEAR_BLACK);
+  const textOn = onWhite >= onDark ? { hex: '#FFFFFF', name: 'White' } : { hex: NEAR_BLACK, name: 'Near-black' };
+  const ground = onWhite >= onDark ? { hex: '#FFFFFF', name: 'white' } : { hex: NEAR_BLACK, name: 'near-black' };
+  const ratio = Math.max(onWhite, onDark);
+  return [
+    { bg: c.hex, fg: textOn.hex, line: `${textOn.name} text on ${c.name}`, ratio },
+    { bg: ground.hex, fg: c.hex, line: `${c.name} text on ${ground.name}`, ratio },
+  ];
+}
+
+function buildColorCard(hex: string, name: string, W: number, H: number, safeTop: number, safeBottom: number, frame: boolean): Uint8Array {
+  const clean = normalizeHex(hex);
+  const [canvas, ctx] = makeCanvas(W, H);
+  if (!ctx || !clean) return new Uint8Array(0);
+  const c: LabeledColor = { hex: clean, name: name || nearestCatalogName(clean) };
+  const pad = 72;
+  const inner = W - pad * 2;
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, W, H);
+  if (frame) {
+    // Under the app's bars: the color itself, a frame when the image is saved.
+    ctx.fillStyle = c.hex;
+    ctx.fillRect(0, 0, W, safeTop - 40);
+    ctx.fillRect(0, safeBottom + 60, W, H - safeBottom - 60);
+  }
+  let y = safeTop + 40;
+  const swH = safeBottom - safeTop - 926;
+  ctx.fillStyle = c.hex;
+  ctx.fillRect(pad, y, inner, swH);
+  ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(pad + 1, y + 1, inner - 2, swH - 2);
+  const ink = inkOn(c.hex);
+  ctx.fillStyle = ink;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  fitFont(ctx, c.name, '700', 64, DISPLAY, inner - 80);
+  ctx.fillText(c.name, pad + 40, y + swH - 84);
+  ctx.font = `500 34px ${MONO}`;
+  ctx.fillText(c.hex, pad + 40, y + swH - 36);
+  y += swH + 40;
+
+  // Values, two columns.
+  const rows = colorValueRows(c.hex);
+  const colW = inner / 2;
+  ctx.textBaseline = 'middle';
+  rows.forEach(([label, value], i) => {
+    const x = pad + (i % 2) * colW;
+    const ry = y + Math.floor(i / 2) * 64;
+    ctx.fillStyle = MUTED;
+    ctx.font = `500 20px ${DISPLAY}`;
+    ctx.fillText(label, x, ry + 14);
+    ctx.fillStyle = INK;
+    fitFont(ctx, value, '500', 25, MONO, colW - 24);
+    ctx.fillText(value, x, ry + 42);
+  });
+  y += 256 + 40;
+
+  // Tints and shades, the color itself outlined.
+  const scale = generateTintsAndShades(c.hex);
+  ctx.fillStyle = MUTED;
+  ctx.font = `500 20px ${DISPLAY}`;
+  ctx.fillText('Tints and shades', pad, y + 12);
+  const cellW = inner / scale.length;
+  const baseIndex = scale.findIndex((h) => normalizeHex(h) === c.hex);
+  scale.forEach((h, i) => {
+    ctx.fillStyle = h;
+    ctx.fillRect(pad + Math.floor(i * cellW), y + 34, Math.ceil(cellW) + 1, 72);
+  });
+  if (baseIndex >= 0) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(pad + baseIndex * cellW + 2, y + 36, cellW - 4, 68);
+  }
+  y += 110 + 40;
+
+  colorPairs(c).forEach((pair, i) => {
+    const top = y + i * 140;
+    ctx.fillStyle = pair.bg;
+    ctx.fillRect(pad, top, 160, 120);
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pad + 1, top + 1, 158, 118);
+    ctx.fillStyle = pair.fg;
+    ctx.textAlign = 'center';
+    ctx.font = `700 60px ${DISPLAY}`;
+    ctx.fillText('Aa', pad + 80, top + 62);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = INK;
+    fitFont(ctx, pair.line, '600', 30, DISPLAY, inner - 200);
+    ctx.fillText(pair.line, pad + 192, top + 40);
+    ctx.fillStyle = MUTED;
+    ctx.font = `500 23px ${MONO}`;
+    ctx.fillText(`${pair.ratio.toFixed(1)}:1 contrast, ${pairGrade(pair.ratio)}`, pad + 192, top + 82);
+  });
+
+  const footerMid = safeBottom - 50;
+  ctx.fillStyle = MUTED;
+  ctx.font = `500 24px ${MONO}`;
+  ctx.fillText('prizmstudios.app', pad, footerMid);
+  drawMark(ctx, W - pad, footerMid, 34, INK);
+  return canvasBytes(canvas);
+}
+
+/** One color as a 4:5 card (1080x1350). `name` defaults to the nearest catalog name. */
+export function buildColorCardImage(hex: string, name: string = ''): Uint8Array {
+  return buildColorCard(hex, name, 1080, 1350, 40, 1310, false);
+}
+
+/** One color as an Instagram story (1080x1920), clear of the app's top and bottom bars. */
+export function buildColorStoryImage(hex: string, name: string = ''): Uint8Array {
+  return buildColorCard(hex, name, 1080, 1920, 240, 1600, true);
+}
+
+/** A solid phone wallpaper (1170x2532), labelled just below the lock-screen clock. */
+export function buildColorPhoneWallpaper(hex: string, name: string = ''): Uint8Array {
+  const clean = normalizeHex(hex);
+  const [canvas, ctx] = makeCanvas(1170, 2532);
+  if (!ctx || !clean) return new Uint8Array(0);
+  const label = name || nearestCatalogName(clean);
+  const ink = inkOn(clean);
+  ctx.fillStyle = clean;
+  ctx.fillRect(0, 0, 1170, 2532);
+  ctx.fillStyle = ink;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  fitFont(ctx, label, '600', 40, DISPLAY, 1170 - 128 - 200);
+  ctx.fillText(label, 64, 760);
+  ctx.globalAlpha = 0.8;
+  ctx.font = `500 30px ${MONO}`;
+  ctx.fillText(clean, 64, 810);
+  ctx.globalAlpha = 1;
+  drawMark(ctx, 1170 - 64, 760, 30, ink);
+  return canvasBytes(canvas);
+}
+
+/** A solid desktop wallpaper (2560x1440), labelled above the Dock and taskbar. */
+export function buildColorDesktopWallpaper(hex: string, name: string = ''): Uint8Array {
+  const clean = normalizeHex(hex);
+  const [canvas, ctx] = makeCanvas(2560, 1440);
+  if (!ctx || !clean) return new Uint8Array(0);
+  const label = name || nearestCatalogName(clean);
+  const ink = inkOn(clean);
+  ctx.fillStyle = clean;
+  ctx.fillRect(0, 0, 2560, 1440);
+  ctx.fillStyle = ink;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  fitFont(ctx, label, '600', 48, DISPLAY, 1600);
+  ctx.fillText(label, 96, 1440 - 300);
+  ctx.globalAlpha = 0.8;
+  ctx.font = `500 34px ${MONO}`;
+  ctx.fillText(clean, 96, 1440 - 248);
+  ctx.globalAlpha = 1;
+  drawMark(ctx, 2560 - 96, 1440 - 262, 32, ink);
+  return canvasBytes(canvas);
+}
+
+/** The values as plain text, and a CSS custom property named after the color. */
+export function formatColorValuesText(hex: string, name: string = ''): string {
+  const clean = normalizeHex(hex) || hex;
+  const label = name || nearestCatalogName(clean);
+  const rows = colorValueRows(clean).map(([k, v]) => `${k.padEnd(6)}${v}`);
+  return [label, '', ...rows, '', `Contrast with white ${contrastRatio(clean, '#FFFFFF').toFixed(2)}:1`, `Contrast with near-black ${contrastRatio(clean, NEAR_BLACK).toFixed(2)}:1`, ''].join('\n');
+}
+
+export function colorSlug(hex: string, name: string = ''): string {
+  const label = name || nearestCatalogName(normalizeHex(hex) || hex);
+  return label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'color';
+}
+
+export function formatColorCss(hex: string, name: string = ''): string {
+  const clean = normalizeHex(hex) || hex;
+  return `:root {\n  --color-${colorSlug(clean, name)}: ${clean};\n}\n`;
 }
