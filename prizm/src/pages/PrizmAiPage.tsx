@@ -78,6 +78,8 @@ interface ChatMessageItem {
   isQuotaNotice?: boolean;
   isErrorNotice?: boolean;
   needsSignIn?: boolean;
+  /** Replies offered under this message (the greeting's page-based starters). */
+  suggestions?: string[];
   mode?: string;
 }
 
@@ -132,13 +134,15 @@ function createInitialGuestQuota(): GuestQuotaState {
 export interface PrizmAiPanelProps {
   /** 'panel' renders inside the floating chat (FloatingAiChat); 'page' is the old full page. */
   variant?: 'page' | 'panel';
+  /** Opens the conversation with this message from Prizm AI and its suggested replies. */
+  greeting?: { text: string; suggestions: string[] };
   expanded?: boolean;
   onToggleExpand?: () => void;
   onClose?: () => void;
   onBusyChange?: (busy: boolean) => void;
 }
 
-export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand, onClose, onBusyChange }: PrizmAiPanelProps = {}) {
+export function PrizmAiPage({ variant = 'page', greeting, expanded = false, onToggleExpand, onClose, onBusyChange }: PrizmAiPanelProps = {}) {
   const panel = variant === 'panel';
   const {
     currentPage,
@@ -220,8 +224,10 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
   const chatImageInputRef = useRef<HTMLInputElement | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
-  // The conversation starts empty: no canned greeting and no suggestion buttons until the user asks.
-  const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  // The full page starts empty; the floating chat opens on its greeting (utils/aiGreeting.ts).
+  const [messages, setMessages] = useState<ChatMessageItem[]>(() =>
+    greeting ? [{ role: 'assistant', text: greeting.text, suggestions: greeting.suggestions }] : []
+  );
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   // Harmonies and mood palettes live in a side panel the user opens from the header.
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -1245,6 +1251,7 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
  * asked something, under the latest answer).
  */
 function buildFollowUpSuggestions(m: ChatMessageItem): string[] {
+  if (m.suggestions?.length) return m.suggestions;
   const swatches = Array.isArray(m.swatches) ? m.swatches : [];
   const hasCode = /```/.test(m.text || '') || (Boolean(m.cssSnippet) && CODE_REPLY_MODES.has(m.mode || ''));
   if (swatches.length >= 2) {

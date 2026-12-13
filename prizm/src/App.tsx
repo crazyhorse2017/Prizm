@@ -418,9 +418,9 @@ function AppShell() {
           filter: isScreenCvdActive ? 'url(#prizm-cvd-screen-filter)' : undefined,
         }}
       >
-        {/* Horizontal topbar: categorized mega menus, account menu, compact nav below desktop. The landing
-            page has none: its body links to each product. */}
-        {currentPage === 'home' && isFullSheetPage ? null : <Topbar />}
+        {/* Horizontal topbar: categorized mega menus, account menu, compact nav below desktop. On the landing
+            page it is a lighter bar (Products and Resources) laid over the hero. */}
+        <Topbar />
 
         {/* Same max width and side padding as the topbar so content lines up with the navigation.
             Full-sheet pages (the home page) run edge to edge and set their own container. */}

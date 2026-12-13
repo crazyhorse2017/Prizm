@@ -1,3 +1,4 @@
+import { greetingSuggestions, greetingUnread, writeGreetingState, GREETING_VISIT_GAP_MS } from '../../src/utils/aiGreeting.ts';
 import {
   ROUTE_ALIASES,
   normalizeRouteId,
@@ -941,5 +942,19 @@ export function register(test: any, assert: any): void {
       window.localStorage.removeItem(`prizm_e2ee_keypair_v1:${uid}`);
       window.localStorage.removeItem(`prizm_e2ee_keyring_v1:${uid}`);
     }
+  });
+
+  test('Prizm AI greeting: unread on arrival, read for the visit, unread again after a 5 minute gap', () => {
+    const t = 1_000_000_000;
+    assert.equal(greetingUnread(null, t), true, 'first visit');
+    assert.equal(greetingUnread('not json', t), true);
+    const read = writeGreetingState(true, t);
+    assert.equal(greetingUnread(read, t + 60_000), false, 'reload or another page a minute later');
+    assert.equal(greetingUnread(read, t + GREETING_VISIT_GAP_MS), false, 'right at the gap');
+    assert.equal(greetingUnread(read, t + GREETING_VISIT_GAP_MS + 1), true, 'back after the site was closed 5+ minutes');
+    assert.equal(greetingUnread(writeGreetingState(false, t), t + 1000), true, 'seen but never opened');
+    assert.equal(greetingSuggestions('contrast', '#8b75c9').length, 3);
+    assert.ok(greetingSuggestions('explorer', '#8b75c9')[0].includes('#8B75C9'), 'colour pages use the active colour');
+    assert.equal(greetingSuggestions('some-new-page', '#000000').length, 3, 'unknown pages get the general three');
   });
 }

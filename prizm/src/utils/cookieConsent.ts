@@ -51,6 +51,8 @@ export function isEssentialAccountStorageKey(key: string | null | undefined): bo
   if (!key) return false;
   return (
     key === COOKIE_CONSENT_KEY ||
+    // Only whether Prizm AI's greeting was read this visit; without it the badge would come back after declining.
+    key === 'prizm_ai_greeting' ||
     key.startsWith(PORTAL_IDE_DRAFT_KEY_PREFIX) ||
     key.startsWith(E2EE_STORAGE_KEY_PREFIX)
   );

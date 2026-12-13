@@ -121,7 +121,11 @@ export function DeveloperPortalCatalog({
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string>('');
 
-  const [category, setCategory] = useState<CategoryFilter>('all');
+  // Links from the Studio's Products menu: /dev?tab=catalog&category=<id> and &product=<id>.
+  const [category, setCategory] = useState<CategoryFilter>(() => {
+    const wanted = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('category');
+    return MARKETPLACE_CATEGORIES.some((c) => c.id === wanted) ? (wanted as PortalCategory) : 'all';
+  });
   const [availability, setAvailability] = useState<Availability>('available');
   const [sortOrder, setSortOrder] = useState<SortOrder>('catalog');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -264,6 +268,15 @@ export function DeveloperPortalCatalog({
       .map((item) => ({ kind: 'live', item }));
     return { catalogRows: catalog, earlierRows: earlier };
   }, [items]);
+
+  const linkedProductOpened = useRef(false);
+  useEffect(() => {
+    if (loading || linkedProductOpened.current) return;
+    linkedProductOpened.current = true;
+    const wanted = new URLSearchParams(window.location.search).get('product');
+    const row = wanted ? catalogRows.find((r) => r.product?.id === wanted) : undefined;
+    if (row) setDetailRow(row);
+  }, [loading, catalogRows]);
 
   const rowsFor = useCallback(
     (filter: CategoryFilter): CatalogRow[] => {

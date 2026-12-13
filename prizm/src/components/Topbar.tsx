@@ -6,7 +6,9 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
+  ArrowRight,
   Bookmark,
+  Bug,
   ChevronDown,
   ClipboardCheck,
   FileDown,
@@ -41,7 +43,9 @@ import { usePrizm } from '../context/PrizmContext.tsx';
 import { PrizmLogo } from './ui/PrizmLogo.tsx';
 import { NotificationBell } from './ui/NotificationBell.tsx';
 import { MessagesQuickModal } from './messages/MessagesQuickModal.tsx';
-import { isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
+import { getRouteOptionLabel, isRouteMarkedComingSoon } from '../utils/siteStateHelpers.ts';
+import { openBugReportEmail } from './ui/BugReportButton.tsx';
+import { MARKETPLACE_CATEGORIES, MARKETPLACE_PRODUCTS } from '../data/marketplaceCatalog.ts';
 
 /** `hue`: the item's own soft color, used for its icon tile (see .prizm-nav-hue in index.css). */
 type NavItem = { id: string; label: string; hint: string; icon: LucideIcon; hue: string };
@@ -52,7 +56,9 @@ function hueStyle(hue: string | undefined): CSSProperties | undefined {
 }
 type NavSection = { label: string; items: NavItem[] };
 type CategoryId = 'color' | 'design' | 'dev' | 'workspace';
-type MenuId = CategoryId | 'account';
+/** The landing page's bar has two menus instead of the four categories. */
+type LandingMenuId = 'products' | 'resources';
+type MenuId = CategoryId | LandingMenuId | 'account';
 type NavCategory = { id: CategoryId; label: string; sections: NavSection[]; home?: { id: string; label: string } };
 
 /**
@@ -148,7 +154,28 @@ const ADMIN_ITEM: NavItem = {
   icon: Terminal,
 };
 
-const RESOURCE_HUES = { credits: '#B08A5A', keyboard: '#8C80B4' };
+const RESOURCE_HUES = { credits: '#B08A5A', keyboard: '#8C80B4', bug: '#C9606E' };
+
+/**
+ * The landing page's Products menu drills down: the three products, then one product's tools, and for the
+ * Developer Portal the Marketplace's categories and one category's products (the owner's sketch, 2026-12-13).
+ */
+const PRODUCT_IDS: CategoryId[] = ['color', 'design', 'dev'];
+const PRODUCT_NAMES: Record<string, string> = { color: 'Prizm Color', design: 'Design Studio', dev: 'Developer Portal' };
+/** The portal is a separate page load, so these are plain links. */
+const PORTAL_TOOLS: { label: string; href: string }[] = [
+  { label: 'CSS Generator', href: '/dev/css-generator' },
+  { label: 'Live IDE', href: '/dev?tab=ide' },
+  { label: 'Your library', href: '/dev?tab=library' },
+];
+/** '' = the three products, 'color' | 'design' | 'dev' = one product, 'dev:<category>' = one Marketplace category. */
+type ProductsView = string;
+const LANDING_MENUS: { id: LandingMenuId; label: string }[] = [
+  { id: 'products', label: 'Products' },
+  { id: 'resources', label: 'Resources' },
+];
+const workspaceItem = (id: string) =>
+  NAV_CATEGORIES.find((c) => c.id === 'workspace')!.sections[0].items.find((i) => i.id === id)!;
 
 /** Hue per route id, so the account menu matches the same destinations in the mega menus. */
 const ITEM_HUES: Record<string, string> = {
@@ -218,6 +245,11 @@ export function Topbar() {
   } = usePrizm();
 
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
+  const [productsView, setProductsView] = useState<ProductsView>('');
+  // Every time Products opens it starts at the three products.
+  useEffect(() => {
+    if (openMenu !== 'products') setProductsView('');
+  }, [openMenu]);
   const [messagesModalOpen, setMessagesModalOpen] = useState(false);
   const closeMessagesModal = useCallback(() => setMessagesModalOpen(false), []);
   const [mobileExpanded, setMobileExpanded] = useState<CategoryId | null>(null);
@@ -235,6 +267,7 @@ export function Topbar() {
   const showAdmin = Boolean(user?.adminAccess);
   const activeCategory = categoryOf(currentPage);
   const isTransparent = currentPage === 'home' && !isScrolled && !openMenu && !mobileDrawerOpen;
+  const landing = currentPage === 'home';
 
   useEffect(() => {
     const syncScrollState = () => {
@@ -335,6 +368,12 @@ export function Topbar() {
     navigate(pageId);
   };
 
+  const reportBug = () => {
+    closeMenus();
+    setMobileDrawerOpen(false);
+    openBugReportEmail({ pageLabel: getRouteOptionLabel(currentPage), username: user?.username });
+  };
+
   const openShortcuts = () => {
     closeMenus();
     setMobileDrawerOpen(false);
@@ -369,7 +408,9 @@ export function Topbar() {
     });
   };
 
-  const triggerOrder: MenuId[] = [...NAV_CATEGORIES.map((c) => c.id), 'account'];
+  const triggerOrder: MenuId[] = landing
+    ? [...LANDING_MENUS.map((m) => m.id), 'account']
+    : [...NAV_CATEGORIES.map((c) => c.id), 'account'];
 
   const onTriggerKeyDown = (id: MenuId) => (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (e.key === 'ArrowDown') {
@@ -585,6 +626,147 @@ export function Topbar() {
       </span>
     );
 
+  /** Drill into a level and put focus on its heading, so keyboard users keep their place. */
+  const drill = (view: ProductsView) => {
+    setProductsView(view);
+    window.requestAnimationFrame(() => panelRefs.current.products?.querySelector<HTMLElement>('[data-drill-head]')?.focus());
+  };
+
+  const drillHead = (label: string, back: ProductsView, size: 'lg' | 'md') => (
+    <button
+      type="button"
+      data-nav-entry
+      data-drill-head={size === 'lg' ? '' : undefined}
+      onClick={() => drill(back)}
+      aria-expanded="true"
+      aria-label={`${label}, open. Back to ${back === '' ? 'all products' : PRODUCT_NAMES[back] || back}`}
+      className={`inline-flex items-center gap-2 min-h-10 cursor-pointer text-[var(--text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+        size === 'lg' ? 'font-[family-name:var(--font-display)] text-2xl font-semibold' : 'text-base font-medium'
+      }`}
+    >
+      {label}
+      <ChevronDown size={size === 'lg' ? 22 : 16} aria-hidden="true" />
+    </button>
+  );
+
+  const toolLink = (key: string, label: string, onPick: { page?: string; href?: string }) =>
+    onPick.href ? (
+      <a
+        key={key}
+        href={onPick.href}
+        data-nav-entry
+        className="flex items-center min-h-10 px-2 text-sm text-[var(--text)] hover:bg-[var(--panel)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] py-1.5 leading-snug"
+      >
+        {label}
+      </a>
+    ) : (
+      <button
+        key={key}
+        type="button"
+        data-nav-entry
+        onClick={() => go(onPick.page!)}
+        className="flex items-center min-h-10 px-2 text-sm text-left text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] py-1.5 leading-snug"
+      >
+        {label}
+      </button>
+    );
+
+  const renderProductsMenu = () => {
+    const view = productsView;
+    const productId = view.startsWith('dev') ? 'dev' : view;
+    const category = view.startsWith('dev:') ? MARKETPLACE_CATEGORIES.find((c) => `dev:${c.id}` === view) : undefined;
+    const cat = NAV_CATEGORIES.find((c) => c.id === productId);
+    return (
+      <div className="p-6">
+        <p className="text-base font-semibold text-[var(--text)]">Products</p>
+        <p className="text-sm text-[var(--text-secondary)]">Color tools, a design studio and a developer portal.</p>
+
+        {view === '' ? (
+          <ul className="mt-6 space-y-6">
+            {PRODUCT_IDS.map((id) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  data-nav-entry
+                  onClick={() => drill(id)}
+                  aria-expanded="false"
+                  className="group inline-flex items-center gap-3 min-h-14 border-b-2 border-[var(--text)] font-[family-name:var(--font-display)] text-3xl font-semibold text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                >
+                  {PRODUCT_NAMES[id]}
+                  <ArrowRight size={26} aria-hidden="true" className="transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-5">
+            <div className="flex items-center justify-between gap-4">
+              {drillHead(PRODUCT_NAMES[productId], '', 'lg')}
+              {cat?.home ? (
+                <button
+                  type="button"
+                  data-nav-entry
+                  onClick={() => go(cat.home!.id)}
+                  className="min-h-10 text-sm text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                >
+                  Open {PRODUCT_NAMES[productId]}
+                </button>
+              ) : null}
+            </div>
+
+            <div className="mt-3 border border-[var(--border)] p-4">
+              {productId !== 'dev' ? (
+                <div className="grid grid-cols-3 gap-x-4 gap-y-1">
+                  {cat!.sections.flatMap((sec) => sec.items).map((item) => toolLink(item.id, item.label, { page: item.id }))}
+                </div>
+              ) : category ? (
+                <>
+                  <p className="text-sm text-[var(--text-secondary)]">Marketplace</p>
+                  {drillHead(category.label, 'dev', 'md')}
+                  <div className="mt-2 grid grid-cols-3 gap-x-4 gap-y-1">
+                    {MARKETPLACE_PRODUCTS.filter((p) => p.category === category.id).map((p) =>
+                      toolLink(p.id, p.name, { href: `/dev?tab=catalog&category=${category.id}&product=${encodeURIComponent(p.id)}` })
+                    )}
+                  </div>
+                  <a
+                    href={`/dev?tab=catalog&category=${category.id}`}
+                    data-nav-entry
+                    className="mt-3 inline-flex items-center min-h-10 px-2 text-sm text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                  >
+                    All {category.label.toLowerCase()} in the Marketplace
+                  </a>
+                </>
+              ) : (
+                <div className="grid grid-cols-2">
+                  <div className="pr-6 border-r border-dashed border-[var(--border)]">
+                    <p className="mb-1 text-base font-medium text-[var(--text)]">Marketplace</p>
+                    {MARKETPLACE_CATEGORIES.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        data-nav-entry
+                        onClick={() => drill(`dev:${c.id}`)}
+                        aria-expanded="false"
+                        className="group w-full flex items-center gap-2 min-h-10 px-2 text-sm text-left text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                      >
+                        {c.label}
+                        <ArrowRight size={14} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="pl-6">
+                    <p className="mb-1 text-base font-medium text-[var(--text)]">Tools</p>
+                    {PORTAL_TOOLS.map((t) => toolLink(t.href, t.label, { href: t.href }))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const openCategory = NAV_CATEGORIES.find((c) => c.id === openMenu) || null;
   const openColumns = openCategory ? categoryColumns(openCategory, true) : [];
 
@@ -630,9 +812,9 @@ export function Topbar() {
             if (e.pointerType === 'mouse' && openMenu && openMenu !== 'account') scheduleClose();
           }}
         >
-          {NAV_CATEGORIES.map((cat) => {
+          {(landing ? LANDING_MENUS : NAV_CATEGORIES).map((cat) => {
             const isOpen = openMenu === cat.id;
-            const isActive = activeCategory === cat.id;
+            const isActive = !landing && activeCategory === cat.id;
             return (
               <div key={cat.id} className="flex items-center">
                 <button
@@ -669,6 +851,35 @@ export function Topbar() {
               </div>
             );
           })}
+
+          {landing && (openMenu === 'products' || openMenu === 'resources') ? (
+            <div
+              id={`prizm-menu-${openMenu}`}
+              ref={(el) => {
+                panelRefs.current[openMenu] = el;
+              }}
+              role="region"
+              aria-label={openMenu === 'products' ? 'Products menu' : 'Resources menu'}
+              onKeyDown={handlePanelArrowKeys}
+              className={`absolute left-0 top-full ${
+                openMenu === 'products' ? 'w-[min(54rem,calc(100vw-10rem))]' : 'w-72'
+              } max-h-[calc(100vh-5rem)] overflow-y-auto border border-t-0 border-[var(--border)] bg-[var(--surface)] shadow-2xl`}
+            >
+              {openMenu === 'products' ? (
+                renderProductsMenu()
+              ) : (
+                <div className="p-2 space-y-0.5">
+                  {renderItem(workspaceItem('pricing'), { withHint: true })}
+                  {resourceLinks}
+                  {renderItem(workspaceItem('about'), { withHint: true })}
+                  {renderItem(workspaceItem('settings'), { withHint: true })}
+                  {shortcutsEntry}
+                  {renderItem(workspaceItem('updates'), { withHint: true })}
+                  {showAdmin ? renderItem(ADMIN_ITEM, { withHint: true }) : null}
+                </div>
+              )}
+            </div>
+          ) : null}
 
           {openCategory ? (
             <div
@@ -730,6 +941,8 @@ export function Topbar() {
             </button>
           ) : null}
 
+          {/* The landing bar keeps it under Resources and the account menu. */}
+          {landing ? null : (
           <button
             type="button"
             onClick={openShortcuts}
@@ -739,6 +952,7 @@ export function Topbar() {
           >
             <Keyboard size={17} />
           </button>
+          )}
 
           {/* Account avatar + dropdown */}
           <div
@@ -825,6 +1039,25 @@ export function Topbar() {
                     </button>
                   );
                 })}
+                <div className="mt-1 pt-1 border-t border-[var(--border)]">
+                  {[
+                    { label: 'Keyboard shortcuts', icon: Keyboard, hue: RESOURCE_HUES.keyboard, run: openShortcuts },
+                    { label: 'Report a bug', icon: Bug, hue: RESOURCE_HUES.bug, run: reportBug },
+                  ].map(({ label, icon: Icon, hue, run }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      data-nav-entry
+                      onClick={run}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-left text-[var(--text)] font-medium hover:bg-[var(--panel)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
+                    >
+                      <span className="w-7 h-7 flex items-center justify-center shrink-0 border prizm-nav-hue" style={hueStyle(hue)}>
+                        <Icon size={14} />
+                      </span>
+                      <span className="truncate">{label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : null}
           </div>
