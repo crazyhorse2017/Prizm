@@ -24,6 +24,7 @@ const ROLE_LABELS = Object.fromEntries(ROLE_KEYS.map((r) => [r.key, r.label])) a
 export function DesignPreviewPage() {
   const {
     activePalette,
+    paletteColorNames,
     navigate,
     openColorPicker,
     requireAuth,
@@ -74,12 +75,11 @@ export function DesignPreviewPage() {
   const allSwatches = [...new Set([...activePalette, '#FFFFFF', '#0B0F19', ...roleValues])];
   const swatchOptions = allSwatches.map((hex, i) => ({
     value: hex,
-    label:
-      i < activePalette.length
-        ? `Palette #${i + 1} (${hex})`
-        : presetNames.has(hex)
-          ? `${presetNames.get(hex)} (${hex})`
-          : hex === '#FFFFFF' || hex === '#0B0F19'
+    label: presetNames.has(hex)
+      ? `${presetNames.get(hex)} (${hex})`
+      : i < activePalette.length
+        ? `Palette #${i + 1}${paletteColorNames[i] ? `, ${paletteColorNames[i]}` : ''} (${hex})`
+        : hex === '#FFFFFF' || hex === '#0B0F19'
             ? `Utility (${hex})`
             : `Custom (${hex})`,
   }));
