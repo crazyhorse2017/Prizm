@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { buildGradientCss } from '../utils/colorMath.ts';
-import { exportGradientCard, exportGradientToPng } from '../utils/gradientExport.ts';
+import { GradientExportModal } from '../components/export/GradientExportModal.tsx';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { CustomSlider } from '../components/ui/CustomSlider.tsx';
 import { CustomSelect } from '../components/ui/CustomSelect.tsx';
@@ -128,6 +128,7 @@ export function GradientGeneratorPage() {
   const { openColorPicker, savePaletteToAccount, requireAuth, openDmShare, showToast } = usePrizm();
 
   const [config, setConfig] = useState<GradientPresetConfig>(GRADIENT_PRESETS[0]);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const activeSpace = config.space || 'oklch';
   const spaceLabel =
@@ -194,16 +195,6 @@ export function GradientGeneratorPage() {
     });
   };
 
-  const handleExportPng = () => {
-    exportGradientToPng(
-      { ...config, space: activeSpace },
-      'prizm-gradient-1600x900.png',
-      1600,
-      900
-    );
-    showToast('Exported 1600×900 gradient PNG', 'success');
-  };
-
   const quietBtn =
     'inline-flex items-center gap-1.5 h-10 px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer prizm-ui-noselect';
   const segBtn = (on: boolean) =>
@@ -217,6 +208,13 @@ export function GradientGeneratorPage() {
 
   return (
     <div className="prizm-page-enter pb-12 space-y-10">
+      <GradientExportModal
+        open={exportOpen}
+        config={{ ...config, space: activeSpace }}
+        name={config.name || 'Prizm gradient'}
+        onClose={() => setExportOpen(false)}
+        onDone={(m) => showToast(m, 'success')}
+      />
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="space-y-2">
           <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)]">Gradient Generator</h1>
@@ -255,20 +253,10 @@ export function GradientGeneratorPage() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              exportGradientCard({ ...config, space: activeSpace }, config.name || 'Prizm gradient');
-              showToast('Exported the gradient card', 'success');
-            }}
-            className={quietBtn}
-          >
-            <Download size={16} /> Card with color names
-          </button>
-          <button
-            type="button"
-            onClick={handleExportPng}
+            onClick={() => setExportOpen(true)}
             className="ml-2 inline-flex items-center gap-2 h-11 px-5 text-sm font-medium cursor-pointer bg-[var(--text)] text-[var(--background)] hover:opacity-90 prizm-ui-noselect"
           >
-            <Download size={16} /> Export PNG
+            <Download size={16} /> Export
           </button>
         </div>
       </header>

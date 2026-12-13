@@ -6,7 +6,7 @@ import {
   Bookmark,
   Check,
   CheckCircle2,
-  Code2,
+  Download,
   Copy,
   Plus,
   Send,
@@ -33,6 +33,7 @@ import {
 } from '../utils/colorMath.ts';
 import { apiClient } from '../utils/apiClient.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
+import { PaletteExportModal } from '../components/export/PaletteExportModal.tsx';
 import type { HarmonyType } from '../types/prizm.ts';
 
 export function PaletteMakerPage() {
@@ -52,6 +53,7 @@ export function PaletteMakerPage() {
 
   const [paletteName, setPaletteName] = useState('Studio Palette');
   const [shareOpen, setShareOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [shareCaption, setShareCaption] = useState('');
   const [sharing, setSharing] = useState(false);
 
@@ -174,6 +176,13 @@ export function PaletteMakerPage() {
 
   return (
     <div className="prizm-page-enter pb-12 space-y-10">
+      <PaletteExportModal
+        open={exportOpen}
+        colors={activePalette}
+        name={paletteName}
+        onClose={() => setExportOpen(false)}
+        onDone={(m) => showToast(m, 'success')}
+      />
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="space-y-2">
           <h1 className="text-[var(--text-section)] font-bold text-[var(--text)]">Palette Maker</h1>
@@ -219,8 +228,8 @@ export function PaletteMakerPage() {
           <button type="button" onClick={randomizePalette} className={quietBtn}>
             <Shuffle size={16} /> Shuffle
           </button>
-          <button type="button" onClick={() => navigate('css-generator')} className={quietBtn}>
-            <Code2 size={16} /> Export CSS
+          <button type="button" onClick={() => setExportOpen(true)} className={quietBtn}>
+            <Download size={16} /> Export
           </button>
           {!HIDDEN_STUDIO_PAGES.has('feed') ? (
             <button
@@ -355,7 +364,7 @@ export function PaletteMakerPage() {
             </button>
           ) : null}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-x-6 gap-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
           {PALETTE_PRESETS.map((preset) => {
             const active = activePresetId === preset.id;
             return (

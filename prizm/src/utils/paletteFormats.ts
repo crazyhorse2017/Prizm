@@ -112,15 +112,14 @@ export function formatSvgSwatches(colors: string[], names: string[] = [], title:
   const gap = 16;
   const head = 64;
   const width = Math.max(1, list.length) * (tile + gap) + gap;
-  const height = head + tile + 84;
+  const height = head + tile + 64;
   const tiles = list
     .map((c, i) => {
       const x = gap + i * (tile + gap);
       return (
         `  <rect x="${x}" y="${head}" width="${tile}" height="${tile}" fill="${c.hex}" stroke="#00000018"/>\n` +
         `  <text x="${x}" y="${head + tile + 24}" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#14161A">${esc(c.name)}</text>\n` +
-        `  <text x="${x}" y="${head + tile + 46}" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#5B5F66">${c.hex}</text>\n` +
-        `  <text x="${x}" y="${head + tile + 66}" font-family="ui-monospace, Menlo, monospace" font-size="12" fill="#5B5F66">rgb ${rgb01(c.hex).map((v) => Math.round(v * 255)).join(' ')}</text>`
+        `  <text x="${x}" y="${head + tile + 46}" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#5B5F66">${c.hex}</text>`
       );
     })
     .join('\n');

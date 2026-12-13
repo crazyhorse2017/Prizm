@@ -86,7 +86,7 @@ export function buildSwatchImage(colors: string[], title: string = 'Prizm palett
   const tile = 220;
   const pad = 48;
   const head = 96;
-  const label = 112;
+  const label = 84;
   const width = pad * 2 + Math.max(1, list.length) * tile + Math.max(0, list.length - 1) * 16;
   const height = head + tile + label + pad;
   const [canvas, ctx] = makeCanvas(width, height);
@@ -116,14 +116,8 @@ export function buildSwatchImage(colors: string[], title: string = 'Prizm palett
     ctx.fillStyle = MUTED;
     ctx.font = `500 17px ${MONO}`;
     ctx.fillText(c.hex, x, head + tile + 62);
-    ctx.fillText(rgbText(c.hex), x, head + tile + 88);
   });
   return canvasBytes(canvas);
-}
-
-function rgbText(hex: string): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgb ${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 }
 
 type TextPair = { bg: LabeledColor; fg: LabeledColor; ratio: number };
@@ -151,7 +145,7 @@ function pairGrade(ratio: number): string {
   return 'decoration only';
 }
 
-/** Rows of the palette inside a card: each color's name, hex and (when there's room) RGB. */
+/** Rows of the palette inside a card: each color's name and hex. */
 function drawRows(ctx: CanvasRenderingContext2D, list: LabeledColor[], x: number, y: number, w: number, h: number): void {
   const rowH = h / list.length;
   const nameSize = Math.max(20, Math.min(40, Math.round(rowH * 0.3)));
@@ -161,18 +155,11 @@ function drawRows(ctx: CanvasRenderingContext2D, list: LabeledColor[], x: number
     ctx.fillRect(x, top, w, Math.ceil(rowH) + 1);
     const ink = inkOn(c.hex);
     const mid = top + rowH / 2;
-    const showRgb = rowH >= 120;
     ctx.fillStyle = ink;
     ctx.textBaseline = 'middle';
     ctx.font = `500 ${Math.round(nameSize * 0.78)}px ${MONO}`;
     ctx.textAlign = 'right';
-    ctx.fillText(c.hex, x + w - 32, showRgb ? mid - nameSize * 0.55 : mid);
-    if (showRgb) {
-      ctx.globalAlpha = 0.72;
-      ctx.font = `500 ${Math.round(nameSize * 0.6)}px ${MONO}`;
-      ctx.fillText(rgbText(c.hex), x + w - 32, mid + nameSize * 0.6);
-      ctx.globalAlpha = 1;
-    }
+    ctx.fillText(c.hex, x + w - 32, mid);
     ctx.textAlign = 'left';
     fitFont(ctx, c.name, '600', nameSize, DISPLAY, w - 64 - 260);
     ctx.fillText(c.name, x + 32, mid);
@@ -187,22 +174,13 @@ function drawRows(ctx: CanvasRenderingContext2D, list: LabeledColor[], x: number
  * `safeTop`..`safeBottom`, clear of the app's own bars: the palette's name, its colors as named
  * rows, the pairings that read as text with their contrast, and where it was made.
  */
-function buildCardImage(colors: string[], title: string, W: number, H: number, safeTop: number, safeBottom: number, stripes: boolean): Uint8Array {
+function buildCardImage(colors: string[], title: string, W: number, H: number, safeTop: number, safeBottom: number, withPairs: boolean): Uint8Array {
   const list = labelColors(colors);
   const [canvas, ctx] = makeCanvas(W, H);
   if (!ctx || list.length === 0) return new Uint8Array(0);
   const pad = 72;
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, W, H);
-  if (stripes) {
-    // The covered top and bottom carry the palette as stripes: harmless under the app's bars, a frame when saved.
-    const sw = W / list.length;
-    list.forEach((c, i) => {
-      ctx.fillStyle = c.hex;
-      ctx.fillRect(Math.floor(i * sw), 0, Math.ceil(sw) + 1, safeTop - 40);
-      ctx.fillRect(Math.floor(i * sw), safeBottom + 60, Math.ceil(sw) + 1, H - safeBottom - 60);
-    });
-  }
   const y = safeTop + 40;
   ctx.fillStyle = INK;
   ctx.textAlign = 'left';
@@ -213,7 +191,7 @@ function buildCardImage(colors: string[], title: string, W: number, H: number, s
   ctx.font = `500 28px ${DISPLAY}`;
   ctx.fillText(`${list.length} color${list.length === 1 ? '' : 's'}`, pad, y + 96);
 
-  const pairs = bestTextPairs(list);
+  const pairs = withPairs ? bestTextPairs(list) : [];
   const footerMid = safeBottom - 50;
   const pairH = 120;
   const pairsH = pairs.length ? pairs.length * pairH + (pairs.length - 1) * 20 : 0;
@@ -261,80 +239,6 @@ export function buildPostImage(colors: string[], title: string = 'Prizm palette'
   return buildCardImage(colors, title, 1080, 1350, 40, 1310, false);
 }
 
-/**
- * Phone wallpaper, 1170x2532. The first color takes the top third, where the lock-screen clock
- * sits, with its label below the clock; the rest share the remainder, labelled at the top-left of
- * each band, away from the flashlight and camera buttons in the bottom corners.
- */
-export function buildPhoneWallpaper(colors: string[]): Uint8Array {
-  const list = labelColors(colors);
-  const W = 1170;
-  const H = 2532;
-  const [canvas, ctx] = makeCanvas(W, H);
-  if (!ctx || list.length === 0) return new Uint8Array(0);
-  const pad = 64;
-  const clockBlock = list.length > 1 ? 840 : H;
-  const bandH = list.length > 1 ? (H - clockBlock) / (list.length - 1) : 0;
-  list.forEach((c, i) => {
-    const top = i === 0 ? 0 : clockBlock + Math.floor((i - 1) * bandH);
-    const height = i === 0 ? clockBlock : Math.ceil(bandH) + 1;
-    ctx.fillStyle = c.hex;
-    ctx.fillRect(0, top, W, height);
-    const ink = inkOn(c.hex);
-    const labelY = i === 0 ? clockBlock - 110 : top + Math.min(72, bandH * 0.3);
-    ctx.fillStyle = ink;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    fitFont(ctx, c.name, '600', 36, DISPLAY, W - pad * 2 - 200);
-    ctx.fillText(c.name, pad, labelY);
-    ctx.globalAlpha = 0.8;
-    ctx.font = `500 28px ${MONO}`;
-    ctx.fillText(c.hex, pad, labelY + 46);
-    ctx.globalAlpha = 1;
-    if (i === list.length - 1) drawMark(ctx, W - pad, labelY, 30, ink);
-  });
-  return canvasBytes(canvas);
-}
-
-/** Desktop wallpaper, 2560x1440: a column per color, labels kept above the Dock and taskbar. */
-export function buildDesktopWallpaper(colors: string[]): Uint8Array {
-  const list = labelColors(colors);
-  const W = 2560;
-  const H = 1440;
-  const [canvas, ctx] = makeCanvas(W, H);
-  if (!ctx || list.length === 0) return new Uint8Array(0);
-  const colW = W / list.length;
-  const pad = Math.min(64, colW * 0.12);
-  list.forEach((c, i) => {
-    const x = Math.floor(i * colW);
-    ctx.fillStyle = c.hex;
-    ctx.fillRect(x, 0, Math.ceil(colW) + 1, H);
-    const ink = inkOn(c.hex);
-    ctx.fillStyle = ink;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    // Narrow columns wrap a long name onto two lines rather than shrink it out of reach.
-    const size = fitFont(ctx, c.name, '600', 44, DISPLAY, colW - pad * 2);
-    const words = c.name.split(' ');
-    if (size < 32 && words.length > 1) {
-      const half = Math.ceil(words.length / 2);
-      const lines = [words.slice(0, half).join(' '), words.slice(half).join(' ')];
-      const lineSize = Math.min(...lines.map((l) => fitFont(ctx, l, '600', 36, DISPLAY, colW - pad * 2)));
-      ctx.font = `600 ${lineSize}px ${DISPLAY}`;
-      ctx.fillText(lines[0], x + pad, H - 300 - lineSize * 1.15);
-      ctx.fillText(lines[1], x + pad, H - 300);
-    } else {
-      ctx.fillText(c.name, x + pad, H - 300);
-    }
-    ctx.globalAlpha = 0.8;
-    fitFont(ctx, c.hex, '500', 32, MONO, colW - pad * 2);
-    ctx.fillText(c.hex, x + pad, H - 250);
-    ctx.globalAlpha = 1;
-    if (i === list.length - 1) drawMark(ctx, x + colW - pad, H - 190, 30, ink);
-  });
-  return canvasBytes(canvas);
-}
-
 // ---------------------------------------------------------------- one color
 
 const NEAR_BLACK = '#0B0F19';
@@ -358,7 +262,7 @@ function colorPairs(c: LabeledColor): Array<{ bg: string; fg: string; line: stri
   ];
 }
 
-function buildColorCard(hex: string, name: string, W: number, H: number, safeTop: number, safeBottom: number, frame: boolean): Uint8Array {
+function buildColorCard(hex: string, name: string, W: number, H: number, safeTop: number, safeBottom: number, withPairs: boolean): Uint8Array {
   const clean = normalizeHex(hex);
   const [canvas, ctx] = makeCanvas(W, H);
   if (!ctx || !clean) return new Uint8Array(0);
@@ -367,14 +271,8 @@ function buildColorCard(hex: string, name: string, W: number, H: number, safeTop
   const inner = W - pad * 2;
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, W, H);
-  if (frame) {
-    // Under the app's bars: the color itself, a frame when the image is saved.
-    ctx.fillStyle = c.hex;
-    ctx.fillRect(0, 0, W, safeTop - 40);
-    ctx.fillRect(0, safeBottom + 60, W, H - safeBottom - 60);
-  }
   let y = safeTop + 40;
-  const swH = safeBottom - safeTop - 926;
+  const swH = safeBottom - safeTop - 926 + (withPairs ? 0 : 300);
   ctx.fillStyle = c.hex;
   ctx.fillRect(pad, y, inner, swH);
   ctx.strokeStyle = 'rgba(0,0,0,0.08)';
@@ -424,7 +322,7 @@ function buildColorCard(hex: string, name: string, W: number, H: number, safeTop
   }
   y += 110 + 40;
 
-  colorPairs(c).forEach((pair, i) => {
+  (withPairs ? colorPairs(c) : []).forEach((pair, i) => {
     const top = y + i * 140;
     ctx.fillStyle = pair.bg;
     ctx.fillRect(pad, top, 160, 120);

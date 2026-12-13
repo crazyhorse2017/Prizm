@@ -194,8 +194,9 @@ function drawGradient(ctx: CanvasRenderingContext2D, config: any, w: number, h: 
  * The gradient as a card: the gradient on top, then each stop's swatch with the nearest catalog
  * name, hex code and position. The plain PNG stays label-free, since it's used as a background.
  */
-export function exportGradientCard(config: any, title: string = 'Prizm gradient', filename: string = 'prizm-gradient-card.png'): boolean {
-  if (typeof document === 'undefined') return false;
+/** The gradient over its stops in gradient order, with names, hex, position and settings, as PNG bytes. */
+export function buildGradientCardImage(config: any, title: string = 'Prizm gradient'): Uint8Array {
+  if (typeof document === 'undefined') return new Uint8Array(0);
   const w = 1600;
   const gh = 800;
   // Stops read left to right in the order they sit in the gradient, four to a row.
@@ -214,7 +215,7 @@ export function exportGradientCard(config: any, title: string = 'Prizm gradient'
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (!ctx || !actx) return false;
+  if (!ctx || !actx) return new Uint8Array(0);
   drawGradient(actx, config, w, gh);
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, w, h);
@@ -252,13 +253,7 @@ export function exportGradientCard(config: any, title: string = 'Prizm gradient'
     ctx.font = `500 19px ${mono}`;
     ctx.fillText(`${named[i] ? named[i].hex : st.color}   ${Math.round(st.position)}%`, x + 76, y + 44);
   });
-  const link = document.createElement('a');
-  link.download = filename;
-  link.href = canvas.toDataURL('image/png');
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  return true;
+  return pngBytes(canvas);
 }
 
 /** "Linear, 90°, OKLCH, 3 stops" or "Radial circle, 100% size, center 50% 50%, OKLCH, 3 stops". */
@@ -271,4 +266,40 @@ export function describeGradient(config: any, stopCount: number): string {
     return `Radial ${shape}, ${Math.round(Number(config?.radialSize ?? 100))}% size, center ${Math.round(Number(config?.centerX ?? 50))}% ${Math.round(Number(config?.centerY ?? 50))}%, ${spaceLabel}, ${stopsLabel}`;
   }
   return `Linear, ${Math.round(Number(config?.angle ?? 90))}°, ${spaceLabel}, ${stopsLabel}`;
+}
+
+/** The gradient alone as PNG bytes, `w` x `h`. */
+export function renderGradientImage(config: any, w: number, h: number): Uint8Array {
+  if (typeof document === 'undefined') return new Uint8Array(0);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new Uint8Array(0);
+  drawGradient(ctx, config, w, h);
+  return pngBytes(canvas);
+}
+
+function pngBytes(canvas: HTMLCanvasElement): Uint8Array {
+  const raw = atob(canvas.toDataURL('image/png').split(',')[1] || '');
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+/** A palette as an OKLCH linear gradient, stops evenly spaced in palette order. */
+export function paletteGradientConfig(colors: string[], angle: number): any {
+  const list = (Array.isArray(colors) ? colors : []).filter(Boolean);
+  const n = Math.max(1, list.length - 1);
+  return { type: 'linear', angle, space: 'oklch', stops: list.map((color, i) => ({ color, position: list.length > 1 ? Math.round((i / n) * 100) : 0 })) };
+}
+
+/** Phone wallpaper (1170x2532): the palette as a top-to-bottom gradient (180°). */
+export function buildPhoneWallpaper(colors: string[]): Uint8Array {
+  return renderGradientImage(paletteGradientConfig(colors, 180), 1170, 2532);
+}
+
+/** Desktop wallpaper (2560x1440): the palette as a left-to-right gradient (90°). */
+export function buildDesktopWallpaper(colors: string[]): Uint8Array {
+  return renderGradientImage(paletteGradientConfig(colors, 90), 2560, 1440);
 }

@@ -1,5 +1,5 @@
 /**
- * Palette Maker presets: five ready-made palettes, each in a different style. All five earn an A
+ * Palette Maker presets: six ready-made palettes, each in a different style. All six earn an A
  * from the Palette Grader (checked in tests), so a preset is always a good starting point.
  */
 
@@ -55,6 +55,14 @@ export const PALETTE_PRESETS: readonly PalettePreset[] = [
     bestFor: 'Fashion, hospitality, heritage brands and editorial portfolios.',
     colors: ['#120E0E', '#1F1718', '#8E1B24', '#C9A96E', '#FAF6F0'],
     colorNames: ['Espresso Black', 'Dark Mahogany', 'Velvet Burgundy', 'Champagne Gold', 'Warm Ivory'],
+  },
+  {
+    id: 'saltwater-sunset',
+    name: 'Saltwater Sunset',
+    vibe: 'Harbor teal at dusk warming through saffron and sand to an ember glow.',
+    bestFor: 'Travel, food, outdoor brands and friendly illustration-led sites.',
+    colors: ['#264653', '#2A9D8F', '#E9C46A', '#F4A261', '#E76F51'],
+    colorNames: ['Harbor Night', 'Tidepool', 'Saffron', 'Sandbar', 'Ember'],
   },
 ];
 

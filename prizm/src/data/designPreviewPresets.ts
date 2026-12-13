@@ -1,12 +1,12 @@
 /**
- * Design Preview presets: the five Palette Maker presets, each expanded to six colors — one per
- * webpage role (background, surface, primary, secondary, accent, text). Each keeps its palette
- * preset's five colors and adds one that fills the role the five didn't cover well.
+ * Design Preview presets: every Palette Maker preset, expanded to six colors, one per webpage role
+ * (background, surface, primary, secondary, accent, text). Each keeps its preset's colors and adds
+ * one that fills the role the five didn't cover. Saltwater Sunset is the exception: no two of its
+ * colors reach 7:1, so it adds a dark background and a light text color and leaves out Tidepool,
+ * which blurs into Ember for color-blind viewers.
  *
  * Checked in tests: every set earns an A from the Palette Grader, body text reads at ≥ 7:1 on both
  * the background and the surface, and the accent reads at ≥ 4.5:1 on the surface.
- *
- * (The Palette Maker presets in palettePresets.ts are unchanged.)
  */
 
 import type { PaletteRoles } from '../utils/colorMath.ts';
@@ -19,8 +19,8 @@ export interface DesignPreviewPreset {
   roles: PaletteRoles;
   /** Color names per role (shown in the role pickers). */
   roleNames: Record<keyof PaletteRoles, string>;
-  /** The color added to the palette preset's five. */
-  addedRole: keyof PaletteRoles;
+  /** The roles holding colors added to the palette preset's own. */
+  addedRoles: (keyof PaletteRoles)[];
 }
 
 export const DESIGN_PREVIEW_PRESETS: readonly DesignPreviewPreset[] = [
@@ -44,7 +44,7 @@ export const DESIGN_PREVIEW_PRESETS: readonly DesignPreviewPreset[] = [
       accent: 'Sunlit Sand',
       text: 'Seafoam',
     },
-    addedRole: 'accent',
+    addedRoles: ['accent'],
   },
   {
     id: 'nord',
@@ -66,7 +66,7 @@ export const DESIGN_PREVIEW_PRESETS: readonly DesignPreviewPreset[] = [
       accent: 'Aurora Green',
       text: 'Snow Storm',
     },
-    addedRole: 'surface',
+    addedRoles: ['surface'],
   },
   {
     id: 'dracula',
@@ -88,7 +88,7 @@ export const DESIGN_PREVIEW_PRESETS: readonly DesignPreviewPreset[] = [
       accent: 'Cyan',
       text: 'Foreground',
     },
-    addedRole: 'surface',
+    addedRoles: ['surface'],
   },
   {
     id: 'bauhaus-primary',
@@ -110,7 +110,7 @@ export const DESIGN_PREVIEW_PRESETS: readonly DesignPreviewPreset[] = [
       accent: 'Bauhaus Blue',
       text: 'Black',
     },
-    addedRole: 'surface',
+    addedRoles: ['surface'],
   },
   {
     id: 'velvet-burgundy',
@@ -132,7 +132,29 @@ export const DESIGN_PREVIEW_PRESETS: readonly DesignPreviewPreset[] = [
       accent: 'Champagne Gold',
       text: 'Warm Ivory',
     },
-    addedRole: 'secondary',
+    addedRoles: ['secondary'],
+  },
+  {
+    id: 'saltwater-sunset',
+    name: 'Saltwater Sunset',
+    vibe: 'Harbor-teal dark mode with ember actions and saffron and sand details.',
+    roles: {
+      background: '#142A33',
+      surface: '#264653',
+      primary: '#E76F51',
+      secondary: '#E9C46A',
+      accent: '#F4A261',
+      text: '#FDF6E9',
+    },
+    roleNames: {
+      background: 'Deep Harbor',
+      surface: 'Harbor Night',
+      primary: 'Ember',
+      secondary: 'Saffron',
+      accent: 'Sandbar',
+      text: 'Sea Salt',
+    },
+    addedRoles: ['background', 'text'],
   },
 ];
 

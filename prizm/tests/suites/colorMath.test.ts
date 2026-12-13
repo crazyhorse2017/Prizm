@@ -97,18 +97,20 @@ export function register(test: any, assert: any): void {
     assert.equal(findReadablePartner('not a color', 'dark'), null);
   });
 
-  test('Design Preview presets: each palette preset plus one color, readable in every role', () => {
-    assert.equal(DESIGN_PREVIEW_PRESETS.length, PALETTE_PRESETS.length);
+  test('Design Preview presets: every palette preset, readable in every role', () => {
+    assert.deepEqual(DESIGN_PREVIEW_PRESETS.map((p) => p.id), PALETTE_PRESETS.map((p) => p.id));
     for (const dp of DESIGN_PREVIEW_PRESETS) {
       const base = PALETTE_PRESETS.find((p) => p.id === dp.id);
       assert.ok(base, `${dp.name} matches a Palette Maker preset`);
       const six = DESIGN_ROLE_ORDER.map((k) => dp.roles[k]);
       assert.equal(new Set(six).size, 6, `${dp.name}: six different colors`);
       for (const c of six) assert.equal(normalizeHex(c), c, `${dp.name}: ${c} is upper-case #RRGGBB`);
-      // All five palette colors kept; the one extra is the added role.
-      for (const c of (base as any).colors) assert.ok(six.includes(c), `${dp.name} keeps ${c}`);
+      // The preset's colors fill every role but the added ones (Saltwater Sunset adds two, so one of its five sits out).
+      const kept = (base as any).colors.filter((c: string) => six.includes(c));
+      assert.equal(kept.length, 6 - dp.addedRoles.length, `${dp.name} keeps its own colors in every other role`);
+      assert.ok(dp.addedRoles.length <= 2, `${dp.name}: at most two added colors`);
       const extra = six.filter((c) => !(base as any).colors.includes(c));
-      assert.deepEqual(extra, [dp.roles[dp.addedRole]], `${dp.name}: exactly one added color, in ${dp.addedRole}`);
+      assert.deepEqual(extra, dp.addedRoles.map((k) => dp.roles[k]), `${dp.name}: added colors sit in ${dp.addedRoles.join(', ')}`);
       // Readability where the mockup uses it.
       assert.ok(contrastRatio(dp.roles.text, dp.roles.background) >= 7, `${dp.name}: text on background ≥ 7:1`);
       assert.ok(contrastRatio(dp.roles.text, dp.roles.surface) >= 7, `${dp.name}: text on surface ≥ 7:1`);
@@ -125,8 +127,8 @@ export function register(test: any, assert: any): void {
     }
   });
 
-  test('Palette presets: five valid palettes that all earn an A from the grader', () => {
-    assert.equal(PALETTE_PRESETS.length, 5);
+  test('Palette presets: six valid palettes that all earn an A from the grader', () => {
+    assert.equal(PALETTE_PRESETS.length, 6);
     const ids = new Set<string>();
     for (const preset of PALETTE_PRESETS) {
       assert.ok(!ids.has(preset.id), `unique id ${preset.id}`);

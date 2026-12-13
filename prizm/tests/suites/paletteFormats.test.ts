@@ -1,3 +1,4 @@
+import { buildGradientCardImage, paletteGradientConfig } from '../../src/utils/gradientExport.ts';
 import { BUNDLE_FORMATS, buildLibraryBundle, cleanBundleFormats } from '../../src/utils/bundleFormats.ts';
 import { resolveNextSessionPreferences } from '../../src/utils/siteStateHelpers.ts';
 import { COLOR_CATALOG, nearestCatalogName } from '../../src/data/colorCatalog.ts';
@@ -35,9 +36,9 @@ export function register(test: any, assert: any): void {
       all
     );
     assert.equal(files.length, 36 * 2 + 1);
-    assert.ok(files.some((f) => f.name === 'prizm-library/ocean-2/palette.ase'));
+    assert.ok(files.some((f) => f.name === 'prizm-library/ocean-2/ocean-2-adobe.ase'));
     files.forEach((f) => assert.ok(f.content.length > 0, f.name));
-    const png = files.find((f) => f.name === 'prizm-library/ocean/palette.png');
+    const png = files.find((f) => f.name === 'prizm-library/ocean/ocean-swatches.png');
     assert.deepEqual(Array.from((png && png.content as Uint8Array) || []).slice(0, 4), [0x89, 0x50, 0x4e, 0x47]);
     assert.deepEqual(resolveNextSessionPreferences({ bundleFormats: ['css', 7 as any] } as any).bundleFormats, ['css']);
   });
@@ -135,5 +136,15 @@ export function register(test: any, assert: any): void {
     const xref = Number(/startxref\n(\d+)/.exec(text)?.[1]);
     assert.equal(text.slice(xref, xref + 4), 'xref');
     assert.ok(text.includes('(#8B75C9) Tj'));
+  });
+
+  test('palette wallpapers: OKLCH gradient, stops spread evenly in palette order', () => {
+    const cfg = paletteGradientConfig(['#111111', '#222222', '#333333', '#444444', '#555555'], 180);
+    assert.equal(cfg.space, 'oklch');
+    assert.equal(cfg.angle, 180);
+    assert.deepEqual(cfg.stops.map((s: any) => s.position), [0, 25, 50, 75, 100]);
+    assert.equal(cfg.stops[3].color, '#444444');
+    const png = buildGradientCardImage({ type: 'linear', angle: 90, stops: [{ color: '#000000', position: 0 }, { color: '#FFFFFF', position: 100 }] });
+    assert.equal(ascii(png, 1, 3), 'PNG');
   });
 }

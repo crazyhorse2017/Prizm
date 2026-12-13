@@ -34,7 +34,8 @@ import {
   formatCorelPalette,
 } from './paletteFormats.ts';
 import type { ZipEntry } from './zipWriter.ts';
-import { buildDesktopWallpaper, buildPhoneWallpaper, buildPostImage, buildStoryImage, buildSwatchImage, labelColors } from './paletteImages.ts';
+import { buildPostImage, buildStoryImage, buildSwatchImage, labelColors } from './paletteImages.ts';
+import { buildDesktopWallpaper, buildPhoneWallpaper } from './gradientExport.ts';
 
 /*
  * Every format a palette can be exported in, for the saved library's .zip bundle. Ids match the
@@ -57,16 +58,16 @@ export type BundleFormat = {
 export const DEFAULT_BUNDLE_FORMATS: readonly string[] = ['css', 'tailwind', 'png', 'pdf'];
 
 export const BUNDLE_FORMATS: readonly BundleFormat[] = [
-  { id: 'png', label: 'PNG image', group: 'Images and print', file: 'palette.png', build: (c, n, m, names) => buildSwatchImage(c, n) },
-  { id: 'svg', label: 'SVG swatch sheet', group: 'Images and print', file: 'palette.svg', build: (c, n, m, names) => formatSvgSwatches(c, names, n) },
-  { id: 'pdf', label: 'PDF swatch sheet', group: 'Images and print', file: 'palette.pdf', build: (c, n, m, names) => buildPdfSwatches(c, n, names) },
-  { id: 'eps', label: 'EPS for print', group: 'Images and print', file: 'palette.eps', build: (c, n, m, names) => formatEpsSwatches(c, n, names) },
-  { id: 'html', label: 'HTML swatch page', group: 'Images and print', file: 'palette.html', build: (c, n, m, names) => formatHtmlSwatchPage(c, n, names) },
-  { id: 'social', label: 'Instagram post (1080×1350)', group: 'Images and print', file: 'post-1080x1350.png', build: (c, n) => buildPostImage(c, n) },
-  { id: 'story', label: 'Instagram story (1080×1920)', group: 'Images and print', file: 'story-1080x1920.png', build: (c, n) => buildStoryImage(c, n) },
+  { id: 'png', label: 'PNG image', group: 'Images and print', file: 'swatches.png', build: (c, n, m, names) => buildSwatchImage(c, n) },
+  { id: 'svg', label: 'SVG swatch sheet', group: 'Images and print', file: 'swatches.svg', build: (c, n, m, names) => formatSvgSwatches(c, names, n) },
+  { id: 'pdf', label: 'PDF swatch sheet', group: 'Images and print', file: 'swatches.pdf', build: (c, n, m, names) => buildPdfSwatches(c, n, names) },
+  { id: 'eps', label: 'EPS for print', group: 'Images and print', file: 'swatches.eps', build: (c, n, m, names) => formatEpsSwatches(c, n, names) },
+  { id: 'html', label: 'HTML swatch page', group: 'Images and print', file: 'swatches.html', build: (c, n, m, names) => formatHtmlSwatchPage(c, n, names) },
+  { id: 'social', label: 'Instagram post (1080×1350)', group: 'Images and print', file: 'post.png', build: (c, n) => buildPostImage(c, n) },
+  { id: 'story', label: 'Instagram story (1080×1920)', group: 'Images and print', file: 'story.png', build: (c, n) => buildStoryImage(c, n) },
   { id: 'wallpaper', label: 'Phone wallpaper', group: 'Images and print', file: 'wallpaper-phone.png', build: (c) => buildPhoneWallpaper(c) },
   { id: 'desktop', label: 'Desktop wallpaper (2560×1440)', group: 'Images and print', file: 'wallpaper-desktop.png', build: (c) => buildDesktopWallpaper(c) },
-  { id: 'css', label: 'CSS', group: 'Code', file: 'tokens.css', build: (c, n, m) => formatCssVariablesExport(c, m) },
+  { id: 'css', label: 'CSS', group: 'Code', file: 'variables.css', build: (c, n, m) => formatCssVariablesExport(c, m) },
   { id: 'scss', label: 'SCSS', group: 'Code', file: 'variables.scss', build: (c, n, m) => formatScssExport(c, m) },
   { id: 'less', label: 'Less', group: 'Code', file: 'variables.less', build: (c, n, m) => formatLessExport(c, m) },
   { id: 'stylus', label: 'Stylus', group: 'Code', file: 'variables.styl', build: (c, n, m) => formatStylusExport(c, m) },
@@ -84,15 +85,15 @@ export const BUNDLE_FORMATS: readonly BundleFormat[] = [
   { id: 'compose', label: 'Jetpack Compose', group: 'Design tokens', file: 'PrizmColors.kt', build: (c, n, m) => formatComposeColors(c, m) },
   { id: 'swiftui', label: 'iOS (SwiftUI)', group: 'Design tokens', file: 'PrizmColors.swift', build: (c, n, m) => formatSwiftUiColors(c, m) },
   { id: 'flutter', label: 'Flutter', group: 'Design tokens', file: 'prizm_colors.dart', build: (c, n, m) => formatFlutterColors(c, m) },
-  { id: 'ase', label: 'Adobe (.ase)', group: 'Design apps', file: 'palette.ase', build: (c, n, m, names) => buildAseFile(c, names) },
-  { id: 'aco', label: 'Photoshop (.aco)', group: 'Design apps', file: 'palette.aco', build: (c, n, m, names) => buildAcoFile(c, names) },
-  { id: 'sketch', label: 'Sketch (.sketchpalette)', group: 'Design apps', file: 'palette.sketchpalette', build: (c) => formatSketchPalette(c) },
-  { id: 'procreate', label: 'Procreate (.swatches)', group: 'Design apps', file: 'palette.swatches', build: (c, n) => buildProcreateSwatches(c, n) },
-  { id: 'gpl', label: 'GIMP, Inkscape, Krita (.gpl)', group: 'Design apps', file: 'palette.gpl', build: (c, n, m, names) => formatGimpPalette(c, n, names) },
-  { id: 'paintnet', label: 'Paint.NET (.txt)', group: 'Design apps', file: 'palette-paintnet.txt', build: (c, n) => formatPaintNetPalette(c, n) },
-  { id: 'jascpal', label: 'Paint Shop Pro, Aseprite (.pal)', group: 'Design apps', file: 'palette.pal', build: (c) => formatJascPalette(c) },
-  { id: 'soc', label: 'LibreOffice (.soc)', group: 'Design apps', file: 'palette.soc', build: (c, n, m, names) => formatLibreOfficePalette(c, n, names) },
-  { id: 'corel', label: 'CorelDRAW (.xml)', group: 'Design apps', file: 'palette-coreldraw.xml', build: (c, n, m, names) => formatCorelPalette(c, n, names) },
+  { id: 'ase', label: 'Adobe (.ase)', group: 'Design apps', file: 'adobe.ase', build: (c, n, m, names) => buildAseFile(c, names) },
+  { id: 'aco', label: 'Photoshop (.aco)', group: 'Design apps', file: 'photoshop.aco', build: (c, n, m, names) => buildAcoFile(c, names) },
+  { id: 'sketch', label: 'Sketch (.sketchpalette)', group: 'Design apps', file: 'sketch.sketchpalette', build: (c) => formatSketchPalette(c) },
+  { id: 'procreate', label: 'Procreate (.swatches)', group: 'Design apps', file: 'procreate.swatches', build: (c, n) => buildProcreateSwatches(c, n) },
+  { id: 'gpl', label: 'GIMP, Inkscape, Krita (.gpl)', group: 'Design apps', file: 'gimp.gpl', build: (c, n, m, names) => formatGimpPalette(c, n, names) },
+  { id: 'paintnet', label: 'Paint.NET (.txt)', group: 'Design apps', file: 'paintnet.txt', build: (c, n) => formatPaintNetPalette(c, n) },
+  { id: 'jascpal', label: 'Paint Shop Pro, Aseprite (.pal)', group: 'Design apps', file: 'jasc.pal', build: (c) => formatJascPalette(c) },
+  { id: 'soc', label: 'LibreOffice (.soc)', group: 'Design apps', file: 'libreoffice.soc', build: (c, n, m, names) => formatLibreOfficePalette(c, n, names) },
+  { id: 'corel', label: 'CorelDRAW (.xml)', group: 'Design apps', file: 'coreldraw.xml', build: (c, n, m, names) => formatCorelPalette(c, n, names) },
 ];
 
 const KNOWN = new Set(BUNDLE_FORMATS.map((f) => f.id));
@@ -124,7 +125,7 @@ export function buildLibraryBundle(palettes: LibraryPalette[], formatIds: string
     index.push(`- ${folder}/: ${p.name} (${p.colors.map((c, i) => `${names[i]} ${c}`).join(', ')})`);
     chosen.forEach((f) => {
       const out = f.build(p.colors, p.name, mode, names);
-      entries.push({ name: `prizm-library/${folder}/${f.file}`, content: typeof out === 'string' ? `${out.replace(/\n+$/, '')}\n` : out });
+      entries.push({ name: `prizm-library/${folder}/${folder}-${f.file}`, content: typeof out === 'string' ? `${out.replace(/\n+$/, '')}\n` : out });
     });
   });
   entries.push({
