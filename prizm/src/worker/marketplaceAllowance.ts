@@ -189,7 +189,7 @@ ${install}${sections}
 
 export function licenceLines(info: { licenceId: string; username: string; project: string | null; kind: 'pro' | 'purchase' | 'staff' }): string[] {
   const how =
-    info.kind === 'pro' ? 'added with Prizm Pro' : info.kind === 'purchase' ? 'bought individually' : 'Prizm staff copy';
+    info.kind === 'pro' ? 'added with your plan' : info.kind === 'purchase' ? 'bought individually' : 'Prizm staff copy';
   return [
     `Prizm Developer Marketplace licence ${info.licenceId}`,
     `Licensed to @${info.username} (${how})${info.project ? ` for the project "${info.project}"` : ''}.`,

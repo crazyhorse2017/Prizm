@@ -38,7 +38,7 @@ export function DevPortalHome({ signedIn, onOpen }: { signedIn: boolean; onOpen:
         <h1 className="text-3xl sm:text-4xl font-bold text-[var(--portal-ink)]">Developer Portal</h1>
         <p className="text-base text-[var(--portal-muted)] mt-2 max-w-2xl">
           Turn your colors into code, and build with ready-made parts.
-          {signedIn ? null : ' The editor is free with any Prizm account; Pro includes marketplace items.'}
+          {signedIn ? null : ' The editor is free with any Prizm account; Prizm Developer includes marketplace items.'}
         </p>
       </header>
 

@@ -19,6 +19,19 @@ import { CustomSelect } from '../components/ui/CustomSelect.tsx';
 
 const BASELINE_UPDATES: SiteUpdateEntry[] = [
   {
+    id: 'baseline-v6-2-plans',
+    version: 'v6.2',
+    category: 'release',
+    title: 'New plans: Color, Design, Developer and All of Prizm',
+    summaryWhat:
+      'Plus and Pro are replaced by a plan for each part of Prizm: Color ($4.99 a month), Design ($7.99), Developer ($13.99) and All of Prizm ($18.99), each also sold yearly. Free accounts now save 10 palettes and 25 colors, up from 3 and 7. Anyone on Plus, Pro or Premium keeps everything they had, and one-time purchases stay for good. Palette Export now shows all 36 formats, and the bundle lets you pick which ones go in.',
+    happenedAt: '2026-12-13T18:00:00.000Z',
+    authorUsername: 'ghostrider279',
+    authorDisplayName: 'Prizm Team',
+    createdAt: '2026-12-13T18:00:00.000Z',
+    updatedAt: '2026-12-13T18:00:00.000Z',
+  },
+  {
     id: 'baseline-v6-1-exports',
     version: 'v6.1',
     category: 'feature',

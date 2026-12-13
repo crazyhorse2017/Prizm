@@ -38,7 +38,20 @@ export type PlanTier =
   | 'pro_lifetime'
   | 'premium_monthly'
   | 'premium_lifetime'
+  | 'color_monthly'
+  | 'color_yearly'
+  | 'design_monthly'
+  | 'design_yearly'
+  | 'developer_monthly'
+  | 'developer_yearly'
+  | 'color_design_monthly'
+  | 'color_design_yearly'
+  | 'all_monthly'
+  | 'all_yearly'
   | 'owner';
+/** The three things a plan can include: Prizm Color (/color), Design Studio (/design) and the Developer Portal (/dev). */
+export type PrizmProduct = 'color' | 'design' | 'developer';
+export type ProductAccess = Record<PrizmProduct, boolean>;
 export type BillingInterval = 'none' | 'month' | 'year' | 'one_time';
 export type TierGroup = 'free' | 'plus' | 'pro' | 'owner';
 export type ExportFormat =
@@ -206,6 +219,10 @@ export interface TierEntitlements {
   allowDeveloperPortal?: boolean;
   unlimited: boolean;
   description?: string;
+  /** Which products this account can use; absent on entitlements cached before the product plans. */
+  products?: ProductAccess;
+  /** Legacy Plus and Premium kept the Plus code formats (Sass, Less, Stylus, Tailwind, CSS-in-JS, CSS Modules). */
+  legacyPlusFormats?: boolean;
 }
 
 export interface AiQuotaState {
@@ -676,6 +693,8 @@ export interface UserProfile {
   planTier: PlanTier;
   storedPlanTier?: PlanTier;
   premiumExpiresAt: string | null;
+  /** A lifetime plan kept underneath a newer subscription; it comes back when the subscription ends. */
+  lifetimeTier?: string | null;
   preferences: UserPreferences;
   entitlements: TierEntitlements;
   aiQuota?: AiQuotaState;

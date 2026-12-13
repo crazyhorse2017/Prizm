@@ -1,6 +1,6 @@
 # Product plans: Free, Color, Design, Developer, All of Prizm (plan, 2026-12-12)
 
-Planning only, nothing built. This replaces Plus, Pro and Premium for new buyers. Prices are the owner's to set.
+Built 2026-12-13 (see Built, at the end). This replaces Plus, Pro and Premium for new buyers. Prices are the owner's to set.
 
 ## Plans
 
@@ -121,3 +121,16 @@ All earlier open questions are settled; only the Color plan's features beyond hi
 ## Touches when built
 
 `plans.ts`, `types/prizm.ts`, the Stripe checkout and webhook in `router.ts`, a migration and `schema.ts`, the Pricing page, `PremiumCheckoutModal`, every `hasProAccess` and `canUseExportFormat` gate, the Terms page (what each plan includes), an Updates entry, and tests (`plans` suite: mapping, limits, grandfathering, staff).
+
+## Built (2026-12-13)
+
+What shipped differs from the Entitlements model above in one way: there is **no `entitlements` table**.
+
+- **One plan per account, as before.** `users.plan_tier` holds the plan and the existing `_billing` blob, Stripe webhook, renewal, cancel and refund code are reused. Each `PLAN_CATALOG` entry carries `products` (`color`, `design`, `developer`), and `getTierEntitlements` derives access and limits from them, so legacy tiers are mapped by their catalog entry: Plus to Color + Design (keeping the Plus code formats, `legacyPlusFormats`), Premium and Pro to all three. Staff and moderators get all three.
+- **Plans on sale** (`PRODUCT_PLAN_IDS`): `color_*`, `design_*`, `developer_*`, `all_*`, monthly and yearly, plus `color_design_*` ($12.98 / $129.98, the sum of the two). The pair exists because one subscription can't be stacked on another: without it, someone on Color who wants Design would have to drop Color or jump to All of Prizm.
+- **Switching plans** replaces the subscription (the old one is cancelled), so `planChangeProblem` refuses a switch that would drop a product the current plan has, and a plan a lifetime purchase already covers.
+- **Lifetime purchases are kept underneath.** Taking a subscription on top of a lifetime plan stores it as `_billing.lifetimeTier`; its products and limits still count, and the account falls back to it when the subscription ends, is cancelled or refunded.
+- **Stripe prices are made at checkout** (`line_items[0][price_data]`, from `priceCents`) because the new plans have no Price ids, so the catalog and Stripe can't drift. Real Price ids can be added to the catalog later; checkout then uses them.
+- **Old checkouts still activate.** Checkout only sells the new plans, but a paid session or renewal for Plus, Pro or Premium (started before the switch) still activates (`ACTIVATABLE_PLANS`).
+- **Gates:** `hasProduct(ent, p)`; exports by `exportFormatProduct`; the Developer Portal allowance by `developer`; `hasProAccess` now means all three products.
+- Photo Editor Pro is not built yet; its gate becomes `hasProduct(ent, 'design')`.

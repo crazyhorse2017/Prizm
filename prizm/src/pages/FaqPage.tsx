@@ -43,8 +43,8 @@ const SECTIONS: readonly LegalSection[] = [
     title: 'What does it cost?',
     body: (
       <p>
-        The tools are free. Plus and Pro raise your limits and add export formats, and Pro includes every
-        marketplace item. {link(STUDIO_PAGE_TO_PATH.pricing, 'Pricing')} lists every plan and what it includes.
+        The tools are free. Color, Design and Developer each add one part of Prizm and raise your limits, and All
+        of Prizm adds all three. {link(STUDIO_PAGE_TO_PATH.pricing, 'Pricing')} lists every plan and what it includes.
       </p>
     ),
   },
@@ -53,7 +53,8 @@ const SECTIONS: readonly LegalSection[] = [
     title: 'How do I cancel a plan?',
     body: (
       <p>
-        In Settings, any time. Cancelling stops future charges and moves your account back to Free straight away.
+        In Settings, any time. Cancelling stops future charges and moves your account back to Free straight away,
+        or to a one-time plan you bought before.
         One-time plans and marketplace items never renew, so there is nothing to cancel.
       </p>
     ),
@@ -63,19 +64,9 @@ const SECTIONS: readonly LegalSection[] = [
     title: 'Do I keep marketplace items?',
     body: (
       <p>
-        Yes. Items you buy, and items you add to your library with Pro, stay unlocked on your account even after Pro
-        ends. Pro adds up to 5 items every 30 days. You may use unlocked code in personal and commercial work, but not
+        Yes. Items you buy, and items you add to your library with your plan, stay unlocked on your account even
+        after the plan ends. Prizm Developer and All of Prizm add up to 5 items every 30 days. You may use unlocked code in personal and commercial work, but not
         resell or share the source files.
-      </p>
-    ),
-  },
-  {
-    id: 'desktop',
-    title: 'Is there a desktop app?',
-    body: (
-      <p>
-        Not yet. A desktop version is in the works. Until it ships, Prizm runs in your browser and needs an internet
-        connection.
       </p>
     ),
   },

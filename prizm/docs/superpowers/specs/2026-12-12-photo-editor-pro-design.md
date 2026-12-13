@@ -41,7 +41,7 @@
 ## Settled (owner, 2026-12-12)
 
 1. **Built from scratch.** The zip only shows the kind of logic a full editor needs. No Brightloom code, names, assets or layout go into Prizm, and nothing is copied or ported. flashraw is a separate MIT library, used as-is with credit.
-2. **Design plan.** The editor, Projects, RAW, LUTs and AI tools need the Design plan (or All of Prizm); see `2026-12-12-product-plans-design.md`. Until those plans ship, gate with `hasProAccess` in the UI and the Worker. Free users keep the current Photo Editor.
+2. **Design plan.** The editor, Projects, RAW, LUTs and AI tools need the Design plan (or All of Prizm); see `2026-12-12-product-plans-design.md`. Gate with `hasProduct(entitlements, 'design')` in the UI and the Worker (the plans shipped 2026-12-13). Free users keep the current Photo Editor.
 3. **AI model:** chosen at build time from Google's current image-capable models, then priced in AI credits per edit.
 
 ## Build checklist (for the session that builds it)

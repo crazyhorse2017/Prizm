@@ -236,7 +236,7 @@ a[href="x;y"] { content: "a;b{"; }`;
     assert.equal(diffTokens({ a: { b: 1 } }, { a: { b: 2 } }).changed.length, 1, 'plain JSON works too');
   });
 
-  test('Prizm Export: reads a file saved by the desktop app and writes every format', async () => {
+  test('Prizm Export: reads a .prizm project file and writes every format', async () => {
     const { readPrizm, exportProject, FORMATS } = await load('prizm-export-cli');
     const bytes = buildProjectFile({ activeColor: '#8B75C9', palette: ['#8b75c9', '#e89378', '#65bfa5'], paletteNames: ['Orchid', 'Coral & Co', 'Orchid'] });
     const { project } = readPrizm(bytes);

@@ -198,16 +198,16 @@ export const SEO_PAGES: Record<string, SeoPage> = {
     index: true,
   },
   pricing: {
-    title: 'Pricing: Free, Plus and Pro Plans — Prizm',
+    title: 'Pricing: Color, Design, Developer, All of Prizm — Prizm',
     description:
-      'Prizm’s color tools are free. Compare Free, Plus and Pro: saved palettes, AI credits, export formats, Developer Marketplace access, cancelling and refunds.',
+      'Prizm’s color tools are free. Compare Color, Design, Developer and All of Prizm: limits, AI credits, export formats, marketplace items and refunds.',
     path: '/pricing',
     index: true,
   },
   faq: {
     title: 'Questions and Answers — Prizm',
     description:
-      'Answers about Prizm accounts, plans and cancelling, Developer Marketplace purchases, the desktop app, privacy, Prizm AI and getting help.',
+      'Answers about Prizm accounts, plans and cancelling, Developer Marketplace purchases, privacy, Prizm AI and getting help.',
     path: '/faq',
     index: true,
   },

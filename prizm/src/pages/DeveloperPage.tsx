@@ -2241,6 +2241,16 @@ export function DeveloperPage() {
                         onChange={(v) => setPlanTierDraft(v as PlanTier)}
                         options={[
                           { value: 'free', label: 'Free' },
+                          { value: 'color_monthly', label: 'Color monthly' },
+                          { value: 'color_yearly', label: 'Color yearly' },
+                          { value: 'design_monthly', label: 'Design monthly' },
+                          { value: 'design_yearly', label: 'Design yearly' },
+                          { value: 'developer_monthly', label: 'Developer monthly' },
+                          { value: 'developer_yearly', label: 'Developer yearly' },
+                          { value: 'color_design_monthly', label: 'Color + Design monthly' },
+                          { value: 'color_design_yearly', label: 'Color + Design yearly' },
+                          { value: 'all_monthly', label: 'All of Prizm monthly' },
+                          { value: 'all_yearly', label: 'All of Prizm yearly' },
                           { value: 'plus_monthly', label: 'Plus Monthly' },
                           { value: 'plus_yearly', label: 'Plus Yearly' },
                           { value: 'plus_lifetime', label: 'Plus Lifetime' },

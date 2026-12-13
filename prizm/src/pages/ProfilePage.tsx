@@ -801,20 +801,20 @@ export function ProfilePage() {
 
             {/* Tier Actions */}
             <div className="pt-1 space-y-2 prizm-ui-noselect">
-              {!(isOwner || isStaff || hasPro) &&
-                (planTier === 'free' || getTierGroup(planTier) === 'plus') && (
+              {!(isOwner || isStaff || hasPro) && (
                 <button
                   type="button"
                   onClick={() =>
                     openCheckoutModal(
-                      'Choose Prizm Plus or Prizm Pro and wear the Gold Crown badge next to your profile across Prizm.'
+                      'Pick the parts of Prizm you use. Every paid plan wears the Gold Crown.',
+                      planTier === 'free' ? undefined : { initialTier: 'all_monthly' }
                     )
                   }
                   className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-medium cursor-pointer shadow-sm transition-transform active:scale-[0.99] min-h-10"
                   style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
-                  <CrownBadge label="Pro" size={13} className="border-0 bg-white/20 text-white" />
-                  <span>{planTier === 'free' ? 'Upgrade to Plus or Pro' : 'Upgrade from Plus to Pro'}</span>
+                  <CrownBadge label="paid plans" showLabel={false} size={13} className="border-0 bg-white/20 text-white" />
+                  <span>{planTier === 'free' ? 'See plans' : 'Get All of Prizm'}</span>
                 </button>
               )}
 
@@ -959,20 +959,20 @@ export function ProfilePage() {
                 <ShieldCheck size={22} className="mx-auto text-[var(--crown-gold)]" />
                 <div className="text-xs font-bold text-[var(--text)]">In-App Sandbox Vault Locked</div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed max-w-sm mx-auto">
-                  Masked card metadata vault is available on Plus &amp; Pro tiers for fast 1-click test checkout.
+                  The masked card vault comes with every paid plan, for one-click test checkout.
                 </p>
                 <button
                   type="button"
                   onClick={() =>
                     openCheckoutModal(
-                      'Upgrade your account to Prizm Pro to access the saved payment methods sandbox vault.'
+                      'The saved payment methods vault comes with every paid plan.'
                     )
                   }
                   className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer shadow-sm min-h-10"
                   style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                 >
-                  <CrownBadge label="Pro" size={11} className="border-0 bg-transparent text-white" />
-                  <span>Unlock with Pro</span>
+                  <CrownBadge label="paid plans" showLabel={false} size={11} className="border-0 bg-transparent text-white" />
+                  <span>See plans</span>
                 </button>
               </div>
             ) : (

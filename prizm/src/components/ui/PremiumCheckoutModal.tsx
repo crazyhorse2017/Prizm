@@ -1,54 +1,37 @@
 import { useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  ArrowRight,
-  Check,
-  Crown,
-  Lock,
-  ShieldCheck,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, Crown, Lock, ShieldCheck, X } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
-import { PLAN_CATALOG } from '../../utils/plans.ts';
+import { PLAN_CATALOG, PRODUCT_LIMITS, planChangeProblem } from '../../utils/plans.ts';
 import type { PlanTier } from '../../types/prizm.ts';
 import { CrownBadge } from './CrownBadge.tsx';
 
 export const CHECKOUT_REASON_LABELS: Record<string, string> = Object.freeze({
-  'sidebar-footer': 'Unlock higher limits, more AI credits, advanced token exports, and your public Gold Crown badge.',
-  'pro-export': 'Unlock code exports and swatch files for Adobe, Sketch and Procreate with Prizm Plus, or token JSON and the full bundle with Pro.',
-  'storage-limit': 'Storage quota reached. Upgrade to Prizm Plus (15 palettes / 50 colors) or Pro (50 palettes / 200 colors).',
-  'batch-export': 'Unlock batch library exports (.txt, SCSS, Tailwind, W3C JSON) with Prizm Pro.',
-  'profile-billing': 'Choose Prizm Plus or Prizm Pro and wear the Gold Crown badge next to your profile across Prizm.',
-  'ai-quota': 'Daily AI credit quota reached. Upgrade to Plus (1,000/day) or Pro (3,000/day).',
-  'ai-mood-quota': 'Daily mood synth limit reached. Upgrade to Plus (10/day) or Pro (Unlimited).',
-  'image-export': 'Unlock high-resolution lossless palette and gradient exports with Prizm Plus or Pro.',
+  'sidebar-footer': 'Higher limits, more AI credits, the paid exports and the Gold Crown.',
+  'pro-export': 'Design-app files come with Prizm Design; code and token files with Prizm Developer.',
+  'storage-limit': `Storage limit reached. Any paid plan saves ${PRODUCT_LIMITS.some.palettes} palettes and ${PRODUCT_LIMITS.some.colors} colors.`,
+  'batch-export': 'Library exports come with Prizm Developer or All of Prizm.',
+  'profile-billing': 'Pick the parts of Prizm you use. Every paid plan wears the Gold Crown.',
+  'ai-quota': `Daily AI credits used up. Any paid plan gives ${PRODUCT_LIMITS.some.aiCredits.toLocaleString('en-US')} a day, All of Prizm ${PRODUCT_LIMITS.all.aiCredits.toLocaleString('en-US')}.`,
+  'ai-mood-quota': 'Daily mood generations used up. All of Prizm makes them unlimited.',
+  'image-export': 'Print and design-app files come with Prizm Design.',
 });
 
-type IntervalTab = 'month' | 'year' | 'one_time';
+type IntervalTab = 'monthly' | 'yearly';
 
-const INTERVAL_OPTIONS: ReadonlyArray<{ id: IntervalTab; label: string; tag: string }> = [
-  { id: 'month', label: 'Monthly', tag: 'Up to 40% OFF 1st mo' },
-  { id: 'year', label: 'Yearly', tag: 'Save up to 25%' },
-  { id: 'one_time', label: 'Lifetime', tag: 'Pay Once Forever' },
+// The plans on sale, in the order people compare them. Color + Design is for people who use both.
+const PLAN_ROWS: ReadonlyArray<{ base: string; name: string; includes: string }> = [
+  { base: 'color', name: 'Color', includes: 'Higher limits for palettes, colors and Prizm AI' },
+  { base: 'design', name: 'Design', includes: 'Print and design-app files: PDF, ASE, ACO, Sketch, Procreate and more' },
+  { base: 'developer', name: 'Developer', includes: 'Code and token files, the bundle, 5 marketplace items a month' },
+  { base: 'color_design', name: 'Color + Design', includes: 'Both plans on one subscription' },
+  { base: 'all', name: 'All of Prizm', includes: 'Everything, with the highest limits and unlimited moods' },
 ];
 
-const PLUS_PLAN_BY_INTERVAL: Record<IntervalTab, PlanTier> = {
-  month: 'plus_monthly',
-  year: 'plus_yearly',
-  one_time: 'plus_lifetime',
-};
-
-const PRO_PLAN_BY_INTERVAL: Record<IntervalTab, PlanTier> = {
-  month: 'pro_monthly',
-  year: 'pro_yearly',
-  one_time: 'pro_lifetime',
-};
+const planId = (base: string, interval: IntervalTab) => `${base}_${interval}` as PlanTier;
 
 function formatDollars(cents: number): string {
-  const dollars = cents / 100;
-  return Number.isInteger(dollars) ? `$${dollars}` : `$${dollars.toFixed(2)}`;
+  return `$${(cents / 100).toFixed(2)}`;
 }
 
 export interface PremiumCheckoutModalProps {
@@ -56,41 +39,33 @@ export interface PremiumCheckoutModalProps {
   returnPath?: '/' | '/dev';
 }
 
-function getIntervalFromTier(tier?: PlanTier): IntervalTab {
-  if (!tier) return 'month';
-  if (tier.endsWith('_yearly')) return 'year';
-  if (tier.endsWith('_lifetime')) return 'one_time';
-  return 'month';
+function baseOf(tier?: PlanTier): string {
+  const row = PLAN_ROWS.find((r) => tier === planId(r.base, 'monthly') || tier === planId(r.base, 'yearly'));
+  return row ? row.base : 'all';
 }
 
 export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
-  const {
-    checkoutModal,
-    closeCheckoutModal,
-    user,
-    planTier,
-    requireAuth,
-    refreshSession,
-    showToast,
-  } = usePrizm();
+  const { checkoutModal, closeCheckoutModal, user, planTier, requireAuth, refreshSession, showToast } = usePrizm();
 
   const resolvedInitialTier = props.initialTier ?? checkoutModal?.initialTier;
   const resolvedReturnPath = props.returnPath ?? checkoutModal?.returnPath ?? '/';
 
   const [interval, setIntervalTab] = useState<IntervalTab>(() =>
-    getIntervalFromTier(resolvedInitialTier)
+    resolvedInitialTier?.endsWith('_yearly') ? 'yearly' : 'monthly'
   );
-  const [loadingPlan, setLoadingPlan] = useState<PlanTier | null>(null);
+  const [selected, setSelected] = useState<string>(() => baseOf(resolvedInitialTier));
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
 
   useEffect(() => {
-    if (checkoutModal?.open && resolvedInitialTier) {
-      setIntervalTab(getIntervalFromTier(resolvedInitialTier));
-    }
+    if (!checkoutModal?.open) return;
+    setSelected(baseOf(resolvedInitialTier));
+    setIntervalTab(resolvedInitialTier?.endsWith('_yearly') ? 'yearly' : 'monthly');
+    setError('');
   }, [checkoutModal?.open, resolvedInitialTier]);
 
   const handleClose = () => {
-    setLoadingPlan(null);
+    setLoading(false);
     setError('');
     closeCheckoutModal();
   };
@@ -109,48 +84,43 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
 
   if (!checkoutModal?.open) return null;
 
-  const plusPlanId = PLUS_PLAN_BY_INTERVAL[interval];
-  const proPlanId = PRO_PLAN_BY_INTERVAL[interval];
-  const plusPlan = PLAN_CATALOG[plusPlanId];
-  const proPlan = PLAN_CATALOG[proPlanId];
+  const lifetimeTier = user?.lifetimeTier || null;
+  // Signed-out visitors see every plan; the server checks the switch again at checkout.
+  const problemFor = (id: PlanTier) => (user ? planChangeProblem(planTier, id, lifetimeTier) : null);
+  const chosenId = planId(selected, interval);
+  const chosen = PLAN_CATALOG[chosenId];
+  const chosenProblem = problemFor(chosenId);
 
   const handleSignInRedirect = () => {
     handleClose();
-    requireAuth('Sign in or create a Prizm account to upgrade to Plus or Pro.');
+    requireAuth('Sign in or create a Prizm account to choose a plan.');
   };
 
-  const handleSelectPlan = async (targetPlanId: PlanTier) => {
+  const handleContinue = async () => {
     if (!user) {
       handleSignInRedirect();
       return;
     }
-
+    if (chosenProblem) return;
     setError('');
-    setLoadingPlan(targetPlanId);
-
+    setLoading(true);
     try {
-      const res = await apiClient.checkoutBilling({
-        planId: targetPlanId,
-        returnPath: resolvedReturnPath,
-      });
+      const res = await apiClient.checkoutBilling({ planId: chosenId, returnPath: resolvedReturnPath });
       if (!res.ok) {
-        setError(res.data?.error || 'Could not start Stripe Checkout session.');
+        setError(res.data?.error || 'Could not start checkout.');
         return;
       }
-
       if (res.data?.mode === 'stripe_redirect' && res.data?.checkoutUrl) {
         window.location.assign(res.data.checkoutUrl);
         return;
       }
-
       await refreshSession();
-      const targetDef = PLAN_CATALOG[targetPlanId];
-      showToast(`Activated ${targetDef.label}. Your Gold Crown is now live!`, 'success');
+      showToast(`Prizm ${chosen.badge} is active.`, 'success');
       handleClose();
     } catch {
-      setError('An unexpected error occurred while starting checkout.');
+      setError('Something went wrong starting checkout. Try again.');
     } finally {
-      setLoadingPlan(null);
+      setLoading(false);
     }
   };
 
@@ -159,69 +129,7 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
     checkoutModal?.reason ||
     CHECKOUT_REASON_LABELS['sidebar-footer'];
 
-  const renderPriceHeader = (plan: typeof plusPlan) => {
-    if (plan.billingInterval === 'month') {
-      return (
-        <div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold tabular-nums text-[var(--text)]">
-              {formatDollars(plan.firstMonthPriceCents)}
-            </span>
-            <span className="text-sm font-medium text-[var(--text-secondary)] line-through">
-              {formatDollars(plan.priceCents)}
-            </span>
-            <span className="text-xs font-medium text-[var(--text-secondary)]">first month</span>
-          </div>
-          <div className="text-xs text-[var(--text-secondary)] mt-1">
-            then <strong className="text-[var(--text)]">{formatDollars(plan.priceCents)}/mo</strong>, cancel anytime
-          </div>
-        </div>
-      );
-    }
-
-    if (plan.billingInterval === 'year') {
-      return (
-        <div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold tabular-nums text-[var(--text)]">
-              {formatDollars(plan.priceCents)}
-            </span>
-            <span className="text-sm font-medium text-[var(--text-secondary)] line-through">
-              {formatDollars(plan.baselineAnnualCents)}
-            </span>
-            <span className="text-xs font-medium text-[var(--text-secondary)]">/ year</span>
-          </div>
-          <div className="text-xs text-[var(--text-secondary)] mt-1">
-            Effective <strong className="text-[var(--text)]">{formatDollars(plan.effectiveMonthlyCents)}/mo</strong>, Save {formatDollars(plan.annualSavingsCents)}/yr
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div>
-        <div className="flex items-baseline gap-2">
-          <span className="text-3xl font-bold tabular-nums text-[var(--text)]">
-            {formatDollars(plan.priceCents)}
-          </span>
-          <span className="text-xs font-medium text-[var(--text-secondary)]">one-time payment</span>
-        </div>
-        <div className="text-xs text-[var(--text-secondary)] mt-1">
-          Pay once, own forever, Breaks even in {plan.breakEvenMonths} months
-        </div>
-      </div>
-    );
-  };
-
-  const renderDiscountPill = (plan: typeof plusPlan) => {
-    if (plan.billingInterval === 'month') {
-      return `${plan.discountPercent}% OFF 1ST MONTH`;
-    }
-    if (plan.billingInterval === 'year') {
-      return `${plan.discountPercent}% OFF, SAVE ${formatDollars(plan.annualSavingsCents)}/YR`;
-    }
-    return `14-MO BREAK-EVEN, LIFETIME`;
-  };
+  const per = interval === 'yearly' ? 'yr' : 'mo';
 
   return (
     <div
@@ -234,73 +142,55 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-5 sm:p-7"
+        className="relative w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-5 sm:p-7"
         style={{ overscrollBehavior: 'contain' }}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 pb-4 border-b border-[var(--border)]">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] shrink-0">
-              <Crown size={22} fill="currentColor" fillOpacity={0.22} />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 id="checkout-modal-title" className="text-lg sm:text-xl font-bold text-[var(--text)]">
-                  Upgrade your Prizm studio
-                </h2>
-                <CrownBadge label="Gold Crown Flex" size={12} />
-              </div>
-              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                {reasonDisplay}
-              </p>
-            </div>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="checkout-modal-title" className="text-lg sm:text-xl font-bold text-[var(--text)]">
+              Choose a plan
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)] mt-1">{reasonDisplay}</p>
           </div>
           <button
             type="button"
             onClick={handleClose}
             className="p-1.5 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-w-10 min-h-10 inline-flex items-center justify-center"
-            aria-label="Close checkout modal"
+            aria-label="Close"
           >
             <X size={18} />
           </button>
         </div>
 
-        {/* Billing Interval Toggle */}
-        <div className="mt-5 flex justify-center">
-          <div className="inline-grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[var(--panel)] w-full sm:w-auto">
-            {INTERVAL_OPTIONS.map((opt) => {
-              const active = interval === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setIntervalTab(opt.id)}
-                  className={`px-3.5 py-2 rounded-xl text-left sm:text-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
-                    active
-                      ? 'bg-[var(--surface)] border border-[var(--accent)] shadow-sm text-[var(--text)]'
-                      : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text)]'
-}`}>
-                  <div className="text-xs font-bold">{opt.label}</div>
-                  <div className="text-xs font-medium text-[var(--crown-gold)] mt-0.5">
-                    {opt.tag}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+        <div role="radiogroup" aria-label="Billing" className="mt-5 inline-grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[var(--panel)]">
+          {(['monthly', 'yearly'] as const).map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              role="radio"
+              aria-checked={interval === opt}
+              onClick={() => setIntervalTab(opt)}
+              className={`px-4 py-2 rounded-xl text-sm font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
+                interval === opt
+                  ? 'bg-[var(--surface)] border border-[var(--accent)] text-[var(--text)]'
+                  : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text)]'
+              }`}
+            >
+              {opt === 'monthly' ? 'Monthly' : 'Yearly, about 2 months free'}
+            </button>
+          ))}
         </div>
 
-        {/* Signed Out Prompt */}
         {!user && (
           <div className="mt-4 p-3.5 rounded-2xl bg-[var(--panel)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs text-[var(--text)]">
+            <div className="flex items-center gap-2.5 text-sm text-[var(--text)]">
               <AlertCircle size={18} className="text-[var(--crown-gold)] shrink-0" />
-              <span>Sign in or create a free Prizm account first so your subscription and Gold Crown attach to your profile.</span>
+              <span>Sign in first, so the plan attaches to your account.</span>
             </div>
             <button
               type="button"
               onClick={handleSignInRedirect}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium cursor-pointer shrink-0 min-h-10"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] text-sm font-medium cursor-pointer shrink-0 min-h-10"
             >
               <Lock size={13} />
               <span>Sign in</span>
@@ -308,157 +198,90 @@ export function PremiumCheckoutModal(props: PremiumCheckoutModalProps = {}) {
           </div>
         )}
 
-        {/* Side-by-Side Tier Cards: Prizm Plus & Prizm Pro */}
-        <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Prizm Plus Card */}
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 flex flex-col justify-between space-y-5">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-[var(--text)]">Prizm Plus</h3>
-                  <CrownBadge label={plusPlan.badge} size={11} />
-                </div>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
-                  {renderDiscountPill(plusPlan)}
+        <div role="radiogroup" aria-label="Plan" className="mt-4 space-y-2">
+          {PLAN_ROWS.map((row) => {
+            const id = planId(row.base, interval);
+            const plan = PLAN_CATALOG[id];
+            const current = planTier === id;
+            const active = selected === row.base;
+            const problem = active && !current ? problemFor(id) : null;
+            return (
+              <button
+                key={row.base}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setSelected(row.base)}
+                className={`w-full text-left flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  active ? 'border-[var(--accent)] bg-[var(--panel)]' : 'border-[var(--border)] hover:bg-[var(--panel)]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`mt-0.5 w-5 h-5 rounded-full border-2 shrink-0 inline-flex items-center justify-center ${
+                    active ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]' : 'border-[var(--border)]'
+                  }`}
+                >
+                  {active ? <Check size={12} strokeWidth={3} /> : null}
                 </span>
-              </div>
-
-              {renderPriceHeader(plusPlan)}
-
-              <ul className="space-y-2 text-xs text-[var(--text-secondary)] pt-2 border-t border-[var(--border)]">
-                <li className="flex items-center gap-2">
-                  <Check size={14} className="shrink-0 text-[var(--accent)]" />
-                  <span><strong className="text-[var(--text)]">15</strong> saved palettes &amp; <strong className="text-[var(--text)]">50</strong> saved colors</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check size={14} className="shrink-0 text-[var(--accent)]" />
-                  <span><strong className="text-[var(--text)]">1,000</strong> daily AI studio credits</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check size={14} className="shrink-0 text-[var(--accent)]" />
-                  <span><strong className="text-[var(--text)]">10</strong> free Mood syntheses / day</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check size={14} className="shrink-0 text-[var(--accent)]" />
-                  <span><strong className="text-[var(--text)]">Code exports</strong> (Sass, Less, Tailwind) &amp; <strong className="text-[var(--text)]">swatch files</strong> for Adobe, Sketch &amp; Procreate</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
-                  <span>Public <strong className="text-[var(--crown-gold)]">Gold Crown</strong> profile flex badge</span>
-                </li>
-              </ul>
-            </div>
-
-            <button
-              type="button"
-              disabled={loadingPlan !== null || planTier === plusPlanId}
-              onClick={() => handleSelectPlan(plusPlanId)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[var(--accent)] bg-[var(--surface)] hover:bg-[var(--accent-soft)] text-xs font-bold text-[var(--text)] transition-colors cursor-pointer disabled:opacity-50 min-h-10"
-            >
-              {loadingPlan === plusPlanId ? (
-                <span>Redirecting to Checkout...</span>
-              ) : planTier === plusPlanId ? (
-                <span>Current plan</span>
-              ) : (
-                <>
-                  <span>Continue with Plus</span>
-                  <ArrowRight size={14} />
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Prizm Pro Card */}
-          <div className="rounded-2xl border-2 border-[var(--crown-gold)]/70 bg-[var(--background)] p-5 flex flex-col justify-between space-y-5 relative shadow-lg">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-[var(--text)]">Prizm Pro</h3>
-                  <CrownBadge label={proPlan.badge} size={11} />
-                </div>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--crown-gold-soft)] text-[var(--crown-gold)] border border-[var(--crown-gold)]/30">
-                  {renderDiscountPill(proPlan)}
-                </span>
-              </div>
-
-              {renderPriceHeader(proPlan)}
-
-              <ul className="space-y-2 text-xs text-[var(--text-secondary)] pt-2 border-t border-[var(--border)]">
-                <li className="flex items-center gap-2">
-                  <Sparkles size={14} className="shrink-0 text-[var(--crown-gold)]" />
-                  <span><strong className="text-[var(--text)]">50</strong> saved palettes &amp; <strong className="text-[var(--text)]">200</strong> saved colors</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
-                  <span><strong className="text-[var(--text)]">3,000</strong> daily AI studio credits (3× Plus)</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
-                  <span><strong className="text-[var(--text)]">Unlimited</strong> Mood Synthesizer runs (0 credits)</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
-                  <span><strong className="text-[var(--text)]">All exports</strong>: every code format, token JSON &amp; the full bundle</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
-                  <span>
-                    Unlocks all{' '}
-                    <a
-                      href="/dev"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="font-medium text-[var(--accent)] underline decoration-[var(--accent)]/70 underline-offset-2 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-sm"
-                    >
-                      Developer tools
-                    </a>
+                <span className="flex-1 min-w-0">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="text-sm font-semibold text-[var(--text)]">
+                      {row.name}
+                      {current ? <span className="ml-2 text-xs font-normal text-[var(--text-secondary)]">Current plan</span> : null}
+                    </span>
+                    <span className="text-sm tabular-nums text-[var(--text)] shrink-0">
+                      {formatDollars(plan.priceCents)}
+                      <span className="text-[var(--text-secondary)]">/{per}</span>
+                    </span>
                   </span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check size={14} className="shrink-0 text-[var(--crown-gold)]" />
-                  <span>Public <strong className="text-[var(--crown-gold)]">Gold Pro crown</strong> profile flex badge</span>
-                </li>
-              </ul>
-            </div>
-
-            <button
-              type="button"
-              disabled={loadingPlan !== null || planTier === proPlanId}
-              onClick={() => handleSelectPlan(proPlanId)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer shadow-md disabled:opacity-50 min-h-10"
-            >
-              {loadingPlan === proPlanId ? (
-                <span>Redirecting to Checkout...</span>
-              ) : planTier === proPlanId ? (
-                <span>Current plan</span>
-              ) : (
-                <>
-                  <Crown size={14} fill="currentColor" fillOpacity={0.22} />
-                  <span>Continue with Pro</span>
-                  <ArrowRight size={14} />
-                </>
-              )}
-            </button>
-          </div>
+                  <span className="block text-sm text-[var(--text-secondary)] mt-0.5">{row.includes}</span>
+                  {problem ? <span className="block text-sm text-[var(--text)] mt-1">{problem}</span> : null}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
+        <p className="mt-4 text-sm text-[var(--text-secondary)]">
+          Every plan saves {PRODUCT_LIMITS.some.palettes} palettes and {PRODUCT_LIMITS.some.colors} colors, gives{' '}
+          {PRODUCT_LIMITS.some.aiCredits.toLocaleString('en-US')} AI credits a day and wears the Gold Crown{' '}
+          <CrownBadge label="Gold Crown" showLabel={false} size={11} />. All of Prizm raises those to {PRODUCT_LIMITS.all.palettes},{' '}
+          {PRODUCT_LIMITS.all.colors.toLocaleString('en-US')} and {PRODUCT_LIMITS.all.aiCredits.toLocaleString('en-US')}.
+        </p>
+
         {error && (
-          <div className="mt-4 p-3 rounded-xl bg-prizm-status-danger/10 border border-prizm-status-danger/30 text-xs prizm-status-danger flex items-center gap-2">
+          <div role="alert" className="mt-4 p-3 rounded-xl bg-prizm-status-danger/10 border border-prizm-status-danger/30 text-sm prizm-status-danger flex items-center gap-2">
             <AlertCircle size={15} className="shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Stripe Security Note */}
-        <div className="mt-5 pt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-          <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={loading || Boolean(chosenProblem) || planTier === chosenId}
+          onClick={handleContinue}
+          className="mt-5 w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-11"
+        >
+          {loading ? (
+            <span>Opening checkout…</span>
+          ) : (
+            <>
+              <Crown size={15} fill="currentColor" fillOpacity={0.22} />
+              <span>
+                {user ? `Continue to payment, ${formatDollars(chosen.priceCents)}/${per}` : 'Sign in to continue'}
+              </span>
+              <ArrowRight size={15} />
+            </>
+          )}
+        </button>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--text-secondary)]">
+          <span className="inline-flex items-center gap-2">
             <ShieldCheck size={15} className="text-[var(--accent)] shrink-0" />
-            <span>
-              Secured by <strong className="text-[var(--text)]">Stripe checkout</strong>, Card, Apple Pay, Google Pay, Link &amp; Cash App Pay supported
-            </span>
-          </div>
-          <span>Cancel recurring plans anytime from Profile Studio</span>
+            Paid through Stripe checkout
+          </span>
+          <span>Cancel anytime from your profile</span>
         </div>
       </div>
     </div>

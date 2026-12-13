@@ -54,10 +54,11 @@ const PRODUCTS: ReadonlyArray<{
   },
 ];
 
-const PLANS: ReadonlyArray<{ name: string; plan: PlanDefinition }> = [
+// The cheapest single plan stands for all three; the pricing page compares them.
+const PLANS: ReadonlyArray<{ name: string; plan: PlanDefinition; from?: boolean }> = [
   { name: 'Free', plan: PLAN_CATALOG.free },
-  { name: 'Plus', plan: PLAN_CATALOG.plus_monthly },
-  { name: 'Pro', plan: PLAN_CATALOG.pro_monthly },
+  { name: 'Color, Design or Developer', plan: PLAN_CATALOG.color_monthly, from: true },
+  { name: 'All of Prizm', plan: PLAN_CATALOG.all_monthly },
 ];
 
 const monthly = (cents: number) => (cents === 0 ? '$0' : `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`);
@@ -149,10 +150,11 @@ export function HomePage() {
               </a>
             </div>
             <ul className="hm-plans__list">
-              {PLANS.map(({ name, plan }) => (
+              {PLANS.map(({ name, plan, from }) => (
                 <li key={name}>
                   <h3>{name}</h3>
                   <p className="hm-plans__price">
+                    {from ? <span>from </span> : null}
                     {monthly(plan.priceCents)}
                     {plan.priceCents ? <span>/mo</span> : null}
                   </p>

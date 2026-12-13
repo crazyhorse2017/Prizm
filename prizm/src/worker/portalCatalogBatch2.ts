@@ -2505,7 +2505,7 @@ try {
 }`,
       "README.md": `# Prizm Export CLI
 
-Converts \`.prizm\` project files (saved from the Prizm desktop app) into files your code and tools can use.
+Converts \`.prizm\` project files (saved from Prizm) into files your code and tools can use.
 
 \`\`\`sh
 node bin/prizm-export.mjs brand.prizm                           # CSS to the terminal

@@ -2,7 +2,7 @@
 
 > Prizm (https://prizmstudios.app) is a free, browser-based color studio. People use it to explore any color, build palettes and gradients, check WCAG contrast, pick colors from images, edit photos, export CSS, and share work with a community. Everything runs in the browser; uploaded images stay on the user's device.
 
-Most tools work without an account. Signing in is only needed to save palettes, post to the Community Feed, send messages, or use account features. Paid Plus and Pro plans raise limits (saved palettes, daily AI credits, export formats).
+Most tools work without an account. Signing in is only needed to save palettes, post to the Community Feed, send messages, or use account features. Paid plans (Color, Design, Developer and All of Prizm) raise limits (saved palettes, daily AI credits, export formats).
 
 ## Explore and learn
 
@@ -31,7 +31,7 @@ Most tools work without an account. Signing in is only needed to save palettes, 
 - [About Us](https://prizmstudios.app/about): Who builds Prizm Studios, how it started, and what's ahead.
 - [Privacy Policy](https://prizmstudios.app/privacy): What Prizm collects, which services help run it, and your choices.
 - [Terms of Service](https://prizmstudios.app/terms): Rules for accounts, content, paid plans and Developer Portal licenses.
-- [Pricing](https://prizmstudios.app/pricing): Free, Plus and Pro plans, marketplace items, cancelling and refunds.
+- [Pricing](https://prizmstudios.app/pricing): Free, Color, Design, Developer and All of Prizm plans, marketplace items, cancelling and refunds.
 - [Questions](https://prizmstudios.app/faq): Short answers about accounts, plans, the marketplace and your data.
 - [Credits](https://prizmstudios.app/credits): Open-source code, fonts and services Prizm is built with.
 

@@ -6,6 +6,8 @@ import type {
   CustomBadgeId,
   ExportFormat,
   PlanTier,
+  PrizmProduct,
+  ProductAccess,
   TierEntitlements,
   TierGroup,
   UserAssignedBadge,
@@ -28,17 +30,28 @@ export const ADMIN_PERMISSION_KEYS: readonly AdminPermissionKey[] = [
 
 // Free: the basics plus the social images and wallpapers (Palette Maker's export dialog gives those away too).
 const FREE_EXPORT_FORMATS = new Set(['png', 'css', 'svg', 'social', 'story', 'wallpaper', 'desktop']);
-// Plus: other stylesheet languages, print files and the design-app swatch files.
-const PLUS_EXPORT_FORMATS = new Set(['scss', 'tailwind', 'less', 'stylus', 'tailwind3', 'cssinjs', 'cssmodules', 'ase', 'aco', 'sketch', 'procreate', 'pdf', 'eps', 'html', 'gpl', 'paintnet', 'jascpal', 'soc', 'corel']);
-// Pro: token and platform formats, plain text and the full bundle.
-const PRO_ONLY_EXPORT_FORMATS = new Set(['json', 'txt', 'bundle', 'styledictionary', 'tokensstudio', 'plainjson', 'csv', 'android', 'compose', 'swiftui', 'flutter']);
+// Every other format belongs to one product: print files and design-app palettes to Design, code and tokens to Developer.
+const DESIGN_EXPORT_FORMATS = new Set(['pdf', 'eps', 'html', 'ase', 'aco', 'sketch', 'procreate', 'gpl', 'paintnet', 'jascpal', 'soc', 'corel']);
+const DEVELOPER_EXPORT_FORMATS = new Set(['scss', 'less', 'stylus', 'tailwind', 'tailwind3', 'cssinjs', 'cssmodules', 'json', 'txt', 'styledictionary', 'tokensstudio', 'plainjson', 'csv', 'android', 'compose', 'swiftui', 'flutter', 'bundle']);
+// Old Plus included these code formats; Plus and Premium customers keep them (grandfathered).
+const LEGACY_PLUS_EXPORT_FORMATS = new Set(['scss', 'less', 'stylus', 'tailwind', 'tailwind3', 'cssinjs', 'cssmodules']);
 
-/** The lowest paid plan that unlocks an export format, or null when it's free. */
-export function exportFormatPlan(format: string): 'plus' | 'pro' | null {
+/** The product that unlocks an export format, or null when it's free. */
+export function exportFormatProduct(format: string): 'design' | 'developer' | null {
   const id = format.trim().toLowerCase();
   if (FREE_EXPORT_FORMATS.has(id)) return null;
-  return PLUS_EXPORT_FORMATS.has(id) ? 'plus' : 'pro';
+  return DESIGN_EXPORT_FORMATS.has(id) ? 'design' : 'developer';
 }
+
+export const PRODUCTS: readonly PrizmProduct[] = ['color', 'design', 'developer'];
+export const PRODUCT_LABELS: Record<PrizmProduct, string> = { color: 'Color', design: 'Design', developer: 'Developer' };
+
+// Shared limits (owner, 2026-12-12): any one product plan raises them, All of Prizm raises them most.
+export const PRODUCT_LIMITS = {
+  free: { palettes: 10, colors: 25, aiCredits: 300 },
+  some: { palettes: 100, colors: 250, aiCredits: 1500 },
+  all: { palettes: 250, colors: 1000, aiCredits: 3000 },
+};
 
 const RECURRING_TIERS = new Set<string>([
   'plus_monthly',
@@ -46,7 +59,31 @@ const RECURRING_TIERS = new Set<string>([
   'pro_monthly',
   'pro_yearly',
   'premium_monthly',
+  'color_monthly',
+  'color_yearly',
+  'design_monthly',
+  'design_yearly',
+  'developer_monthly',
+  'developer_yearly',
+  'color_design_monthly',
+  'color_design_yearly',
+  'all_monthly',
+  'all_yearly',
 ]);
+
+/** The plans sold today: one subscription per account, covering one product, Color + Design, or all three. */
+export const PRODUCT_PLAN_IDS: readonly PlanTier[] = [
+  'color_monthly',
+  'color_yearly',
+  'design_monthly',
+  'design_yearly',
+  'developer_monthly',
+  'developer_yearly',
+  'color_design_monthly',
+  'color_design_yearly',
+  'all_monthly',
+  'all_yearly',
+];
 
 const LIFETIME_TIERS = new Set<string>([
   'plus_lifetime',
@@ -81,6 +118,45 @@ export interface PlanDefinition {
   allowDeveloperPortal: boolean;
   unlimited: boolean;
   description: string;
+  /** Products this plan includes. Legacy Plus maps to Color + Design; Pro and Premium to all three (grandfathered). */
+  products: readonly PrizmProduct[];
+  legacyPlusFormats?: boolean;
+}
+
+// A plan sold today. Stripe prices are made at checkout from priceCents (no Price ids to keep in sync).
+function productPlan(id: PlanTier, name: string, products: PrizmProduct[], interval: 'month' | 'year', priceCents: number, monthlyCents: number): PlanDefinition {
+  const all = products.length === 3;
+  const limits = all ? PRODUCT_LIMITS.all : PRODUCT_LIMITS.some;
+  const yearly = interval === 'year';
+  return Object.freeze({
+    id,
+    tierGroup: (all ? 'pro' : 'plus') as TierGroup,
+    label: `${name} ${yearly ? 'Yearly' : 'Monthly'}`,
+    badge: name,
+    stripeProductId: null,
+    stripePriceId: null,
+    stripeCouponId: null,
+    priceCents,
+    firstMonthPriceCents: priceCents,
+    effectiveMonthlyCents: yearly ? Math.round(priceCents / 12) : priceCents,
+    baselineAnnualCents: monthlyCents * 12,
+    annualSavingsCents: yearly ? monthlyCents * 12 - priceCents : 0,
+    discountPercent: 0,
+    breakEvenMonths: null,
+    billingInterval: interval as BillingInterval,
+    maxSavedPalettes: limits.palettes,
+    maxSavedColors: limits.colors,
+    dailyAiCredits: limits.aiCredits,
+    dailyFreeMoodUses: 3,
+    unlimitedMoodUses: all,
+    allowProExports: true,
+    allowFullBundleExports: products.includes('developer'),
+    allowVault: true,
+    allowDeveloperPortal: products.includes('developer'),
+    unlimited: false,
+    description: `${name}: ${products.map((p) => PRODUCT_LABELS[p]).join(', ')}.`,
+    products,
+  });
 }
 
 export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> = Object.freeze({
@@ -100,8 +176,8 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     discountPercent: 0,
     breakEvenMonths: null,
     billingInterval: 'none' as BillingInterval,
-    maxSavedPalettes: 3,
-    maxSavedColors: 7,
+    maxSavedPalettes: 10,
+    maxSavedColors: 25,
     dailyAiCredits: 300,
     dailyFreeMoodUses: 3,
     unlimitedMoodUses: false,
@@ -111,7 +187,8 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     allowDeveloperPortal: false,
     unlimited: false,
     description:
-      'Free tier with 3 saved palettes, 7 saved colors, 300 daily AI credits, 3 daily mood generations, and PNG/CSS exports.',
+      'Free tier with 10 saved palettes, 25 saved colors, 300 daily AI credits, 3 daily mood generations, and PNG/CSS exports.',
+    products: [] as PrizmProduct[],
   }),
   plus_monthly: Object.freeze({
     id: 'plus_monthly' as PlanTier,
@@ -141,6 +218,8 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     unlimited: false,
     description:
       '$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, Sass, Less, Stylus, Tailwind and CSS-in-JS exports plus Adobe, Sketch, Procreate and PDF swatch files, and Gold Crown badge.',
+    products: ['color', 'design'] as PrizmProduct[],
+    legacyPlusFormats: true,
   }),
   plus_yearly: Object.freeze({
     id: 'plus_yearly' as PlanTier,
@@ -170,6 +249,8 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     unlimited: false,
     description:
       '$45.00/yr ($3.75/mo effective — 25% off, save $15/yr) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, Sass, Less, Stylus, Tailwind and CSS-in-JS exports plus Adobe, Sketch, Procreate and PDF swatch files, and Gold Crown badge.',
+    products: ['color', 'design'] as PrizmProduct[],
+    legacyPlusFormats: true,
   }),
   plus_lifetime: Object.freeze({
     id: 'plus_lifetime' as PlanTier,
@@ -199,6 +280,8 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     unlimited: false,
     description:
       '$70.00 one-time unlock (pays for itself in 14 months) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, 10 daily moods, Sass, Less, Stylus, Tailwind and CSS-in-JS exports plus Adobe, Sketch, Procreate and PDF swatch files, and Gold Crown badge.',
+    products: ['color', 'design'] as PrizmProduct[],
+    legacyPlusFormats: true,
   }),
   pro_monthly: Object.freeze({
     id: 'pro_monthly' as PlanTier,
@@ -228,6 +311,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     unlimited: false,
     description:
       '$10.00/mo ($6.00 first month — 40% off) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports (every code format, design token JSON, swatch files and the full bundle), Developer Tools, and Gold Crown badge.',
+    products: ['color', 'design', 'developer'] as PrizmProduct[],
   }),
   pro_yearly: Object.freeze({
     id: 'pro_yearly' as PlanTier,
@@ -257,6 +341,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     unlimited: false,
     description:
       '$99.00/yr ($8.25/mo effective — 17.5% off, save $21/yr) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, Developer Tools, and Gold Crown badge.',
+    products: ['color', 'design', 'developer'] as PrizmProduct[],
   }),
   pro_lifetime: Object.freeze({
     id: 'pro_lifetime' as PlanTier,
@@ -286,6 +371,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     unlimited: false,
     description:
       '$140.00 one-time unlock (pays for itself in 14 months) with 50 saved palettes, 200 saved colors, 3,000 daily AI credits, unlimited moods, all exports, Developer Tools, and Gold Crown badge.',
+    products: ['color', 'design', 'developer'] as PrizmProduct[],
   }),
   premium_monthly: Object.freeze({
     id: 'premium_monthly' as PlanTier,
@@ -315,6 +401,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     unlimited: false,
     description:
       '$5.00/mo ($4.00 first month — 20% off) with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',
+    products: ['color', 'design', 'developer'] as PrizmProduct[],
   }),
   premium_lifetime: Object.freeze({
     id: 'premium_lifetime' as PlanTier,
@@ -344,7 +431,19 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     unlimited: false,
     description:
       '$40.00 one-time unlock with 15 saved palettes, 50 saved colors, 1,000 daily AI credits, unlimited moods, Vault access, and all export formats.',
+    products: ['color', 'design', 'developer'] as PrizmProduct[],
   }),
+  color_monthly: productPlan('color_monthly', 'Color', ['color'], 'month', 499, 499),
+  color_yearly: productPlan('color_yearly', 'Color', ['color'], 'year', 4999, 499),
+  design_monthly: productPlan('design_monthly', 'Design', ['design'], 'month', 799, 799),
+  design_yearly: productPlan('design_yearly', 'Design', ['design'], 'year', 7999, 799),
+  developer_monthly: productPlan('developer_monthly', 'Developer', ['developer'], 'month', 1399, 1399),
+  developer_yearly: productPlan('developer_yearly', 'Developer', ['developer'], 'year', 13999, 1399),
+  // Color and Design together cost the same as buying both; it exists so one subscription can hold two products.
+  color_design_monthly: productPlan('color_design_monthly', 'Color + Design', ['color', 'design'], 'month', 1298, 1298),
+  color_design_yearly: productPlan('color_design_yearly', 'Color + Design', ['color', 'design'], 'year', 12998, 1298),
+  all_monthly: productPlan('all_monthly', 'All of Prizm', ['color', 'design', 'developer'], 'month', 1899, 1899),
+  all_yearly: productPlan('all_yearly', 'All of Prizm', ['color', 'design', 'developer'], 'year', 18999, 1899),
   owner: Object.freeze({
     id: 'owner' as PlanTier,
     tierGroup: 'owner' as TierGroup,
@@ -373,6 +472,7 @@ export const PLAN_CATALOG: Readonly<Record<PlanTier, Readonly<PlanDefinition>>> 
     unlimited: true,
     description:
       'Owner access with unlimited palettes, colors, AI credits, moods, Vault access, and all export formats.',
+    products: ['color', 'design', 'developer'] as PrizmProduct[],
   }),
 });
 
@@ -519,7 +619,8 @@ export function resolveEffectiveTier(
     return rawTier as PlanTier;
   }
   if (RECURRING_TIERS.has(rawTier)) {
-    return isExpired(userRow.premium_expires_at, nowIso) ? 'free' : (rawTier as PlanTier);
+    if (!isExpired(userRow.premium_expires_at, nowIso)) return rawTier as PlanTier;
+    return (lifetimeTierOf(userRow) as PlanTier | null) || 'free';
   }
 
   return 'free';
@@ -528,7 +629,139 @@ export function resolveEffectiveTier(
 /**
  * Return exact entitlement quotas for a resolved tier, safely falling back to 'free'.
  */
+type BaseEntitlements = {
+  tier: PlanTier;
+  tierGroup: TierGroup;
+  label: string;
+  badge: string;
+  maxSavedPalettes: number;
+  maxSavedColors: number;
+  dailyAiCredits: number;
+  dailyFreeMoodUses: number;
+  unlimitedMoodUses: boolean;
+  allowProExports: boolean;
+  allowFullBundleExports: boolean;
+  allowVault: boolean;
+  allowDeveloperPortal: boolean;
+  unlimited: boolean;
+};
+
+/**
+ * Return exact entitlement quotas for a resolved tier, with the products it covers. Staff and
+ * moderators hold all three products. Limits never drop below the product table, so the free tier
+ * and every grandfathered plan get at least what the new plans give.
+ */
 export function getTierEntitlements(
+  tier?: string | PlanTier,
+  options?: { isAdmin?: boolean; adminRole?: string | null; lifetimeTier?: string | null }
+): BaseEntitlements & { products: ProductAccess; legacyPlusFormats: boolean } {
+  let base = baseTierEntitlements(tier, options);
+  const plan = (PLAN_CATALOG as Record<string, PlanDefinition>)[base.tier] || PLAN_CATALOG.free;
+  const staff = base.unlimited || base.tierGroup === 'owner' || options?.adminRole === 'moderator';
+  const owned = new Set<PrizmProduct>(staff ? PRODUCTS : plan.products);
+  let legacyPlusFormats = Boolean(plan.legacyPlusFormats);
+  // A lifetime purchase kept underneath a newer subscription still counts (grandfathered).
+  const kept = options?.lifetimeTier && LIFETIME_TIERS.has(options.lifetimeTier) && options.lifetimeTier !== base.tier
+    ? (PLAN_CATALOG as Record<string, PlanDefinition>)[options.lifetimeTier]
+    : null;
+  if (kept) {
+    kept.products.forEach((p) => owned.add(p));
+    legacyPlusFormats = legacyPlusFormats || Boolean(kept.legacyPlusFormats);
+    base = {
+      ...base,
+      maxSavedPalettes: Math.max(base.maxSavedPalettes, kept.maxSavedPalettes),
+      maxSavedColors: Math.max(base.maxSavedColors, kept.maxSavedColors),
+      dailyAiCredits: Math.max(base.dailyAiCredits, kept.dailyAiCredits),
+      dailyFreeMoodUses: Math.max(base.dailyFreeMoodUses, kept.dailyFreeMoodUses),
+      unlimitedMoodUses: base.unlimitedMoodUses || kept.unlimitedMoodUses,
+      allowVault: base.allowVault || kept.allowVault,
+    };
+  }
+  const products: ProductAccess = { color: owned.has('color'), design: owned.has('design'), developer: owned.has('developer') };
+  const all = owned.size === 3;
+  const limits = all ? PRODUCT_LIMITS.all : owned.size ? PRODUCT_LIMITS.some : PRODUCT_LIMITS.free;
+  return {
+    ...base,
+    maxSavedPalettes: Math.max(base.maxSavedPalettes, limits.palettes),
+    maxSavedColors: Math.max(base.maxSavedColors, limits.colors),
+    dailyAiCredits: Math.max(base.dailyAiCredits, limits.aiCredits),
+    unlimitedMoodUses: base.unlimitedMoodUses || all,
+    dailyFreeMoodUses: base.unlimitedMoodUses || all ? Infinity : base.dailyFreeMoodUses,
+    allowFullBundleExports: base.allowFullBundleExports || products.developer,
+    allowDeveloperPortal: base.allowDeveloperPortal || products.developer,
+    products,
+    legacyPlusFormats,
+  };
+}
+
+/** The lifetime plan an account bought before taking a newer subscription (stored in the internal _billing blob). */
+export function lifetimeTierOf(userRow: any): string | null {
+  try {
+    const prefs = typeof userRow?.preferences_json === 'string' ? JSON.parse(userRow.preferences_json) : null;
+    const kept = prefs?._billing?.lifetimeTier;
+    return typeof kept === 'string' && LIFETIME_TIERS.has(kept) ? kept : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Why an account can't switch to a plan, or null when it can. One subscription per account: a new
+ * plan replaces the current one, so it must keep every product the current subscription has. A
+ * lifetime purchase is kept underneath, so a plan it already covers is pointless.
+ */
+export function planChangeProblem(currentTier: string, target: string, lifetimeTier?: string | null): string | null {
+  if (!(PRODUCT_PLAN_IDS as readonly string[]).includes(target)) return 'That plan is not sold.';
+  if (currentTier === 'owner') return 'The owner account already has everything.';
+  if (currentTier === target) return 'You already have this plan.';
+  const want = (PLAN_CATALOG as Record<string, PlanDefinition>)[target].products;
+  const lifetime = LIFETIME_TIERS.has(currentTier) ? currentTier : lifetimeTier && LIFETIME_TIERS.has(lifetimeTier) ? lifetimeTier : null;
+  const forLife = lifetime ? (PLAN_CATALOG as Record<string, PlanDefinition>)[lifetime].products : [];
+  if (want.every((p) => forLife.includes(p))) return 'Your lifetime purchase already includes this.';
+  if (RECURRING_TIERS.has(currentTier)) {
+    const have = (PLAN_CATALOG as Record<string, PlanDefinition>)[currentTier]?.products || [];
+    const lost = have.filter((p) => !want.includes(p) && !forLife.includes(p));
+    if (lost.length) {
+      return `This would replace your current plan and remove ${lost.map((p) => PRODUCT_LABELS[p]).join(' and ')}. Pick a plan that includes it, or cancel first.`;
+    }
+  }
+  return null;
+}
+
+/**
+ * The next step up for the shared limits, for upgrade prompts: any plan from free, All of Prizm from
+ * one or two products, nothing once the account has all three or is unlimited.
+ */
+export function nextLimitStep(entitlements: Partial<TierEntitlements> | null | undefined): {
+  tier: PlanTier;
+  name: string;
+  palettes: number;
+  colors: number;
+  aiCredits: number;
+} | null {
+  if (!entitlements || entitlements.unlimited || entitlements.tierGroup === 'owner') return null;
+  const owned = PRODUCTS.filter((p) => hasProduct(entitlements, p)).length;
+  if (owned === 3) return null;
+  const step = owned === 0 ? PRODUCT_LIMITS.some : PRODUCT_LIMITS.all;
+  return {
+    tier: owned === 0 ? 'color_monthly' : 'all_monthly',
+    name: owned === 0 ? 'any paid plan' : 'All of Prizm',
+    palettes: step.palettes,
+    colors: step.colors,
+    aiCredits: step.aiCredits,
+  };
+}
+
+/** True when the account can use a product's paid features. */
+export function hasProduct(entitlements: Partial<TierEntitlements> | null | undefined, product: PrizmProduct): boolean {
+  if (!entitlements) return false;
+  if (entitlements.unlimited || entitlements.tierGroup === 'owner') return true;
+  if (entitlements.products) return Boolean(entitlements.products[product]);
+  // Entitlements cached before the product plans: Pro meant everything.
+  return entitlements.tierGroup === 'pro';
+}
+
+function baseTierEntitlements(
   tier?: string | PlanTier,
   options?: { isAdmin?: boolean; adminRole?: string | null }
 ): {
@@ -651,17 +884,11 @@ export function getTierEntitlements(
 }
 
 /**
- * Determine whether entitlements grant Pro-level feature access (Pro/Legacy/Moderator/Admin/Owner).
- * Paid Plus tiers keep Gold Crown display (`isPro` / `badge: 'Plus'`) without Pro feature access.
+ * Pro-level access: every product (All of Prizm, grandfathered Pro and Premium, moderators, staff).
+ * Gates that belong to one product use hasProduct instead.
  */
 export function hasProAccess(entitlements?: Partial<TierEntitlements> | null): boolean {
-  return Boolean(
-    entitlements &&
-      (entitlements.tierGroup === 'pro' ||
-        entitlements.tierGroup === 'owner' ||
-        entitlements.unlimited ||
-        entitlements.allowDeveloperPortal)
-  );
+  return PRODUCTS.every((p) => hasProduct(entitlements, p));
 }
 
 /**
@@ -682,6 +909,7 @@ export function getEffectivePlanLabel(
     return 'Admin Unlimited';
   }
   if (role === 'moderator' || options?.isModerator) return 'Moderator Pro';
+  if (PRODUCT_PLAN_IDS.includes(plan.id)) return plan.badge;
   if (plan.tierGroup === 'pro') return 'Pro';
   if (plan.tierGroup === 'plus') return 'Plus';
   return 'Free';
@@ -742,7 +970,7 @@ export function resolveUserIdentitySummary(
   const isCoOwner = !isOwner && adminRole === 'co_owner';
   const isAdmin = !isOwner && (adminRole === 'admin' || isCoOwner);
   const isModerator = !isOwner && adminRole === 'moderator';
-  const entitlements = getTierEntitlements(effectiveTier, { isAdmin, adminRole });
+  const entitlements = getTierEntitlements(effectiveTier, { isAdmin, adminRole, lifetimeTier: lifetimeTierOf(userLike) });
   const effectivePlanLabel = getEffectivePlanLabel(effectiveTier, {
     isOwner,
     isAdmin,
@@ -781,27 +1009,21 @@ export function resolveUserIdentitySummary(
 }
 
 /**
- * Determine whether the given tier permits exporting in the requested format.
- * Free: png, css, svg, the Instagram images and the wallpapers
- * Plus: adds the other stylesheet languages, print files (pdf, eps, html) and every design-app palette
- * Pro, Moderator & Owner/Admin: everything, adding token, platform and plain-text formats and the bundle
+ * Whether the tier may export a format. Free formats are open to everyone; the rest need the product
+ * they belong to (print and design-app files: Design; code, tokens and the bundle: Developer). Legacy
+ * Plus and Premium keep the Plus code formats they paid for.
  */
 export function canUseExportFormat(
   tier: string | PlanTier,
   format: string | ExportFormat,
-  options?: { isAdmin?: boolean; adminRole?: string | null }
+  options?: { isAdmin?: boolean; adminRole?: string | null; lifetimeTier?: string | null }
 ): boolean {
   const normalized = typeof format === 'string' ? format.trim().toLowerCase() : '';
   if (!normalized) return false;
   if (FREE_EXPORT_FORMATS.has(normalized)) return true;
-
   const ent = getTierEntitlements(tier, options);
-  if (PLUS_EXPORT_FORMATS.has(normalized)) {
-    return Boolean(ent.allowProExports);
-  }
-  if (PRO_ONLY_EXPORT_FORMATS.has(normalized)) {
-    return Boolean(ent.allowFullBundleExports);
-  }
+  if (DESIGN_EXPORT_FORMATS.has(normalized)) return ent.products.design;
+  if (DEVELOPER_EXPORT_FORMATS.has(normalized)) return ent.products.developer || (ent.legacyPlusFormats && LEGACY_PLUS_EXPORT_FORMATS.has(normalized));
   return false;
 }
 

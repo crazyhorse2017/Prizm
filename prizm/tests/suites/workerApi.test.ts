@@ -2874,7 +2874,7 @@ export function register(test: any, assert: any): void {
     assert.ok(body3.recentPicks.length >= 2);
   });
 
-  test('Storage caps (7 colors / 3 palettes on Free), Pro upgrade (50/15), cancel downgrade, and owner tamper rejection', async () => {
+  test('Storage caps (25 colors / 10 palettes on Free), Color plan upgrade (250/100), cancel downgrade, and owner tamper rejection', async () => {
     const db = createMockD1();
     const env = {
       DB: db,
@@ -2911,9 +2911,9 @@ export function register(test: any, assert: any): void {
     });
     const authHeader = `Bearer ${rawToken}`;
 
-    // Free user saves 7 colors (succeeds)
-    const testHexes = ['#111111', '#222222', '#333333', '#444444', '#555555', '#666666', '#777777', '#888888'];
-    for (let i = 0; i < 7; i++) {
+    // Free user saves 25 colors (succeeds)
+    const testHexes = Array.from({ length: 26 }, (_, i) => `#${(0x101010 + i * 0x050505).toString(16).toUpperCase()}`);
+    for (let i = 0; i < 25; i++) {
       const colRes = await handleApiRequest(
         new Request('https://prizm.example/api/saved/colors', {
           method: 'POST',
@@ -2925,12 +2925,12 @@ export function register(test: any, assert: any): void {
       assert.equal(colRes.status, 201);
     }
 
-    // 8th color returns 403 STORAGE_LIMIT_REACHED
+    // 26th color returns 403 STORAGE_LIMIT_REACHED
     const col8Res = await handleApiRequest(
       new Request('https://prizm.example/api/saved/colors', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: authHeader },
-        body: JSON.stringify({ hex: testHexes[7] }),
+        body: JSON.stringify({ hex: testHexes[25] }),
       }),
       env
     );
@@ -2938,8 +2938,8 @@ export function register(test: any, assert: any): void {
     const col8Body = await col8Res.json();
     assert.equal(col8Body.code, 'STORAGE_LIMIT_REACHED');
 
-    // Free user saves 3 palettes (succeeds)
-    for (let i = 1; i <= 3; i++) {
+    // Free user saves 10 palettes (succeeds)
+    for (let i = 1; i <= 10; i++) {
       const palRes = await handleApiRequest(
         new Request('https://prizm.example/api/saved/palettes', {
           method: 'POST',
@@ -2951,19 +2951,19 @@ export function register(test: any, assert: any): void {
       assert.equal(palRes.status, 201);
     }
 
-    // 4th palette returns 403 STORAGE_LIMIT_REACHED
+    // 11th palette returns 403 STORAGE_LIMIT_REACHED
     const pal4Res = await handleApiRequest(
       new Request('https://prizm.example/api/saved/palettes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: authHeader },
-        body: JSON.stringify({ name: 'Palette 4', colors: ['#123456', '#654321'] }),
+        body: JSON.stringify({ name: 'Palette 11', colors: ['#123456', '#654321'] }),
       }),
       env
     );
     assert.equal(pal4Res.status, 403);
     assert.equal((await pal4Res.json()).code, 'STORAGE_LIMIT_REACHED');
 
-    // Feed post save also blocks 4th palette
+    // Feed post save also blocks the 11th palette
     const postRes = await handleApiRequest(
       new Request('https://prizm.example/api/posts', {
         method: 'POST',
@@ -2999,13 +2999,13 @@ export function register(test: any, assert: any): void {
     assert.equal(badOwnerCheckout.status, 403);
     assert.equal((await badOwnerCheckout.json()).code, 'OWNER_PLAN_RESTRICTED');
 
-    // Upgrade via POST /api/billing/checkout (planId: 'premium_monthly', saveCard: true)
+    // Upgrade via POST /api/billing/checkout (planId: 'color_monthly', saveCard: true)
     const checkoutRes = await handleApiRequest(
       new Request('https://prizm.example/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: authHeader },
         body: JSON.stringify({
-          planId: 'premium_monthly',
+          planId: 'color_monthly',
           methodType: 'card',
           card: {
             cardNumber: '4242 4242 4242 1234',
@@ -3021,9 +3021,9 @@ export function register(test: any, assert: any): void {
     );
     assert.equal(checkoutRes.status, 200);
     const checkoutBody = await checkoutRes.json();
-    assert.equal(checkoutBody.tier, 'premium_monthly');
-    assert.equal(checkoutBody.entitlements.maxSavedColors, 50);
-    assert.equal(checkoutBody.entitlements.maxSavedPalettes, 15);
+    assert.equal(checkoutBody.tier, 'color_monthly');
+    assert.equal(checkoutBody.entitlements.maxSavedColors, 250);
+    assert.equal(checkoutBody.entitlements.maxSavedPalettes, 100);
 
     // Verify ZERO PAN/CVV stored in saved_payment_methods!
     assert.equal(db._store.saved_payment_methods.length, 1);
@@ -3033,12 +3033,12 @@ export function register(test: any, assert: any): void {
     assert.equal(savedCard.cvv, undefined);
     assert.equal(savedCard.cardNumber, undefined);
 
-    // Now 8th color and 4th palette succeed!
+    // Now the 26th color and 11th palette succeed!
     const col8Retry = await handleApiRequest(
       new Request('https://prizm.example/api/saved/colors', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: authHeader },
-        body: JSON.stringify({ hex: testHexes[7] }),
+        body: JSON.stringify({ hex: testHexes[25] }),
       }),
       env
     );
@@ -3048,13 +3048,13 @@ export function register(test: any, assert: any): void {
       new Request('https://prizm.example/api/saved/palettes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: authHeader },
-        body: JSON.stringify({ name: 'Palette 4', colors: ['#123456', '#654321'] }),
+        body: JSON.stringify({ name: 'Palette 11', colors: ['#123456', '#654321'] }),
       }),
       env
     );
     assert.equal(pal4Retry.status, 201);
 
-    // Test premium_lifetime with apple_pay
+    // Lifetime plans are no longer sold
     const lifetimeRes = await handleApiRequest(
       new Request('https://prizm.example/api/billing/checkout', {
         method: 'POST',
@@ -3063,10 +3063,7 @@ export function register(test: any, assert: any): void {
       }),
       env
     );
-    assert.equal(lifetimeRes.status, 200);
-    const lifetimeBody = await lifetimeRes.json();
-    assert.equal(lifetimeBody.tier, 'premium_lifetime');
-    assert.equal(lifetimeBody.user.premiumExpiresAt, null);
+    assert.equal(lifetimeRes.status, 400);
 
     // Downgrade via cancel billing
     const cancelRes = await handleApiRequest(
@@ -3079,15 +3076,15 @@ export function register(test: any, assert: any): void {
     assert.equal(cancelRes.status, 200);
     assert.equal((await cancelRes.json()).planTier, 'free');
 
-    // Existing 8 colors and 4 palettes stay readable on GET /api/auth/me
+    // Existing 26 colors and 11 palettes stay readable on GET /api/auth/me
     const meRes = await handleApiRequest(
       new Request('https://prizm.example/api/auth/me', { headers: { Authorization: authHeader } }),
       env
     );
     const meBody = await meRes.json();
     assert.equal(meBody.user.planTier, 'free');
-    assert.equal(meBody.savedColors.length, 8);
-    assert.equal(meBody.savedPalettes.length, 4);
+    assert.equal(meBody.savedColors.length, 26);
+    assert.equal(meBody.savedPalettes.length, 11);
 
     // And deletable!
     const delPalRes = await handleApiRequest(
@@ -3099,7 +3096,7 @@ export function register(test: any, assert: any): void {
     );
     assert.equal(delPalRes.status, 200);
 
-    // Adding 9th color returns 403 STORAGE_LIMIT_REACHED
+    // Adding a 27th color returns 403 STORAGE_LIMIT_REACHED
     const col9Fail = await handleApiRequest(
       new Request('https://prizm.example/api/saved/colors', {
         method: 'POST',
@@ -3129,7 +3126,7 @@ export function register(test: any, assert: any): void {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: authHeader },
         body: JSON.stringify({
-          planId: 'premium_monthly',
+          planId: 'color_monthly',
           methodType: 'card',
           card: {
             last4: 'abc!',
@@ -3339,7 +3336,8 @@ export function register(test: any, assert: any): void {
       envDay1
     );
     const proMeBody = await proMe.json();
-    assert.equal(proMeBody.aiQuota.dailyLimit, 1000);
+    // Premium had Pro-level access, so it now carries all three products and All of Prizm's credits.
+    assert.equal(proMeBody.aiQuota.dailyLimit, 3000);
     assert.equal(proMeBody.user.entitlements.unlimitedMoodUses, true);
     assert.ok(proMeBody.aiQuota.freeMoodUsesRemaining === null || proMeBody.aiQuota.freeMoodUsesRemaining === Infinity);
 
@@ -3684,27 +3682,43 @@ export function register(test: any, assert: any): void {
         new Request('https://prizm.example/api/billing/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: buyerAuth },
-          body: JSON.stringify({ planId: 'plus_monthly' }),
+          body: JSON.stringify({ planId: 'design_monthly' }),
         }),
         env
       );
       assert.equal(coPlusRes.status, 200);
       const coPlusBody = await coPlusRes.json();
       assert.equal(coPlusBody.mode, 'stripe_redirect');
-      assert.equal(coPlusBody.sessionId, 'cs_live_plus_monthly');
-      assert.equal(coPlusBody.checkoutUrl, 'https://checkout.stripe.com/c/pay/cs_live_plus_monthly');
+      assert.equal(coPlusBody.sessionId, 'cs_live_design_monthly');
+      assert.equal(coPlusBody.checkoutUrl, 'https://checkout.stripe.com/c/pay/cs_live_design_monthly');
 
+      // The product plans have no Stripe Price ids: Checkout makes the price from the catalog, with no coupon.
       const lastCall = stripeCalls[stripeCalls.length - 1];
       const sentParams = new URLSearchParams(lastCall.body);
       assert.equal(sentParams.get('mode'), 'subscription');
-      assert.equal(sentParams.get('line_items[0][price]'), 'price_1UbRzAPLEC1hgHe1oNmyMP2b');
-      assert.equal(sentParams.get('discounts[0][coupon]'), 'PRIZM_PLUS_FIRST_MONTH_20');
+      assert.equal(sentParams.get('line_items[0][price]'), null);
+      assert.equal(sentParams.get('line_items[0][price_data][currency]'), 'usd');
+      assert.equal(sentParams.get('line_items[0][price_data][unit_amount]'), '799');
+      assert.equal(sentParams.get('line_items[0][price_data][recurring][interval]'), 'month');
+      assert.equal(sentParams.get('line_items[0][price_data][product_data][name]'), 'Prizm Design');
+      assert.equal(sentParams.get('discounts[0][coupon]'), null);
       assert.equal(sentParams.get('metadata[userId]'), buyerBody.user.id);
       assert.equal(sentParams.get('metadata[user_id]'), buyerBody.user.id);
-      assert.equal(sentParams.get('metadata[planId]'), 'plus_monthly');
-      assert.equal(sentParams.get('metadata[plan_id]'), 'plus_monthly');
+      assert.equal(sentParams.get('metadata[planId]'), 'design_monthly');
+      assert.equal(sentParams.get('metadata[plan_id]'), 'design_monthly');
       assert.equal(sentParams.get('subscription_data[metadata][userId]'), buyerBody.user.id);
-      assert.equal(sentParams.get('subscription_data[metadata][planId]'), 'plus_monthly');
+      assert.equal(sentParams.get('subscription_data[metadata][planId]'), 'design_monthly');
+
+      // Plus, Pro and Premium are no longer sold.
+      const legacyCheckout = await handleApiRequest(
+        new Request('https://prizm.example/api/billing/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: buyerAuth },
+          body: JSON.stringify({ planId: 'plus_monthly' }),
+        }),
+        env
+      );
+      assert.equal(legacyCheckout.status, 400);
 
       assert.equal(sentParams.get('success_url'), 'https://prizm.example/?checkout=success&session_id={CHECKOUT_SESSION_ID}');
       assert.equal(sentParams.get('cancel_url'), 'https://prizm.example/?checkout=canceled');
@@ -3715,7 +3729,7 @@ export function register(test: any, assert: any): void {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: viewerAuth },
           // The portal's pre-2026-12-12 address: pages cached from before the move still send it.
-          body: JSON.stringify({ planId: 'plus_monthly', sandbox: true, returnPath: '/developer-portal' }),
+          body: JSON.stringify({ planId: 'developer_yearly', sandbox: true, returnPath: '/developer-portal' }),
         }),
         env
       );
@@ -3732,7 +3746,7 @@ export function register(test: any, assert: any): void {
         new Request('https://prizm.example/api/billing/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: viewerAuth },
-          body: JSON.stringify({ planId: 'plus_monthly', returnPath: 'https://evil.example/phish' }),
+          body: JSON.stringify({ planId: 'color_monthly', returnPath: 'https://evil.example/phish' }),
         }),
         env
       );
@@ -3760,7 +3774,7 @@ export function register(test: any, assert: any): void {
       );
       assert.equal(unpaidVerRes.status, 400);
 
-      // 2. Verify session activates plus_monthly and persists _billing without leaking _billing to user.preferences
+      // 2. A paid session for an earlier plan (started before the switch) still activates; Plus now carries Color and Design limits
       const verPlusRes = await handleApiRequest(
         new Request('https://prizm.example/api/billing/verify-session', {
           method: 'POST',
@@ -3772,9 +3786,10 @@ export function register(test: any, assert: any): void {
       assert.equal(verPlusRes.status, 200);
       const verPlusBody = await verPlusRes.json();
       assert.equal(verPlusBody.tier, 'plus_monthly');
-      assert.equal(verPlusBody.entitlements.maxSavedPalettes, 15);
-      assert.equal(verPlusBody.entitlements.maxSavedColors, 50);
-      assert.equal(verPlusBody.entitlements.dailyAiCredits, 1000);
+      assert.equal(verPlusBody.entitlements.maxSavedPalettes, 100);
+      assert.equal(verPlusBody.entitlements.maxSavedColors, 250);
+      assert.equal(verPlusBody.entitlements.dailyAiCredits, 1500);
+      assert.deepEqual(verPlusBody.entitlements.products, { color: true, design: true, developer: false });
       assert.equal(verPlusBody.entitlements.badge, 'Plus');
       assert.equal(verPlusBody.user.preferences._billing, undefined);
 
@@ -3824,8 +3839,8 @@ export function register(test: any, assert: any): void {
       assert.equal(verProRes.status, 200);
       const verProBody = await verProRes.json();
       assert.equal(verProBody.tier, 'pro_yearly');
-      assert.equal(verProBody.entitlements.maxSavedPalettes, 50);
-      assert.equal(verProBody.entitlements.maxSavedColors, 200);
+      assert.equal(verProBody.entitlements.maxSavedPalettes, 250);
+      assert.equal(verProBody.entitlements.maxSavedColors, 1000);
       assert.equal(verProBody.entitlements.dailyAiCredits, 3000);
       assert.equal(verProBody.entitlements.badge, 'Pro');
       assert.ok(
@@ -6551,7 +6566,7 @@ export function register(test: any, assert: any): void {
     const userData = await userRegRes.json();
     const userAuth = await makeAuth(userData.user.id);
     assert.equal(userData.user.entitlements.unlimited, false);
-    assert.equal(userData.user.entitlements.maxSavedPalettes, 3);
+    assert.equal(userData.user.entitlements.maxSavedPalettes, 10);
 
     // Promote dave_mod to moderator via /api/admin/team
     const promoteRes = await handleApiRequest(
@@ -6581,8 +6596,8 @@ export function register(test: any, assert: any): void {
     assert.equal(daveMe.user.entitlements.tierGroup, 'pro');
     assert.equal(daveMe.user.entitlements.label, 'Moderator Pro');
     assert.equal(daveMe.user.entitlements.badge, 'Pro');
-    assert.equal(daveMe.user.entitlements.maxSavedPalettes, 50);
-    assert.equal(daveMe.user.entitlements.maxSavedColors, 200);
+    assert.equal(daveMe.user.entitlements.maxSavedPalettes, 250);
+    assert.equal(daveMe.user.entitlements.maxSavedColors, 1000);
     assert.equal(daveMe.user.entitlements.dailyAiCredits, 3000);
     assert.equal(daveMe.user.entitlements.unlimitedMoodUses, true);
     assert.equal(daveMe.user.entitlements.unlimited, false);
@@ -6634,8 +6649,8 @@ export function register(test: any, assert: any): void {
       assert.equal(modDeniedRes.status, 403, `Expected moderator 403 for ${forbiddenMethod} ${forbiddenPath}`);
     }
 
-    // dave_mod can save 4 palettes
-    for (let i = 1; i <= 4; i++) {
+    // dave_mod can save 11 palettes, more than Free allows
+    for (let i = 1; i <= 11; i++) {
       const savePalRes = await handleApiRequest(
         new Request('https://prizm.example/api/saved/palettes', {
           method: 'POST',
@@ -6669,10 +6684,10 @@ export function register(test: any, assert: any): void {
     assert.equal(daveRevoked.user.isModerator, false);
     assert.equal(daveRevoked.user.entitlements.unlimited, false);
     assert.equal(daveRevoked.user.entitlements.allowDeveloperPortal, false);
-    assert.equal(daveRevoked.user.entitlements.maxSavedPalettes, 3);
+    assert.equal(daveRevoked.user.entitlements.maxSavedPalettes, 10);
     assert.equal(daveRevoked.aiQuota.unlimited, false);
 
-    // dave_mod trying to save a 5th palette now gets 403 STORAGE_LIMIT_REACHED
+    // dave_mod trying to save a 12th palette now gets 403 STORAGE_LIMIT_REACHED
     const blockedPalRes = await handleApiRequest(
       new Request('https://prizm.example/api/saved/palettes', {
         method: 'POST',
@@ -6850,7 +6865,7 @@ export function register(test: any, assert: any): void {
     assert.equal(byUname.maggie.badge, 'Pro');
     assert.equal(byUname.maggie.customBadge, 'maggie_rose');
     assert.equal(byUname.maggie.customBadgeLabel, 'Maggie Rose');
-    assert.equal(byUname.maggie.entitlements.maxSavedPalettes, 50);
+    assert.equal(byUname.maggie.entitlements.maxSavedPalettes, 250);
     assert.equal(byUname.maggie.entitlements.allowDeveloperPortal, true);
 
     assert.equal(byUname.plus_user.effectivePlanLabel, 'Plus');
@@ -7089,7 +7104,7 @@ export function register(test: any, assert: any): void {
     );
     assert.equal(chatLimitRes.status, 402);
     const chatLimitBody = await chatLimitRes.json();
-    assert.ok(chatLimitBody.error.includes('3,000 daily credits'), `Expected 3,000 daily credits in error, got: ${chatLimitBody.error}`);
+    assert.ok(chatLimitBody.error.includes('All of Prizm 3,000'), `Expected 3,000 daily credits in error, got: ${chatLimitBody.error}`);
   });
 
   test('Task 5: Mutual Friend Requests (pending, accept, deny/decline, cancel, auto-accept, 403/404/409, reciprocal unfriend, admin delete cleanup)', async () => {

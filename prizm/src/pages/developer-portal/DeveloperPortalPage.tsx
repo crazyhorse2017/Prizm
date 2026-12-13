@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Crown, LogIn, LogOut, UserPlus } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
-import { hasProAccess } from '../../utils/plans.ts';
+import { hasProduct } from '../../utils/plans.ts';
 import { PrizmLogo } from '../../components/ui/PrizmLogo.tsx';
 import { UnderConstructionView } from '../../components/ui/UnderConstructionView.tsx';
 import { ComingSoonView } from '../../components/ui/ComingSoonView.tsx';
@@ -86,7 +86,7 @@ export function DeveloperPortalPage() {
   }, []);
   const previousUserIdRef = useRef<string | null>(null);
 
-  const isProUser = hasProAccess(entitlements);
+  const isProUser = hasProduct(entitlements, 'developer');
   const isAccountView = ACCOUNT_VIEWS.has(activeView);
 
   // Reset loaded source asset and active workspace tab whenever account identity changes or signs out
@@ -176,7 +176,7 @@ export function DeveloperPortalPage() {
           setCatalogRefreshKey((prev) => prev + 1);
           if (res.ok) {
             showToast(
-              'Prizm Pro is active. Add up to 5 Developer Marketplace items to your library every 30 days.',
+              'Your plan is active. Add up to 5 Developer Marketplace items to your library every 30 days.',
               'success',
             );
           } else {
@@ -221,9 +221,9 @@ export function DeveloperPortalPage() {
 
   const handleOpenProUpgrade = useCallback(() => {
     openCheckoutModal(
-      'Prizm Pro ($10/mo) adds 5 Developer Marketplace items to your library every 30 days, and they stay yours.',
+      'Prizm Developer ($13.99/mo) adds 5 Developer Marketplace items to your library every 30 days, and they stay yours.',
       {
-        initialTier: 'pro_monthly',
+        initialTier: 'developer_monthly',
         returnPath: '/dev',
       },
     );
@@ -365,7 +365,7 @@ export function DeveloperPortalPage() {
                     className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--portal-accent)] hover:bg-[var(--portal-accent)] text-xs font-medium text-[var(--color-field-ink)] transition-colors shadow-xs min-h-10"
                   >
                     <Crown size={13} />
-                    <span>Upgrade to Pro</span>
+                    <span>Get Prizm Developer</span>
                   </button>
                 )}
 
@@ -472,7 +472,7 @@ export function DeveloperPortalPage() {
               </h1>
               <p className="mt-3 text-base leading-relaxed text-[var(--portal-muted)]">
                 The code editor is free with any Prizm account. Components, templates, snippets and CLI tools
-                cost $5 to $35 each, or come with Pro.
+                cost $5 to $35 each, or come with Prizm Developer.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <button

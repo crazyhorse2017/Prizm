@@ -627,12 +627,10 @@ export function ImageEyedropperPage() {
       });
       if (!res.ok) {
         if (res.code === 'STORAGE_LIMIT_REACHED' || res.data?.code === 'STORAGE_LIMIT_REACHED') {
-          const msg =
-            res.data?.error ||
-            'Saved palette storage limit reached. Upgrade to Pro for up to 50 saved palettes and 200 colors.';
+          const msg = res.data?.error || 'Saved palette storage limit reached.';
           setStorageLimitError(msg);
           showToast(msg, 'warning');
-          openCheckoutModal('Storage limit reached. Upgrade to Pro to save up to 50 palettes and 200 colors.');
+          openCheckoutModal(msg);
           return;
         }
         showToast(res.data?.error || 'Could not save extracted palette.', 'error');
@@ -1135,15 +1133,11 @@ export function ImageEyedropperPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    openCheckoutModal(
-                      'Upgrade to Prizm Pro to save up to 50 palettes and 200 colors.'
-                    )
-                  }
+                  onClick={() => openCheckoutModal(storageLimitError)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/50 text-xs font-medium text-[var(--text)] hover:border-[var(--crown-gold)] cursor-pointer prizm-ui-noselect min-h-10"
                 >
-                  <CrownBadge label="Pro" size={12} />
-                  <span>Upgrade for 50 Saved Palettes</span>
+                  <CrownBadge label="paid plans" showLabel={false} size={12} />
+                  <span>See plans</span>
                 </button>
               </div>
             )}

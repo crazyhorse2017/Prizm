@@ -168,7 +168,7 @@ const SOURCE: Record<PortalCategory, readonly Entry[]> = {
     ['Prizm Design Token Exporter', 'Collects selected CSS variables from webpages and exports them as JSON, CSS, SCSS, or DTCG-compatible tokens.'],
     ['Prizm Developer Tools Integration', 'Adds Prizm utilities to browser developer tools for inspecting colors, typography, spacing, and design tokens.'],
     ['Prizm Screenshot Analyzer', 'Captures webpage screenshots and extracts dominant colors, visual patterns, and basic design information.'],
-    ['Prizm Workspace Connector', 'Connects supported browser development workflows to the Prizm desktop application for opening inspected resources and transferring assets.'],
+    ['Prizm Workspace Connector', 'Sends resources and assets you inspect in the browser straight to your Prizm library.'],
   ],
   asset: [
     ['Prizm Icon Collection', 'Extensive collection of customizable SVG icons covering interface controls, navigation, development tools, file types, and common application actions.'],

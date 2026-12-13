@@ -3,7 +3,7 @@ import type {
   Env,
   PortalIdeDraftMode,
 } from '../types/prizm.ts';
-import { hasProAccess, resolveUserIdentitySummary } from '../utils/plans.ts';
+import { hasProduct, resolveUserIdentitySummary } from '../utils/plans.ts';
 import { isMarketplaceAction, recordMarketplaceActivity } from './marketplaceWatch.ts';
 import type { MarketplaceAction, OwnerAlert } from './marketplaceWatch.ts';
 import {
@@ -147,9 +147,9 @@ async function resolvePortalEntitlementContext(
   const identity = resolveUserIdentitySummary(currentUser, env, nowIso, {
     adminRole: resolvedAdmin?.role || null,
   });
-  // Only staff with unlimited entitlements open every item; Pro members claim items from their allowance.
+  // Only staff with unlimited entitlements open every item; Developer plan members claim items from their allowance.
   const proAllUnlocked = Boolean(identity.entitlements.unlimited);
-  const hasPro = hasProAccess(identity.entitlements);
+  const hasPro = hasProduct(identity.entitlements, 'developer');
   const purchasedSet = await listPaidPortalItemIds(env?.DB, String(currentUser.id));
   const claims = await listPortalClaims(env?.DB, String(currentUser.id));
   const ownedSet = new Set<string>([...purchasedSet, ...claims.keys()]);
@@ -381,7 +381,7 @@ export async function handlePortalRequest(
         {
           ok: false,
           code: 'ENTITLEMENT_REQUIRED',
-          error: 'Purchase this item or upgrade to Prizm Pro to view full source code.',
+          error: 'Buy this item or add it with Prizm Developer to see its full source.',
         },
         403
       );
@@ -439,7 +439,7 @@ export async function handlePortalRequest(
     }
     const lines = [
       'Preview copy from the Prizm Developer Marketplace. Not licensed for use.',
-      'Buy the template or add it with Pro to get the source, the photos and a licence.',
+      'Buy the template or add it with Prizm Developer to get the source, the photos and a licence.',
     ];
     const marked: Record<string, string> = {};
     for (const [name, content] of Object.entries(item.files)) marked[name] = addItemCanary(name, content, item.id);
@@ -518,7 +518,7 @@ export async function handlePortalRequest(
     }
     if (!hasPro || !item.freeWithPro || !allowance) {
       return portalJson(
-        { ok: false, code: 'ENTITLEMENT_REQUIRED', error: 'Adding items to your library needs an active Pro plan.' },
+        { ok: false, code: 'ENTITLEMENT_REQUIRED', error: 'Adding items to your library needs Prizm Developer or All of Prizm.' },
         403
       );
     }

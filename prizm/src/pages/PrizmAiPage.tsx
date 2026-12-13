@@ -30,7 +30,7 @@ import type {
   BaseSuggestionResult,
   MoodSynthesisResult,
 } from '../utils/prizmIntelligence.ts';
-import { hasProAccess } from '../utils/plans.ts';
+import { hasProAccess, nextLimitStep } from '../utils/plans.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { compressPostImageFileToDataUrl } from '../utils/avatarGenerator.ts';
 import { extractPaletteKMeans } from '../utils/imageQuantizer.ts';
@@ -202,6 +202,10 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
     user && (entitlements?.allowProExports || canUseExport('tailwind'))
   );
   const isProOrOwner = Boolean(user) && hasProAccess(entitlements);
+  const aiStep = nextLimitStep(entitlements);
+  const creditsPitch = aiStep
+    ? `${aiStep.name === 'All of Prizm' ? 'All of Prizm' : 'Any paid plan'} gives ${aiStep.aiCredits.toLocaleString()} AI credits a day${aiStep.name === 'All of Prizm' ? ' and unlimited mood generations' : ''}.`
+    : 'Daily AI credits reset at 00:00 UTC.';
 
   // Hero: Multi-turn Studio Assistant Chat
   const [chatInput, setChatInput] = useState('');
@@ -352,10 +356,10 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
         if (res.status === 402 || res.code === 'AI_QUOTA_EXCEEDED' || res.data?.code === 'AI_QUOTA_EXCEEDED') {
           const errMsg =
             res.data?.error ||
-            'Daily mood & AI credit quota exceeded. Upgrade to Pro for unlimited mood generations.';
+            'Daily mood and AI credit quota reached. All of Prizm includes unlimited mood generations.';
           setMoodQuotaError(errMsg);
           showToast(errMsg, 'warning');
-          openCheckoutModal('Daily mood quota exceeded. Upgrade to Pro for unlimited mood synthesis.');
+          openCheckoutModal('Daily mood quota reached. All of Prizm includes unlimited mood generations.', { initialTier: 'all_monthly' });
           return;
         }
         if (res.status !== 0) {
@@ -516,10 +520,10 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
         if (res.status === 402 || res.code === 'AI_QUOTA_EXCEEDED' || res.data?.code === 'AI_QUOTA_EXCEEDED') {
           const errMsg =
             res.data?.error ||
-            'Daily AI credit quota exceeded for today. Credits reset at 00:00 UTC, or upgrade to Pro for 3,000 daily credits.';
+            'Daily AI credits used up. Credits reset at 00:00 UTC.';
           setChatQuotaError(errMsg);
           showToast(errMsg, 'warning');
-          openCheckoutModal('Daily AI credit quota exceeded. Upgrade to Pro for 3,000 daily credits.');
+          openCheckoutModal(creditsPitch, aiStep ? { initialTier: aiStep.tier } : undefined);
           setMessages((prev) => [
             ...prev,
             {
@@ -680,11 +684,11 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
                 <button
                   type="button"
                   onClick={() =>
-                    openCheckoutModal('Unlock 3,000 daily AI credits and unlimited Mood & Theme generation with Prizm Pro.')
+                    openCheckoutModal(creditsPitch, aiStep ? { initialTier: aiStep.tier } : undefined)
                   }
                   className={`${panel && !expanded ? 'hidden' : 'hidden md:inline-flex'} items-center gap-1 px-2.5 py-1 border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10`}
                 >
-                  <CrownBadge label="Pro" size={10} /> More credits
+                  <CrownBadge label="paid plans" showLabel={false} size={10} /> More credits
                 </button>
               ) : null}
               <button
@@ -788,11 +792,11 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    openCheckoutModal('Daily AI credit quota exceeded. Upgrade to Prizm Pro for 3,000 daily credits.')
+                                    openCheckoutModal(creditsPitch, aiStep ? { initialTier: aiStep.tier } : undefined)
                                   }
                                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/50 text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                                 >
-                                  <CrownBadge label="Pro" size={11} /> Upgrade to Pro
+                                  <CrownBadge label="paid plans" showLabel={false} size={11} /> See plans
                                 </button>
                               ) : null}
                               {m.needsSignIn || (m.isQuotaNotice && !user) ? (
@@ -814,17 +818,18 @@ export function PrizmAiPage({ variant = 'page', expanded = false, onToggleExpand
                           <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl border border-[var(--crown-gold)]/45 bg-[var(--crown-gold-soft)] prizm-ui-noselect">
                             <span className="text-xs text-[var(--text)]">
                               <strong>{PRO_FORMAT_LABELS[m.proLockedFormat] || 'This export format'}</strong> needs{' '}
-                              {m.proLockedFormat === 'scss' || m.proLockedFormat === 'tailwind' ? 'Plus' : 'Pro'}. Plain CSS
-                              variables are always free.
+                              Prizm Developer or All of Prizm. Plain CSS variables are always free.
                             </span>
                             <button
                               type="button"
                               onClick={() =>
-                                openCheckoutModal('Unlock SCSS, Tailwind v4 @theme, and W3C JSON token exports in Prizm AI.')
+                                openCheckoutModal('SCSS, Tailwind and W3C JSON token exports come with Prizm Developer.', {
+                                  initialTier: 'developer_monthly',
+                                })
                               }
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--crown-gold)]/60 text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
                             >
-                              <CrownBadge label="Plus" size={11} /> Unlock
+                              <CrownBadge label="Developer" size={11} /> Unlock
                             </button>
                           </div>
                         ) : null}

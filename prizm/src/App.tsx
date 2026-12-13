@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { AlertTriangle, Shield } from 'lucide-react';
 import { getStudioPagePath, isDeveloperPortalRoute, NOT_FOUND_PAGE, PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
-import DesktopBridge from './components/DesktopBridge.tsx';
+import ProjectFileHandler from './components/ProjectFileHandler.tsx';
 import { Topbar } from './components/Topbar.tsx';
 import { AnnouncementBanner } from './components/AnnouncementBanner.tsx';
 import {
@@ -594,7 +594,7 @@ export default function App() {
 
   return (
     <PrizmProvider>
-      <DesktopBridge />
+      <ProjectFileHandler />
       {isPortalRoute ? <PortalShell /> : <AppShell />}
     </PrizmProvider>
   );

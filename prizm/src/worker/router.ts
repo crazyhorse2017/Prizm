@@ -70,6 +70,11 @@ import {
   isRecurringTier,
   resolveEffectiveTier,
   resolveUserIdentitySummary,
+  PRODUCT_PLAN_IDS,
+  lifetimeTierOf,
+  planChangeProblem,
+  isPaidTier,
+  nextLimitStep,
 } from '../utils/plans.ts';
 import {
   hashPassword,
@@ -134,26 +139,35 @@ function getUsageDate(env?: Env): string {
   return getNowIso(env).slice(0, 10);
 }
 
-const PURCHASABLE_PLANS = new Set<string>([
-  'plus_monthly',
-  'plus_yearly',
-  'plus_lifetime',
-  'pro_monthly',
-  'pro_yearly',
-  'pro_lifetime',
-  'premium_monthly',
-  'premium_lifetime',
-]);
+// Only the product plans are sold (2026-12-13). Plus, Pro and Premium stay valid for the people who have them.
+const PURCHASABLE_PLANS = new Set<string>(PRODUCT_PLAN_IDS);
+// A paid session or renewal for an earlier plan (started before the switch) still activates: Stripe already charged it.
+const ACTIVATABLE_PLANS = new Set<string>(Object.keys(PLAN_CATALOG).filter((id) => id !== 'free' && id !== 'owner'));
 
 function computePlanExpiry(planId: string, nowIso: string): string | null {
   const nowMs = Date.parse(nowIso) || Date.now();
-  if (planId === 'plus_monthly' || planId === 'pro_monthly' || planId === 'premium_monthly') {
-    return new Date(nowMs + 31 * 24 * 60 * 60 * 1000).toISOString();
-  }
-  if (planId === 'plus_yearly' || planId === 'pro_yearly') {
-    return new Date(nowMs + 366 * 24 * 60 * 60 * 1000).toISOString();
-  }
+  if (planId.endsWith('_monthly')) return new Date(nowMs + 31 * 24 * 60 * 60 * 1000).toISOString();
+  if (planId.endsWith('_yearly')) return new Date(nowMs + 366 * 24 * 60 * 60 * 1000).toISOString();
   return null;
+}
+
+/** The storage-limit message: what the account holds now and what the next plan up saves. */
+function storageLimitMessage(entitlements: any, kind: 'palettes' | 'colors'): string {
+  const limit = kind === 'palettes' ? entitlements.maxSavedPalettes : entitlements.maxSavedColors;
+  const step = nextLimitStep(entitlements);
+  const more = step ? ` ${step.name === 'All of Prizm' ? 'All of Prizm' : 'Any paid plan'} saves up to ${(kind === 'palettes' ? step.palettes : step.colors).toLocaleString('en-US')}.` : '';
+  return `You've saved ${limit.toLocaleString('en-US')} ${kind}, the most your plan holds.${more}`;
+}
+
+/** When a subscription ends, an account goes back to the lifetime plan it kept underneath, or to free. */
+async function endSubscription(env: Env, userRow: any): Promise<void> {
+  const rawPrefs = readRawPreferences(userRow);
+  const billing = rawPrefs._billing && typeof rawPrefs._billing === 'object' ? rawPrefs._billing : {};
+  const fallback = lifetimeTierOf(userRow) || 'free';
+  await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = NULL WHERE id = ?`).bind(fallback, userRow.id).run();
+  await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+    .bind(JSON.stringify({ ...rawPrefs, _billing: { ...billing, lifetimeTier: null, stripeSubscriptionId: null } }), userRow.id)
+    .run();
 }
 
 function readRawPreferences(userRow: any): Record<string, any> {
@@ -652,6 +666,9 @@ async function activateUserPlan(
   const existingBilling = (rawPrefs._billing && typeof rawPrefs._billing === 'object') ? rawPrefs._billing : {};
   const oldSubId = existingBilling.stripeSubscriptionId;
   const newSubId = billingMetaPatch.stripeSubscriptionId;
+  // A lifetime purchase is never replaced: it waits underneath and comes back if the subscription ends.
+  const heldForLife = lifetimeTierOf(userRow) || (isRecurringTier(planId) && !isRecurringTier(userRow.plan_tier) && isPaidTier(userRow.plan_tier) && userRow.plan_tier !== 'owner' ? userRow.plan_tier : null);
+  if (heldForLife && heldForLife !== existingBilling.lifetimeTier) billingMetaPatch = { ...billingMetaPatch, lifetimeTier: heldForLife };
 
   if (oldSubId && oldSubId !== newSubId && (newSubId || !isRecurringTier(planId))) {
     await cancelStripeSubscriptionIfPresent(env.STRIPE_SECRET_KEY, oldSubId);
@@ -786,6 +803,7 @@ function sanitizeUserRow(
     planTier: summary.effectiveTier,
     entitlements: summary.entitlements,
     premiumExpiresAt: row.premium_expires_at || null,
+    lifetimeTier: lifetimeTierOf(row),
     createdAt: row.created_at,
     isOwner: summary.isOwner,
     isCoOwner: summary.isCoOwner,
@@ -1802,7 +1820,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
                 ok: false,
                 code: 'AI_QUOTA_EXCEEDED',
                 error:
-                  `Daily AI credit quota exceeded for today. You used your ${entitlements.dailyFreeMoodUses} free mood generations and have insufficient AI credits (40 credits needed). Credits reset at 00:00 UTC, or upgrade to Pro for unlimited mood generations.`,
+                  `Daily AI credit quota exceeded for today. You used your ${entitlements.dailyFreeMoodUses} free mood generations and have insufficient AI credits (40 credits needed). Credits reset at 00:00 UTC. All of Prizm includes unlimited mood generations.`,
                 aiQuota: quota,
               },
               402
@@ -1888,7 +1906,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
             {
               ok: false,
               code: 'AI_QUOTA_EXCEEDED',
-              error: `Daily AI credit quota exceeded for today (${cost} credits needed, ${quota.creditsRemaining} remaining). Credits reset at 00:00 UTC, or upgrade to Pro for 3,000 daily credits.`,
+              error: `Daily AI credit quota exceeded for today (${cost} credits needed, ${quota.creditsRemaining} remaining). Credits reset at 00:00 UTC. Any paid plan gives 1,500 a day and All of Prizm 3,000.`,
               aiQuota: quota,
             },
             402
@@ -2005,7 +2023,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
           session?.metadata?.plan_id ||
           session?.subscription_details?.metadata?.planId ||
           session?.subscription_details?.metadata?.plan_id;
-        if (userId && PURCHASABLE_PLANS.has(planId)) {
+        if (userId && ACTIVATABLE_PLANS.has(planId)) {
           const userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
           if (userRow) {
             await activateUserPlan(
@@ -2037,7 +2055,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       if (userId) {
         const userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
         if (userRow) {
-          const planId = PURCHASABLE_PLANS.has(rawPlanId)
+          const planId = ACTIVATABLE_PLANS.has(rawPlanId)
             ? rawPlanId
             : isRecurringTier(userRow.plan_tier)
               ? userRow.plan_tier
@@ -2060,11 +2078,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       const sub = event.data?.object || {};
       const userId = sub?.metadata?.userId || sub?.metadata?.user_id;
       if (userId) {
-        const userRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
-        if (userRow && isRecurringTier(userRow.plan_tier)) {
-          await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = NULL WHERE id = ?`)
-            .bind('free', userRow.id)
-            .run();
+        const userRow: any = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(userId).first();
+        const currentSub = readRawPreferences(userRow)?._billing?.stripeSubscriptionId;
+        // Switching plans cancels the old subscription; its deletion must not end the new one.
+        if (userRow && isRecurringTier(userRow.plan_tier) && (!currentSub || !sub.id || currentSub === sub.id)) {
+          await endSubscription(env, userRow);
         }
       }
     } else if (event?.type === 'charge.refunded') {
@@ -3445,25 +3463,35 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       return json(
         {
           ok: false,
-          error: 'Invalid plan selected. Choose a valid Plus or Pro plan.',
+          error: 'Invalid plan selected. Choose Color, Design, Developer or All of Prizm.',
         },
         400
       );
     }
 
+    const changeProblem = planChangeProblem(resolveEffectiveTier(currentUser, env, getNowIso(env)), planId, lifetimeTierOf(currentUser));
+    if (changeProblem) {
+      return json({ ok: false, code: 'PLAN_CHANGE_REFUSED', error: changeProblem }, 409);
+    }
+
     // Live Stripe Hosted Checkout is always enforced whenever STRIPE_SECRET_KEY is configured
     if (env.STRIPE_SECRET_KEY && String(env.STRIPE_SECRET_KEY).trim()) {
       const planDef = PLAN_CATALOG[planId as PlanTier];
-      if (!planDef?.stripePriceId) {
-        return json({ ok: false, error: 'Selected plan does not have a Stripe Price ID configured.' }, 400);
-      }
 
       // Pages cached from before the 2026-12-12 move still send the portal's old address. old-path-ok
       const returnPath = body?.returnPath === '/dev' || body?.returnPath === '/developer-portal' ? '/dev' : '/'; // old-path-ok
 
       const params = new URLSearchParams();
       params.set('mode', isRecurringTier(planId) ? 'subscription' : 'payment');
-      params.set('line_items[0][price]', planDef.stripePriceId);
+      if (planDef.stripePriceId) {
+        params.set('line_items[0][price]', planDef.stripePriceId);
+      } else {
+        // The product plans have no Price ids: Checkout makes the price from the catalog, so the two can't drift.
+        params.set('line_items[0][price_data][currency]', 'usd');
+        params.set('line_items[0][price_data][unit_amount]', String(planDef.priceCents));
+        params.set('line_items[0][price_data][product_data][name]', `Prizm ${planDef.badge}`);
+        params.set('line_items[0][price_data][recurring][interval]', planDef.billingInterval === 'year' ? 'year' : 'month');
+      }
       params.set('line_items[0][quantity]', '1');
       params.set('success_url', `${url.origin}${returnPath}?checkout=success&session_id={CHECKOUT_SESSION_ID}`);
       params.set('cancel_url', `${url.origin}${returnPath}?checkout=canceled`);
@@ -3627,7 +3655,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         sessionData?.subscription_details?.metadata?.plan_id ||
         ''
     );
-    if (!PURCHASABLE_PLANS.has(planId)) {
+    if (!ACTIVATABLE_PLANS.has(planId)) {
       return json({ ok: false, error: 'Unrecognized plan tier on Stripe Checkout Session.' }, 400);
     }
 
@@ -3673,12 +3701,14 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         .run();
     }
 
-    await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = NULL WHERE id = ?`)
-      .bind('free', currentUser.id)
-      .run();
+    // Only a subscription can be canceled; a lifetime purchase stays.
+    if (isRecurringTier(currentUser.plan_tier)) {
+      const refreshed = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(currentUser.id).first();
+      await endSubscription(env, refreshed);
+    }
     const updatedUser = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(currentUser.id).first();
     const bundle = await loadUserBundle(updatedUser, env);
-    return json({ ok: true, planTier: 'free', user: bundle.user });
+    return json({ ok: true, planTier: bundle.user.planTier, user: bundle.user });
   }
 
   // Self-serve refund of a subscription's first payment within 7 days, then cancel (Terms: paid plans).
@@ -3770,14 +3800,13 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
       .bind(JSON.stringify(updatedPrefs), currentUser.id)
       .run();
-    await env.DB.prepare(`UPDATE users SET plan_tier = ?, premium_expires_at = NULL WHERE id = ?`)
-      .bind('free', currentUser.id)
-      .run();
+    const refreshed = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(currentUser.id).first();
+    await endSubscription(env, refreshed);
     const updatedUser = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).bind(currentUser.id).first();
     const bundle = await loadUserBundle(updatedUser, env);
     return json({
       ok: true,
-      planTier: 'free',
+      planTier: bundle.user.planTier,
       refundedCents: decision.amountCents,
       currency: decision.currency,
       user: bundle.user,
@@ -4445,12 +4474,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         .first();
       const current = Number(countRow?.cnt || 0);
       if (current >= entitlements.maxSavedColors) {
-        const nextLimit = entitlements.maxSavedColors < 50 ? '50 (Plus) or 200 (Pro)' : '200 (Pro)';
         return json(
           {
             ok: false,
             code: 'STORAGE_LIMIT_REACHED',
-            error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedColors} colors). Upgrade to unlock ${nextLimit} saved colors.`,
+            error: storageLimitMessage(entitlements, 'colors'),
             tier,
             current,
             limit: entitlements.maxSavedColors,
@@ -4504,12 +4532,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
         .first();
       const current = Number(countRow?.cnt || 0);
       if (current >= entitlements.maxSavedPalettes) {
-        const nextLimit = entitlements.maxSavedPalettes < 15 ? '15 (Plus) or 50 (Pro)' : '50 (Pro)';
         return json(
           {
             ok: false,
             code: 'STORAGE_LIMIT_REACHED',
-            error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedPalettes} palettes). Upgrade to unlock ${nextLimit} saved palettes.`,
+            error: storageLimitMessage(entitlements, 'palettes'),
             tier,
             current,
             limit: entitlements.maxSavedPalettes,
@@ -4760,12 +4787,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
             .first();
           const current = Number(countRow?.cnt || 0);
           if (current >= entitlements.maxSavedPalettes) {
-            const nextLimit = entitlements.maxSavedPalettes < 15 ? 15 : 50;
             return json(
               {
                 ok: false,
                 code: 'STORAGE_LIMIT_REACHED',
-                error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedPalettes} palettes). Upgrade to Pro for ${nextLimit} saved palettes.`,
+                error: storageLimitMessage(entitlements, 'palettes'),
                 tier,
                 current,
                 limit: entitlements.maxSavedPalettes,
@@ -4789,12 +4815,11 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
                 .first();
               const current = Number(countRow?.cnt || 0);
               if (current >= entitlements.maxSavedColors) {
-                const nextLimit = entitlements.maxSavedColors < 50 ? 50 : 200;
                 return json(
                   {
                     ok: false,
                     code: 'STORAGE_LIMIT_REACHED',
-                    error: `Storage limit reached for ${entitlements.label} tier (${entitlements.maxSavedColors} colors). Upgrade to Pro for ${nextLimit} saved colors.`,
+                    error: storageLimitMessage(entitlements, 'colors'),
                     tier,
                     current,
                     limit: entitlements.maxSavedColors,

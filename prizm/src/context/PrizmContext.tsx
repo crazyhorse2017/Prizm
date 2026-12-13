@@ -638,7 +638,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   const isAdmin = Boolean(
     user && !user.isOwner && !isModerator && (user.isAdmin || adminRole === 'admin')
   );
-  const entitlements = getTierEntitlements(planTier, { isAdmin, adminRole });
+  const lifetimeTier = user?.lifetimeTier || null;
+  const entitlements = getTierEntitlements(planTier, { isAdmin, adminRole, lifetimeTier });
 
   const openCheckoutModal = useCallback(
     (
@@ -660,8 +661,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const canUseExport = useCallback(
-    (format: string | ExportFormat) => canUseExportFormat(planTier, format, { isAdmin, adminRole }),
-    [planTier, isAdmin, adminRole]
+    (format: string | ExportFormat) => canUseExportFormat(planTier, format, { isAdmin, adminRole, lifetimeTier }),
+    [planTier, isAdmin, adminRole, lifetimeTier]
   );
 
   const showToast = useCallback((message: string, type: string = 'info') => {
@@ -1333,8 +1334,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       const res = await apiClient.saveColor({ hex, name: customName || hex });
       if (!res.ok) {
         if (res.code === 'STORAGE_LIMIT_REACHED' || res.data?.code === 'STORAGE_LIMIT_REACHED') {
-          showToast(res.data?.error || 'Storage limit reached. Upgrade to Pro for 200 colors!', 'warning');
-          openCheckoutModal('Storage limit reached. Upgrade to Pro for up to 200 saved colors.');
+          showToast(res.data?.error || 'Storage limit reached.', 'warning');
+          openCheckoutModal(res.data?.error || 'Storage limit reached.');
         } else {
           showToast(res.data?.error || 'Could not save color.', 'error');
         }
@@ -1361,8 +1362,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       const res = await apiClient.savePalette({ name, colors: clean });
       if (!res.ok) {
         if (res.code === 'STORAGE_LIMIT_REACHED' || res.data?.code === 'STORAGE_LIMIT_REACHED') {
-          showToast(res.data?.error || 'Storage limit reached. Upgrade to Pro for 50 palettes!', 'warning');
-          openCheckoutModal('Storage limit reached. Upgrade to Pro for up to 50 saved palettes.');
+          showToast(res.data?.error || 'Storage limit reached.', 'warning');
+          openCheckoutModal(res.data?.error || 'Storage limit reached.');
         } else {
           showToast(res.data?.error || 'Could not save palette.', 'error');
         }

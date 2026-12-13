@@ -12,6 +12,9 @@ import {
   getTierEntitlements,
   canUseExportFormat,
   hasProAccess,
+  hasProduct,
+  planChangeProblem,
+
   resolveIdentityBadges,
 } from '../../src/utils/plans.ts';
 
@@ -28,6 +31,16 @@ export function register(test: any, assert: any): void {
       'pro_lifetime',
       'premium_monthly',
       'premium_lifetime',
+      'color_monthly',
+      'color_yearly',
+      'design_monthly',
+      'design_yearly',
+      'developer_monthly',
+      'developer_yearly',
+      'color_design_monthly',
+      'color_design_yearly',
+      'all_monthly',
+      'all_yearly',
       'owner',
     ]);
 
@@ -100,8 +113,8 @@ export function register(test: any, assert: any): void {
     const free = getTierEntitlements('free');
     assert.equal(free.tier, 'free');
     assert.equal(free.tierGroup, 'free');
-    assert.equal(free.maxSavedPalettes, 3);
-    assert.equal(free.maxSavedColors, 7);
+    assert.equal(free.maxSavedPalettes, 10);
+    assert.equal(free.maxSavedColors, 25);
     assert.equal(free.dailyAiCredits, 300);
     assert.equal(free.dailyFreeMoodUses, 3);
     assert.equal(free.unlimitedMoodUses, false);
@@ -114,9 +127,10 @@ export function register(test: any, assert: any): void {
       const plus = getTierEntitlements(plusId);
       assert.equal(plus.tier, plusId);
       assert.equal(plus.tierGroup, 'plus');
-      assert.equal(plus.maxSavedPalettes, 15);
-      assert.equal(plus.maxSavedColors, 50);
-      assert.equal(plus.dailyAiCredits, 1000);
+      // Plus is grandfathered as Color + Design, so it gets the product-plan limits.
+      assert.equal(plus.maxSavedPalettes, 100);
+      assert.equal(plus.maxSavedColors, 250);
+      assert.equal(plus.dailyAiCredits, 1500);
       assert.equal(plus.dailyFreeMoodUses, 10);
       assert.equal(plus.unlimitedMoodUses, false);
       assert.equal(plus.allowProExports, true);
@@ -129,8 +143,8 @@ export function register(test: any, assert: any): void {
       const pro = getTierEntitlements(proId);
       assert.equal(pro.tier, proId);
       assert.equal(pro.tierGroup, 'pro');
-      assert.equal(pro.maxSavedPalettes, 50);
-      assert.equal(pro.maxSavedColors, 200);
+      assert.equal(pro.maxSavedPalettes, 250);
+      assert.equal(pro.maxSavedColors, 1000);
       assert.equal(pro.dailyAiCredits, 3000);
       assert.equal(pro.dailyFreeMoodUses, Infinity);
       assert.equal(pro.unlimitedMoodUses, true);
@@ -156,8 +170,8 @@ export function register(test: any, assert: any): void {
     for (const bad of [null, undefined, '', 'enterprise', 'PREMIUM_MONTHLY', '__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
       const fallback = getTierEntitlements(bad as any);
       assert.equal(fallback.tier, 'free');
-      assert.equal(fallback.maxSavedPalettes, 3);
-      assert.equal(fallback.maxSavedColors, 7);
+      assert.equal(fallback.maxSavedPalettes, 10);
+      assert.equal(fallback.maxSavedColors, 25);
     }
   });
 
@@ -464,8 +478,8 @@ export function register(test: any, assert: any): void {
     assert.equal(standardFree.label, 'Free');
     assert.equal(standardFree.badge, 'Free');
     assert.equal(standardFree.unlimited, false);
-    assert.equal(standardFree.maxSavedPalettes, 3);
-    assert.equal(standardFree.maxSavedColors, 7);
+    assert.equal(standardFree.maxSavedPalettes, 10);
+    assert.equal(standardFree.maxSavedColors, 25);
 
     // 5. canUseExportFormat unlocks all formats for free admin
     const proFormats = ['scss', 'tailwind', 'json', 'txt', 'bundle'];
@@ -532,8 +546,8 @@ export function register(test: any, assert: any): void {
     assert.equal(modFree.tierGroup, 'pro');
     assert.equal(modFree.label, 'Moderator Pro');
     assert.equal(modFree.badge, 'Pro');
-    assert.equal(modFree.maxSavedPalettes, 50);
-    assert.equal(modFree.maxSavedColors, 200);
+    assert.equal(modFree.maxSavedPalettes, 250);
+    assert.equal(modFree.maxSavedColors, 1000);
     assert.equal(modFree.dailyAiCredits, 3000);
     assert.equal(modFree.dailyFreeMoodUses, Infinity);
     assert.equal(modFree.unlimitedMoodUses, true);
@@ -549,8 +563,8 @@ export function register(test: any, assert: any): void {
     assert.equal(modPlus.tierGroup, 'pro');
     assert.equal(modPlus.label, 'Prizm Plus Monthly (Moderator Pro)');
     assert.equal(modPlus.badge, 'Plus');
-    assert.equal(modPlus.maxSavedPalettes, 50);
-    assert.equal(modPlus.maxSavedColors, 200);
+    assert.equal(modPlus.maxSavedPalettes, 250);
+    assert.equal(modPlus.maxSavedColors, 1000);
     assert.equal(modPlus.dailyAiCredits, 3000);
     assert.equal(modPlus.unlimitedMoodUses, true);
     assert.equal(modPlus.allowProExports, true);
@@ -735,5 +749,81 @@ export function register(test: any, assert: any): void {
       showCrown: false,
       crownLabel: null,
     });
+  });
+
+  test('Product plans: limits, product gates, legacy mapping, lifetime kept under a subscription, plan switches', () => {
+    const color = getTierEntitlements('color_monthly');
+    assert.deepEqual(color.products, { color: true, design: false, developer: false });
+    assert.equal(color.maxSavedPalettes, 100);
+    assert.equal(color.maxSavedColors, 250);
+    assert.equal(color.dailyAiCredits, 1500);
+    assert.equal(color.dailyFreeMoodUses, 3);
+    assert.equal(color.unlimitedMoodUses, false);
+    assert.equal(hasProAccess(color), false);
+
+    const all = getTierEntitlements('all_yearly');
+    assert.equal(all.maxSavedPalettes, 250);
+    assert.equal(all.maxSavedColors, 1000);
+    assert.equal(all.dailyAiCredits, 3000);
+    assert.equal(all.unlimitedMoodUses, true);
+    assert.equal(hasProAccess(all), true);
+
+    assert.equal(PLAN_CATALOG.color_monthly.priceCents, 499);
+    assert.equal(PLAN_CATALOG.design_yearly.priceCents, 7999);
+    assert.equal(PLAN_CATALOG.developer_monthly.priceCents, 1399);
+    assert.equal(PLAN_CATALOG.all_monthly.priceCents, 1899);
+    assert.equal(PLAN_CATALOG.all_yearly.priceCents, 18999);
+    assert.equal(PLAN_CATALOG.all_monthly.stripePriceId, null);
+
+    // Each format needs the product it belongs to.
+    assert.equal(canUseExportFormat('free', 'png'), true);
+    assert.equal(canUseExportFormat('free', 'ase'), false);
+    assert.equal(canUseExportFormat('design_monthly', 'ase'), true);
+    assert.equal(canUseExportFormat('design_monthly', 'tailwind'), false);
+    assert.equal(canUseExportFormat('developer_monthly', 'tailwind'), true);
+    assert.equal(canUseExportFormat('developer_monthly', 'bundle'), true);
+    assert.equal(canUseExportFormat('developer_monthly', 'procreate'), false);
+    assert.equal(canUseExportFormat('color_monthly', 'ase'), false);
+    assert.equal(canUseExportFormat('all_monthly', 'procreate'), true);
+    assert.equal(canUseExportFormat('all_monthly', 'not-a-format'), false);
+
+    // Plus keeps the code formats it was sold with, but not token JSON or the bundle.
+    assert.equal(canUseExportFormat('plus_monthly', 'ase'), true);
+    assert.equal(canUseExportFormat('plus_monthly', 'scss'), true);
+    assert.equal(canUseExportFormat('plus_monthly', 'json'), false);
+    assert.equal(canUseExportFormat('plus_lifetime', 'bundle'), false);
+    assert.equal(hasProduct(getTierEntitlements('plus_yearly'), 'design'), true);
+    assert.equal(hasProduct(getTierEntitlements('plus_yearly'), 'developer'), false);
+    assert.equal(hasProAccess(getTierEntitlements('pro_lifetime')), true);
+
+    // Moderators and staff hold every product.
+    assert.deepEqual(getTierEntitlements('free', { adminRole: 'moderator' }).products, { color: true, design: true, developer: true });
+    assert.equal(hasProduct(getTierEntitlements('free', { adminRole: 'admin' }), 'design'), true);
+
+    // A lifetime plan bought before a subscription still counts underneath it, and comes back when the subscription lapses.
+    const stacked = getTierEntitlements('developer_monthly', { lifetimeTier: 'plus_lifetime' });
+    assert.deepEqual(stacked.products, { color: true, design: true, developer: true });
+    assert.equal(canUseExportFormat('developer_monthly', 'ase', { lifetimeTier: 'plus_lifetime' }), true);
+    const lapsed = {
+      plan_tier: 'developer_monthly',
+      premium_expires_at: '2020-01-01T00:00:00.000Z',
+      preferences_json: JSON.stringify({ _billing: { lifetimeTier: 'plus_lifetime' } }),
+    };
+    assert.equal(resolveEffectiveTier(lapsed, {}, '2026-12-13T00:00:00.000Z'), 'plus_lifetime');
+    assert.equal(resolveEffectiveTier({ ...lapsed, preferences_json: '{}' }, {}, '2026-12-13T00:00:00.000Z'), 'free');
+
+    // One subscription per account: a switch may not drop a product the current plan has.
+    assert.equal(planChangeProblem('free', 'design_monthly'), null);
+    assert.equal(planChangeProblem('color_monthly', 'all_monthly'), null);
+    assert.equal(planChangeProblem('color_monthly', 'color_design_monthly'), null);
+    assert.equal(planChangeProblem('color_monthly', 'color_yearly'), null);
+    assert.match(planChangeProblem('color_monthly', 'design_monthly') || '', /remove Color/);
+    assert.match(planChangeProblem('pro_monthly', 'developer_monthly') || '', /remove Color and Design/);
+    assert.equal(planChangeProblem('plus_monthly', 'color_design_yearly'), null);
+    assert.equal(planChangeProblem('all_monthly', 'all_monthly') !== null, true);
+    assert.equal(planChangeProblem('free', 'plus_monthly') !== null, true);
+    assert.match(planChangeProblem('pro_lifetime', 'all_monthly') || '', /lifetime purchase already includes/);
+    assert.equal(planChangeProblem('plus_lifetime', 'developer_monthly'), null);
+    assert.equal(planChangeProblem('developer_monthly', 'color_monthly', 'pro_lifetime') !== null, true);
   });
 }

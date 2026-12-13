@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { MouseEvent } from 'react';
 import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
-import { PLAN_CATALOG } from '../utils/plans.ts';
+import { PLAN_CATALOG, PRODUCT_LIMITS } from '../utils/plans.ts';
 import type { PlanDefinition } from '../utils/plans.ts';
 import { SUPPORT_EMAIL } from '../utils/contactEmails.ts';
 import type { PlanTier } from '../types/prizm.ts';
@@ -12,12 +12,11 @@ import type { PlanTier } from '../types/prizm.ts';
  * checkout modal. Styles: .doc-* and .pr-* in src/styles/pages.css.
  */
 
-type Billing = 'monthly' | 'yearly' | 'lifetime';
+type Billing = 'monthly' | 'yearly';
 
 const BILLING_OPTIONS: ReadonlyArray<{ id: Billing; label: string }> = [
   { id: 'monthly', label: 'Monthly' },
   { id: 'yearly', label: 'Yearly' },
-  { id: 'lifetime', label: 'One-time' },
 ];
 
 function dollars(cents: number): string {
@@ -34,30 +33,26 @@ function yearlySavingPercent(plan: PlanDefinition): number {
 // Yearly shows the per-month figure; the yearly total appears at checkout (owner's choice, 2026-12-10).
 function priceLine(plan: PlanDefinition): { price: string; note: string; save?: number } {
   if (plan.billingInterval === 'none') return { price: '$0', note: '' };
-  if (plan.billingInterval === 'month') {
-    return { price: `${dollars(plan.priceCents)}/mo`, note: `${dollars(plan.firstMonthPriceCents)} for the first month` };
-  }
+  if (plan.billingInterval === 'month') return { price: `${dollars(plan.priceCents)}/mo`, note: '' };
   if (plan.billingInterval === 'year') {
     return { price: `${dollars(plan.effectiveMonthlyCents)}/mo`, note: '', save: yearlySavingPercent(plan) };
   }
   return { price: `${dollars(plan.priceCents)} once`, note: '' };
 }
 
-function exportsLine(plan: PlanDefinition): string {
-  if (plan.allowFullBundleExports) return 'Everything, plus token JSON and the full bundle';
-  if (plan.allowProExports) return 'Sass, Less, Tailwind and more, plus Adobe, Sketch and Procreate swatches';
-  return 'PNG, CSS and SVG';
-}
+const has = (plan: PlanDefinition, product: 'design' | 'developer') => plan.products.includes(product);
 
 const ROWS: ReadonlyArray<{ label: string; value: (plan: PlanDefinition) => string }> = [
-  { label: 'Saved palettes', value: (p) => String(p.maxSavedPalettes) },
-  { label: 'Saved colors', value: (p) => String(p.maxSavedColors) },
+  { label: 'Saved palettes', value: (p) => p.maxSavedPalettes.toLocaleString('en-US') },
+  { label: 'Saved colors', value: (p) => p.maxSavedColors.toLocaleString('en-US') },
   { label: 'Prizm AI credits a day', value: (p) => p.dailyAiCredits.toLocaleString('en-US') },
   { label: 'Mood generations a day', value: (p) => (p.unlimitedMoodUses ? 'Unlimited' : String(p.dailyFreeMoodUses)) },
-  { label: 'Exports', value: exportsLine },
+  { label: 'PNG, SVG, CSS and image exports', value: () => 'Yes' },
+  { label: 'PDF, ASE, ACO, Sketch, Procreate and other design files', value: (p) => (has(p, 'design') ? 'Yes' : 'No') },
+  { label: 'Sass, Tailwind, token JSON and the other code files, and the bundle', value: (p) => (has(p, 'developer') ? 'Yes' : 'No') },
   {
     label: 'Developer Marketplace',
-    value: (p) => (p.allowDeveloperPortal ? '5 items every 30 days' : 'Buy items one at a time'),
+    value: (p) => (has(p, 'developer') ? '5 items every 30 days' : 'Buy items one at a time'),
   },
   { label: 'Gold crown badge', value: (p) => (p.tierGroup === 'free' ? 'No' : 'Yes') },
 ];
@@ -68,9 +63,12 @@ export function PricingPage() {
 
   const columns: ReadonlyArray<{ name: string; plan: PlanDefinition }> = [
     { name: 'Free', plan: PLAN_CATALOG.free },
-    { name: 'Plus', plan: PLAN_CATALOG[`plus_${billing}` as PlanTier] },
-    { name: 'Pro', plan: PLAN_CATALOG[`pro_${billing}` as PlanTier] },
+    { name: 'Color', plan: PLAN_CATALOG[`color_${billing}` as PlanTier] },
+    { name: 'Design', plan: PLAN_CATALOG[`design_${billing}` as PlanTier] },
+    { name: 'Developer', plan: PLAN_CATALOG[`developer_${billing}` as PlanTier] },
+    { name: 'All of Prizm', plan: PLAN_CATALOG[`all_${billing}` as PlanTier] },
   ];
+  const pair = PLAN_CATALOG[`color_design_${billing}` as PlanTier];
 
   const choose = (tier: PlanTier) => () => openCheckoutModal(undefined, { initialTier: tier });
 
@@ -87,7 +85,9 @@ export function PricingPage() {
         <div className="hm-container hm-cols">
           <h1 className="doc-top__title">Pricing</h1>
           <div className="doc-top__lede">
-            <p>The color tools are free. Plus and Pro raise your limits, add export formats and unlock the marketplace.</p>
+            <p>
+              The color tools are free. Each plan adds one part of Prizm, and All of Prizm adds all three.
+            </p>
           </div>
         </div>
       </header>
@@ -148,19 +148,49 @@ export function PricingPage() {
                 <tr>
                   <td />
                   <td />
-                  <td>
-                    <button type="button" className="hm-link" onClick={choose(columns[1].plan.id)}>
-                      Choose Plus
-                    </button>
-                  </td>
-                  <td>
-                    <button type="button" className="hm-btn hm-btn--primary" onClick={choose(columns[2].plan.id)}>
-                      Choose Pro
-                    </button>
-                  </td>
+                  {columns.slice(1).map((c, i, paid) =>
+                    i === paid.length - 1 ? (
+                      <td key={c.name}>
+                        <button type="button" className="hm-btn hm-btn--primary" onClick={choose(c.plan.id)}>
+                          Choose {c.name}
+                        </button>
+                      </td>
+                    ) : (
+                      <td key={c.name}>
+                        <button type="button" className="hm-link" onClick={choose(c.plan.id)}>
+                          Choose {c.name}
+                        </button>
+                      </td>
+                    )
+                  )}
                 </tr>
               </tbody>
             </table>
+          </div>
+          <p className="pr-pair">
+            Use Color and Design? Both come on one plan for {priceLine(pair).price}.{' '}
+            <button type="button" className="hm-link" onClick={choose(pair.id)}>
+              Choose Color + Design
+            </button>
+          </p>
+        </div>
+      </section>
+
+      <section id="earlier-plans" aria-labelledby="earlier-plans-title" className="doc-sec">
+        <div className="hm-container hm-cols">
+          <h2 id="earlier-plans-title" className="doc-sec__head">
+            Plus, Pro and Premium
+          </h2>
+          <div className="doc-sec__body">
+            <p>
+              These plans are no longer sold, and nobody who has one loses anything. Plus now includes Color and Design
+              and keeps the code formats it had. Pro and Premium include all of Prizm. One-time purchases keep their
+              plan for good, even if you add a monthly plan on top.
+            </p>
+            <p>
+              Free accounts now save {PRODUCT_LIMITS.free.palettes} palettes and {PRODUCT_LIMITS.free.colors} colors,
+              up from 3 and 7.
+            </p>
           </div>
         </div>
       </section>
@@ -172,9 +202,10 @@ export function PricingPage() {
           </h2>
           <div className="doc-sec__body">
             <p>
-              Items in the Developer Marketplace cost $5 to $10 each, paid once. Pro adds up to 5 items to your library
-              every 30 days, and you can buy more on top. Items you add with Pro or buy stay unlocked on your account,
-              even after Pro ends. Items you haven&apos;t added lock again when Pro ends.
+              Items in the Developer Marketplace cost $5 to $35 each, paid once. Prizm Developer and All of Prizm add up
+              to 5 items to your library every 30 days, and you can buy more on top. Items you add with your plan or buy
+              stay unlocked on your account, even after the plan ends. Items you haven&apos;t added lock again when it
+              ends.
             </p>
             <p>
               You can use unlocked code in personal and commercial projects, client work included. Reselling or
@@ -196,8 +227,8 @@ export function PricingPage() {
           <div className="doc-sec__body">
             <p>
               Monthly and yearly plans renew until you cancel, which you can do any time in Settings. Cancelling stops
-              future charges and moves your account back to Free straight away. One-time plans and marketplace items
-              never renew.
+              future charges and moves your account back to Free straight away, or to a one-time plan you bought before.
+              One-time plans and marketplace items never renew.
             </p>
             <p>
               Automatic refunds are available for up to 7 days after your first subscription payment fully processes.

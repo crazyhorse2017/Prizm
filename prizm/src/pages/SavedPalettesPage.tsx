@@ -18,7 +18,7 @@ import {
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import { CrownBadge } from '../components/ui/CrownBadge.tsx';
-import { hasProAccess } from '../utils/plans.ts';
+import { nextLimitStep } from '../utils/plans.ts';
 import {
   copyTextToClipboard,
   downloadTextFile,
@@ -101,12 +101,18 @@ export function SavedPalettesPage() {
   const maxPalettesDisplay = isUnlimited ? '∞' : entitlements.maxSavedPalettes;
 
   const isOverColors =
-    !isUnlimited && savedColors.length > (entitlements.maxSavedColors ?? 7);
+    !isUnlimited && savedColors.length > (entitlements.maxSavedColors ?? 25);
   const isOverPalettes =
-    !isUnlimited && savedPalettes.length > (entitlements.maxSavedPalettes ?? 3);
+    !isUnlimited && savedPalettes.length > (entitlements.maxSavedPalettes ?? 10);
   const isOverQuota = !isUnlimited && (isOverColors || isOverPalettes);
 
   const canExportTxt = canUseExport('txt');
+  const limitStep = nextLimitStep(entitlements);
+  const storageMessage = limitStep
+    ? `Storage quota reached. ${limitStep.name === 'All of Prizm' ? 'All of Prizm' : 'Any paid plan'} saves up to ${limitStep.palettes} palettes and ${limitStep.colors.toLocaleString()} colors.`
+    : 'Storage quota reached.';
+  const openStorageCheckout = () =>
+    openCheckoutModal(storageMessage, limitStep ? { initialTier: limitStep.tier } : undefined);
   const canExportBundle = canUseExport('bundle');
   const [bundleOpen, setBundleOpen] = useState(false);
   const [naming] = useExportNaming();
@@ -177,11 +183,9 @@ export function SavedPalettesPage() {
     e.preventDefault();
     if (
       !isUnlimited &&
-      savedPalettes.length >= (entitlements.maxSavedPalettes ?? 3)
+      savedPalettes.length >= (entitlements.maxSavedPalettes ?? 10)
     ) {
-      openCheckoutModal(
-        'Storage quota reached. Upgrade to Prizm Plus (15 palettes / 50 colors) or Pro (50 palettes / 200 colors).'
-      );
+      openStorageCheckout();
       showToast('Storage limit reached. Upgrade to unlock more saved palettes!', 'warning');
       return;
     }
@@ -194,9 +198,7 @@ export function SavedPalettesPage() {
 
   const handleBatchCssExport = () => {
     if (!canExportBundle) {
-      openCheckoutModal(
-        'Unlock batch library exports (CSS, plus a .zip with SCSS, Tailwind, and W3C JSON) with Prizm Pro.'
-      );
+      openCheckoutModal('Library exports come with Prizm Developer or All of Prizm.', { initialTier: 'developer_monthly' });
       return;
     }
     if (savedPalettes.length === 0) {
@@ -213,9 +215,9 @@ export function SavedPalettesPage() {
 
   const handleBatchBundleExport = () => {
     if (!canExportBundle) {
-      openCheckoutModal(
-        'Download your whole palette library as one .zip, in any of 36 formats, with Prizm Pro.'
-      );
+      openCheckoutModal('Download your whole palette library as one .zip with Prizm Developer or All of Prizm.', {
+        initialTier: 'developer_monthly',
+      });
       return;
     }
     if (savedPalettes.length === 0) {
@@ -229,7 +231,8 @@ export function SavedPalettesPage() {
     const palettes = savedPalettes
       .filter((p) => Array.isArray(p?.colors) && p.colors.length > 0)
       .map((p, i) => ({ name: String(p.name || `Palette ${i + 1}`), colors: p.colors as string[] }));
-    downloadZipFile('prizm-library.zip', buildLibraryBundle(palettes, ids, naming));
+    // Only the formats this account can use go in (the bundle comes with Developer; design files need Design).
+    downloadZipFile('prizm-library.zip', buildLibraryBundle(palettes, ids.filter((id) => canUseExport(id)), naming));
     setBundleOpen(false);
     showToast('Downloaded prizm-library.zip', 'success');
   };
@@ -260,19 +263,15 @@ export function SavedPalettesPage() {
               <span className="text-[var(--text-secondary)]">|</span>
               <span>Colors: <strong>{savedColors.length}</strong> / {maxColorsDisplay}</span>
             </span>
-            {!hasProAccess(entitlements) && (
+            {limitStep && (
               <button
                 type="button"
-                onClick={() =>
-                  openCheckoutModal(
-                    'Storage quota reached. Upgrade to Prizm Pro for 50 palettes and 200 saved colors.'
-                  )
-                }
+                onClick={openStorageCheckout}
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--crown-gold-soft)] border border-[var(--crown-gold)]/40 text-[var(--text)] text-xs font-medium hover:border-[var(--crown-gold)] cursor-pointer transition-colors min-h-10"
-                title="Upgrade to Prizm Pro"
+                title={`Upgrade to ${limitStep.name}`}
               >
-                <CrownBadge label="Pro" size={11} />
-                <span>Upgrade (50 Palettes / 200 Colors)</span>
+                <CrownBadge label={limitStep.name === 'All of Prizm' ? 'All of Prizm' : 'paid plans'} showLabel={false} size={11} />
+                <span>Upgrade ({limitStep.palettes} palettes / {limitStep.colors.toLocaleString()} colors)</span>
               </button>
             )}
           </div>
@@ -293,7 +292,7 @@ export function SavedPalettesPage() {
                 title={
                   canExportBundle
                     ? 'Export entire palette library to scoped CSS variables'
-                    : 'Unlock batch library CSS export with Prizm Pro'
+                    : 'Library CSS export comes with Prizm Developer'
                 }
               >
                 <Layers
@@ -301,7 +300,7 @@ export function SavedPalettesPage() {
                   className={canExportBundle ? 'text-[var(--accent)]' : 'text-[var(--crown-gold)]'}
                 />
                 <span>Export library CSS</span>
-                {!canExportBundle && <CrownBadge label="Pro" size={11} />}
+                {!canExportBundle && <CrownBadge label="Developer" size={11} />}
               </button>
 
               <button
@@ -315,7 +314,7 @@ export function SavedPalettesPage() {
                 title={
                   canExportBundle
                     ? 'Pick formats and download your library as prizm-library.zip'
-                    : 'Download your whole library as one .zip with Prizm Pro'
+                    : 'Download your whole library as one .zip with Prizm Developer'
                 }
               >
                 <Download
@@ -323,7 +322,7 @@ export function SavedPalettesPage() {
                   className={canExportBundle ? 'text-[var(--accent)]' : 'text-[var(--crown-gold)]'}
                 />
                 <span>Export bundle</span>
-                {!canExportBundle && <CrownBadge label="Pro" size={11} />}
+                {!canExportBundle && <CrownBadge label="Developer" size={11} />}
               </button>
             </div>
           )}
@@ -365,14 +364,10 @@ export function SavedPalettesPage() {
           </div>
           <button
             type="button"
-            onClick={() =>
-              openCheckoutModal(
-                'Storage quota reached. Upgrade to Prizm Pro for 50 palettes and 200 saved colors.'
-              )
-            }
+            onClick={openStorageCheckout}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-prizm-status-danger text-white text-xs font-medium cursor-pointer shrink-0 hover:opacity-95 shadow-sm min-h-10"
           >
-            <CrownBadge label="Pro" size={11} className="border-0 bg-white/20 text-white" />
+            <CrownBadge label="paid plans" showLabel={false} size={11} className="border-0 bg-white/20 text-white" />
             <span>Re-upgrade</span>
           </button>
         </div>
@@ -515,14 +510,14 @@ export function SavedPalettesPage() {
                       <Download size={12} /> .css
                     </button>
 
-                    {/* Per-palette .txt export button (Pro gated) */}
+                    {/* Per-palette .txt export button (Developer plan) */}
                     <button
                       type="button"
                       onClick={() => {
                         if (!canExportTxt) {
-                          openCheckoutModal(
-                            'Unlock individual .txt palette exports and full design tokens with Prizm Pro.'
-                          );
+                          openCheckoutModal('Plain-text and token exports come with Prizm Developer or All of Prizm.', {
+                            initialTier: 'developer_monthly',
+                          });
                           return;
                         }
                         downloadTextFile(
@@ -537,11 +532,11 @@ export function SavedPalettesPage() {
                           ? 'bg-[var(--background)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--panel)]'
                           : 'bg-[var(--crown-gold-soft)] border-[var(--crown-gold)]/40 text-[var(--text)] hover:border-[var(--crown-gold)]'
                       }`}
-                      title={canExportTxt ? 'Download plain text hexes' : 'Unlock .txt palette exports with Prizm Pro'}
+                      title={canExportTxt ? 'Download plain text hexes' : 'Plain-text exports come with Prizm Developer'}
                     >
                       <Download size={12} />
                       <span>.txt</span>
-                      {!canExportTxt && <CrownBadge label="Pro" size={10} />}
+                      {!canExportTxt && <CrownBadge label="Developer" size={10} />}
                     </button>
 
                     <button

@@ -75,13 +75,6 @@ export const LEARNING_GROUPS: readonly CreditGroup[] = [
     ],
   },
   {
-    title: 'Electron',
-    links: [
-      ['Electron', 'https://www.electronjs.org/'],
-      ['Electron documentation', 'https://www.electronjs.org/docs/latest/'],
-    ],
-  },
-  {
     title: 'Accessibility, design and UX',
     links: [
       ['W3C WCAG 2.2', 'https://www.w3.org/TR/WCAG22/'],

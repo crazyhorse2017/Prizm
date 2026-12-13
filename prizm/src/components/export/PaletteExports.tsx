@@ -11,7 +11,7 @@ import { copyTextToClipboard, downloadTextFile } from '../../utils/exportHelpers
 import { downloadBytes } from '../../utils/paletteFormats.ts';
 import { BUNDLE_FORMATS, cleanBundleFormats } from '../../utils/bundleFormats.ts';
 import type { BundleGroup } from '../../utils/bundleFormats.ts';
-import { exportFormatPlan } from '../../utils/plans.ts';
+import { exportFormatProduct } from '../../utils/plans.ts';
 import { BundleFormatsModal } from '../saved/BundleFormatsModal.tsx';
 
 /*
@@ -20,12 +20,13 @@ import { BundleFormatsModal } from '../saved/BundleFormatsModal.tsx';
  * files download. Each format is gated by plan in utils/plans.ts (canUseExportFormat).
  */
 
-type Plan = 'plus' | 'pro' | null;
+// The product a locked format needs.
+type Plan = 'design' | 'developer' | null;
 
 type CodeFormat = { id: string; label: string; file: string; mime: string; plan: Plan; about: string; code: string };
 type DesignFile = { id: string; label: string; app: string; group: BundleGroup; file: string; mime: string; plan: Plan; bytes: () => Uint8Array | string };
 
-const PLAN_NAME = { plus: 'Plus', pro: 'Pro' };
+const PLAN_NAME = { design: 'Design', developer: 'Developer' };
 
 // What each code format is for, shown above its preview.
 const ABOUT: Record<string, string> = {
@@ -101,7 +102,7 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
         label: f.label,
         file: `${slug}-${f.file}`,
         mime: mimeOf(f.file),
-        plan: exportFormatPlan(f.id),
+        plan: exportFormatProduct(f.id),
         about: ABOUT[f.id] || f.label,
         code: String(f.build(activePalette, paletteTitle, mode, names)).replace(/\n+$/, ''),
       })),
@@ -117,19 +118,16 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
         group: f.group,
         file: `${slug}-${f.file}`,
         mime: mimeOf(f.file),
-        plan: exportFormatPlan(f.id),
+        plan: exportFormatProduct(f.id),
         bytes: () => f.build(activePalette, paletteTitle, mode, names),
       })),
     [activePalette, mode, labeled, slug, paletteTitle]
   );
 
   const unlock = (plan: Plan, what: string) =>
-    openCheckoutModal(
-      plan === 'plus'
-        ? `${what} is included with Prizm Plus ($5/mo) and Prizm Pro.`
-        : `${what} is included with Prizm Pro, along with every other format and the full bundle.`,
-      { initialTier: plan === 'plus' ? 'plus_monthly' : 'pro_monthly' }
-    );
+    openCheckoutModal(`${what} comes with Prizm ${PLAN_NAME[plan || 'developer']} or All of Prizm.`, {
+      initialTier: plan === 'design' ? 'design_monthly' : 'developer_monthly',
+    });
 
   const current = code.find((f) => f.id === active) || code[0];
   const currentOpen = canUseExport(current.id);
@@ -143,10 +141,10 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
     showToast(`Downloaded ${f.file}`, 'success');
   };
 
-  const openBundle = () => (canBundle ? setBundleOpen(true) : unlock('pro', 'The full bundle'));
+  const openBundle = () => (canBundle ? setBundleOpen(true) : unlock('developer', 'The bundle'));
 
   const downloadBundle = (ids: string[]) => {
-    const chosen = BUNDLE_FORMATS.filter((f) => ids.includes(f.id));
+    const chosen = BUNDLE_FORMATS.filter((f) => ids.includes(f.id) && canUseExport(f.id));
     downloadZipFile(`${slug}.zip`, [
       ...chosen.map((f) => {
         const out = f.build(activePalette, paletteTitle, mode, names);
@@ -237,9 +235,9 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
               {current.code.split('\n').slice(0, 3).join('\n')}
             </pre>
             <div className="absolute inset-0 bg-[var(--panel)]/85 flex flex-col items-center justify-center p-4 text-center gap-2.5 prizm-ui-noselect">
-              <CrownBadge label={PLAN_NAME[current.plan || 'pro']} size={14} />
+              <CrownBadge label={PLAN_NAME[current.plan || 'developer']} size={14} />
               <p className="text-sm text-[var(--text)]">
-                {current.label} comes with Prizm {current.plan === 'plus' ? 'Plus or Pro' : 'Pro'}.
+                {current.label} comes with Prizm {PLAN_NAME[current.plan || 'developer']} or All of Prizm.
               </p>
               <button
                 type="button"
@@ -279,7 +277,7 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
                   {open ? (
                     <Download size={16} className="shrink-0 mt-0.5 text-[var(--text-secondary)]" aria-hidden="true" />
                   ) : (
-                    <CrownBadge label={PLAN_NAME[f.plan || 'pro']} size={12} className="shrink-0 mt-0.5" />
+                    <CrownBadge label={PLAN_NAME[f.plan || 'developer']} size={12} className="shrink-0 mt-0.5" />
                   )}
                 </button>
               </li>
@@ -313,7 +311,7 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             <Layers size={14} /> Download a bundle (.zip)
-            {!canBundle && <CrownBadge label="Pro" size={12} />}
+            {!canBundle && <CrownBadge label="Developer" size={12} />}
           </button>
         </div>
       </div>

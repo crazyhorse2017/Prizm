@@ -155,7 +155,7 @@ Pricing: existing bundles keep their current one-off prices and are included wit
 | 12 | Prizm Design Token Exporter | `prizm-design-token-exporter` | Planned |  |  | Collects selected CSS variables from webpages and exports them as JSON, CSS, SCSS, or DTCG-compatible tokens. |
 | 13 | Prizm Developer Tools Integration | `prizm-developer-tools-integration` | Planned |  |  | Adds Prizm utilities to browser developer tools for inspecting colors, typography, spacing, and design tokens. |
 | 14 | Prizm Screenshot Analyzer | `prizm-screenshot-analyzer` | Planned |  |  | Captures webpage screenshots and extracts dominant colors, visual patterns, and basic design information. |
-| 15 | Prizm Workspace Connector | `prizm-workspace-connector` | Planned |  |  | Connects supported browser development workflows to the Prizm desktop application for opening inspected resources and transferring assets. |
+| 15 | Prizm Workspace Connector | `prizm-workspace-connector` | Planned |  |  | Sends resources and assets you inspect in the browser straight to your Prizm library. |
 
 ## Assets (15)
 

@@ -482,7 +482,7 @@ export function DeveloperPortalCatalog({
     if (item.claimable && allowance && allowance.remaining > 0) {
       return (
         <>
-          <span className="text-sm font-bold text-[var(--portal-ink)]">Included with Pro</span>
+          <span className="text-sm font-bold text-[var(--portal-ink)]">Included with Developer</span>
           <button
             type="button"
             disabled={isBusy}
@@ -551,7 +551,7 @@ export function DeveloperPortalCatalog({
           </button>
           <button type="button" disabled={isBusy} onClick={act(() => openClaim(item))} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 bg-[var(--portal-accent)] text-[var(--color-field-ink)] hover:opacity-95">
             <Unlock size={12} aria-hidden="true" />
-            <span>Add to library with Pro</span>
+            <span>Add to library with Developer</span>
           </button>
         </div>
       );
@@ -560,11 +560,11 @@ export function DeveloperPortalCatalog({
       <div className="flex flex-wrap items-center gap-2">
         {previewButton}
         {item.claimable ? (
-          <span className="text-xs text-[var(--portal-muted)]">Your Pro items are used up for now</span>
+          <span className="text-xs text-[var(--portal-muted)]">Your plan's items are used up for now</span>
         ) : (
           <button type="button" onClick={act(onOpenProUpgrade)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[var(--portal-ink)] hover:border-[var(--portal-accent)]">
             <Crown size={12} aria-hidden="true" />
-            <span>Get 5 a month with Pro</span>
+            <span>Get 5 a month with Developer</span>
           </button>
         )}
         <button type="button" disabled={isBusy} onClick={act(() => handlePurchaseItem(item))} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50 min-h-10 bg-[var(--portal-ink)] text-[var(--color-field-ink)] hover:opacity-90">
@@ -586,7 +586,7 @@ export function DeveloperPortalCatalog({
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-[var(--portal-muted)] leading-relaxed">
               {libraryOnly
-                ? 'Everything you have unlocked or added with Pro. Open an item to view its source or run it in the IDE.'
+                ? 'Everything you have unlocked or added with your plan. Open an item to view its source or run it in the IDE.'
                 : `${MARKETPLACE_PRODUCTS.length} products across ${MARKETPLACE_CATEGORIES.length} categories. Products not released yet are listed under Everything. Items marked Runs in IDE open in the Sandbox.`}
             </p>
           </div>
@@ -601,7 +601,7 @@ export function DeveloperPortalCatalog({
             )}
             {allowance && (
               <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-border)] text-xs font-medium text-[var(--portal-ink)] tabular-nums">
-                {allowance.remaining} of {allowance.limit} Pro items left
+                {allowance.remaining} of {allowance.limit} plan items left
                 {allowance.nextFreeAt && (
                   <span className="text-[var(--portal-muted)]">
                     , next on {new Date(allowance.nextFreeAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
@@ -616,7 +616,7 @@ export function DeveloperPortalCatalog({
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--portal-accent)] text-[var(--color-field-ink)] text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer shadow-sm min-h-10"
               >
                 <Crown size={14} />
-                <span>5 items a month with Pro, $10/mo</span>
+                <span>5 items a month with Developer, $13.99/mo</span>
               </button>
             )}
           </div>
@@ -751,7 +751,7 @@ export function DeveloperPortalCatalog({
           <div className="text-sm font-bold text-[var(--portal-ink)]">{libraryOnly ? 'Nothing here yet' : 'Nothing matches'}</div>
           <p className="text-xs text-[var(--portal-muted)]">
             {libraryOnly
-              ? 'Items you unlock or add with Pro show up here.'
+              ? 'Items you unlock or add with your plan show up here.'
               : availability === 'available'
               ? 'Nothing here is out yet. Switch Show to Everything to see what is planned.'
               : 'Try a shorter search or switch back to All.'}
@@ -897,7 +897,7 @@ export function DeveloperPortalCatalog({
                     ) : (
                       <>
                         <div className="text-base font-bold text-[var(--portal-ink)] tabular-nums">{formatDollarsFromCents(item.priceCents)}</div>
-                        <div className="text-xs text-[var(--portal-muted)]">One-time, or included with Pro</div>
+                        <div className="text-xs text-[var(--portal-muted)]">One-time, or included with Developer</div>
                       </>
                     )}
                   </div>
@@ -963,7 +963,7 @@ export function DeveloperPortalCatalog({
         </div>
       )}
 
-      {/* Add-to-library dialog (Pro allowance) */}
+      {/* Add-to-library dialog (Developer plan allowance) */}
       {claimItem && allowance && (
         <div
           role="dialog"
@@ -985,7 +985,7 @@ export function DeveloperPortalCatalog({
                 Add {claimItem.title} to your library?
               </h3>
               <p className="text-sm text-[var(--portal-muted)] leading-relaxed">
-                This uses 1 of your {allowance.remaining} remaining Pro items. It stays yours if Pro ends, and opening
+                This uses 1 of your {allowance.remaining} remaining plan items. It stays yours if your plan ends, and opening
                 it again is free.
               </p>
             </div>

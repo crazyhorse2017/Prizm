@@ -912,9 +912,9 @@ function buildProLockReply(format: string): string {
     json: 'W3C DTCG JSON design tokens',
     bundle: 'Combined multi-format token bundles',
   };
-  const label = labels[format] || 'Pro token bundles';
+  const label = labels[format] || 'Token bundles';
   return (
-    `${label} are a Prizm Pro feature. Upgrade to Prizm Pro to unlock ${label}, ` +
+    `${label} come with Prizm Developer or All of Prizm. ` +
     'or copy the Free Light and Dark CSS custom properties preview below.'
   );
 }

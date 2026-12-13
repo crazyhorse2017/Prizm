@@ -1208,7 +1208,7 @@ The Settings page changes tokens at runtime: the accent (each has a light and a 
         <div class="project-body">
           <h3>Pixel Cabinet</h3>
           <p>A game launcher for home arcade cabinets, driven entirely by joystick, with save states kept in the cloud.</p>
-          <p class="stack">TypeScript, Electron, SQLite</p>
+          <p class="stack">TypeScript, React, SQLite</p>
           <p class="links"><a href="#">Read the write-up</a> <a href="#">Source</a></p>
         </div>
       </article>
