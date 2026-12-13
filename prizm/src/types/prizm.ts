@@ -178,6 +178,10 @@ export interface UserPreferences {
   cvdMode?: CvdMode | string;
   cvdAssist?: boolean;
   cvdSimulateScreen?: boolean;
+  /** Formats the saved library's .zip bundle includes, when the person saved a choice. */
+  bundleFormats?: string[];
+  /** How code exports name colors: by role ('semantic') or 'numbered'. */
+  exportNaming?: 'semantic' | 'numbered' | string;
 }
 
 export type WorkspaceSettings = UserPreferences;

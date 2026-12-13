@@ -21,6 +21,8 @@ export interface SiteSettings {
   cvdMode: CvdMode;
   cvdAssist: boolean;
   cvdSimulateScreen: boolean;
+  bundleFormats?: string[];
+  exportNaming?: 'semantic' | 'numbered';
 }
 
 export const DEFAULT_CUSTOM_ACCENT_HEX = '#8B75C9';
@@ -117,10 +119,15 @@ export function resolveNextSessionPreferences(
     typeof preferences.dmRetention === 'string' && VALID_DM_RETENTION_MODES.has(preferences.dmRetention)
       ? (preferences.dmRetention as DmRetentionMode)
       : undefined;
+  const bundleFormats = Array.isArray(preferences.bundleFormats)
+    ? preferences.bundleFormats.filter((id) => typeof id === 'string').slice(0, 40)
+    : undefined;
 
   return {
     theme,
     accent,
+    ...(bundleFormats && bundleFormats.length ? { bundleFormats } : {}),
+    ...(preferences.exportNaming === 'numbered' || preferences.exportNaming === 'semantic' ? { exportNaming: preferences.exportNaming } : {}),
     ...(customAccentHex ? { customAccentHex } : {}),
     ...(dmRetention ? { dmRetention } : {}),
     highContrast,

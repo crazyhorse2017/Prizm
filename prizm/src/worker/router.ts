@@ -3386,6 +3386,14 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     if (typeof body?.cvdSimulateScreen === 'boolean') {
       updatedPrefs.cvdSimulateScreen = body.cvdSimulateScreen;
     }
+    if (body?.exportNaming === 'semantic' || body?.exportNaming === 'numbered') {
+      updatedPrefs.exportNaming = body.exportNaming;
+    }
+    if (Array.isArray(body?.bundleFormats)) {
+      // Format ids for the saved library's .zip; the client drops any it doesn't know.
+      const ids = body.bundleFormats.filter((id: unknown) => typeof id === 'string' && /^[a-z0-9]{2,20}$/.test(id));
+      if (ids.length) updatedPrefs.bundleFormats = Array.from(new Set(ids)).slice(0, 40);
+    }
 
     await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
       .bind(JSON.stringify(updatedPrefs), currentUser.id)

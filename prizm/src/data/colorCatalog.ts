@@ -1200,3 +1200,24 @@ export function findSimilarColors(targetHex: string, count: number = 6): (Catalo
     .sort((a, b) => a.distance - b.distance)
     .slice(0, count);
 }
+
+/**
+ * The name of the catalog color nearest to `hex` (exact matches win), for labelling exported
+ * images. Distance is Euclidean in OKLab, so it measures what the eye sees: #000000 lands on the
+ * catalog's near-black, never on a blue. The color itself is never changed, only named.
+ */
+export function nearestCatalogName(hex: string): string {
+  const target = normalizeHex(hex);
+  if (!target) return 'Color';
+  let best = COLOR_CATALOG[0];
+  let bestDistance = Infinity;
+  for (const item of COLOR_CATALOG) {
+    if (item.hex === target) return item.name;
+    const d = oklabDistance(target, item.hex);
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = item;
+    }
+  }
+  return best ? best.name : 'Color';
+}

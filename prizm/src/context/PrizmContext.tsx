@@ -70,6 +70,8 @@ export interface WorkspaceSettings {
   cvdSimulateScreen: boolean;
   customAccentHex?: string;
   dmRetention?: DmRetentionMode;
+  bundleFormats?: string[];
+  exportNaming?: 'semantic' | 'numbered';
 }
 
 export interface ToastItem {

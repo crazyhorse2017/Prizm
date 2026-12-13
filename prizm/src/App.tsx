@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { AlertTriangle, Shield } from 'lucide-react';
-import { isDeveloperPortalRoute, NOT_FOUND_PAGE, PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
+import { getStudioPagePath, isDeveloperPortalRoute, NOT_FOUND_PAGE, PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
 import DesktopBridge from './components/DesktopBridge.tsx';
 import { Topbar } from './components/Topbar.tsx';
 import { AnnouncementBanner } from './components/AnnouncementBanner.tsx';
@@ -204,6 +204,16 @@ function PageLoading({ label = 'Loading…' }: { label?: string }) {
 
 function PageView() {
   const { currentPage, sessionRestoring, announcementsReady } = usePrizm();
+
+  // Prizm Color and Design Studio show their own tab icon; the rest of the site keeps Prizm's.
+  // (The Developer Portal renders outside PageView and sets its own.)
+  useEffect(() => {
+    const icon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+    if (!icon) return;
+    const path = getStudioPagePath(currentPage);
+    const inside = (root: string) => path === root || path.startsWith(`${root}/`);
+    icon.setAttribute('href', inside('/color') ? '/color-favicon.svg' : inside('/design') ? '/design-favicon.svg' : '/favicon.svg');
+  }, [currentPage]);
 
   // Signed in last time: wait for the account to load instead of flashing Guest Mode.
   if (sessionRestoring) return <PageLoading label="Signing you back in…" />;

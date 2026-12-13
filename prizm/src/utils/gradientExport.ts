@@ -6,6 +6,7 @@ import {
   sampleGradientStops,
 } from './colorMath.ts';
 import type { GradientStop } from '../types/prizm.ts';
+import { labelColors } from './paletteImages.ts';
 
 const LUT_SIZE = 1024;
 const LUT_MAX_INDEX = LUT_SIZE - 1;
@@ -166,15 +167,7 @@ export function exportGradientToPng(
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
-
-  const space = normalizeGradientSpace(config?.space);
-  if (space === 'srgb') {
-    renderSrgbCanvasGradient(ctx, config, resolveStops(config), w, h);
-  } else {
-    const imageData = ctx.createImageData(w, h);
-    writeGradientPixels(imageData.data, config, w, h);
-    ctx.putImageData(imageData, 0, 0);
-  }
+  drawGradient(ctx, config, w, h);
 
   const link = document.createElement('a');
   link.download = filename;
@@ -183,4 +176,99 @@ export function exportGradientToPng(
   link.click();
   document.body.removeChild(link);
   return true;
+}
+
+/** Paints the gradient over the whole of `ctx`'s `w` x `h` area. */
+function drawGradient(ctx: CanvasRenderingContext2D, config: any, w: number, h: number): void {
+  const space = normalizeGradientSpace(config?.space);
+  if (space === 'srgb') {
+    renderSrgbCanvasGradient(ctx, config, resolveStops(config), w, h);
+  } else {
+    const imageData = ctx.createImageData(w, h);
+    writeGradientPixels(imageData.data, config, w, h);
+    ctx.putImageData(imageData, 0, 0);
+  }
+}
+
+/**
+ * The gradient as a card: the gradient on top, then each stop's swatch with the nearest catalog
+ * name, hex code and position. The plain PNG stays label-free, since it's used as a background.
+ */
+export function exportGradientCard(config: any, title: string = 'Prizm gradient', filename: string = 'prizm-gradient-card.png'): boolean {
+  if (typeof document === 'undefined') return false;
+  const w = 1600;
+  const gh = 800;
+  // Stops read left to right in the order they sit in the gradient, four to a row.
+  const stops = [...resolveStops(config)].sort((a, b) => a.position - b.position);
+  const named = labelColors(stops.map((st) => st.color));
+  const pad = 56;
+  const rowH = 76;
+  const cols = Math.min(4, stops.length);
+  const top = gh + 168;
+  const h = top + Math.ceil(stops.length / cols) * rowH + pad;
+  const art = document.createElement('canvas');
+  art.width = w;
+  art.height = gh;
+  const actx = art.getContext('2d');
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx || !actx) return false;
+  drawGradient(actx, config, w, gh);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(art, 0, 0);
+  const display = "'Radio Canada Big', 'Radio Canada', system-ui, sans-serif";
+  const mono = "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillStyle = '#14161A';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 40px ${display}`;
+  ctx.fillText(title, pad, gh + 64);
+  ctx.fillStyle = '#5B5F66';
+  ctx.font = `500 21px ${mono}`;
+  ctx.fillText(describeGradient(config, stops.length), pad, gh + 110);
+  ctx.font = `500 20px ${mono}`;
+  ctx.fillStyle = '#5B5F66';
+  ctx.textAlign = 'right';
+  ctx.fillText('Made with Prizm', w - pad, gh + 64);
+  ctx.textAlign = 'left';
+  const gap = 32;
+  const colW = (w - pad * 2 - gap * (cols - 1)) / cols;
+  stops.forEach((st, i) => {
+    const x = pad + (i % cols) * (colW + gap);
+    const y = top + Math.floor(i / cols) * rowH;
+    ctx.fillStyle = named[i] ? named[i].hex : st.color;
+    ctx.fillRect(x, y, 56, 56);
+    ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+    ctx.strokeRect(x + 0.5, y + 0.5, 55, 55);
+    ctx.fillStyle = '#14161A';
+    const label = named[i] ? named[i].name : st.color;
+    let size = 24;
+    ctx.font = `600 ${size}px ${display}`;
+    while (size > 14 && ctx.measureText(label).width > colW - 80) ctx.font = `600 ${--size}px ${display}`;
+    ctx.fillText(label, x + 76, y + 16);
+    ctx.fillStyle = '#5B5F66';
+    ctx.font = `500 19px ${mono}`;
+    ctx.fillText(`${named[i] ? named[i].hex : st.color}   ${Math.round(st.position)}%`, x + 76, y + 44);
+  });
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = canvas.toDataURL('image/png');
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  return true;
+}
+
+/** "Linear, 90°, OKLCH, 3 stops" or "Radial circle, 100% size, center 50% 50%, OKLCH, 3 stops". */
+export function describeGradient(config: any, stopCount: number): string {
+  const space = normalizeGradientSpace(config?.space);
+  const spaceLabel = space === 'srgb' ? 'sRGB' : space === 'lab' ? 'CIE Lab' : 'OKLCH';
+  const stopsLabel = `${stopCount} stop${stopCount === 1 ? '' : 's'}`;
+  if (config?.type === 'radial') {
+    const shape = config?.radialShape === 'circle' ? 'circle' : 'ellipse';
+    return `Radial ${shape}, ${Math.round(Number(config?.radialSize ?? 100))}% size, center ${Math.round(Number(config?.centerX ?? 50))}% ${Math.round(Number(config?.centerY ?? 50))}%, ${spaceLabel}, ${stopsLabel}`;
+  }
+  return `Linear, ${Math.round(Number(config?.angle ?? 90))}°, ${spaceLabel}, ${stopsLabel}`;
 }

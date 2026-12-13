@@ -348,3 +348,10 @@ Above the range is a warning, not an automatic fail.
 - **Fixed:** the plan descriptions, the pricing table's export row and the checkout dialog named only the old formats; they now name the new code formats and swatch files by tier. The Updates page has a v6.0 entry for the split (the step 1 to-do).
 - **Fixed:** the working palette is also saved once the session is known, so a change made while the page was still loading isn't lost.
 - **Still to check by hand, signed in, on the live site:** the saved shelf with real items, the portal's Sign out, the Live IDE's "Any language" mode, and a downloaded .ase/.aco/Procreate/Sketch file opened in its app.
+
+## 19. Export naming, catalog names and product favicons (2026-12-12)
+
+- One saved choice, `settings.exportNaming` ('semantic' role names or 'numbered'), drives every code export: the `/dev` CSS generator and `/design` Palette Export (shared `NamingToggle`), the Saved page's per-palette .css, library CSS and the bundle dialog. Synced through `PUT /api/preferences`.
+- Image exports and app palette files label each color with the nearest `COLOR_CATALOG` name (`nearestCatalogName`, exact match first, else OKLab distance). The color is never changed; code exports keep their token names.
+- Images (`src/utils/paletteImages.ts`): swatch sheet, square post and story with the palette name and the Prizm mark, phone and desktop wallpapers. The Gradient Generator adds "Card with color names" beside the plain PNG.
+- Favicons: `/color*` uses `/color-favicon.svg` (palette), `/design*` uses `/design-favicon.svg` (vector polygon), the rest `/favicon.svg`; `/dev` keeps its own.

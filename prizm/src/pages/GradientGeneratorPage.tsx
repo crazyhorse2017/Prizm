@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { buildGradientCss } from '../utils/colorMath.ts';
-import { exportGradientToPng } from '../utils/gradientExport.ts';
+import { exportGradientCard, exportGradientToPng } from '../utils/gradientExport.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { CustomSlider } from '../components/ui/CustomSlider.tsx';
 import { CustomSelect } from '../components/ui/CustomSelect.tsx';
@@ -252,6 +252,16 @@ export function GradientGeneratorPage() {
             className={quietBtn}
           >
             <Bookmark size={16} /> Save stops as a palette
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              exportGradientCard({ ...config, space: activeSpace }, config.name || 'Prizm gradient');
+              showToast('Exported the gradient card', 'success');
+            }}
+            className={quietBtn}
+          >
+            <Download size={16} /> Card with color names
           </button>
           <button
             type="button"

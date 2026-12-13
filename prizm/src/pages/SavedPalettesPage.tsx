@@ -25,9 +25,11 @@ import {
   formatCssVariablesExport,
   formatTxtExport,
   formatBatchLibraryCss,
-  formatBatchLibraryFiles,
 } from '../utils/exportHelpers.ts';
 import { downloadZipFile } from '../utils/zipWriter.ts';
+import { buildLibraryBundle, cleanBundleFormats } from '../utils/bundleFormats.ts';
+import { BundleFormatsModal } from '../components/saved/BundleFormatsModal.tsx';
+import { useExportNaming } from '../components/export/NamingToggle.tsx';
 import type { SavedColor, SavedPalette } from '../types/prizm.ts';
 
 export function SavedPalettesPage() {
@@ -48,6 +50,8 @@ export function SavedPalettesPage() {
     navigate,
     showToast,
     canUseExport,
+    settings,
+    setSettings,
     openCheckoutModal,
   } = usePrizm();
 
@@ -104,6 +108,9 @@ export function SavedPalettesPage() {
 
   const canExportTxt = canUseExport('txt');
   const canExportBundle = canUseExport('bundle');
+  const [bundleOpen, setBundleOpen] = useState(false);
+  const [naming] = useExportNaming();
+  const savedBundleFormats = cleanBundleFormats(settings.bundleFormats);
 
   const handleRenameSave = async (pal: SavedPalette) => {
     const trimmed = editDraft.trim();
@@ -198,7 +205,7 @@ export function SavedPalettesPage() {
     }
     downloadTextFile(
       'prizm-library.css',
-      formatBatchLibraryCss(savedPalettes),
+      formatBatchLibraryCss(savedPalettes, naming),
       'text/css;charset=utf-8'
     );
     showToast('Downloaded prizm-library.css', 'success');
@@ -207,7 +214,7 @@ export function SavedPalettesPage() {
   const handleBatchBundleExport = () => {
     if (!canExportBundle) {
       openCheckoutModal(
-        'Download your whole palette library as one .zip (CSS, SCSS, Tailwind, W3C JSON) with Prizm Pro.'
+        'Download your whole palette library as one .zip, in any of 36 formats, with Prizm Pro.'
       );
       return;
     }
@@ -215,24 +222,31 @@ export function SavedPalettesPage() {
       showToast('No saved palettes to export', 'warning');
       return;
     }
-    const files = formatBatchLibraryFiles(savedPalettes);
-    downloadZipFile('prizm-library.zip', [
-      { name: 'prizm-library/library.css', content: files.css.endsWith('\n') ? files.css : `${files.css}\n` },
-      { name: 'prizm-library/library.scss', content: files.scss },
-      { name: 'prizm-library/library-tailwind-theme.css', content: files.tailwind },
-      { name: 'prizm-library/library-tokens.json', content: files.json },
-      {
-        name: 'prizm-library/README.md',
-        content: `# Prizm palette library\n\n${savedPalettes.length} saved palette${
-          savedPalettes.length === 1 ? '' : 's'
-        }, exported as CSS custom properties, Sass variables, a Tailwind v4 @theme block, and W3C Design Tokens JSON.\n\nGenerated with Prizm Studio: https://prizmstudios.app\n`,
-      },
-    ]);
+    setBundleOpen(true);
+  };
+
+  const downloadLibraryBundle = (ids: string[]) => {
+    const palettes = savedPalettes
+      .filter((p) => Array.isArray(p?.colors) && p.colors.length > 0)
+      .map((p, i) => ({ name: String(p.name || `Palette ${i + 1}`), colors: p.colors as string[] }));
+    downloadZipFile('prizm-library.zip', buildLibraryBundle(palettes, ids, naming));
+    setBundleOpen(false);
     showToast('Downloaded prizm-library.zip', 'success');
   };
 
   return (
     <div className="prizm-page-enter space-y-8 pb-12">
+      <BundleFormatsModal
+        open={bundleOpen}
+        initial={savedBundleFormats}
+        paletteCount={savedPalettes.length}
+        onClose={() => setBundleOpen(false)}
+        onSave={(ids) => {
+          setSettings({ bundleFormats: ids });
+          showToast('Bundle formats saved', 'success');
+        }}
+        onDownload={downloadLibraryBundle}
+      />
       {/* Top Header & Quota Progress */}
       <div className="flex flex-wrap items-center justify-between gap-4 prizm-ui-noselect">
         <div>
@@ -300,7 +314,7 @@ export function SavedPalettesPage() {
                 }`}
                 title={
                   canExportBundle
-                    ? 'Download your library as prizm-library.zip (CSS, SCSS, Tailwind, W3C JSON + README)'
+                    ? 'Pick formats and download your library as prizm-library.zip'
                     : 'Download your whole library as one .zip with Prizm Pro'
                 }
               >
@@ -490,7 +504,7 @@ export function SavedPalettesPage() {
                       onClick={() => {
                         downloadTextFile(
                           `${pal.name.toLowerCase().replace(/\s+/g, '-')}.css`,
-                          formatCssVariablesExport(pal.colors, 'semantic'),
+                          formatCssVariablesExport(pal.colors, naming),
                           'text/css;charset=utf-8'
                         );
                         showToast(`Downloaded ${pal.name}.css`, 'success');

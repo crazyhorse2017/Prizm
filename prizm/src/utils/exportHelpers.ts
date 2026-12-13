@@ -80,8 +80,11 @@ export function formatScssExport(colors: string[], mode: string = 'semantic'): s
   ].join('\n');
 }
 
-export function formatTailwindThemeExport(colors: string[]): string {
+export function formatTailwindThemeExport(colors: string[], mode: string = 'semantic'): string {
   const clean = (Array.isArray(colors) ? colors : []).map((c) => normalizeHex(c)).filter(Boolean) as string[];
+  if (mode === 'numbered') {
+    return ['@theme {', ...clean.map((c, idx) => `  --color-prizm-${idx + 1}: ${c};`), '}'].join('\n');
+  }
   const roles = assignPaletteRoles(clean);
   return [
     '@theme {',
@@ -162,21 +165,33 @@ function normalizePaletteList(palettes: any[]): NormalizedPaletteEntry[] {
 }
 
 /** Format a palette as W3C Design Tokens Community Group (DTCG) JSON. */
-export function formatW3cTokensJson(colors: string[], name: string = 'prizm-palette'): string {
+export function formatW3cTokensJson(colors: string[], name: string = 'prizm-palette', mode: string = 'numbered'): string {
   const clean = (Array.isArray(colors) ? colors : []).map((c) => normalizeHex(c)).filter(Boolean) as string[];
   const groupKey = sanitizeTokenSlug(name, 'prizm-palette');
+  if (mode === 'semantic' && clean.length) {
+    const roles = assignPaletteRoles(clean) as unknown as Record<string, string>;
+    const group: Record<string, any> = {};
+    ['background', 'surface', 'primary', 'secondary', 'accent', 'text'].forEach((role) => {
+      group[role] = { $type: 'color', $value: roles[role], $description: `${role} (${roles[role]})` };
+    });
+    return JSON.stringify({ [groupKey]: group }, null, 2);
+  }
   return JSON.stringify({ [groupKey]: buildW3cTokenGroup(clean) }, null, 2);
 }
 
 /** Format an array of saved palettes into scoped :root CSS custom properties. */
-export function formatBatchLibraryCss(palettes: any[]): string {
+export function formatBatchLibraryCss(palettes: any[], mode: string = 'numbered'): string {
   const entries = normalizePaletteList(palettes);
   if (entries.length === 0) {
     return ':root {\n  /* No saved palettes */\n}';
   }
 
   const sections = entries.map((entry) => {
-    const vars = entry.colors.map((hex, idx) => `  --${entry.slug}-${idx + 1}: ${hex};`);
+    const roles = assignPaletteRoles(entry.colors) as unknown as Record<string, string>;
+    const vars =
+      mode === 'semantic'
+        ? ['background', 'surface', 'primary', 'secondary', 'accent', 'text'].map((role) => `  --${entry.slug}-${role}: ${roles[role]};`)
+        : entry.colors.map((hex, idx) => `  --${entry.slug}-${idx + 1}: ${hex};`);
     return [`  /* ${entry.name} */`, ...vars].join('\n');
   });
   return `:root {\n${sections.join('\n\n')}\n}`;

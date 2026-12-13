@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Copy, Download, Layers, Lock, Sliders } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { CrownBadge } from '../ui/CrownBadge.tsx';
+import { NamingToggle, useExportNaming } from './NamingToggle.tsx';
+import { labelColors } from '../../utils/paletteImages.ts';
 import { downloadZipFile } from '../../utils/zipWriter.ts';
 import {
   copyTextToClipboard,
@@ -43,7 +45,9 @@ const PLAN_NAME = { plus: 'Plus', pro: 'Pro' };
 
 export function PaletteExports({ title, intro, designFirst = false }: { title: string; intro: string; designFirst?: boolean }) {
   const { activePalette, navigate, showToast, canUseExport, openCheckoutModal } = usePrizm();
-  const [mode, setMode] = useState<string>('semantic');
+  const [mode] = useExportNaming();
+  const labeled = useMemo(() => labelColors(activePalette), [activePalette]);
+  const names = labeled.map((c) => c.name);
   const [active, setActive] = useState('css');
 
   const code: CodeFormat[] = useMemo(
@@ -52,11 +56,11 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
       { id: 'scss', label: 'SCSS', file: 'prizm-variables.scss', mime: 'text/x-scss', plan: 'plus', about: 'Sass variables.', code: formatScssExport(activePalette, mode) },
       { id: 'less', label: 'Less', file: 'prizm-variables.less', mime: 'text/x-less', plan: 'plus', about: 'Less variables.', code: formatLessExport(activePalette, mode) },
       { id: 'stylus', label: 'Stylus', file: 'prizm-variables.styl', mime: 'text/x-stylus', plan: 'plus', about: 'Stylus variables.', code: formatStylusExport(activePalette, mode) },
-      { id: 'tailwind', label: 'Tailwind v4', file: 'prizm-tailwind-theme.css', mime: 'text/css', plan: 'plus', about: 'A Tailwind v4 @theme block to import in your main CSS.', code: formatTailwindThemeExport(activePalette) },
+      { id: 'tailwind', label: 'Tailwind v4', file: 'prizm-tailwind-theme.css', mime: 'text/css', plan: 'plus', about: 'A Tailwind v4 @theme block to import in your main CSS.', code: formatTailwindThemeExport(activePalette, mode) },
       { id: 'tailwind3', label: 'Tailwind v3', file: 'tailwind.config.js', mime: 'text/javascript', plan: 'plus', about: 'A tailwind.config.js that adds the colors as prizm-*.', code: formatTailwindV3Config(activePalette, mode) },
       { id: 'cssinjs', label: 'CSS-in-JS', file: 'prizm-theme.js', mime: 'text/javascript', plan: 'plus', about: 'A theme object for Styled Components, Emotion or Vanilla Extract.', code: formatCssInJsExport(activePalette, mode) },
       { id: 'cssmodules', label: 'CSS Modules', file: 'colors.module.css', mime: 'text/css', plan: 'plus', about: 'CSS Modules @value names to import into any module.', code: formatCssModulesExport(activePalette, mode) },
-      { id: 'json', label: 'W3C JSON', file: 'prizm-tokens.json', mime: 'application/json', plan: 'pro', about: 'Design Tokens Community Group (DTCG) JSON.', code: formatW3cTokensJson(activePalette, 'prizm-palette') },
+      { id: 'json', label: 'W3C JSON', file: 'prizm-tokens.json', mime: 'application/json', plan: 'pro', about: 'Design Tokens Community Group (DTCG) JSON.', code: formatW3cTokensJson(activePalette, 'prizm-palette', mode) },
       { id: 'styledictionary', label: 'Style Dictionary', file: 'prizm-style-dictionary.json', mime: 'application/json', plan: 'pro', about: 'Source tokens for Style Dictionary to build into any platform.', code: formatStyleDictionaryJson(activePalette, mode) },
       { id: 'tokensstudio', label: 'Tokens Studio', file: 'prizm-tokens-studio.json', mime: 'application/json', plan: 'pro', about: 'A token set to load into Tokens Studio for Figma.', code: formatTokensStudioJson(activePalette, mode) },
     ],
@@ -65,14 +69,14 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
 
   const design: DesignFile[] = useMemo(
     () => [
-      { id: 'svg', label: 'SVG swatch sheet', app: 'Any browser or vector app', file: 'prizm-palette.svg', mime: 'image/svg+xml', plan: null, bytes: () => formatSvgSwatches(activePalette) },
-      { id: 'pdf', label: 'PDF swatch sheet', app: 'Print or share', file: 'prizm-palette.pdf', mime: 'application/pdf', plan: 'plus', bytes: () => buildPdfSwatches(activePalette) },
-      { id: 'ase', label: 'Adobe Swatch Exchange (.ase)', app: 'Illustrator, Photoshop, InDesign, Affinity', file: 'prizm-palette.ase', mime: 'application/octet-stream', plan: 'plus', bytes: () => buildAseFile(activePalette, mode) },
-      { id: 'aco', label: 'Photoshop swatches (.aco)', app: 'Photoshop', file: 'prizm-palette.aco', mime: 'application/octet-stream', plan: 'plus', bytes: () => buildAcoFile(activePalette, mode) },
+      { id: 'svg', label: 'SVG swatch sheet', app: 'Any browser or vector app', file: 'prizm-palette.svg', mime: 'image/svg+xml', plan: null, bytes: () => formatSvgSwatches(activePalette, names, 'Prizm palette') },
+      { id: 'pdf', label: 'PDF swatch sheet', app: 'Print or share', file: 'prizm-palette.pdf', mime: 'application/pdf', plan: 'plus', bytes: () => buildPdfSwatches(activePalette, 'Prizm palette', names) },
+      { id: 'ase', label: 'Adobe Swatch Exchange (.ase)', app: 'Illustrator, Photoshop, InDesign, Affinity', file: 'prizm-palette.ase', mime: 'application/octet-stream', plan: 'plus', bytes: () => buildAseFile(activePalette, names) },
+      { id: 'aco', label: 'Photoshop swatches (.aco)', app: 'Photoshop', file: 'prizm-palette.aco', mime: 'application/octet-stream', plan: 'plus', bytes: () => buildAcoFile(activePalette, names) },
       { id: 'sketch', label: 'Sketch palette', app: 'Sketch, with the Sketch Palettes plugin', file: 'prizm.sketchpalette', mime: 'application/json', plan: 'plus', bytes: () => formatSketchPalette(activePalette) },
       { id: 'procreate', label: 'Procreate swatches', app: 'Procreate on iPad', file: 'prizm.swatches', mime: 'application/zip', plan: 'plus', bytes: () => buildProcreateSwatches(activePalette) },
     ],
-    [activePalette, mode]
+    [activePalette, mode, labeled]
   );
 
   const unlock = (plan: Plan, what: string) =>
@@ -263,28 +267,11 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
 
       <div className="border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 prizm-ui-noselect">
         <div className="flex items-center gap-2" aria-label="Your palette">
-          {activePalette.map((hex, i) => (
-            <span key={`${hex}_${i}`} title={hex} className="w-10 h-10 border border-[var(--border)]" style={{ backgroundColor: hex }} />
+          {labeled.map(({ hex, name }, i) => (
+            <span key={`${hex}_${i}`} title={`${name} ${hex}`} className="w-10 h-10 border border-[var(--border)]" style={{ backgroundColor: hex }} />
           ))}
         </div>
-        <div className="inline-flex p-1 bg-[var(--panel)] self-start sm:self-auto" role="group" aria-label="Color names">
-          {[
-            { id: 'semantic', label: 'Role names' },
-            { id: 'numbered', label: 'Numbered' },
-          ].map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              aria-pressed={mode === m.id}
-              onClick={() => setMode(m.id)}
-              className={`px-3.5 min-h-10 text-sm cursor-pointer ${
-                mode === m.id ? 'bg-[var(--surface)] text-[var(--text)] font-medium' : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <NamingToggle className="self-start sm:self-auto" />
       </div>
 
       {designFirst ? designSection : codeSection}
