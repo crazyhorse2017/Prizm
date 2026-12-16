@@ -26,10 +26,10 @@ const CODE: readonly Credit[] = [
 ];
 
 const FONTS: readonly Credit[] = [
-  ['Excalifont', 'https://plus.excalidraw.com/excalifont', 'SIL Open Font License 1.1', 'All text'],
-  ['Radio Canada Big', 'https://fonts.google.com/specimen/Radio+Canada+Big', 'SIL Open Font License 1.1', 'Characters Excalifont lacks'],
-  ['Radio Canada', 'https://fonts.google.com/specimen/Radio+Canada', 'SIL Open Font License 1.1', 'Characters Excalifont lacks'],
-  ['JetBrains Mono', 'https://www.jetbrains.com/lp/mono/', 'SIL Open Font License 1.1', 'Code and color values'],
+  ['Patrick Hand', 'https://fonts.google.com/specimen/Patrick+Hand', 'SIL Open Font License 1.1', 'All text outside the Developer Portal'],
+  ['Radio Canada Big', 'https://fonts.google.com/specimen/Radio+Canada+Big', 'SIL Open Font License 1.1', 'Characters Patrick Hand lacks'],
+  ['Radio Canada', 'https://fonts.google.com/specimen/Radio+Canada', 'SIL Open Font License 1.1', 'Characters Patrick Hand lacks'],
+  ['JetBrains Mono', 'https://www.jetbrains.com/lp/mono/', 'SIL Open Font License 1.1', 'Code, color values and the Developer Portal'],
 ];
 
 /** [name, link, what it does for Prizm] */

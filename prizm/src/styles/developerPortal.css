@@ -48,6 +48,18 @@
   --warning: oklch(48% 0.12 70);
   --danger: var(--portal-rose);
 
+  /* Faces: the portal is set in the terminal face throughout; the rest of the site keeps Patrick Hand.
+     Rebinding the tokens here covers body text, headings (--font-display) and Tailwind's font-sans. */
+  --font-body: var(--font-code);
+  --font-display: var(--font-code);
+  --font-sketch: var(--font-code);
+  --font-sans: var(--font-code);
+  --tracking-display: 0;
+  /* The site's small steps are 1px up for Patrick Hand; the portal's mono keeps Tailwind's 12px and 14px. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  font-family: var(--font-code);
+
   background-color: var(--portal-bg);
   color: var(--portal-ink);
   color-scheme: light;
@@ -114,4 +126,9 @@
   .portal-card-hover {
     transition: none !important;
   }
+}
+
+/* JetBrains Mono has real bold weights, so the site-wide stroke that thickens Patrick Hand's bold is off here. */
+.prizm-portal-theme :is(.font-semibold, .font-bold, .font-extrabold, .font-black, strong, b) {
+  -webkit-text-stroke: 0;
 }

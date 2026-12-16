@@ -29,7 +29,7 @@ export function ToastContainer() {
           <div
             key={toast.id}
             role="status"
-            className="prizm-toast pointer-events-auto prizm-toast-enter relative overflow-hidden w-full flex items-center gap-2.5 pl-3 pr-1 py-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-2xl text-[13px] text-[var(--text)]"
+            className="prizm-toast pointer-events-auto prizm-toast-enter relative overflow-hidden w-full flex items-center gap-2.5 pl-3 pr-1 py-1 rounded-xl bg-[var(--panel)] border border-[var(--border)] shadow-2xl text-[14px] text-[var(--text)]"
           >
             <Icon size={15} style={{ color: accentColor }} className="shrink-0" />
             <span className="flex-1 leading-snug">{toast.message}</span>
