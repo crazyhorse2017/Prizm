@@ -486,7 +486,7 @@
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: clamp(180px, 38%, 420px);
+  height: clamp(140px, 30%, 330px);
   z-index: 20;
   pointer-events: none;
   background-color: var(--hm-bg);
