@@ -320,15 +320,10 @@ export function DeveloperPortalPage() {
 
             <div className="h-5 w-px bg-[var(--portal-border)] hidden sm:block" />
 
-            <div className="flex items-center gap-2.5 min-w-0">
+            {/* The logo carries the brand on screen; the name stays for screen readers (the logo is aria-hidden). */}
+            <div className="flex items-center">
               <PrizmLogo size={26} showText={false} />
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold tracking-tight text-[var(--portal-ink)] truncate">
-                    Prizm Developer Portal
-                  </span>
-                </div>
-              </div>
+              <span className="sr-only">Prizm Developer Portal</span>
             </div>
           </div>
 
