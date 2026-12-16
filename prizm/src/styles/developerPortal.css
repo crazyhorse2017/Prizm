@@ -48,6 +48,15 @@
   --warning: oklch(48% 0.12 70);
   --danger: var(--portal-rose);
 
+  /* Faces: the portal is set in the terminal face throughout; the rest of the site keeps Excalifont.
+     Rebinding the tokens here covers body text, headings (--font-display) and Tailwind's font-sans. */
+  --font-body: var(--font-code);
+  --font-display: var(--font-code);
+  --font-sketch: var(--font-code);
+  --font-sans: var(--font-code);
+  --tracking-display: 0;
+  font-family: var(--font-code);
+
   background-color: var(--portal-bg);
   color: var(--portal-ink);
   color-scheme: light;
@@ -114,4 +123,9 @@
   .portal-card-hover {
     transition: none !important;
   }
+}
+
+/* JetBrains Mono has real bold weights, so the site-wide stroke that thickens Excalifont's bold is off here. */
+.prizm-portal-theme :is(.font-semibold, .font-bold, .font-extrabold, .font-black, strong, b) {
+  -webkit-text-stroke: 0;
 }
