@@ -433,3 +433,46 @@
     transition: none;
   }
 }
+/* Section fade (after hitt.com's): the page is two regions, 1 the hero and 2 everything below it.
+   HomePage sets data-zone on .hm from which region holds the middle of the screen. While it is 1, the
+   region-2 strip coming into view sits on #021A2B with the dark token set (tokens.css); once region 2
+   reaches the middle, the whole screen fades to the normal page colour and ink, and back when scrolling up.
+   The ink tokens are registered so they fade with the background instead of snapping mid-fade. */
+@property --color-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(19% 0.022 266);
+}
+@property --color-ink-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(31% 0.02 266);
+}
+@property --color-muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(47% 0.016 266);
+}
+@property --color-rule {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(87.5% 0.008 90);
+}
+.hm {
+  --hm-fade: 1s ease;
+  background-color: var(--color-paper);
+  transition:
+    background-color var(--hm-fade),
+    --color-ink var(--hm-fade),
+    --color-ink-2 var(--hm-fade),
+    --color-muted var(--hm-fade),
+    --color-rule var(--hm-fade);
+}
+.hm[data-zone="1"] {
+  background-color: #021a2b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm {
+    transition: none;
+  }
+}

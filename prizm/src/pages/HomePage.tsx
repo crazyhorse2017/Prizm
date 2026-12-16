@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import type { MouseEvent } from 'react';
 import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
 import { PLAN_CATALOG } from '../utils/plans.ts';
@@ -65,6 +66,27 @@ const monthly = (cents: number) => (cents === 0 ? '$0' : `$${cents % 100 === 0 ?
 
 export function HomePage() {
   const { navigate, user, requireAuth } = usePrizm();
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Section fade (home.css): region 1 is the hero, region 2 everything below. Whichever holds the middle
+  // of the screen sets data-zone; the observer's root is the viewport's middle line. Set as an attribute,
+  // not state, so scrolling never re-renders the page.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const hero = root?.firstElementChild;
+    if (!root || !hero) return;
+    const setZone = (heroAtMiddle: boolean) => {
+      root.dataset.zone = heroAtMiddle ? '1' : '2';
+    };
+    // Before the first paint, so a reload part-way down starts in the right colour instead of fading in.
+    setZone(hero.getBoundingClientRect().bottom > window.innerHeight / 2);
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setZone(entry.isIntersecting), {
+      rootMargin: '-50% 0px -50% 0px',
+    });
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
 
   // Real links (crawlable, middle-click opens a tab), routed in-app on a normal click.
   const go = (page: string) => (e: MouseEvent<HTMLAnchorElement>) => {
@@ -74,7 +96,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="hm prizm-page-enter">
+    <div ref={rootRef} className="hm prizm-page-enter">
       <PrismLight
         prismSrc={`${HERO}/prism-glass-blue.svg`}
         prismLitSrc={`${HERO}/prism-lit.svg`}
