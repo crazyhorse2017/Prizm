@@ -17,7 +17,7 @@ export function AiMarkdown({
 }) {
   const segments = splitFences(String(text || ''));
   return (
-    <div className="space-y-3 text-[13.5px] leading-relaxed text-[var(--text)] select-text">
+    <div className="space-y-3 text-[14.5px] leading-relaxed text-[var(--text)] select-text">
       {segments.map((seg, i) =>
         seg.kind === 'code' ? (
           <CodeBlock key={i} code={seg.text} lang={seg.lang} />
@@ -120,7 +120,7 @@ function renderInline(src: string, onColorClick?: (hex: string) => void): ReactN
     if (m.index > last) out.push(src.slice(last, m.index));
     if (m[1]) {
       out.push(
-        <code key={k++} className="px-1.5 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-[12px]">
+        <code key={k++} className="px-1.5 py-0.5 rounded-md bg-[var(--panel)] border border-[var(--border)] font-mono text-[13px]">
           {m[1].slice(1, -1)}
         </code>
       );
@@ -138,7 +138,7 @@ function renderInline(src: string, onColorClick?: (hex: string) => void): ReactN
           type="button"
           onClick={() => onColorClick?.(hex)}
           title={`Copy ${hex}`}
-          className="inline-flex items-center gap-1 align-baseline px-1.5 py-px rounded-md bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] font-mono text-[12px] cursor-pointer"
+          className="inline-flex items-center gap-1 align-baseline px-1.5 py-px rounded-md bg-[var(--panel)] border border-[var(--border)] hover:border-[var(--accent)] font-mono text-[13px] cursor-pointer"
         >
           <span className="w-2.5 h-2.5 rounded-sm border border-white/20" style={{ backgroundColor: hex }} />
           {hex}
@@ -172,7 +172,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="p-3 font-mono text-[12px] leading-relaxed overflow-x-auto select-text">
+      <pre className="p-3 font-mono text-[13px] leading-relaxed overflow-x-auto select-text">
         <code>{code}</code>
       </pre>
     </div>

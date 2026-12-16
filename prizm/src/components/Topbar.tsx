@@ -518,7 +518,7 @@ export function Topbar() {
           <Icon size={15} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className={`block text-[13px] truncate ${active ? 'font-medium' : 'font-medium text-[var(--text)]'}`}>
+          <span className={`block text-[14px] truncate ${active ? 'font-medium' : 'font-medium text-[var(--text)]'}`}>
             {item.label}
           </span>
           {opts.withHint ? (
@@ -556,7 +556,7 @@ export function Topbar() {
           <Feather size={15} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-medium text-[var(--text)] truncate">Credits</span>
+          <span className="block text-[14px] font-medium text-[var(--text)] truncate">Credits</span>
           <span className="block text-xs truncate">The code and guides behind Prizm</span>
         </span>
       </a>
@@ -577,7 +577,7 @@ export function Topbar() {
         <Keyboard size={15} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-medium text-[var(--text)] truncate">Keyboard controls</span>
+        <span className="block text-[14px] font-medium text-[var(--text)] truncate">Keyboard controls</span>
         <span className="block text-xs truncate">Press ? anywhere</span>
       </span>
     </button>
@@ -593,7 +593,7 @@ export function Topbar() {
             data-nav-entry
             onClick={() => go(cat.home!.id)}
             aria-current={currentPage === cat.home.id ? 'page' : undefined}
-            className="mb-3 px-2.5 min-h-10 inline-flex items-center text-[13px] font-medium text-[var(--text)] underline underline-offset-4 decoration-[var(--border)] hover:decoration-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
+            className="mb-3 px-2.5 min-h-10 inline-flex items-center text-[14px] font-medium text-[var(--text)] underline underline-offset-4 decoration-[var(--border)] hover:decoration-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
           >
             {cat.home.label}
           </button>
@@ -943,7 +943,7 @@ export function Topbar() {
                   onPointerEnter={onTriggerPointerEnter(cat.id)}
                   onClick={() => onTriggerClick(cat.id)}
                   onKeyDown={onTriggerKeyDown(cat.id)}
-                  className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl ${landing ? "prizm-sketch text-base" : "text-[13px] font-medium"} transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
+                  className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl ${landing ? "prizm-sketch text-base" : "text-[14px] font-medium"} transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
                     isOpen
                       ? 'bg-[var(--panel)] text-[var(--text)]'
                       : isActive
@@ -1144,7 +1144,7 @@ export function Topbar() {
                       data-nav-entry
                       onClick={() => go(id)}
                       aria-current={active ? 'page' : undefined}
-                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[14px] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
                         active
                           ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
                           : 'text-[var(--text)] font-medium hover:bg-[var(--panel)]'
@@ -1172,7 +1172,7 @@ export function Topbar() {
                       type="button"
                       data-nav-entry
                       onClick={run}
-                      className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-left text-[var(--text)] font-medium hover:bg-[var(--panel)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[14px] text-left text-[var(--text)] font-medium hover:bg-[var(--panel)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10"
                     >
                       <span className="w-7 h-7 flex items-center justify-center shrink-0 border prizm-nav-hue" style={hueStyle(hue)}>
                         <Icon size={14} />

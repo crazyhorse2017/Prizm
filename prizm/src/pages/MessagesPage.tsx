@@ -1910,7 +1910,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                       <div className="flex items-baseline justify-between gap-2">
                         <div className="flex items-center gap-1 min-w-0">
                           <span
-                            className={`text-[13px] truncate text-[var(--text)] ${unread ? 'font-bold' : 'font-medium'}`}
+                            className={`text-[14px] truncate text-[var(--text)] ${unread ? 'font-bold' : 'font-medium'}`}
                           >
                             {t.peer.displayName || t.peer.username}
                           </span>
@@ -1926,7 +1926,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                       </div>
                       <div className="mt-0.5 flex items-center justify-between gap-2">
                         <span
-                          className={`text-[12px] truncate ${
+                          className={`text-[13px] truncate ${
                             unread ? 'text-[var(--text)] font-medium' : 'text-[var(--text-secondary)]'
                           }`}
                         >

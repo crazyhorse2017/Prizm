@@ -772,7 +772,7 @@ export function PrizmAiPage({ variant = 'page', greeting, expanded = false, onTo
                             className="max-h-48 w-auto rounded-2xl border border-[var(--border)] ml-auto object-contain"
                           />
                         ) : null}
-                        <div className="rounded-2xl rounded-br-md px-4 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap select-text bg-[var(--accent)] text-[var(--accent-contrast)]">
+                        <div className="rounded-2xl rounded-br-md px-4 py-2.5 text-[14.5px] leading-relaxed whitespace-pre-wrap select-text bg-[var(--accent)] text-[var(--accent-contrast)]">
                           {m.text}
                         </div>
                       </div>

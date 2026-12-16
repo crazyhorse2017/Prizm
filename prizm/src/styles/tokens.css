@@ -44,8 +44,10 @@
   --display-weight: 700;
   --tracking-display: -0.035em;
 
-  /* Type scale (1.25 from a 16px body) */
-  --text-sm: 0.875rem;
+  /* Type scale (1.25 from a 16px body). The two small steps sit 1px above Tailwind's own (12px, 14px) because
+     Patrick Hand is narrow and thin at small sizes; they also drive Tailwind's text-xs and text-sm. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
   --text-md: 1rem;
   --text-body: 1.0625rem;
   --text-lead: clamp(1.1875rem, 1rem + 0.45vw, 1.3125rem);

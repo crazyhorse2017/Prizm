@@ -55,6 +55,9 @@
   --font-sketch: var(--font-code);
   --font-sans: var(--font-code);
   --tracking-display: 0;
+  /* The site's small steps are 1px up for Patrick Hand; the portal's mono keeps Tailwind's 12px and 14px. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
   font-family: var(--font-code);
 
   background-color: var(--portal-bg);
