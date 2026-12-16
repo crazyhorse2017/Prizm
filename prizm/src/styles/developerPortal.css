@@ -48,7 +48,7 @@
   --warning: oklch(48% 0.12 70);
   --danger: var(--portal-rose);
 
-  /* Faces: the portal is set in the terminal face throughout; the rest of the site keeps Excalifont.
+  /* Faces: the portal is set in the terminal face throughout; the rest of the site keeps Patrick Hand.
      Rebinding the tokens here covers body text, headings (--font-display) and Tailwind's font-sans. */
   --font-body: var(--font-code);
   --font-display: var(--font-code);
@@ -125,7 +125,7 @@
   }
 }
 
-/* JetBrains Mono has real bold weights, so the site-wide stroke that thickens Excalifont's bold is off here. */
+/* JetBrains Mono has real bold weights, so the site-wide stroke that thickens Patrick Hand's bold is off here. */
 .prizm-portal-theme :is(.font-semibold, .font-bold, .font-extrabold, .font-black, strong, b) {
   -webkit-text-stroke: 0;
 }

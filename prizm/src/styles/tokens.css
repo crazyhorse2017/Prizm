@@ -34,10 +34,11 @@
   --color-spectrum-5: oklch(62% 0.17 245);
   --color-spectrum-6: oklch(57% 0.2 300);
 
-  /* Faces: Excalifont, hand-lettered, for every word on the site (owner's call, 2026-12-13); Radio Canada
-     covers the characters Excalifont lacks. Mono only for code and colour codes. */
-  --font-display: "Excalifont", "Radio Canada Big", "Radio Canada", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Excalifont", "Radio Canada", ui-sans-serif, system-ui, sans-serif;
+  /* Faces: Patrick Hand, hand-lettered, for every word on the site (owner's call, 2026-12-16; replaced
+     Excalifont, which read poorly); Radio Canada covers the characters Patrick Hand lacks. Mono only for code
+     and colour codes, and for all of the Developer Portal. */
+  --font-display: "Patrick Hand", "Radio Canada Big", "Radio Canada", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Patrick Hand", "Radio Canada", ui-sans-serif, system-ui, sans-serif;
   --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-sketch: var(--font-body);
   --display-weight: 700;
