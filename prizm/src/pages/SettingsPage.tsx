@@ -27,12 +27,23 @@ import {
 } from '../utils/siteStateHelpers.ts';
 import type { AccentPreset, CookieConsentState, CvdMode, DmRetentionMode } from '../types/prizm.ts';
 
-const ACCENT_PRESETS: Array<{ id: AccentPreset; label: string; hex: string; isDefault: boolean }> = [
-  { id: 'purple', label: 'Orchid Purple', hex: '#8B75C9', isDefault: true },
-  { id: 'gold', label: 'Prizm Gold', hex: '#E0AF68', isDefault: false },
-  { id: 'coral', label: 'Coral Spark', hex: '#E58B72', isDefault: false },
-  { id: 'green', label: 'Mint Jade', hex: '#65BFA5', isDefault: false },
-  { id: 'blue', label: 'Sky Cobalt', hex: '#75A9D6', isDefault: false },
+// Each preset's colour in every mode, matching the data-accent rules in index.css (keep the two in step):
+// dark, light (>= 4.5:1 on paper and under white text) and light High Contrast (>= 7:1).
+interface AccentPresetInfo {
+  id: AccentPreset;
+  label: string;
+  hex: string;
+  lightHex: string;
+  lightHighContrastHex: string;
+  isDefault: boolean;
+}
+
+const ACCENT_PRESETS: AccentPresetInfo[] = [
+  { id: 'purple', label: 'Orchid Purple', hex: '#8B75C9', lightHex: '#725BB8', lightHighContrastHex: '#4C2D9E', isDefault: true },
+  { id: 'gold', label: 'Prizm Gold', hex: '#E0AF68', lightHex: '#94641A', lightHighContrastHex: '#6E4600', isDefault: false },
+  { id: 'coral', label: 'Coral Spark', hex: '#E58B72', lightHex: '#B8502F', lightHighContrastHex: '#922814', isDefault: false },
+  { id: 'green', label: 'Mint Jade', hex: '#65BFA5', lightHex: '#1F7A60', lightHighContrastHex: '#005A3C', isDefault: false },
+  { id: 'blue', label: 'Sky Cobalt', hex: '#75A9D6', lightHex: '#2B6CA8', lightHighContrastHex: '#0C4585', isDefault: false },
 ];
 
 const CVD_MODES: { id: CvdMode; label: string; detail: string }[] = [
@@ -182,6 +193,12 @@ export function SettingsPage() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 prizm-ui-noselect">
             {ACCENT_PRESETS.map((preset) => {
               const selected = settings.accent === preset.id;
+              const shownHex =
+                settings.theme === 'light'
+                  ? highContrastEnabled
+                    ? preset.lightHighContrastHex
+                    : preset.lightHex
+                  : preset.hex;
               return (
                 <button
                   key={preset.id}
@@ -200,7 +217,7 @@ export function SettingsPage() {
                   <div className="flex items-start justify-between gap-1 mb-2">
                     <span
                       className="block w-8 h-8 rounded-xl border border-white/15 shrink-0"
-                      style={{ backgroundColor: preset.hex }}
+                      style={{ backgroundColor: shownHex }}
                     />
                     <div className="flex flex-wrap items-center justify-end gap-1">
                       {preset.isDefault && (
@@ -216,7 +233,7 @@ export function SettingsPage() {
                     </div>
                   </div>
                   <div className="text-xs font-medium text-[var(--text)]">{preset.label}</div>
-                  <div className="text-xs font-mono text-[var(--text-secondary)]">{preset.hex}</div>
+                  <div className="text-xs font-mono text-[var(--text-secondary)]">{shownHex}</div>
                 </button>
               );
             })}
