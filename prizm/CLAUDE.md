@@ -2,7 +2,8 @@
 
 **Workspace:** `C:\Users\Ghost\.gemini\antigravity\scratch\prizm`  
 **Stack:** React 19 + TypeScript 5.8 (strict erasable syntax) + Vite 6 + Tailwind CSS v4 + Cloudflare Workers + Cloudflare D1 (`prizm-db`)  
-**Deployment:** Remote build & deploy via **GitHub + Cloudflare Workers Builds** (`npm run build` / `npx wrangler deploy`).
+**Deployment:** Remote build & deploy via **GitHub + Cloudflare Workers Builds** (`npm run build` / `npx wrangler deploy`).  
+**Git branch (owner's rule, 2026-12-16):** commit and push every change straight to `main`; no feature branches or pull requests. Cloudflare builds and deploys only `main`, so work on any other branch never ships. Every push is a production deploy: run the checks in section 1 and build first, push only if they pass, then confirm the `Workers Builds: prizm-studios` check on the new commit succeeds. Undo a bad change with a revert commit on `main`.
 
 ---
 
