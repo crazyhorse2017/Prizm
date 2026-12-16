@@ -437,7 +437,13 @@
    HomePage sets data-zone on .hm from which region holds the middle of the screen. While it is 1, the
    region-2 strip coming into view sits on #021A2B with the dark token set (tokens.css); once region 2
    reaches the middle, the whole screen fades to the normal page colour and ink, and back when scrolling up.
-   The ink tokens are registered so they fade with the background instead of snapping mid-fade. */
+   The ink tokens are registered so they fade with the background instead of snapping mid-fade, and so is
+   --hm-bg, the region-2 colour, so the hero's edge gradient fades with it. */
+@property --hm-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
 @property --color-ink {
   syntax: "<color>";
   inherits: true;
@@ -460,16 +466,68 @@
 }
 .hm {
   --hm-fade: 1s ease;
-  background-color: var(--color-paper);
+  --hm-bg: var(--color-paper);
+  background-color: var(--hm-bg);
   transition:
-    background-color var(--hm-fade),
+    --hm-bg var(--hm-fade),
     --color-ink var(--hm-fade),
     --color-ink-2 var(--hm-fade),
     --color-muted var(--hm-fade),
     --color-rule var(--hm-fade);
 }
 .hm[data-zone="1"] {
-  background-color: #021a2b;
+  --hm-bg: #021a2b;
+}
+
+/* The hero has no single colour, so its lower edge dissolves into whatever region 2 shows now (navy, or the
+   page colour once the fade has run): a layer of that colour under an eased mask (smoothstep, 16 stops) so no line or band shows where
+   the gradient starts or ends. Above the hero's layers; never takes the pointer. */
+.hm > section:first-child::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(180px, 38%, 420px);
+  z-index: 20;
+  pointer-events: none;
+  background-color: var(--hm-bg);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0%) 0.0%,
+    rgb(0 0 0 / 1.3%) 6.67%,
+    rgb(0 0 0 / 4.9%) 13.33%,
+    rgb(0 0 0 / 10.4%) 20.0%,
+    rgb(0 0 0 / 17.5%) 26.67%,
+    rgb(0 0 0 / 25.9%) 33.33%,
+    rgb(0 0 0 / 35.2%) 40.0%,
+    rgb(0 0 0 / 45%) 46.67%,
+    rgb(0 0 0 / 55%) 53.33%,
+    rgb(0 0 0 / 64.8%) 60.0%,
+    rgb(0 0 0 / 74.1%) 66.67%,
+    rgb(0 0 0 / 82.5%) 73.33%,
+    rgb(0 0 0 / 89.6%) 80.0%,
+    rgb(0 0 0 / 95.1%) 86.67%,
+    rgb(0 0 0 / 98.7%) 93.33%,
+    rgb(0 0 0 / 100%) 100.0%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0%) 0.0%,
+    rgb(0 0 0 / 1.3%) 6.67%,
+    rgb(0 0 0 / 4.9%) 13.33%,
+    rgb(0 0 0 / 10.4%) 20.0%,
+    rgb(0 0 0 / 17.5%) 26.67%,
+    rgb(0 0 0 / 25.9%) 33.33%,
+    rgb(0 0 0 / 35.2%) 40.0%,
+    rgb(0 0 0 / 45%) 46.67%,
+    rgb(0 0 0 / 55%) 53.33%,
+    rgb(0 0 0 / 64.8%) 60.0%,
+    rgb(0 0 0 / 74.1%) 66.67%,
+    rgb(0 0 0 / 82.5%) 73.33%,
+    rgb(0 0 0 / 89.6%) 80.0%,
+    rgb(0 0 0 / 95.1%) 86.67%,
+    rgb(0 0 0 / 98.7%) 93.33%,
+    rgb(0 0 0 / 100%) 100.0%
+  );
 }
 @media (prefers-reduced-motion: reduce) {
   .hm {
