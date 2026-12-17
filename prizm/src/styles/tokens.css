@@ -91,7 +91,7 @@
 
 /* Dark: parity, never inversion. Hues never move; elevation steps lighter.
    Also applied to the home page while its hero holds the middle of the screen (.hm[data-zone="1"], see
-   home.css): the content below sits on #021A2B then, so it takes the dark set in either mode. */
+   home.css): the content below sits on #021522 then, so it takes the dark set in either mode. */
 html.dark,
 .hm[data-zone="1"] {
   --color-paper: oklch(15.5% 0.009 90);
