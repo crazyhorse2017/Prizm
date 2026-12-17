@@ -435,7 +435,7 @@
 }
 /* Section fade (after hitt.com's): the page is two regions, 1 the hero and 2 everything below it.
    HomePage sets data-zone on .hm from which region holds the middle of the screen. While it is 1, the
-   region-2 strip coming into view sits on #021522 with the dark token set (tokens.css); once region 2
+   region-2 strip coming into view sits on #02111b with the dark token set (tokens.css); once region 2
    reaches the middle, the whole screen fades to the normal page colour and ink, and back when scrolling up.
    The ink tokens are registered so they fade with the background instead of snapping mid-fade, and so is
    --hm-bg, the region-2 colour, so the hero's edge gradient fades with it. */
@@ -476,7 +476,7 @@
     --color-rule var(--hm-fade);
 }
 .hm[data-zone="1"] {
-  --hm-bg: #021522;
+  --hm-bg: #02111b;
 }
 
 /* The hero has no single colour, so its lower edge dissolves into whatever region 2 shows now (navy, or the
