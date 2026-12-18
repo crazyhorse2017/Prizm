@@ -36,6 +36,10 @@
       "palette-export": {
         "name": "Palette Export",
         "job": "Swatch files for Adobe, Sketch and Procreate, or code."
+      },
+      "stylesheet-studio": {
+        "name": "Stylesheet Studio",
+        "job": "Write design tokens in CSS, SCSS and Tailwind."
       }
     }
   }

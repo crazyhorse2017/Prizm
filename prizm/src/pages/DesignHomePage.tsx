@@ -8,6 +8,7 @@ import {
   PaletteExportArt,
   PaletteGraderArt,
   PhotoEditorArt,
+  StylesheetStudioArt,
 } from '../components/design/DesignToolArt.tsx';
 import { SavedShelf } from '../components/saved/SavedShelf.tsx';
 
@@ -43,9 +44,15 @@ const MAKE = withText(
     { id: 'gradient-generator', art: <GradientGeneratorArt /> },
     { id: 'photo-editor', art: <PhotoEditorArt /> },
     { id: 'palette-export', art: <PaletteExportArt /> },
+    { id: 'stylesheet-studio', art: <StylesheetStudioArt /> },
   ],
   copy.make.tools,
 );
+
+// Three across on wide screens; four tiles go four across. An odd last tile spans the two-column row.
+const gridCols = (count: number) => (count === 4 ? 'sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-3');
+const lastTileSpan = (count: number, i: number) =>
+  count % 2 === 1 && i === count - 1 ? 'sm:col-span-2 lg:col-span-1' : '';
 
 function ToolTile({ tool, onGo }: { tool: Tool; onGo: (page: string) => (e: MouseEvent<HTMLAnchorElement>) => void }) {
   return (
@@ -104,9 +111,9 @@ export function DesignHomePage() {
         <h2 id="design-home-check" className="text-xl font-semibold text-[var(--text)] mb-4">
           {copy.check.title}
         </h2>
-        <ul className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className={`grid gap-4 grid-cols-1 ${gridCols(CHECK.length)}`}>
           {CHECK.map((tool, i) => (
-            <li key={tool.id} className={`min-w-0 ${i === CHECK.length - 1 ? 'sm:col-span-2 lg:col-span-1' : ''}`}>
+            <li key={tool.id} className={`min-w-0 ${lastTileSpan(CHECK.length, i)}`}>
               <ToolTile tool={tool} onGo={go} />
             </li>
           ))}
@@ -117,9 +124,9 @@ export function DesignHomePage() {
         <h2 id="design-home-make" className="text-xl font-semibold text-[var(--text)] mb-4">
           {copy.make.title}
         </h2>
-        <ul className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className={`grid gap-4 grid-cols-1 ${gridCols(MAKE.length)}`}>
           {MAKE.map((tool, i) => (
-            <li key={tool.id} className={`min-w-0 ${i === MAKE.length - 1 ? 'sm:col-span-2 lg:col-span-1' : ''}`}>
+            <li key={tool.id} className={`min-w-0 ${lastTileSpan(MAKE.length, i)}`}>
               <ToolTile tool={tool} onGo={go} />
             </li>
           ))}

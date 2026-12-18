@@ -19,7 +19,9 @@
 # - Referrer-Policy: outside sites see only "prizmstudios.app", never the full page URL.
 #
 # Content-Security-Policy (security review), enforced. Only these outside origins may load:
-#   scripts: Cloudflare Web Analytics, Google Tag Manager, Microsoft Clarity, Cloudflare Turnstile, jsDelivr (Monaco editor)
+#   scripts: Cloudflare Web Analytics, Google Tag Manager, Microsoft Clarity, Cloudflare Turnstile, jsDelivr (Monaco editor,
+#   Pyodide). 'wasm-unsafe-eval' lets those allowed scripts compile WebAssembly (the IDE's Python preview
+#   runs CPython as WebAssembly); it does not allow eval() or new Function() on strings.
 #   styles and fonts: Google Fonts, jsDelivr; images: any https source (badges, user images, links)
 #   connections: Google Analytics (incl. www.google.com and stats.g.doubleclick.net), Clarity
 #   (incl. c.bing.com), Turnstile, jsDelivr; frames: Turnstile, GTM's noscript frame
@@ -34,5 +36,5 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com https://*.clarity.ms https://challenges.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://stats.g.doubleclick.net https://*.clarity.ms https://c.bing.com https://challenges.cloudflare.com https://cdn.jsdelivr.net; frame-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com; worker-src 'self' blob: https://cdn.jsdelivr.net; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://*.clarity.ms https://challenges.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://stats.g.doubleclick.net https://*.clarity.ms https://c.bing.com https://challenges.cloudflare.com https://cdn.jsdelivr.net; frame-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com; worker-src 'self' blob: https://cdn.jsdelivr.net; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

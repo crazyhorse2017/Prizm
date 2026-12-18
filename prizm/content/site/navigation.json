@@ -95,6 +95,10 @@
       "label": "Palette Export",
       "hint": "Swatch files & code"
     },
+    "stylesheet-studio": {
+      "label": "Stylesheet Studio",
+      "hint": "Design tokens in CSS"
+    },
     "css-generator": {
       "label": "CSS Generator",
       "hint": "Export code"

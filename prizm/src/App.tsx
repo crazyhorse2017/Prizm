@@ -57,6 +57,7 @@ const PAGE_LOADERS = {
   photoEditorPro: () => import('./pages/PhotoEditorProPage.tsx').then((m) => ({ default: m.PhotoEditorProPage })),
   contrast: () => import('./pages/ContrastCheckerPage.tsx').then((m) => ({ default: m.ContrastCheckerPage })),
   designPreview: () => import('./pages/DesignPreviewPage.tsx').then((m) => ({ default: m.DesignPreviewPage })),
+  stylesheetStudio: () => import('./pages/StylesheetStudioPage.tsx').then((m) => ({ default: m.StylesheetStudioPage })),
   feed: () => import('./pages/FeedPage.tsx').then((m) => ({ default: m.FeedPage })),
   messages: () => import('./pages/MessagesPage.tsx').then((m) => ({ default: m.MessagesPage })),
   updates: () => import('./pages/UpdatesPage.tsx').then((m) => ({ default: m.UpdatesPage })),
@@ -92,6 +93,7 @@ const PhotoEditorPage = lazy(PAGE_LOADERS.photoEditor);
 const PhotoEditorProPage = lazy(PAGE_LOADERS.photoEditorPro);
 const ContrastCheckerPage = lazy(PAGE_LOADERS.contrast);
 const DesignPreviewPage = lazy(PAGE_LOADERS.designPreview);
+const StylesheetStudioPage = lazy(PAGE_LOADERS.stylesheetStudio);
 const FeedPage = lazy(PAGE_LOADERS.feed);
 const MessagesPage = lazy(PAGE_LOADERS.messages);
 const UpdatesPage = lazy(PAGE_LOADERS.updates);
@@ -271,6 +273,8 @@ function PageSwitch({ currentPage }: { currentPage: string }) {
       return <PaletteGraderPage />;
     case 'palette-export':
       return <PaletteExportPage />;
+    case 'stylesheet-studio':
+      return <StylesheetStudioPage />;
     case 'feed':
       return <FeedPage />;
     case 'messages':
@@ -324,6 +328,7 @@ const PAGE_TITLES: Record<string, string> = {
   'design-home': 'Design Studio',
   'palette-grader': 'Palette Grader',
   'palette-export': 'Palette Export',
+  'stylesheet-studio': 'Stylesheet Studio',
   'css-generator': 'CSS Generator',
   feed: 'Community Feed',
   messages: 'Messages — Prizm',

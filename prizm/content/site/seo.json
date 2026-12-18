@@ -27,6 +27,10 @@
     "title": "Export a Palette to ASE, Procreate, Sketch — Prizm",
     "description": "Export a color palette as Adobe Swatch Exchange, Photoshop .aco, Procreate or Sketch swatches, an SVG or PDF sheet, or as CSS, Sass, Tailwind and tokens."
   },
+  "stylesheet-studio": {
+    "title": "Stylesheet Studio: CSS, SCSS and Tailwind Tokens — Prizm",
+    "description": "Write design tokens as CSS variables, SCSS and a Tailwind theme, and watch them style sample buttons, cards and text as you type. Free with an account."
+  },
   "pairing": {
     "title": "Color Combination Finder: Colors That Go Together — Prizm",
     "description": "Find colors that go together. Test color pairs on live headlines, body text and UI samples with WCAG contrast scores before you use them in a design."

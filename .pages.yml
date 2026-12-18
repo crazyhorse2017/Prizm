@@ -947,6 +947,7 @@ content:
               - design-home
               - palette-grader
               - palette-export
+              - stylesheet-studio
               - css-generator
               - updates
               - saved
@@ -1424,6 +1425,90 @@ content:
                 label: One line
                 type: string
                 required: true
+            - name: stylesheet-studio
+              label: Stylesheet studio
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+      - name: live-ide
+        label: Live IDE and Stylesheet Studio
+        icon: SourceCode
+        description: Descriptions shown above the code editors at /dev (Live IDE) and /design/stylesheets.
+        type: file
+        path: prizm/content/pages/live-ide.json
+        operations: false
+        fields:
+        - name: code
+          label: Live IDE (/dev)
+          type: object
+          fields:
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: description
+            label: Description
+            type: text
+            required: true
+            description: '{count} is the number of languages.'
+        - name: marketplace
+          label: Marketplace item open in the IDE
+          type: object
+          fields:
+          - name: description
+            label: Description
+            type: text
+            required: true
+        - name: stylesheet
+          label: Stylesheet Studio (/design/stylesheets)
+          type: object
+          fields:
+          - name: title
+            label: Page title
+            type: string
+            required: true
+          - name: description
+            label: Description
+            type: text
+            required: true
+          - name: sign_in
+            label: Shown when signed out
+            type: text
+            required: true
+        - name: preview
+          label: Preview messages
+          type: object
+          fields:
+          - name: no_preview
+            label: Language with no preview
+            type: text
+            required: true
+            description: '{language} is the language name.'
+          - name: python_ready
+            label: Python, before Run
+            type: text
+            required: true
+            description: '{file} is the file name.'
+          - name: typescript_failed
+            label: TypeScript could not compile
+            type: text
+            required: true
+          - name: data_title
+            label: JSON and YAML preview heading
+            type: string
+            required: true
+          - name: data_error
+            label: JSON or YAML that does not parse
+            type: string
+            required: true
+            description: '{language} is JSON or YAML.'
       - name: not-found
         label: Page not found (404)
         icon: Alert02
@@ -1520,6 +1605,7 @@ content:
                 - design-home
                 - palette-grader
                 - palette-export
+                - stylesheet-studio
                 - css-generator
                 - updates
                 - saved
@@ -1841,6 +1927,18 @@ content:
               label: Hint
               type: string
               required: true
+          - name: stylesheet-studio
+            label: Stylesheet studio
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
           - name: css-generator
             label: Css generator
             type: object
@@ -2102,6 +2200,22 @@ content:
               maxlength: 160
         - name: palette-export
           label: Palette export
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: stylesheet-studio
+          label: Stylesheet studio
           type: object
           fields:
           - name: title

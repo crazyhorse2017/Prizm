@@ -57,7 +57,7 @@ export function EditorLoadingSkeleton({ label = 'Loading syntax engine and edito
 /** Full IDE-shaped placeholder shown while the IDE chunk itself is downloading. */
 export function IdeWorkspaceSkeleton() {
   return (
-    <section className="space-y-4" aria-busy="true" aria-label="Loading the Live Web and CSS IDE">
+    <section className="space-y-4" aria-busy="true" aria-label="Loading the editor">
       <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-3.5 sm:p-4 shadow-sm flex items-center justify-between gap-3 min-h-[64px]">
         <div className="flex items-center gap-2.5" aria-hidden="true">
           <div className="h-8 w-56 rounded-xl bg-[var(--portal-surface-muted)]" />

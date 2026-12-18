@@ -187,6 +187,30 @@ export function loadMonaco(): Promise<any> {
   return monacoPromise;
 }
 
+let transpileCounter = 0;
+
+/**
+ * Compiles TypeScript to JavaScript with Monaco's own TypeScript worker, for the IDE preview.
+ * Type errors don't stop it (the editor already underlines them). Rejects when Monaco can't load.
+ */
+export async function transpileTypeScript(source: string): Promise<string> {
+  const monaco = await loadMonaco();
+  const ts = monaco.languages?.typescript;
+  if (!ts) throw new Error('TypeScript support is missing from the editor');
+  const uri = monaco.Uri.parse(`inmemory://prizm-transpile/${++transpileCounter}.ts`);
+  const model = monaco.editor.createModel(source, 'typescript', uri);
+  try {
+    const getWorker = await ts.getTypeScriptWorker();
+    const worker = await getWorker(uri);
+    const output = await worker.getEmitOutput(uri.toString());
+    const js = output?.outputFiles?.find((f: { name: string }) => f.name.endsWith('.js'));
+    if (!js) throw new Error('TypeScript produced no output');
+    return String(js.text);
+  } finally {
+    model.dispose();
+  }
+}
+
 function defineTheme(monaco: any) {
   monaco.editor.defineTheme(THEME_ID, {
     base: 'vs',

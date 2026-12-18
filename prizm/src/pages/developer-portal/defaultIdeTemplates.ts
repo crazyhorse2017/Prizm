@@ -702,3 +702,23 @@ export function mergeLatestDraft(
   }
   return localMs > remoteMs ? validLocal : validRemote;
 }
+
+/**
+ * Folds a three-file web draft (index.html, styles.css, app.js) into one HTML page, for scratch work
+ * saved before the IDE dropped its Web sandbox mode. The CSS goes in a <style> and the JS in a <script>.
+ */
+export function webDraftToSinglePage(webFiles: Record<string, string | undefined>): string {
+  const html = typeof webFiles['index.html'] === 'string' ? webFiles['index.html'] : '';
+  const css = (webFiles['styles.css'] ?? '').trim();
+  const js = (webFiles['app.js'] ?? '').trim();
+  const styleTag = css ? `<style>\n${sanitizeCssForStyleTag(css)}\n</style>` : '';
+  const scriptTag = js ? `<script>\n${sanitizeJsForScriptTag(js)}\n</script>` : '';
+  let doc = html;
+  if (styleTag) {
+    doc = /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, () => `${styleTag}\n</head>`) : `${styleTag}\n${doc}`;
+  }
+  if (scriptTag) {
+    doc = /<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, () => `${scriptTag}\n</body>`) : `${doc}\n${scriptTag}`;
+  }
+  return doc;
+}

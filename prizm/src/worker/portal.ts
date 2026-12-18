@@ -196,6 +196,14 @@ async function listPortalClaims(db: any, userId: string): Promise<Map<string, Po
   return out;
 }
 
+/** The Stylesheet Studio (/design/stylesheets) keeps one draft per account under this id. */
+const STYLESHEET_DRAFT_ITEM_ID = '__stylesheet__';
+
+/** Draft rows: the Live IDE's scratch file, the Stylesheet Studio, or a Marketplace item opened in the IDE. */
+function isDraftItemId(itemId: string): boolean {
+  return itemId === '__scratch__' || itemId === STYLESHEET_DRAFT_ITEM_ID || Boolean(getPortalCatalogItem(itemId));
+}
+
 function validateDraftPayload(body: any):
   | {
       ok: true;
@@ -214,7 +222,7 @@ function validateDraftPayload(body: any):
 
   const rawItemId = typeof body.itemId === 'string' ? body.itemId.trim() : '';
   const itemId = rawItemId || '__scratch__';
-  if (itemId !== '__scratch__' && !getPortalCatalogItem(itemId)) {
+  if (!isDraftItemId(itemId)) {
     return { ok: false, error: 'Unknown catalog itemId for IDE draft.' };
   }
 
@@ -231,6 +239,9 @@ function validateDraftPayload(body: any):
   const entries = Object.entries(files);
   if (entries.length === 0) {
     return { ok: false, error: 'Draft must include at least one file.' };
+  }
+  if (itemId === STYLESHEET_DRAFT_ITEM_ID && mode !== 'stylesheet') {
+    return { ok: false, error: 'The Stylesheet Studio draft must be a stylesheet draft.' };
   }
   if (mode === 'code' && entries.length !== 1) {
     return { ok: false, error: 'A code draft holds exactly one file.' };
@@ -795,7 +806,7 @@ export async function handlePortalRequest(
   if (path === '/api/portal/draft' && method === 'GET') {
     const rawItemId = url.searchParams.get('itemId');
     const itemId = rawItemId && rawItemId.trim() ? rawItemId.trim() : '__scratch__';
-    if (itemId !== '__scratch__' && !getPortalCatalogItem(itemId)) {
+    if (!isDraftItemId(itemId)) {
       return portalJson({ ok: false, error: 'Invalid itemId for IDE draft.' }, 400);
     }
 

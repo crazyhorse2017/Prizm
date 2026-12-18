@@ -183,3 +183,26 @@ export function PaletteExportArt() {
     </Art>
   );
 }
+
+/** A stylesheet of color tokens, each line with its swatch, beside the button it styles. */
+export function StylesheetStudioArt() {
+  const tokens = [RAINBOW[0], RAINBOW[2], RAINBOW[4], VIOLET];
+  return (
+    <Art>
+      <rect x={56} y={10} width={92} height={92} fill={PAPER} stroke={EDGE} strokeWidth={1} />
+      <rect x={64} y={18} width={34} height={4} rx={2} fill={MUTED} />
+      {tokens.map((c, i) => (
+        <g key={i}>
+          <rect x={64} y={32 + i * 16} width={10} height={10} fill={c} stroke={EDGE} strokeWidth={0.75} />
+          <rect x={80} y={35 + i * 16} width={28 + (i % 2) * 12} height={4} rx={2} fill={MUTED} />
+          <rect x={114 + (i % 2) * 12} y={35 + i * 16} width={22 - (i % 2) * 12} height={4} rx={2} fill={TRACK} />
+        </g>
+      ))}
+      <rect x={140} y={64} width={50} height={20} rx={3} fill={FIELD} stroke={EDGE} strokeWidth={1} />
+      <rect x={152} y={72} width={26} height={4} rx={2} fill={PAPER} />
+      <rect x={140} y={30} width={50} height={26} fill={TRACK} stroke={EDGE} strokeWidth={1} />
+      <rect x={146} y={37} width={30} height={4} rx={2} fill={INK_LINE} />
+      <rect x={146} y={45} width={20} height={3} rx={1.5} fill={MUTED} />
+    </Art>
+  );
+}

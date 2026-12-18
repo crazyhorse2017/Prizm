@@ -1,0 +1,21 @@
+{
+  "code": {
+    "title": "Live IDE",
+    "description": "Write in any of {count} languages, with highlighting, formatting and autosave to your account. HTML, CSS, JavaScript, TypeScript, JSON, YAML and Python show a live preview next to the editor. The other languages need a compiler, server or database to run, so you can write, copy and download them here but not run them."
+  },
+  "marketplace": {
+    "description": "You're editing your own copy of this Marketplace item, with a live preview. Changes save to your account; the original files stay as they were."
+  },
+  "stylesheet": {
+    "title": "Stylesheet Studio",
+    "description": "Build a set of design tokens as CSS variables, SCSS variables and a Tailwind theme, and see them applied to sample buttons, cards and text as you type. Your work saves to your account.",
+    "sign_in": "Sign in or create a free account to use the Stylesheet Studio. Your stylesheets save to your account."
+  },
+  "preview": {
+    "no_preview": "{language} needs a compiler, server or database to run, which a browser doesn't have, so there's no preview for it. Copy or download the file to run it on your computer.",
+    "python_ready": "Press Run to start {file}. The first run downloads Python (about 10 MB); your browser keeps it after that.",
+    "typescript_failed": "TypeScript couldn't be compiled for the preview because the full editor didn't load. Reload the page to try again.",
+    "data_title": "Parsed data",
+    "data_error": "This {language} doesn't parse:"
+  }
+}

@@ -33,6 +33,7 @@ const SEO_ROUTES: Record<string, Pick<SeoPage, 'path' | 'index'>> = {
   'design-home': { path: '/design', index: true },
   'palette-grader': { path: '/design/palette-grader', index: true },
   'palette-export': { path: '/design/export', index: true },
+  'stylesheet-studio': { path: '/design/stylesheets', index: true },
   pairing: { path: '/color/pairing', index: true },
   catalog: { path: '/color/catalog', index: true },
   'daily-color': { path: '/color/daily-color', index: true },
