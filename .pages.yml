@@ -1,0 +1,39 @@
+# Prizm Studios — page registry
+# Proposed architecture; verify routes against the application before implementation.
+# Custom schema: requires an application or build-time consumer.
+schema_version: '1.0.0'
+site:
+  name: Prizm
+  organization: Prizm Studios
+  url: https://prizmstudios.app
+  locale: en-US
+  description: Free color palette generator and color tools for designers and developers.
+  trailing_slash: false
+
+defaults:
+  layout: default
+  access: public
+  seo:
+    title_template: '%s | Prizm'
+    index: true
+    follow: true
+    canonical: self
+    open_graph_type: website
+  sitemap:
+    include: true
+  accessibility:
+    require_page_title: true
+    require_main_landmark: true
+    require_keyboard_navigation: true
+    require_visible_focus: true
+    target: WCAG-2.2-AA
+
+# All entries are proposals unless explicitly marked observed.
+pages:
+  - id: home
+    path: /
+    status: observed
+    layout: home
+    seo:
+      title: Prizm — Free Color Palette Generator & Color Tools
+      description: Create custom color palettes and explore practical color tools for your next design project.
