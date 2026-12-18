@@ -1176,6 +1176,17 @@ def verify_source_modules():
             if not target:
                 raise AssertionError(f"Broken import '{spec}' in {rel_path}")
 
+            # Pages CMS content (content/**): JSON and Markdown files are imported as one default value.
+            if target.suffix in (".json", ".md"):
+                if target.suffix == ".json":
+                    try:
+                        json.loads(target.read_text(encoding="utf-8"))
+                    except ValueError as exc:
+                        raise AssertionError(f"Invalid JSON in {target.relative_to(ROOT)}: {exc}") from exc
+                if "{" in clause:
+                    raise AssertionError(f"Import content file '{spec}' as a default import in {rel_path}")
+                continue
+
             has_default, target_names = export_table.get(target, (False, set()))
             named_match = re.search(r"\{([^}]+)\}", clause)
             if named_match:

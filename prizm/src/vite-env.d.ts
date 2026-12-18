@@ -17,3 +17,9 @@ interface EyeDropperConstructor {
 interface Window {
   EyeDropper?: EyeDropperConstructor;
 }
+
+/** A Markdown file under content/, parsed at build time by the prizm-content-markdown Vite plugin. */
+declare module '*.md' {
+  const file: { data: Record<string, unknown>; body: string };
+  export default file;
+}

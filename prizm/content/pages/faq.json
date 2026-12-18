@@ -1,0 +1,47 @@
+{
+  "title": "Questions",
+  "intro": "Short answers about accounts, plans, the marketplace and your data.",
+  "last_updated": "2026-12-10",
+  "sections": [
+    {
+      "id": "what",
+      "title": "What is Prizm?",
+      "body": "A set of color and design tools: a palette maker, gradient generator, photo editor, contrast checker, a catalog of 975 named colors and more. It also has a community feed, Prizm AI for color questions, and a Developer Portal with a code sandbox and a marketplace of components and tools."
+    },
+    {
+      "id": "account",
+      "title": "Do I need an account?",
+      "body": "You need one to save colors and palettes, post or message in the community, and buy anything. Accounts are free and use an email address and password."
+    },
+    {
+      "id": "cost",
+      "title": "What does it cost?",
+      "body": "The tools are free. Color, Design and Developer each add one part of Prizm and raise your limits, and All of Prizm adds all three. [Pricing](/pricing) lists every plan and what it includes."
+    },
+    {
+      "id": "cancel",
+      "title": "How do I cancel a plan?",
+      "body": "In Settings, any time. Cancelling stops future charges and moves your account back to Free straight away, or to a one-time plan you bought before. One-time plans and marketplace items never renew, so there is nothing to cancel."
+    },
+    {
+      "id": "marketplace",
+      "title": "Do I keep marketplace items?",
+      "body": "Yes. Items you buy, and items you add to your library with your plan, stay unlocked on your account even after the plan ends. Prizm Developer and Full add up to 5 items every 30 days. You may use unlocked code in personal and commercial work, but not resell or share the source files."
+    },
+    {
+      "id": "privacy",
+      "title": "What happens to my data?",
+      "body": "Direct messages are end-to-end encrypted, analytics only run if you accept them, and your data is never sold. The [Privacy policy](/privacy) has the details."
+    },
+    {
+      "id": "ai",
+      "title": "Can I trust Prizm AI?",
+      "body": "Use it for ideas, and check anything that matters. Its answers can be wrong, so confirm accessibility results with the [Contrast Checker](/design/contrast)."
+    },
+    {
+      "id": "help",
+      "title": "Found a bug or need help?",
+      "body": "Send bugs to [bugs@prizmstudios.app](mailto:bugs@prizmstudios.app). For anything else, including deleting your account, write to [support@prizmstudios.app](mailto:support@prizmstudios.app)."
+    }
+  ]
+}

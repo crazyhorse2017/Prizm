@@ -1,60 +1,37 @@
 import { LegalPage } from '../components/legal/LegalPage.tsx';
 import type { LegalSection } from '../components/legal/LegalPage.tsx';
+import { Markdown } from '../components/content/Markdown.tsx';
+import { contentList, fillTokens, formatContentDate } from '../utils/content.ts';
 import { MONACO_VERSION } from './developer-portal/MonacoCodeEditor.tsx';
-import { CLAUDE_SKILLS, LEARNING_GROUPS } from '../data/creditResources.ts';
-import type { CreditLink } from '../data/creditResources.ts';
+import credits from '../../content/pages/credits.json';
 
 /**
- * Credits (/credits): the open-source code, fonts and services Prizm is built on. Licenses come from
- * package-lock.json (re-check them when dependencies change); services match the Privacy page.
+ * Credits (/credits): the open-source code, fonts and services Prizm is built on. The wording and links
+ * are in content/pages/credits.json, edited in Pages CMS. Licenses come from package-lock.json (re-check
+ * them when dependencies change); services must match the Privacy page.
  */
 
-const LAST_UPDATED = 'December 18, 2026';
-
-/** [name, link, license, what it is used for] */
-type Credit = readonly [string, string, string, string];
-
-const CODE: readonly Credit[] = [
-  ['React and React DOM', 'https://react.dev', 'MIT', 'The interface'],
-  ['Lucide', 'https://lucide.dev', 'ISC', 'Icons'],
-  ['Monaco Editor', 'https://microsoft.github.io/monaco-editor/', 'MIT', `The Developer Portal code editor (version ${MONACO_VERSION})`],
-  ['Vite', 'https://vite.dev', 'MIT', 'Building the site'],
-  ['Tailwind CSS', 'https://tailwindcss.com', 'MIT', 'Styling'],
-  ['TypeScript', 'https://www.typescriptlang.org', 'Apache 2.0', 'Type checking'],
-  ['Wrangler and the Cloudflare Vite plugin', 'https://developers.cloudflare.com/workers/wrangler/', 'MIT or Apache 2.0', 'Running and deploying the backend'],
-  ['Playwright', 'https://playwright.dev', 'Apache 2.0', 'Browser testing'],
-];
-
-const FONTS: readonly Credit[] = [
-  ['Patrick Hand', 'https://fonts.google.com/specimen/Patrick+Hand', 'SIL Open Font License 1.1', 'All text outside the Developer Portal'],
-  ['Radio Canada Big', 'https://fonts.google.com/specimen/Radio+Canada+Big', 'SIL Open Font License 1.1', 'Characters Patrick Hand lacks'],
-  ['Radio Canada', 'https://fonts.google.com/specimen/Radio+Canada', 'SIL Open Font License 1.1', 'Characters Patrick Hand lacks'],
-  ['JetBrains Mono', 'https://www.jetbrains.com/lp/mono/', 'SIL Open Font License 1.1', 'Code, color values and the Developer Portal'],
-];
-
-/** [name, link, what it does for Prizm] */
-const SERVICES: readonly (readonly [string, string, string])[] = [
-  ['Cloudflare', 'https://www.cloudflare.com', 'Hosting, the database, email forwarding and the Turnstile sign-up check'],
-  ['Stripe', 'https://stripe.com', 'Payments'],
-  ['Brevo', 'https://www.brevo.com', 'Account emails'],
-  ['Google Gemini', 'https://ai.google.dev', 'Prizm AI answers'],
-  ['Google Fonts and jsDelivr', 'https://www.jsdelivr.com', 'Serving fonts and the code editor'],
-  ['Google Analytics and Microsoft Clarity', 'https://clarity.microsoft.com', 'Usage statistics, only with your consent'],
-];
+interface CreditLink { label: string; url: string; note: string }
 
 /** The site a link goes to ("developer.mozilla.org"); the label already names the page. */
-const linkHost = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+function linkHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
 
 /** One quiet bordered button per link: its name, and a grey line saying where it goes or what it is. */
-function LinkList({ links, note = (href) => linkHost(href) }: { links: readonly CreditLink[]; note?: (href: string, i: number) => string }) {
+function LinkList({ links }: { links: readonly CreditLink[] }) {
   return (
     <ul>
-      {links.map(([label, href], i) => (
-        <li key={href}>
-          <a className="doc-link" href={href} target="_blank" rel="noopener noreferrer">
+      {links.map(({ label, url, note }) => (
+        <li key={`${label} ${url}`}>
+          <a className="doc-link" href={url} target="_blank" rel="noopener noreferrer">
             {label}
             <span className="sr-only"> (opens in a new tab)</span>
-            <span className="doc-link__note">{note(href, i)}</span>
+            <span className="doc-link__note">{note}</span>
           </a>
         </li>
       ))}
@@ -62,13 +39,18 @@ function LinkList({ links, note = (href) => linkHost(href) }: { links: readonly 
   );
 }
 
+const tokens = { monaco_version: MONACO_VERSION };
+
 /** A credit list as buttons, with "what it does, license" as the grey line. */
-function CreditList({ rows }: { rows: readonly Credit[] }) {
-  return (
-    <div className="doc-links">
-      <LinkList links={rows.map(([name, href]) => [name, href] as const)} note={(_, i) => `${rows[i][3]}, ${rows[i][2]}`} />
-    </div>
-  );
+function creditLinks(items: readonly { name: string; url: string; purpose: string; license?: string }[]): CreditLink[] {
+  return contentList(items).map((item) => {
+    const purpose = fillTokens(item.purpose, tokens);
+    return { label: item.name, url: item.url, note: item.license ? `${purpose}, ${item.license}` : purpose };
+  });
+}
+
+function hostLinks(links: readonly { label: string; url: string }[]): CreditLink[] {
+  return contentList(links).map((link) => ({ label: link.label, url: link.url, note: linkHost(link.url) }));
 }
 
 /**
@@ -91,45 +73,45 @@ function CreditsQuill() {
   );
 }
 
+const { code, fonts, services, learning, claude_skills: skills, made_by: madeBy } = credits;
+
 const SECTIONS: readonly LegalSection[] = [
   {
     id: 'code',
-    title: 'Open-source code',
+    title: code.title,
     body: (
       <>
-        <p>Prizm runs on these open-source projects. Each one keeps its own license and copyright.</p>
-        <CreditList rows={CODE} />
+        <Markdown text={code.intro} />
+        <div className="doc-links"><LinkList links={creditLinks(code.items)} /></div>
       </>
     ),
   },
   {
     id: 'fonts',
-    title: 'Fonts',
-    body: <CreditList rows={FONTS} />,
+    title: fonts.title,
+    body: <div className="doc-links"><LinkList links={creditLinks(fonts.items)} /></div>,
   },
   {
     id: 'services',
-    title: 'Services',
+    title: services.title,
     body: (
       <>
-        <p>These companies run parts of Prizm. Listing them here doesn&apos;t mean they endorse it.</p>
-        <div className="doc-links">
-          <LinkList links={SERVICES.map(([name, href]) => [name, href] as const)} note={(_, i) => SERVICES[i][2]} />
-        </div>
+        <Markdown text={services.intro} />
+        <div className="doc-links"><LinkList links={creditLinks(services.items)} /></div>
       </>
     ),
   },
   {
     id: 'learning',
-    title: 'Learning resources',
+    title: learning.title,
     body: (
       <>
-        <p>The documentation, references and practice sites Prizm was learned from and built with.</p>
+        <Markdown text={learning.intro} />
         <div className="doc-links">
-          {LEARNING_GROUPS.map((group) => (
+          {contentList(learning.groups).map((group) => (
             <div key={group.title}>
               <h3>{group.title}</h3>
-              <LinkList links={group.links} />
+              <LinkList links={hostLinks(group.links)} />
             </div>
           ))}
         </div>
@@ -138,29 +120,27 @@ const SECTIONS: readonly LegalSection[] = [
   },
   {
     id: 'claude-skills',
-    title: 'Claude skills',
+    title: skills.title,
     body: (
       <>
-        <p>Skill collections for Claude, by these authors, that shaped how Prizm is designed, written and tested.</p>
-        <div className="doc-links">
-          <LinkList links={CLAUDE_SKILLS} />
-        </div>
+        <Markdown text={skills.intro} />
+        <div className="doc-links"><LinkList links={hostLinks(skills.links)} /></div>
       </>
     ),
   },
   {
     id: 'made-by',
-    title: 'Who makes Prizm',
-    body: <p>Prizm Studios is designed and built independently. Thank you to everyone who reports bugs and shares their palettes.</p>,
+    title: madeBy.title,
+    body: <Markdown text={madeBy.body} />,
   },
 ];
 
 export function CreditsPage() {
   return (
     <LegalPage
-      title="Credits"
-      lastUpdated={LAST_UPDATED}
-      intro={<p>The open-source code, fonts and services Prizm is built with, and the guides it was learned from.</p>}
+      title={credits.title}
+      lastUpdated={formatContentDate(credits.last_updated)}
+      intro={<Markdown text={credits.intro} />}
       mark={<CreditsQuill />}
       sections={SECTIONS}
     />

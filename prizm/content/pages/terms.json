@@ -1,0 +1,67 @@
+{
+  "title": "Terms of Service",
+  "intro": "The rules for using Prizm Studios: your account, what you post, paid plans and Developer Portal licenses.",
+  "last_updated": "2026-12-10",
+  "sections": [
+    {
+      "id": "agreement",
+      "title": "Agreeing to these terms",
+      "body": "These terms apply to your use of Prizm Studios at prizmstudios.app, including the Developer Portal. By using Prizm, you agree to them. If you don't agree, please don't use the site."
+    },
+    {
+      "id": "accounts",
+      "title": "Your account",
+      "body": "- You must be at least 13 years old to create an account.\n- Keep your password private. You are responsible for activity on your account.\n- Give accurate information, and don’t pretend to be another person or organization.\n- Usernames that impersonate others or are offensive may be changed or removed."
+    },
+    {
+      "id": "acceptable-use",
+      "title": "Acceptable use",
+      "body": "When you use Prizm, please don't:\n\n- Post or send anything illegal, hateful, harassing, sexually explicit, or that infringes someone else’s rights.\n- Spam, scam, or mislead other users.\n- Try to break into accounts, get around limits or security checks, or disrupt the service.\n- Scrape the site or use automated tools to create accounts or content.\n- Resell or redistribute paid Developer Portal files except as the license below allows.\n\nWe may remove content, limit features, or suspend or ban accounts that break these rules. Permanent bans are final."
+    },
+    {
+      "id": "your-content",
+      "title": "Your content",
+      "body": "You own the palettes, posts, images, and other content you create. By posting content publicly on Prizm, you give us permission to store and display it on the site so the feature can work. You can delete your posts at any time.\n\nColors and color codes themselves can't be owned, so anyone may use the same colors you do."
+    },
+    {
+      "id": "paid-plans",
+      "title": "Paid plans and purchases",
+      "body": "- Prizm’s core tools are free. Paid plans (Color, Design, Developer and Full) add higher limits and extra features, at the prices shown at checkout. Plus, Pro and Premium are no longer sold; accounts that have them keep everything those plans included.\n- Payments are processed by Stripe. Monthly and yearly plans renew automatically until you cancel. You can cancel any time in your settings; cancelling stops future charges and moves your account back to the free plan right away, or to a one-time plan you bought before.\n- Yearly plans are billed once a year, in advance, for the whole year. A yearly plan’s per-month price is its yearly price divided by 12 and is not a monthly charge; the full yearly amount is shown at checkout before you pay.\n- One-time unlocks and Developer Portal items bought individually are one-time purchases that do not renew.\n- Automatic refunds are available for up to 7 days after your first subscription payment fully processes. Each account can receive one automatic refund. Accounts on our moderation watchlist cannot receive automatic refunds, but can still ask our support team. After those 7 days, or for any later refund, requests must be sent to our support team. Every refund is judged case by case, and no outcome is guaranteed.\n- If something went wrong with a charge, email [support@prizmstudios.app](mailto:support@prizmstudios.app) and we will look into it. Refunded purchases are removed from your account.\n- We may change prices for future billing periods, and will show new prices before you pay them."
+    },
+    {
+      "id": "developer-portal",
+      "title": "Developer Portal license",
+      "body": "Prizm Developer and Full (and the earlier Pro plan) include up to 5 Developer Portal items every 30 days. You choose them by adding them to your library, and you name the project you will use each one in; that name is recorded on its license. Unused items do not carry over. An item you add with your plan or buy stays unlocked and licensed to you after the plan ends. Items you have not added lock again when it ends.\n\nComponents and code you unlock in the Developer Portal may be used in your own personal and commercial projects, including client work. You may not resell, share, or publish the source files themselves as a standalone product or collection. Files you receive carry a license notice that identifies your account.\n\nIf you break this license, for example by publishing or reselling the source files, we may warn you, restrict or remove your access to the Developer Portal, suspend or close your account, ask services hosting the copies to remove them, and end the license for the items concerned. To contest a decision, email [support@prizmstudios.app](mailto:support@prizmstudios.app)."
+    },
+    {
+      "id": "prizm-ai",
+      "title": "Prizm AI",
+      "body": "Prizm AI suggestions are generated automatically and may be inaccurate. Check important results, such as accessibility contrast, with the Contrast Checker before relying on them. Daily AI credit limits depend on your plan.\n\nPrizm AI is a design assistant for color, design and code. It is instructed never to encourage, plan or give instructions for suicide, self-harm, violence, crime, misuse of drugs, alcohol or other substances, or any other dangerous or illegal activity, and to point anyone who mentions suicide or self-harm to crisis support. Like any AI, it can still make mistakes. It is not a person, and it is not a substitute for professional medical, mental-health, legal or financial advice.\n\nYou are responsible for your own decisions and actions, including how you use anything Prizm AI says. Prizm Studios does not encourage and, to the fullest extent the law allows, is not responsible for harm you cause to yourself or others, misuse of drugs, alcohol or other substances, or breaking the law. Using Prizm AI to seek help with any of these, or trying to get around its safety rules, breaks these terms and may lead to your account being suspended or closed.\n\nPrizm AI conversations are not saved, except messages our automated checks flag as possibly breaking these terms. Flagged messages are kept for 90 days, reviewed by our team, and may lead to the actions above or, where the law requires it, be reported to the authorities. Messages that mention suicide or self-harm are never saved as text and never lead to action against your account. The [Privacy Policy](/privacy) explains what is kept.\n\nIf you are thinking about suicide or self-harm, please reach out now. In the US, call or text 988 to reach the Suicide & Crisis Lifeline. In an emergency, call 911 or your local emergency number."
+    },
+    {
+      "id": "availability",
+      "title": "Availability and changes",
+      "body": "We work to keep Prizm running smoothly, but we can't promise it will always be available or error-free. We may add, change, or remove features, and may pause parts of the site for maintenance."
+    },
+    {
+      "id": "disclaimers",
+      "title": "Disclaimers and liability",
+      "body": "Prizm is provided “as is”, without warranties of any kind. To the fullest extent the law allows, Prizm Studios is not liable for indirect or consequential losses, or for lost data or profits, arising from your use of the site. Our total liability for any claim is limited to the amount you paid us in the 12 months before the claim."
+    },
+    {
+      "id": "privacy",
+      "title": "Privacy",
+      "body": "Our [Privacy policy](/privacy) explains how we handle your information."
+    },
+    {
+      "id": "ending",
+      "title": "Ending your use",
+      "body": "You can stop using Prizm at any time, and can ask us to delete your account by emailing [support@prizmstudios.app](mailto:support@prizmstudios.app). We may suspend or close accounts that break these terms."
+    },
+    {
+      "id": "changes",
+      "title": "Changes to these terms",
+      "body": "If we change these terms, we will update the date at the top of this page. Continuing to use Prizm after a change means you accept the updated terms."
+    }
+  ]
+}

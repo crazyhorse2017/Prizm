@@ -2,10 +2,14 @@
 # Schema: https://pagescms.org/docs/configuration/
 #
 # The app lives in prizm/, so every path below starts with prizm/.
-# Prizm is a React + Vite single-page app. Its page copy, FAQ, prices, SEO
-# entries and credits live in TypeScript modules (src/data/*.ts, src/utils/plans.ts),
-# which Pages CMS cannot edit. This file covers what *is* stored as editable
-# files: project docs, the public site files, and the image folders.
+# Prizm is a React + Vite single-page app. Words shown on the site live in
+# prizm/content/ (JSON for pages, Markdown with front matter for release notes)
+# and are bundled when Cloudflare builds main, so a saved edit goes live once
+# that build finishes. Text fields marked Markdown take **bold**, *italic*,
+# [links](https://...), "- " lists and "1. " lists. Values only the code knows
+# are written as {placeholders} and filled in by the site; leave them as they are.
+# Prices and plan limits stay in prizm/src/utils/plans.ts: the server charges
+# from those numbers, so they are not editable here.
 
 media:
   # Product screenshots shown on the home page and tool pages: /screenshots/<file>
@@ -80,6 +84,475 @@ media:
     maxsize: 100MB
 
 content:
+  # ── Website content ───────────────────────────────────────────────────────
+  # Words shown on prizmstudios.app. The site reads these files when it builds,
+  # so a saved change is live once the Cloudflare build on main finishes.
+  - name: website-group
+    label: Website content
+    type: group
+    items:
+      - name: updates
+        label: Release notes
+        icon: History
+        description: The built-in notes on /updates. Notes posted from the site itself are stored in the database, not here.
+        type: collection
+        path: prizm/content/updates
+        format: yaml-frontmatter
+        filename: '{year}-{month}-{day}-{primary}.md'
+        subfolders: false
+        create:
+          label: New release note
+        view:
+          fields: [title, version, category, date, published]
+          primary: title
+          sort: [date, title]
+          default:
+            sort: date
+            order: desc
+        fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+          - name: version
+            label: Version
+            type: string
+            description: Such as v6.3. Leave empty for a fix that has no version.
+          - name: category
+            label: Category
+            type: select
+            required: true
+            default: release
+            options:
+              values:
+                - { value: release, label: Release }
+                - { value: feature, label: Feature }
+                - { value: fix, label: Fix }
+                - { value: security, label: Security }
+          - name: date
+            label: Date and time (UTC)
+            type: date
+            required: true
+            options:
+              time: true
+              format: "yyyy-MM-dd'T'HH:mm"
+          - name: published
+            label: Published
+            type: boolean
+            default: true
+            description: Turn off to hide the note without deleting it.
+          - name: author
+            label: Author username
+            type: string
+            default: ghostrider279
+            description: Without the @. Links to that profile under the note.
+          - name: body
+            label: Note
+            type: rich-text
+            required: true
+            options:
+              format: markdown
+              media: false
+      - name: faq
+        label: FAQ
+        icon: HelpCircle
+        description: /faq. Keep every answer true to what the site does.
+        type: file
+        path: prizm/content/pages/faq.json
+        operations: false
+        fields:
+          - name: title
+            label: Page title
+            type: string
+            required: true
+          - name: intro
+            label: Intro
+            type: rich-text
+            description: The paragraph under the title.
+            options:
+              format: markdown
+              media: false
+          - name: last_updated
+            label: Last updated
+            type: date
+            required: true
+            description: Change it whenever what the page says changes.
+          - name: sections
+            label: Sections
+            type: object
+            list:
+              min: 1
+              collapsible:
+                collapsed: true
+                summary: '{{fields.title}}'
+            fields:
+              - name: id
+                label: Anchor
+                type: string
+                required: true
+                description: The #link to this section. Changing it breaks links people saved.
+                pattern:
+                  regex: '^[a-z0-9]+(-[a-z0-9]+)*$'
+                  message: Use lowercase letters, digits and single dashes
+              - name: title
+                label: Heading
+                type: string
+                required: true
+              - name: body
+                label: Text
+                type: rich-text
+                required: true
+                options:
+                  format: markdown
+                  media: false
+      - name: privacy
+        label: Privacy policy
+        icon: ShieldCheck
+        description: /privacy. Keep it in step with what the site really collects.
+        type: file
+        path: prizm/content/pages/privacy.json
+        operations: false
+        fields:
+          - name: title
+            label: Page title
+            type: string
+            required: true
+          - name: intro
+            label: Intro
+            type: rich-text
+            description: The paragraph under the title.
+            options:
+              format: markdown
+              media: false
+          - name: last_updated
+            label: Last updated
+            type: date
+            required: true
+            description: Change it whenever what the page says changes.
+          - name: sections
+            label: Sections
+            type: object
+            list:
+              min: 1
+              collapsible:
+                collapsed: true
+                summary: '{{fields.title}}'
+            fields:
+              - name: id
+                label: Anchor
+                type: string
+                required: true
+                description: The #link to this section. Changing it breaks links people saved.
+                pattern:
+                  regex: '^[a-z0-9]+(-[a-z0-9]+)*$'
+                  message: Use lowercase letters, digits and single dashes
+              - name: title
+                label: Heading
+                type: string
+                required: true
+              - name: body
+                label: Text
+                type: rich-text
+                required: true
+                options:
+                  format: markdown
+                  media: false
+      - name: terms
+        label: Terms of service
+        icon: FileText
+        description: /terms. Keep it in step with what the site really charges.
+        type: file
+        path: prizm/content/pages/terms.json
+        operations: false
+        fields:
+          - name: title
+            label: Page title
+            type: string
+            required: true
+          - name: intro
+            label: Intro
+            type: rich-text
+            description: The paragraph under the title.
+            options:
+              format: markdown
+              media: false
+          - name: last_updated
+            label: Last updated
+            type: date
+            required: true
+            description: Change it whenever what the page says changes.
+          - name: sections
+            label: Sections
+            type: object
+            list:
+              min: 1
+              collapsible:
+                collapsed: true
+                summary: '{{fields.title}}'
+            fields:
+              - name: id
+                label: Anchor
+                type: string
+                required: true
+                description: The #link to this section. Changing it breaks links people saved.
+                pattern:
+                  regex: '^[a-z0-9]+(-[a-z0-9]+)*$'
+                  message: Use lowercase letters, digits and single dashes
+              - name: title
+                label: Heading
+                type: string
+                required: true
+              - name: body
+                label: Text
+                type: rich-text
+                required: true
+                options:
+                  format: markdown
+                  media: false
+      - name: credits
+        label: Credits
+        icon: Award01
+        description: /credits. The open-source code, fonts, services and guides Prizm credits.
+        type: file
+        path: prizm/content/pages/credits.json
+        operations: false
+        fields:
+          - name: title
+            label: Page title
+            type: string
+            required: true
+          - name: intro
+            label: Intro
+            type: rich-text
+            options:
+              format: markdown
+              media: false
+          - name: last_updated
+            label: Last updated
+            type: date
+            required: true
+          - name: code
+            label: Open-source code
+            type: object
+            fields:
+              - name: title
+                label: Heading
+                type: string
+                required: true
+              - name: intro
+                label: Intro
+                type: rich-text
+                options:
+                  format: markdown
+                  media: false
+              - name: items
+                label: Projects
+                type: object
+                list:
+                  collapsible:
+                    collapsed: true
+                    summary: '{{fields.name}}'
+                fields:
+                    - name: name
+                      label: Name
+                      type: string
+                      required: true
+                    - name: url
+                      label: Link
+                      type: string
+                      required: true
+                      pattern:
+                        regex: '^https?://'
+                        message: Start the link with https://
+                    - name: license
+                      label: License
+                      type: string
+                      required: true
+                      description: Check it in package-lock.json or the project's LICENSE file.
+                    - name: purpose
+                      label: What Prizm uses it for
+                      type: string
+                      required: true
+                      description: '{monaco_version} is replaced with the installed Monaco version.'
+          - name: fonts
+            label: Fonts
+            type: object
+            fields:
+              - name: title
+                label: Heading
+                type: string
+                required: true
+              - name: items
+                label: Fonts
+                type: object
+                list:
+                  collapsible:
+                    collapsed: true
+                    summary: '{{fields.name}}'
+                fields:
+                    - name: name
+                      label: Name
+                      type: string
+                      required: true
+                    - name: url
+                      label: Link
+                      type: string
+                      required: true
+                      pattern:
+                        regex: '^https?://'
+                        message: Start the link with https://
+                    - name: license
+                      label: License
+                      type: string
+                      required: true
+                      description: Check it in package-lock.json or the project's LICENSE file.
+                    - name: purpose
+                      label: What Prizm uses it for
+                      type: string
+                      required: true
+          - name: services
+            label: Services
+            type: object
+            fields:
+              - name: title
+                label: Heading
+                type: string
+                required: true
+              - name: intro
+                label: Intro
+                type: rich-text
+                options:
+                  format: markdown
+                  media: false
+              - name: items
+                label: Services
+                type: object
+                list:
+                  collapsible:
+                    collapsed: true
+                    summary: '{{fields.name}}'
+                fields:
+                    - name: name
+                      label: Name
+                      type: string
+                      required: true
+                    - name: url
+                      label: Link
+                      type: string
+                      required: true
+                      pattern:
+                        regex: '^https?://'
+                        message: Start the link with https://
+                    - name: purpose
+                      label: What Prizm uses it for
+                      type: string
+                      required: true
+          - name: learning
+            label: Learning resources
+            type: object
+            fields:
+              - name: title
+                label: Heading
+                type: string
+                required: true
+              - name: intro
+                label: Intro
+                type: rich-text
+                options:
+                  format: markdown
+                  media: false
+              - name: groups
+                label: Groups
+                type: object
+                list:
+                  collapsible:
+                    collapsed: true
+                    summary: '{{fields.title}}'
+                fields:
+                  - name: title
+                    label: Group heading
+                    type: string
+                    required: true
+                  - name: links
+                    label: Links
+                    type: object
+                    list:
+                      collapsible:
+                        collapsed: true
+                        summary: '{{fields.label}}'
+                    fields:
+                        - name: label
+                          label: Name
+                          type: string
+                          required: true
+                        - name: url
+                          label: Link
+                          type: string
+                          required: true
+                          pattern:
+                            regex: '^https?://'
+                            message: Start the link with https://
+          - name: claude_skills
+            label: Claude skills
+            type: object
+            fields:
+              - name: title
+                label: Heading
+                type: string
+                required: true
+              - name: intro
+                label: Intro
+                type: rich-text
+                options:
+                  format: markdown
+                  media: false
+              - name: links
+                label: Links
+                type: object
+                list:
+                  collapsible:
+                    collapsed: true
+                    summary: '{{fields.label}}'
+                fields:
+                    - name: label
+                      label: Name
+                      type: string
+                      required: true
+                    - name: url
+                      label: Link
+                      type: string
+                      required: true
+                      pattern:
+                        regex: '^https?://'
+                        message: Start the link with https://
+          - name: made_by
+            label: Who makes Prizm
+            type: object
+            fields:
+              - name: title
+                label: Heading
+                type: string
+                required: true
+              - name: body
+                label: Text
+                type: rich-text
+                required: true
+                options:
+                  format: markdown
+                  media: false
+      - name: site-text
+        label: Shared text
+        icon: TextFont
+        description: Text used on more than one page.
+        type: file
+        path: prizm/content/site/site.json
+        operations: false
+        fields:
+          - name: document_contact
+            label: Contact line on FAQ, Privacy, Terms and Credits
+            type: text
+            required: true
+            description: 'Markdown. {support_email} is replaced with the support address.'
   # ── Documentation ─────────────────────────────────────────────────────────
   - name: docs-group
     label: Documentation

@@ -1,0 +1,761 @@
+{
+  "title": "Credits",
+  "intro": "The open-source code, fonts and services Prizm is built with, and the guides it was learned from.",
+  "last_updated": "2026-12-18",
+  "code": {
+    "title": "Open-source code",
+    "intro": "Prizm runs on these open-source projects. Each one keeps its own license and copyright.",
+    "items": [
+      {
+        "name": "React and React DOM",
+        "url": "https://react.dev",
+        "license": "MIT",
+        "purpose": "The interface"
+      },
+      {
+        "name": "Lucide",
+        "url": "https://lucide.dev",
+        "license": "ISC",
+        "purpose": "Icons"
+      },
+      {
+        "name": "Monaco Editor",
+        "url": "https://microsoft.github.io/monaco-editor/",
+        "license": "MIT",
+        "purpose": "The Developer Portal code editor (version {monaco_version})"
+      },
+      {
+        "name": "Vite",
+        "url": "https://vite.dev",
+        "license": "MIT",
+        "purpose": "Building the site"
+      },
+      {
+        "name": "Tailwind CSS",
+        "url": "https://tailwindcss.com",
+        "license": "MIT",
+        "purpose": "Styling"
+      },
+      {
+        "name": "TypeScript",
+        "url": "https://www.typescriptlang.org",
+        "license": "Apache 2.0",
+        "purpose": "Type checking"
+      },
+      {
+        "name": "Wrangler and the Cloudflare Vite plugin",
+        "url": "https://developers.cloudflare.com/workers/wrangler/",
+        "license": "MIT or Apache 2.0",
+        "purpose": "Running and deploying the backend"
+      },
+      {
+        "name": "Playwright",
+        "url": "https://playwright.dev",
+        "license": "Apache 2.0",
+        "purpose": "Browser testing"
+      }
+    ]
+  },
+  "fonts": {
+    "title": "Fonts",
+    "items": [
+      {
+        "name": "Patrick Hand",
+        "url": "https://fonts.google.com/specimen/Patrick+Hand",
+        "license": "SIL Open Font License 1.1",
+        "purpose": "All text outside the Developer Portal"
+      },
+      {
+        "name": "Radio Canada Big",
+        "url": "https://fonts.google.com/specimen/Radio+Canada+Big",
+        "license": "SIL Open Font License 1.1",
+        "purpose": "Characters Patrick Hand lacks"
+      },
+      {
+        "name": "Radio Canada",
+        "url": "https://fonts.google.com/specimen/Radio+Canada",
+        "license": "SIL Open Font License 1.1",
+        "purpose": "Characters Patrick Hand lacks"
+      },
+      {
+        "name": "JetBrains Mono",
+        "url": "https://www.jetbrains.com/lp/mono/",
+        "license": "SIL Open Font License 1.1",
+        "purpose": "Code, color values and the Developer Portal"
+      }
+    ]
+  },
+  "services": {
+    "title": "Services",
+    "intro": "These companies run parts of Prizm. Listing them here doesn't mean they endorse it.",
+    "items": [
+      {
+        "name": "Cloudflare",
+        "url": "https://www.cloudflare.com",
+        "purpose": "Hosting, the database, email forwarding and the Turnstile sign-up check"
+      },
+      {
+        "name": "Stripe",
+        "url": "https://stripe.com",
+        "purpose": "Payments"
+      },
+      {
+        "name": "Brevo",
+        "url": "https://www.brevo.com",
+        "purpose": "Account emails"
+      },
+      {
+        "name": "Google Gemini",
+        "url": "https://ai.google.dev",
+        "purpose": "Prizm AI answers"
+      },
+      {
+        "name": "Google Fonts and jsDelivr",
+        "url": "https://www.jsdelivr.com",
+        "purpose": "Serving fonts and the code editor"
+      },
+      {
+        "name": "Google Analytics and Microsoft Clarity",
+        "url": "https://clarity.microsoft.com",
+        "purpose": "Usage statistics, only with your consent"
+      }
+    ]
+  },
+  "learning": {
+    "title": "Learning resources",
+    "intro": "The documentation, references and practice sites Prizm was learned from and built with.",
+    "groups": [
+      {
+        "title": "React",
+        "links": [
+          {
+            "label": "React documentation",
+            "url": "https://react.dev/learn"
+          }
+        ]
+      },
+      {
+        "title": "Build tools and styling",
+        "links": [
+          {
+            "label": "Vite guide",
+            "url": "https://vite.dev/guide/"
+          },
+          {
+            "label": "Vite production build",
+            "url": "https://vite.dev/guide/build"
+          },
+          {
+            "label": "Vite env and mode",
+            "url": "https://vite.dev/guide/env-and-mode"
+          },
+          {
+            "label": "Vite dependency pre-bundling",
+            "url": "https://vite.dev/guide/dep-pre-bundling"
+          },
+          {
+            "label": "Tailwind CSS with Vite",
+            "url": "https://tailwindcss.com/docs/installation/using-vite"
+          },
+          {
+            "label": "Tailwind documentation",
+            "url": "https://tailwindcss.com/docs"
+          },
+          {
+            "label": "Tailwind theme variables",
+            "url": "https://tailwindcss.com/docs/theme"
+          },
+          {
+            "label": "Tailwind dark mode",
+            "url": "https://tailwindcss.com/docs/dark-mode"
+          },
+          {
+            "label": "Tailwind custom styles",
+            "url": "https://tailwindcss.com/docs/adding-custom-styles"
+          },
+          {
+            "label": "Tailwind reusing styles",
+            "url": "https://tailwindcss.com/docs/reusing-styles"
+          }
+        ]
+      },
+      {
+        "title": "Web standards and fundamentals",
+        "links": [
+          {
+            "label": "MDN Learn web development",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development"
+          },
+          {
+            "label": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/"
+          },
+          {
+            "label": "MDN How the web works",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works"
+          },
+          {
+            "label": "MDN Color values",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value"
+          },
+          {
+            "label": "MDN What is a URL?",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_URL"
+          },
+          {
+            "label": "MDN What is a domain name?",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name"
+          },
+          {
+            "label": "MDN Overview of HTTP",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview"
+          },
+          {
+            "label": "MDN HTTP response status codes",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status"
+          },
+          {
+            "label": "MDN HTTP headers",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers"
+          },
+          {
+            "label": "MDN Critical rendering path",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Critical_rendering_path"
+          },
+          {
+            "label": "MDN Script loading strategies",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/What_is_JavaScript"
+          },
+          {
+            "label": "MDN What is a web server?",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_web_server"
+          },
+          {
+            "label": "web.dev Learn",
+            "url": "https://web.dev/learn"
+          },
+          {
+            "label": "web.dev Why speed matters",
+            "url": "https://web.dev/learn/performance/why-speed-matters"
+          },
+          {
+            "label": "web.dev Rendering performance",
+            "url": "https://web.dev/articles/rendering-performance"
+          },
+          {
+            "label": "Cloudflare Learning: What is DNS?",
+            "url": "https://www.cloudflare.com/learning/dns/what-is-dns/"
+          }
+        ]
+      },
+      {
+        "title": "JavaScript and TypeScript",
+        "links": [
+          {
+            "label": "JavaScript.info",
+            "url": "https://javascript.info/"
+          },
+          {
+            "label": "TypeScript Handbook",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
+          },
+          {
+            "label": "TypeScript everyday types",
+            "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
+          },
+          {
+            "label": "TypeScript narrowing",
+            "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+          },
+          {
+            "label": "TypeScript generics",
+            "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+          },
+          {
+            "label": "TypeScript and JSX",
+            "url": "https://www.typescriptlang.org/docs/handbook/jsx.html"
+          }
+        ]
+      },
+      {
+        "title": "Cloudflare, databases and backend",
+        "links": [
+          {
+            "label": "Cloudflare Workers documentation",
+            "url": "https://developers.cloudflare.com/workers/"
+          },
+          {
+            "label": "Cloudflare Workers get started",
+            "url": "https://developers.cloudflare.com/workers/get-started/guide/"
+          },
+          {
+            "label": "Cloudflare D1 documentation",
+            "url": "https://developers.cloudflare.com/d1/"
+          },
+          {
+            "label": "Cloudflare R2 documentation",
+            "url": "https://developers.cloudflare.com/r2/"
+          },
+          {
+            "label": "SQLite documentation",
+            "url": "https://www.sqlite.org/docs.html"
+          },
+          {
+            "label": "Next.js documentation",
+            "url": "https://nextjs.org/docs"
+          },
+          {
+            "label": "Node.js documentation",
+            "url": "https://nodejs.org/docs/latest/api/"
+          }
+        ]
+      },
+      {
+        "title": "Accessibility, design and UX",
+        "links": [
+          {
+            "label": "W3C WCAG 2.2",
+            "url": "https://www.w3.org/TR/WCAG22/"
+          },
+          {
+            "label": "WAI-ARIA Authoring Practices",
+            "url": "https://www.w3.org/WAI/ARIA/apg/"
+          },
+          {
+            "label": "Penpot Help Centre",
+            "url": "https://help.penpot.app/"
+          },
+          {
+            "label": "Pajamas Design System",
+            "url": "https://design.gitlab.com/"
+          },
+          {
+            "label": "Web Awesome design tokens",
+            "url": "https://webawesome.com/docs/tokens/"
+          },
+          {
+            "label": "USWDS design tokens",
+            "url": "https://designsystem.digital.gov/design-tokens/"
+          },
+          {
+            "label": "Laws of UX",
+            "url": "https://lawsofux.com/"
+          },
+          {
+            "label": "UI Laws",
+            "url": "https://www.uilaws.com/"
+          },
+          {
+            "label": "Into Design Systems directory",
+            "url": "https://www.intodesignsystems.com/"
+          },
+          {
+            "label": "Design Systems Gallery",
+            "url": "https://www.designsystems.one/"
+          },
+          {
+            "label": "The Component Gallery",
+            "url": "https://component.gallery/"
+          },
+          {
+            "label": "Design System Cookbooks",
+            "url": "https://designsystemcookbooks.com/"
+          },
+          {
+            "label": "Design Tokens Community Group",
+            "url": "https://github.com/design-tokens/community-group"
+          },
+          {
+            "label": "Awesome Design Tokens",
+            "url": "https://github.com/sturobson/Awesome-Design-Tokens"
+          },
+          {
+            "label": "Material Design 3 design tokens",
+            "url": "https://m3.material.io/foundations/design-tokens"
+          },
+          {
+            "label": "IBM Carbon Design System",
+            "url": "https://github.com/carbon-design-system/carbon"
+          },
+          {
+            "label": "GitHub Primer Primitives on GitHub",
+            "url": "https://github.com/primer/primitives"
+          },
+          {
+            "label": "GitHub Primer Primitives docs",
+            "url": "https://primer.style/product/primitives/"
+          },
+          {
+            "label": "Shopify Polaris tokens",
+            "url": "https://github.com/shopify/polaris-tokens"
+          },
+          {
+            "label": "Atlassian design tokens",
+            "url": "https://atlassian.design/foundations/design-tokens/"
+          },
+          {
+            "label": "Atlassian token reference",
+            "url": "https://atlassian.design/components/tokens"
+          },
+          {
+            "label": "Amazon Style Dictionary",
+            "url": "https://styledictionary.com/"
+          },
+          {
+            "label": "Terrazzo",
+            "url": "https://terrazzo.app/"
+          },
+          {
+            "label": "Meta StyleX",
+            "url": "https://stylexjs.com/"
+          },
+          {
+            "label": "Nielsen Norman Group articles",
+            "url": "https://www.nngroup.com/articles/"
+          },
+          {
+            "label": "Practical Typography",
+            "url": "https://practicaltypography.com/"
+          }
+        ]
+      },
+      {
+        "title": "Color theory and color science",
+        "links": [
+          {
+            "label": "Sessions College: Color Theory: A Complete Guide for Artists and Designers",
+            "url": "https://www.sessions.edu/notes-on-design/a-guide-to-color-theory/"
+          },
+          {
+            "label": "My Modern Met: The Ultimate Guide to Basic Color Theory",
+            "url": "https://mymodernmet.com/basic-color-theory/"
+          },
+          {
+            "label": "ColorUI: Learn Color Theory in Plain English",
+            "url": "https://colorui.io/learn"
+          },
+          {
+            "label": "PaletaColor Pro: Complete Color Theory Guide",
+            "url": "https://paletacolorpro.com/en/color-guide"
+          },
+          {
+            "label": "ColorPaletteGenerator: Color Theory for Developers",
+            "url": "https://www.colorpalettegenerator.ai/guide/color-theory-for-developers"
+          },
+          {
+            "label": "Muzli: The Ultimate UX Guide to Color Design",
+            "url": "https://medium.muz.li/the-ultimate-ux-guide-to-color-design-4d0a18a706ed"
+          },
+          {
+            "label": "Handprint: Modern Color Theory (Concepts)",
+            "url": "https://www.handprint.com/HP/WCL/color18a.html"
+          },
+          {
+            "label": "Bartosz Ciechanowski: Color Spaces",
+            "url": "https://ciechanow.ski/color-spaces/"
+          },
+          {
+            "label": "Björn Ottosson: A Perceptual Color Space for Image Processing (Oklab)",
+            "url": "https://bottosson.github.io/posts/oklab/"
+          },
+          {
+            "label": "Smashing Magazine: Interview With Björn Ottosson, Creator Of Oklab",
+            "url": "https://www.smashingmagazine.com/2024/10/interview-bjorn-ottosson-creator-oklab-color-space/"
+          },
+          {
+            "label": "Scholarpedia: Color Spaces",
+            "url": "http://www.scholarpedia.org/article/Color_spaces"
+          },
+          {
+            "label": "Envato Tuts+: Advanced Color Theory: What Is Color Management?",
+            "url": "https://design.tutsplus.com/articles/advanced-color-theory-what-is-color-management--cms-26307"
+          },
+          {
+            "label": "RMIT Pressbooks: Colour Gamuts and Colour Spaces",
+            "url": "https://rmit.pressbooks.pub/colourtheory1/chapter/colour-spaces-or-gamuts/"
+          },
+          {
+            "label": "Material Design 3: How the HCT Color System Works",
+            "url": "https://m3.material.io/styles/color/system/how-the-system-works"
+          },
+          {
+            "label": "Material Design 3: Color Roles",
+            "url": "https://m3.material.io/styles/color/roles"
+          },
+          {
+            "label": "APCA: The Easy Intro to the APCA Contrast Method",
+            "url": "https://git.apcacontrast.com/documentation/APCAeasyIntro.html"
+          },
+          {
+            "label": "APCA: Documentation Index",
+            "url": "https://git.apcacontrast.com/documentation/"
+          }
+        ]
+      },
+      {
+        "title": "CSS color",
+        "links": [
+          {
+            "label": "W3C: CSS Color Module Level 4",
+            "url": "https://www.w3.org/TR/css-color-4/"
+          },
+          {
+            "label": "W3C: CSS Color Module Level 5",
+            "url": "https://www.w3.org/TR/css-color-5/"
+          },
+          {
+            "label": "MDN: New Functions, Gradients, and Hues in CSS Colors",
+            "url": "https://developer.mozilla.org/en-US/blog/css-color-module-level-4/"
+          },
+          {
+            "label": "Chrome for Developers: High Definition CSS Color Guide",
+            "url": "https://developer.chrome.com/docs/css-ui/high-definition-css-color-guide"
+          },
+          {
+            "label": "Evil Martians: OKLCH in CSS: Why We Quit RGB and HSL",
+            "url": "https://evilmartians.com/chronicles/oklch-in-css-why-quit-rgb-hsl"
+          },
+          {
+            "label": "UX Collective: OKLCH Explained for Designers",
+            "url": "https://uxdesign.cc/oklch-explained-for-designers-dc6af4433611"
+          },
+          {
+            "label": "DevToolNow: Color Formats: HEX, RGB, HSL and OKLCH",
+            "url": "https://www.devtoolnow.com/guides/color-formats-hex-rgb-hsl-oklch"
+          },
+          {
+            "label": "LogRocket: CSS Color Module Level 5 Reference Guide",
+            "url": "https://blog.logrocket.com/exploring-css-color-module-level-5/"
+          }
+        ]
+      },
+      {
+        "title": "Design tokens and color systems",
+        "links": [
+          {
+            "label": "Design Tokens Format Module 2025.10",
+            "url": "https://www.designtokens.org/tr/2025.10/format/"
+          },
+          {
+            "label": "Design Tokens Color Module 2025.10",
+            "url": "https://www.designtokens.org/tr/2025.10/color/"
+          },
+          {
+            "label": "Always Twisted: How Colour Works with the DTCG Color Module",
+            "url": "https://www.alwaystwisted.com/articles/a-design-tokens-workflow-part-17"
+          },
+          {
+            "label": "EightShapes: Naming Tokens in Design Systems",
+            "url": "https://medium.com/eightshapes-llc/naming-tokens-in-design-systems-9e86c7444676"
+          },
+          {
+            "label": "zeroheight: Naming Your Design Tokens",
+            "url": "https://zeroheight.com/learn/naming-your-design-tokens-a-practical-guide/"
+          },
+          {
+            "label": "Smashing Magazine: Best Practices for Naming Design Tokens, Components and Variables",
+            "url": "https://www.smashingmagazine.com/2024/05/naming-best-practices/"
+          },
+          {
+            "label": "Glammer: UI Color Systems, From Theory to Tokens",
+            "url": "https://www.glammer.ai/blog/ui-color-systems-complete-guide"
+          },
+          {
+            "label": "Style Dictionary: Design Tokens",
+            "url": "https://styledictionary.com/info/tokens/"
+          }
+        ]
+      },
+      {
+        "title": "Color libraries",
+        "links": [
+          {
+            "label": "Color.js documentation",
+            "url": "https://colorjs.io/docs/"
+          },
+          {
+            "label": "Color.js color spaces",
+            "url": "https://colorjs.io/docs/spaces"
+          },
+          {
+            "label": "Color.js gamut mapping",
+            "url": "https://colorjs.io/docs/gamut-mapping"
+          },
+          {
+            "label": "Culori API reference",
+            "url": "https://culorijs.org/api/"
+          },
+          {
+            "label": "Culori color spaces",
+            "url": "https://culorijs.org/color-spaces/"
+          },
+          {
+            "label": "Colord",
+            "url": "https://github.com/omgovich/colord"
+          }
+        ]
+      },
+      {
+        "title": "Practice and tools",
+        "links": [
+          {
+            "label": "Frontend Mentor",
+            "url": "https://www.frontendmentor.io/"
+          },
+          {
+            "label": "Flexbox Froggy",
+            "url": "https://flexboxfroggy.com/"
+          },
+          {
+            "label": "Grid Garden",
+            "url": "https://cssgridgarden.com/"
+          },
+          {
+            "label": "Learn Git Branching",
+            "url": "https://learngitbranching.js.org/"
+          },
+          {
+            "label": "Pages CMS configuration",
+            "url": "https://pagescms.org/docs/configuration/"
+          },
+          {
+            "label": "WebAIM Contrast Checker",
+            "url": "https://webaim.org/resources/contrastchecker/"
+          }
+        ]
+      },
+      {
+        "title": "Security and performance",
+        "links": [
+          {
+            "label": "OWASP Top Ten",
+            "url": "https://owasp.org/www-project-top-ten/"
+          },
+          {
+            "label": "web.dev Core Web Vitals",
+            "url": "https://web.dev/articles/vitals"
+          }
+        ]
+      },
+      {
+        "title": "Writing",
+        "links": [
+          {
+            "label": "Wikipedia: Signs of AI writing",
+            "url": "https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing"
+          }
+        ]
+      }
+    ]
+  },
+  "claude_skills": {
+    "title": "Claude skills",
+    "intro": "Skill collections for Claude, by these authors, that shaped how Prizm is designed, written and tested.",
+    "links": [
+      {
+        "label": "Charles Liu",
+        "url": "https://github.com/lemonface0309/charles-skills"
+      },
+      {
+        "label": "Hallmark",
+        "url": "https://github.com/nutlope/hallmark"
+      },
+      {
+        "label": "Humanizer",
+        "url": "https://github.com/blader/humanizer"
+      },
+      {
+        "label": "Emil Kowalski",
+        "url": "https://github.com/emilkowalski/skills"
+      },
+      {
+        "label": "Stop Slop",
+        "url": "https://github.com/hardikpandya/stop-slop"
+      },
+      {
+        "label": "No AI Slop",
+        "url": "https://github.com/petergyang/no-ai-slop"
+      },
+      {
+        "label": "Anti AI Slop Writing",
+        "url": "https://github.com/jalaalrd/anti-ai-slop-writing"
+      },
+      {
+        "label": "Impeccable",
+        "url": "https://github.com/pbakaus/impeccable"
+      },
+      {
+        "label": "Taste Skill",
+        "url": "https://github.com/leonxlnx/taste-skill"
+      },
+      {
+        "label": "Unslop",
+        "url": "https://github.com/heydamir/unslop"
+      },
+      {
+        "label": "Matt Pocock",
+        "url": "https://github.com/mattpocock/skills"
+      },
+      {
+        "label": "Anti Slop",
+        "url": "https://skills-hub.ai/sources/anti-slop"
+      },
+      {
+        "label": "AI Slop Cleaner",
+        "url": "https://buildwithclaude.com/skill/ai-slop-cleaner"
+      },
+      {
+        "label": "Andrej Karpathy",
+        "url": "https://github.com/multica-ai/andrej-karpathy-skills/tree/main"
+      },
+      {
+        "label": "Obra Superpowers",
+        "url": "https://github.com/obra/superpowers"
+      },
+      {
+        "label": "Firecrawl",
+        "url": "https://github.com/firecrawl/skills"
+      },
+      {
+        "label": "Context Mode by mksglu",
+        "url": "https://github.com/mksglu/context-mode"
+      },
+      {
+        "label": "Caveman by Julius Brussee",
+        "url": "https://github.com/juliusbrussee/caveman"
+      },
+      {
+        "label": "Vercel agent skills",
+        "url": "https://github.com/vercel-labs/agent-skills"
+      },
+      {
+        "label": "AutumnsGrove",
+        "url": "https://github.com/AutumnsGrove/ClaudeSkills/tree/master"
+      },
+      {
+        "label": "Trail of Bits",
+        "url": "https://github.com/trailofbits/skills"
+      },
+      {
+        "label": "Remotion",
+        "url": "https://github.com/remotion-dev/skills"
+      },
+      {
+        "label": "LLM Council by gcpdev",
+        "url": "https://github.com/gcpdev/llm-council-skill"
+      },
+      {
+        "label": "LLM Council by AI With Remy",
+        "url": "https://github.com/aiwithremy/claude-skills-llm-council"
+      },
+      {
+        "label": "LLM Council by Tenfold Marc",
+        "url": "https://github.com/tenfoldmarc/llm-council-skill"
+      }
+    ]
+  },
+  "made_by": {
+    "title": "Who makes Prizm",
+    "body": "Prizm Studios is designed and built independently. Thank you to everyone who reports bugs and shares their palettes."
+  }
+}

@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 import { SUPPORT_EMAIL } from '../../utils/contactEmails.ts';
+import { Markdown } from '../content/Markdown.tsx';
+import { contentList, fillTokens, formatContentDate } from '../../utils/content.ts';
+import siteText from '../../../content/site/site.json';
 
 /**
  * Shared layout for the Privacy Policy and Terms of Service pages, in the Grid document style
  * (.doc-* in src/styles/pages.css): the title, the date and a contents list, then each section's head
- * on the left beside its text. The legal wording itself lives in PrivacyPage.tsx and TermsPage.tsx.
+ * on the left beside its text. The wording lives in content/pages/*.json, edited in Pages CMS.
  * Text stays selectable (no prizm-ui-noselect), as CLAUDE.md requires for paragraphs.
  */
 
@@ -68,27 +71,30 @@ export function LegalPage({ title, intro, lastUpdated, sections, mark }: LegalPa
 
       <aside className="doc-contact">
         <div className="hm-container hm-cols">
-          <p>
-            Questions about this page? Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
-          </p>
+          <Markdown text={fillTokens(siteText.document_contact, { support_email: SUPPORT_EMAIL })} linkClassName="" />
         </div>
       </aside>
     </article>
   );
 }
 
-/** Bulleted list for the legal pages. */
-export function LegalList({ items }: { items: readonly ReactNode[] }) {
-  return (
-    <ul>
-      {items.map((item, i) => (
-        <li key={i}>{item}</li>
-      ))}
-    </ul>
-  );
+/** A document page as Pages CMS stores it (content/pages/faq.json, privacy.json, terms.json). */
+export interface DocumentContent {
+  title: string;
+  intro: string;
+  last_updated: string;
+  sections: readonly { id: string; title: string; body: string }[];
 }
 
-/** The term a list item defines, one weight heavier. */
-export function LegalTerm({ children }: { children: ReactNode }) {
-  return <strong className="font-bold">{children}</strong>;
+/** Renders a CMS document file in the shared layout; section bodies are Markdown. */
+export function ContentDocumentPage({ doc, mark }: { doc: DocumentContent; mark?: ReactNode }) {
+  return (
+    <LegalPage
+      title={doc.title}
+      lastUpdated={formatContentDate(doc.last_updated)}
+      intro={<Markdown text={doc.intro} />}
+      mark={mark}
+      sections={contentList(doc.sections).map((s) => ({ id: s.id, title: s.title, body: <Markdown text={s.body} /> }))}
+    />
+  );
 }

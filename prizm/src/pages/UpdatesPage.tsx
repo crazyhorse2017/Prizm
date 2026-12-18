@@ -16,74 +16,44 @@ import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
 import type { SiteUpdateEntry } from '../types/prizm.ts';
 import { CustomSelect } from '../components/ui/CustomSelect.tsx';
+import { Markdown } from '../components/content/Markdown.tsx';
 
-const BASELINE_UPDATES: SiteUpdateEntry[] = [
-  {
-    id: 'baseline-v6-2-plans',
-    version: 'v6.2',
-    category: 'release',
-    title: 'New plans: Color, Design, Developer and Full',
-    summaryWhat:
-      'Plus and Pro are replaced by a plan for each part of Prizm: Color ($4.99 a month), Design ($7.99), Developer ($13.99) and Prizm Full ($18.99), each also sold yearly. Free accounts now save 10 palettes and 25 colors, up from 3 and 7. Anyone on Plus, Pro or Premium keeps everything they had, and one-time purchases stay for good. Palette Export now shows all 36 formats, and the bundle lets you pick which ones go in.',
-    happenedAt: '2026-12-13T18:00:00.000Z',
-    authorUsername: 'ghostrider279',
-    authorDisplayName: 'Prizm Team',
-    createdAt: '2026-12-13T18:00:00.000Z',
-    updatedAt: '2026-12-13T18:00:00.000Z',
-  },
-  {
-    id: 'baseline-v6-1-exports',
-    version: 'v6.1',
-    category: 'feature',
-    title: 'Export colors, palettes and gradients as images',
-    summaryWhat:
-      'Color Explorer, Color of the Day, Palette Maker and the Gradient Generator each have an Export button. A color exports as a card with every format and its tints and shades, an Instagram story, phone and desktop wallpapers, its values and a CSS variable. A palette exports as swatch sheets, an Instagram post and story, and wallpapers drawn as a smooth gradient through its colors. A gradient exports as a card listing its stops, an image, wallpapers and CSS. Download one file or all of them as a .zip, each named after the color, palette or gradient. Also new: Saltwater Sunset, the sixth preset in Palette Maker and Design Preview.',
-    happenedAt: '2026-12-12T23:00:00.000Z',
-    authorUsername: 'ghostrider279',
-    authorDisplayName: 'Prizm Team',
-    createdAt: '2026-12-12T23:00:00.000Z',
-    updatedAt: '2026-12-12T23:00:00.000Z',
-  },
-  {
-    id: 'baseline-v6-product-split',
-    version: 'v6.0',
-    category: 'release',
-    title: 'Prizm Color, Design Studio and the Developer Portal',
-    summaryWhat:
-      'Prizm is now three products under one account: Prizm Color (/color) for finding and collecting colors, Design Studio (/design) for checking and using them, and the Developer Portal (/dev) for code. Old links redirect. New: the Palette Grader, Palette Export with Adobe, Sketch and Procreate swatch files, more code formats in the CSS Generator, 52 languages in the Live IDE, and saved palettes on both the Color and Design home pages.',
-    happenedAt: '2026-12-12T18:00:00.000Z',
-    authorUsername: 'ghostrider279',
-    authorDisplayName: 'Prizm Team',
-    createdAt: '2026-12-12T18:00:00.000Z',
-    updatedAt: '2026-12-12T18:00:00.000Z',
-  },
-  {
-    id: 'baseline-v5-safety-e2ee',
-    version: 'v5.0',
-    category: 'release',
-    title: 'End-to-End Encrypted Messaging, Custom Badges & Moderation Upgrades',
-    summaryWhat:
-      'Launched client-side ECDH P-256 + AES-GCM direct messaging with friend vs. message-request protection, Custom Badge Studio & ranking (up to 3 per account), Post Comments with likes & moderation controls, custom colored staff Community posts, user Watchlist alerts, Freeze/Suspend/Ban tiers, and Gemini username keyword safety checks.',
-    happenedAt: '2026-11-15T09:00:00.000Z',
-    authorUsername: 'ghostrider279',
-    authorDisplayName: 'Prizm Team',
-    createdAt: '2026-11-15T09:00:00.000Z',
-    updatedAt: '2026-11-15T09:00:00.000Z',
-  },
-  {
-    id: 'baseline-v4-studio-portal',
-    version: 'v4.0',
-    category: 'feature',
-    title: 'Developer Portal & Custom Staff Identity Badges',
-    summaryWhat:
-      'Introduced Administrator Tools role toggles, Community Feed announcements, and custom identity badge emblems alongside improved palette exporting workflows.',
-    happenedAt: '2026-10-20T16:00:00.000Z',
-    authorUsername: 'ghostrider279',
-    authorDisplayName: 'Prizm Team',
-    createdAt: '2026-10-20T16:00:00.000Z',
-    updatedAt: '2026-10-20T16:00:00.000Z',
-  },
-];
+/**
+ * Release notes kept in the repo: one Markdown file each in content/updates/, edited in Pages CMS.
+ * Frontmatter holds title, version, category, date, published and author; the body is the note.
+ * Their ids start with "baseline-", so they can't be edited or deleted from the page.
+ */
+const UPDATE_FILES = import.meta.glob<{ data: Record<string, unknown>; body: string }>('../../content/updates/*.md', {
+  eager: true,
+  import: 'default',
+});
+
+/** A CMS date: an ISO string, or a date or "yyyy-MM-ddTHH:mm" without a zone, read as UTC. */
+function contentDateIso(value: unknown): string {
+  const text = value instanceof Date ? value.toISOString() : String(value ?? '').trim();
+  const zoned = /^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T00:00Z` : /^\d{4}-\d{2}-\d{2}T[\d:.]+$/.test(text) ? `${text}Z` : text;
+  const time = Date.parse(zoned);
+  return new Date(Number.isNaN(time) ? 0 : time).toISOString();
+}
+
+const BASELINE_UPDATES: SiteUpdateEntry[] = Object.entries(UPDATE_FILES)
+  .filter(([, file]) => file.data.published !== false)
+  .map(([path, { data, body }]) => {
+    const happenedAt = contentDateIso(data.date);
+    return {
+      id: `baseline-${(path.split('/').pop() ?? path).replace(/\.md$/, '')}`,
+      version: String(data.version ?? ''),
+      category: String(data.category ?? 'release'),
+      title: String(data.title ?? ''),
+      summaryWhat: body,
+      happenedAt,
+      authorUsername: String(data.author ?? '').trim() || null,
+      authorDisplayName: 'Prizm Team',
+      createdAt: happenedAt,
+      updatedAt: happenedAt,
+    };
+  })
+  .sort((x, y) => y.happenedAt.localeCompare(x.happenedAt));
 
 const CATEGORY_OPTIONS = [
   { value: 'release', label: 'Release' },
@@ -376,9 +346,15 @@ export function UpdatesPage() {
                 </div>
 
                 <h2 className="text-lg font-bold text-[var(--text)] mb-1.5">{entry.title}</h2>
-                <p className="text-sm text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed">
-                  {entry.summaryWhat}
-                </p>
+                {isBaseline ? (
+                  <div className="text-sm text-[var(--text-secondary)] leading-relaxed space-y-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5">
+                    <Markdown text={entry.summaryWhat} />
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed">
+                    {entry.summaryWhat}
+                  </p>
+                )}
 
                 {entry.authorUsername ? (
                   <div className="mt-4 pt-3 border-t border-[var(--border)]/60 text-xs text-[var(--text-secondary)]">
