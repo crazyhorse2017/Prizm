@@ -7,6 +7,7 @@ import {
   SCREENSHOT_WIDTH,
   screenshotUrl,
 } from '../../data/screenshots.ts';
+import { PageLink } from '../ui/PageLink.tsx';
 
 // The fullscreen viewer only downloads when someone opens a screenshot.
 const ImageViewer = lazy(() =>
@@ -66,14 +67,13 @@ export function ScreenshotGallery() {
                   <div className="text-xs text-[var(--text-secondary)] mt-0.5">{shot.caption}</div>
                 </div>
                 {shot.route && shot.route !== 'home' ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate(shot.route as string)}
+                  <PageLink
+                    page={shot.route}
                     aria-label={`Open ${shot.title}`}
                     className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)] hover:underline cursor-pointer focus:outline-none focus-visible:underline prizm-ui-noselect"
                   >
                     Open <ArrowRight size={12} aria-hidden="true" />
-                  </button>
+                  </PageLink>
                 ) : null}
               </figcaption>
             </figure>

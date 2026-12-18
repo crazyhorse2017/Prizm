@@ -6,6 +6,7 @@ import {
   isRouteUnderConstruction,
   normalizeRouteId,
 } from '../../utils/siteStateHelpers.ts';
+import { PageLink } from './PageLink.tsx';
 
 interface ComingSoonProps {
   pageId: string;
@@ -59,15 +60,14 @@ export function ComingSoonView({ pageId }: ComingSoonProps) {
 
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
           {user?.adminAccess ? (
-            <button
-              type="button"
-              onClick={() => navigate('developer')}
+            <PageLink
+              page="developer"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition-opacity hover:opacity-90 min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Terminal size={14} />
               <span>Open Administrator Tools</span>
-            </button>
+            </PageLink>
           ) : !user ? (
             <button
               type="button"
@@ -86,25 +86,23 @@ export function ComingSoonView({ pageId }: ComingSoonProps) {
           ) : null}
 
           {updatesAccessible ? (
-            <button
-              type="button"
-              onClick={() => navigate('updates')}
+            <PageLink
+              page="updates"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors min-h-10"
             >
               <History size={14} />
               <span>View updates</span>
-            </button>
+            </PageLink>
           ) : null}
 
           {canonical !== 'home' ? (
-            <button
-              type="button"
-              onClick={() => navigate('home')}
+            <PageLink
+              page="home"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors min-h-10"
             >
               <Home size={14} />
               <span>Return to home</span>
-            </button>
+            </PageLink>
           ) : null}
         </div>
       </div>

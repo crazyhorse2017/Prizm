@@ -34,6 +34,7 @@ import {
   SuspendedLockOverlay,
   FlaggedUsernameModal,
 } from './components/ui/AccountModerationOverlays.tsx';
+import { PageLink } from './components/ui/PageLink.tsx';
 
 // Every page except Home loads on demand, so the first download (what phones and Google's
 // PageSpeed measure) is only the app shell + Home. The same loaders are prefetched in idle time
@@ -495,13 +496,12 @@ function AppShell() {
                         Admin Mode Active
                       </span>
                       {currentPage !== 'developer' ? (
-                        <button
-                          type="button"
-                          onClick={() => navigate('developer')}
+                        <PageLink
+                          page="developer"
                           className="px-3 py-1 rounded-lg bg-[var(--panel)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
                         >
                           Manage Controls
-                        </button>
+                        </PageLink>
                       ) : null}
                     </div>
                   ) : !user ? (
@@ -526,13 +526,12 @@ function AppShell() {
                       <strong>Maintenance Preview Bypass Active:</strong> Visitors currently see the Under Construction screen on this page.
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate('developer')}
+                  <PageLink
+                    page="developer"
                     className="text-[var(--accent)] font-semibold hover:underline cursor-pointer"
                   >
                     Administrator Tools
-                  </button>
+                  </PageLink>
                 </div>
               ) : !underConstruction && !comingSoonLocked && isComingSoonBypassActive ? (
                 <div className="mb-4 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text)]">
@@ -542,13 +541,12 @@ function AppShell() {
                       <strong>Coming Soon Preview Bypass Active:</strong> Visitors currently see the Coming Soon screen for this page.
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate('developer')}
+                  <PageLink
+                    page="developer"
                     className="text-[var(--accent)] font-semibold hover:underline cursor-pointer"
                   >
                     Administrator Tools
-                  </button>
+                  </PageLink>
                 </div>
               ) : null}
 

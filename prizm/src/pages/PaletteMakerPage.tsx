@@ -35,6 +35,7 @@ import { apiClient } from '../utils/apiClient.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { PaletteExportModal } from '../components/export/PaletteExportModal.tsx';
 import type { HarmonyType } from '../types/prizm.ts';
+import { PageLink } from '../components/ui/PageLink.tsx';
 
 export function PaletteMakerPage() {
   const {
@@ -486,13 +487,12 @@ export function PaletteMakerPage() {
             <h2 id="palette-visual-title" className="text-xl font-bold text-[var(--text)]">
               On a page
             </h2>
-            <button
-              type="button"
-              onClick={() => navigate('design-preview')}
+            <PageLink
+              page="design-preview"
               className="text-sm font-medium text-[var(--text)] underline underline-offset-4 decoration-1 hover:text-[var(--color-mark)] cursor-pointer"
             >
               Open Design Preview
-            </button>
+            </PageLink>
           </div>
 
           <div className="p-6 space-y-5 outline outline-1 -outline-offset-1 outline-[var(--border)]" style={{ backgroundColor: roles.background, color: roles.text }}>

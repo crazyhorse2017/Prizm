@@ -31,6 +31,7 @@ import { findSimilarColors } from '../data/colorCatalog.ts';
 import { copyTextToClipboard } from '../utils/exportHelpers.ts';
 import { CustomSlider } from '../components/ui/CustomSlider.tsx';
 import type { HarmonyType, HslColor, HwbColor, RgbColor } from '../types/prizm.ts';
+import { PageLink } from '../components/ui/PageLink.tsx';
 
 const HARMONY_MODES: { id: HarmonyType; label: string }[] = [
   { id: 'complementary', label: 'Complementary' },
@@ -667,13 +668,12 @@ export function ColorExplorerPage() {
               <Blend size={15} />
               Launch Color Mixer
             </button>
-            <button
-              type="button"
-              onClick={() => navigate('contrast')}
+            <PageLink
+              page="contrast"
               className="w-full py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer prizm-ui-noselect min-h-10"
             >
               Open in Contrast Checker
-            </button>
+            </PageLink>
           </div>
         </aside>
       </div>

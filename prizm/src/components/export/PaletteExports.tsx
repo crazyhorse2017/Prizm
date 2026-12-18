@@ -13,6 +13,7 @@ import { BUNDLE_FORMATS, cleanBundleFormats } from '../../utils/bundleFormats.ts
 import type { BundleGroup } from '../../utils/bundleFormats.ts';
 import { exportFormatProduct } from '../../utils/plans.ts';
 import { BundleFormatsModal } from '../saved/BundleFormatsModal.tsx';
+import { PageLink } from '../ui/PageLink.tsx';
 
 /*
  * Every palette export in one place, shared by the CSS Generator (/dev/css-generator) and Design
@@ -297,13 +298,12 @@ export function PaletteExports({ title, intro, designFirst = false }: { title: s
           <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">{intro}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate('palette-maker')}
+          <PageLink
+            page="palette-maker"
             className="inline-flex items-center gap-1.5 px-3.5 min-h-10 border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer"
           >
             <Sliders size={14} /> Edit palette
-          </button>
+          </PageLink>
           <button
             type="button"
             onClick={openBundle}

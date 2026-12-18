@@ -8,6 +8,7 @@ import {
   isSiteFreezeLocked,
 } from '../../utils/siteStateHelpers.ts';
 import { BugReportLink } from './BugReportButton.tsx';
+import { PageLink } from './PageLink.tsx';
 
 export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
   const { siteStatus, user, navigate, setAuthModal, continueToConstructionPage } = usePrizm();
@@ -79,15 +80,14 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
 
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
           {user?.adminAccess ? (
-            <button
-              type="button"
-              onClick={() => navigate('developer')}
+            <PageLink
+              page="developer"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition-opacity hover:opacity-90 min-h-10"
               style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
             >
               <Terminal size={14} />
               <span>Open Administrator Tools</span>
-            </button>
+            </PageLink>
           ) : !user ? (
             <button
               type="button"
@@ -106,14 +106,13 @@ export function UnderConstructionView({ pageId }: { pageId?: string } = {}) {
           ) : null}
 
           {!wholeSiteLocked ? (
-            <button
-              type="button"
-              onClick={() => navigate('home')}
+            <PageLink
+              page="home"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-[var(--text)] cursor-pointer transition-colors min-h-10"
             >
               <Home size={14} />
               <span>Return to home</span>
-            </button>
+            </PageLink>
           ) : null}
 
           {/* Visitors may still enter a page under construction (never during a Site Freeze). */}

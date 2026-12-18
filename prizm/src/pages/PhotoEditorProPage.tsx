@@ -153,6 +153,7 @@ export function PhotoEditorProPage() {
     <a
       href={STUDIO_PAGE_TO_PATH['photo-editor']}
       onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
         navigate('photo-editor');
       }}

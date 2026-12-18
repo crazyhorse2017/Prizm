@@ -31,6 +31,7 @@ import { buildLibraryBundle, cleanBundleFormats } from '../utils/bundleFormats.t
 import { BundleFormatsModal } from '../components/saved/BundleFormatsModal.tsx';
 import { useExportNaming } from '../components/export/NamingToggle.tsx';
 import type { SavedColor, SavedPalette } from '../types/prizm.ts';
+import { PageLink } from '../components/ui/PageLink.tsx';
 
 export function SavedPalettesPage() {
   const {
@@ -79,13 +80,12 @@ export function SavedPalettesPage() {
             >
               Sign In / Create Account
             </button>
-            <button
-              type="button"
-              onClick={() => navigate('palette-maker')}
+            <PageLink
+              page="palette-maker"
               className="px-5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] cursor-pointer min-h-10"
             >
               Open Palette Maker
-            </button>
+            </PageLink>
           </div>
         </div>
       </div>

@@ -10,6 +10,7 @@ import {
   matchingDesignPresetId,
 } from '../data/designPreviewPresets.ts';
 import type { DesignPreviewPreset } from '../data/designPreviewPresets.ts';
+import { PageLink } from '../components/ui/PageLink.tsx';
 
 const ROLE_KEYS: { key: keyof PaletteRoles; label: string }[] = [
   { key: 'background', label: 'Page Background' },
@@ -100,13 +101,12 @@ export function DesignPreviewPage() {
           >
             <RotateCcw size={14} /> Auto-Map Roles
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('palette-maker')}
+          <PageLink
+            page="palette-maker"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text)] cursor-pointer min-h-10"
           >
             <Sliders size={14} /> Edit swatches
-          </button>
+          </PageLink>
           {!HIDDEN_STUDIO_PAGES.has('feed') ? (
             <button
               type="button"
@@ -121,14 +121,13 @@ export function DesignPreviewPage() {
               <Share2 size={14} /> Post Webpage Palette
             </button>
           ) : null}
-          <button
-            type="button"
-            onClick={() => navigate('css-generator')}
+          <PageLink
+            page="css-generator"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium cursor-pointer min-h-10"
             style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
           >
             <Code2 size={14} /> Generate CSS
-          </button>
+          </PageLink>
         </div>
       </div>
 

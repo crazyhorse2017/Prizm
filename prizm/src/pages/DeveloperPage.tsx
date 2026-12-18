@@ -81,6 +81,7 @@ import type {
   SiteControlsState,
   UserProfile,
 } from '../types/prizm.ts';
+import { PageLink } from '../components/ui/PageLink.tsx';
 
 type DevTabId =
   | 'overview'
@@ -721,13 +722,12 @@ export function DeveloperPage() {
                 Sign in
               </button>
             ) : null}
-            <button
-              type="button"
-              onClick={() => navigate('home')}
+            <PageLink
+              page="home"
               className="px-4 py-2 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--panel)] text-[var(--text)] cursor-pointer hover:bg-[var(--panel-hover)] min-h-10"
             >
               Return home
-            </button>
+            </PageLink>
           </div>
         </div>
       </section>
@@ -1344,14 +1344,13 @@ export function DeveloperPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('updates')}
+            <PageLink
+              page="updates"
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] text-xs font-medium text-[var(--text)] cursor-pointer transition-colors min-h-10"
             >
               <Megaphone size={14} />
               <span>Site updates</span>
-            </button>
+            </PageLink>
             <button
               type="button"
               onClick={refreshActiveTab}

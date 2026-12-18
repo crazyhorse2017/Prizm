@@ -49,6 +49,7 @@ import { MARKETPLACE_CATEGORIES, MARKETPLACE_PRODUCTS } from '../data/marketplac
 import { SketchArrow, SketchBox, SketchPeek, SketchUnderline } from './ui/Sketch.tsx';
 import { contentList } from '../utils/content.ts';
 import navText from '../../content/site/navigation.json';
+import { PageLink } from './ui/PageLink.tsx';
 
 /** `hue`: the item's own soft color, used for its icon tile (see .prizm-nav-hue in index.css). */
 type NavItem = { id: string; label: string; hint: string; icon: LucideIcon; hue: string };
@@ -520,11 +521,11 @@ export function Topbar() {
     const Icon = item.icon;
     const active = currentPage === item.id;
     return (
-      <button
+      <PageLink
         key={item.id}
-        type="button"
+        page={item.id}
+        onNavigate={go}
         data-nav-entry
-        onClick={() => go(item.id)}
         aria-current={active ? 'page' : undefined}
         className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect min-h-10 ${
           active
@@ -548,7 +549,7 @@ export function Topbar() {
           ) : null}
         </span>
         {renderBadges(item.id)}
-      </button>
+      </PageLink>
     );
   };
 
@@ -560,15 +561,11 @@ export function Topbar() {
 
   const resourceLinks = (
     <>
-      <a
-        href="/credits"
+      <PageLink
+        page="credits"
+        onNavigate={go}
         data-nav-entry
         aria-current={currentPage === 'credits' ? 'page' : undefined}
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-          e.preventDefault();
-          go('credits');
-        }}
         className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
       >
         <span
@@ -581,7 +578,7 @@ export function Topbar() {
           <span className="block text-[14px] font-medium text-[var(--text)] truncate">{navText.resources.credits.label}</span>
           <span className="block text-xs truncate">{navText.resources.credits.hint}</span>
         </span>
-      </a>
+      </PageLink>
     </>
   );
 
@@ -610,15 +607,15 @@ export function Topbar() {
     const columns = cat.sections.map((section, index) => (
       <div key={section.label} className="min-w-0">
         {index === 0 && cat.home ? (
-          <button
-            type="button"
+          <PageLink
+            page={cat.home.id}
+            onNavigate={go}
             data-nav-entry
-            onClick={() => go(cat.home!.id)}
             aria-current={currentPage === cat.home.id ? 'page' : undefined}
             className="mb-3 px-2.5 min-h-10 inline-flex items-center text-[14px] font-medium text-[var(--text)] underline underline-offset-4 decoration-[var(--border)] hover:decoration-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] prizm-ui-noselect"
           >
             {cat.home.label}
-          </button>
+          </PageLink>
         ) : null}
         {sectionHeading(section.label)}
         <div className="space-y-0.5">
@@ -712,8 +709,13 @@ export function Topbar() {
         {label}
         {mark}
       </a>
+    ) : onPick.page ? (
+      <PageLink key={key} page={onPick.page} onNavigate={go} data-nav-entry className={cls}>
+        {label}
+        {mark}
+      </PageLink>
     ) : (
-      <button key={key} type="button" data-nav-entry onClick={() => (onPick.run ? onPick.run() : go(onPick.page!))} className={cls}>
+      <button key={key} type="button" data-nav-entry onClick={onPick.run} className={cls}>
         {label}
         {mark}
       </button>
@@ -730,16 +732,16 @@ export function Topbar() {
             {cat!.sections.flatMap((sec) => sec.items).map((item) => sketchLink(item.id, item.label, { page: item.id }))}
           </div>
           {cat?.home ? (
-            <button
-              type="button"
+            <PageLink
+              page={cat.home.id}
+              onNavigate={go}
               data-nav-entry
-              onClick={() => go(cat.home!.id)}
               className="group relative mt-2 inline-flex items-center gap-1.5 min-h-10 px-2 text-sm text-[var(--text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
               Open {PRODUCT_NAMES[id]}
               <SketchArrow size={16} color="var(--sketch-ink)" />
               {hoverLine(`open-${id}`)}
-            </button>
+            </PageLink>
           ) : null}
         </>
       );
@@ -930,14 +932,14 @@ export function Topbar() {
           {mobileDrawerOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
 
-        <button
-          type="button"
-          onClick={() => go('home')}
+        <PageLink
+          page="home"
+          onNavigate={go}
           aria-label="Prizm home"
           className="shrink-0 cursor-pointer rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
           <PrizmLogo size={26} />
-        </button>
+        </PageLink>
 
         {/* Desktop category triggers + mega menus */}
         <nav
@@ -1160,11 +1162,11 @@ export function Topbar() {
                   const Icon = ACCOUNT_ICONS[id];
                   const active = currentPage === id;
                   return (
-                    <button
+                    <PageLink
                       key={id}
-                      type="button"
+                      page={id}
+                      onNavigate={go}
                       data-nav-entry
-                      onClick={() => go(id)}
                       aria-current={active ? 'page' : undefined}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[14px] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] min-h-10 ${
                         active
@@ -1181,7 +1183,7 @@ export function Topbar() {
                       {(id === 'profile' && incomingFriendRequestsCount > 0) || (id === 'messages' && totalDmAlerts > 0)
                         ? renderBadges(id)
                         : null}
-                    </button>
+                    </PageLink>
                   );
                 })}
                 <div className="mt-1 pt-1 border-t border-[var(--border)]">
