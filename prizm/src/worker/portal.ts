@@ -200,8 +200,20 @@ async function listPortalClaims(db: any, userId: string): Promise<Map<string, Po
 const STYLESHEET_DRAFT_ITEM_ID = '__stylesheet__';
 
 /** Draft rows: the Live IDE's scratch file, the Stylesheet Studio, or a Marketplace item opened in the IDE. */
+/**
+ * The Live IDE's other languages: one file per language the person has switched away from, so each
+ * language keeps its own code on every device. Up to every IDE language, 1 MiB in all.
+ */
+const LANGUAGES_DRAFT_ITEM_ID = '__languages__';
+const MAX_LANGUAGES_DRAFT_BYTES = 1048576;
+
 function isDraftItemId(itemId: string): boolean {
-  return itemId === '__scratch__' || itemId === STYLESHEET_DRAFT_ITEM_ID || Boolean(getPortalCatalogItem(itemId));
+  return (
+    itemId === '__scratch__' ||
+    itemId === STYLESHEET_DRAFT_ITEM_ID ||
+    itemId === LANGUAGES_DRAFT_ITEM_ID ||
+    Boolean(getPortalCatalogItem(itemId))
+  );
 }
 
 function validateDraftPayload(body: any):
@@ -237,13 +249,18 @@ function validateDraftPayload(body: any):
   }
 
   const entries = Object.entries(files);
-  if (entries.length === 0) {
+  const isLanguages = itemId === LANGUAGES_DRAFT_ITEM_ID;
+  if (isLanguages && mode !== 'code') {
+    return { ok: false, error: 'The languages draft must be a code draft.' };
+  }
+  // The languages draft may be empty: every language back on its starter.
+  if (entries.length === 0 && !isLanguages) {
     return { ok: false, error: 'Draft must include at least one file.' };
   }
   if (itemId === STYLESHEET_DRAFT_ITEM_ID && mode !== 'stylesheet') {
     return { ok: false, error: 'The Stylesheet Studio draft must be a stylesheet draft.' };
   }
-  if (mode === 'code' && entries.length !== 1) {
+  if (mode === 'code' && !isLanguages && entries.length !== 1) {
     return { ok: false, error: 'A code draft holds exactly one file.' };
   }
 
@@ -261,6 +278,10 @@ function validateDraftPayload(body: any):
       return { ok: false, error: `Draft file "${key}" exceeds the 64 KiB limit.` };
     }
     sanitizedFiles[key] = val;
+  }
+
+  if (isLanguages && TEXT_ENCODER.encode(JSON.stringify(sanitizedFiles)).byteLength > MAX_LANGUAGES_DRAFT_BYTES) {
+    return { ok: false, error: 'Saved languages exceed the 1 MiB limit.' };
   }
 
   return {

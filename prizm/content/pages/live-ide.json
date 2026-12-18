@@ -1,7 +1,7 @@
 {
   "code": {
     "title": "Live IDE",
-    "description": "Write in any of {count} languages, with highlighting, formatting and autosave in this browser. Download your file to keep a copy on your computer. HTML, CSS, JavaScript, TypeScript, JSON, YAML and Python show a live preview next to the editor. The other languages need a compiler, server or database to run, so you can write, copy and download them here but not run them."
+    "description": "Write in any of {count} languages, with highlighting, formatting and autosave to your account. Each language keeps its own file. HTML, CSS, JavaScript, TypeScript, JSON, YAML and Python show a live preview next to the editor. The other languages need a compiler, server or database to run, so you can write, copy and download them here but not run them."
   },
   "marketplace": {
     "description": "You're editing your own copy of this Marketplace item, with a live preview. Changes save to your account; the original files stay as they were."

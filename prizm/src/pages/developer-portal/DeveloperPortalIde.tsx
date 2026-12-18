@@ -79,6 +79,23 @@ export interface DeveloperPortalIdeProps {
 /** The Stylesheet Studio's draft row (one per account), kept apart from the Live IDE's scratch draft. */
 export const STYLESHEET_DRAFT_ITEM_ID = '__stylesheet__';
 const SCRATCH_ITEM_ID = '__scratch__';
+/** The Live IDE's languages other than the open one, one file each (see worker/portal.ts). */
+const LANGUAGES_DRAFT_ITEM_ID = '__languages__';
+
+type LanguageMemory = { files: Record<string, string>; updatedAt: string };
+
+/** Reads a saved languages draft (local or from the account), keeping only real IDE language files. */
+function readLanguageMemory(candidate: unknown): LanguageMemory | null {
+  if (!candidate || typeof candidate !== 'object') return null;
+  const raw = (candidate as { files?: unknown }).files;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const files: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === 'string' && ideLanguageForFile(key)) files[key] = value;
+  }
+  const updatedAt = (candidate as { updatedAt?: unknown }).updatedAt;
+  return { files, updatedAt: typeof updatedAt === 'string' ? updatedAt : '' };
+}
 
 type SaveStatus = 'idle' | 'saving' | 'cloud' | 'local' | 'failed';
 type PreviewViewport = 'desktop' | 'tablet' | 'mobile';
@@ -176,7 +193,7 @@ function IdeEditor({
     mode === 'stylesheet' ? STYLESHEET_DRAFT_ITEM_ID : loadedAsset?.itemId || SCRATCH_ITEM_ID;
   // Local drafts live under one key per scope: the Studio's own, so it never overwrites the Live IDE's.
   const draftScope = mode === 'stylesheet' ? `stylesheet_${user.id}` : user.id;
-  const browserOnly = mode === 'code';
+  const languagesScope = `languages_${user.id}`;
   // Templates' relative images/ paths point at Prizm's hosted copies while they run here (ref: read at call time)
   const mediaItemRef = useRef<string>('');
   mediaItemRef.current = loadedAsset?.itemId || '';
@@ -204,6 +221,7 @@ function IdeEditor({
   const [editorReady, setEditorReady] = useState<boolean>(false);
   const [cursor, setCursor] = useState<{ line: number; column: number }>({ line: 1, column: 1 });
   const editorApiRef = useRef<MonacoEditorApi | null>(null);
+  const languageMemoryRef = useRef<LanguageMemory>({ files: {}, updatedAt: '' });
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const saveTimerRef = useRef<number | null>(null);
@@ -250,9 +268,7 @@ function IdeEditor({
         updatedAt,
       });
 
-      // The Live IDE's languages are kept in this browser (other languages never reach the account), so
-      // its status says only that. The Studio and Marketplace copies save every file to the account.
-      setSaveStatus(browserOnly ? (savedLocal ? 'local' : 'failed') : 'saving');
+      setSaveStatus('saving');
       clearPendingSaveTimer();
 
       saveTimerRef.current = window.setTimeout(async () => {
@@ -263,14 +279,14 @@ function IdeEditor({
           activeContextRef.current.itemId === targetItemId;
         try {
           const res = await apiClient.savePortalDraft({ itemId: targetItemId, mode, files: fullFiles });
-          if (!stillHere() || browserOnly) return;
+          if (!stillHere()) return;
           setSaveStatus(res.ok ? 'cloud' : savedLocal ? 'local' : 'failed');
         } catch {
-          if (stillHere() && !browserOnly) setSaveStatus(savedLocal ? 'local' : 'failed');
+          if (stillHere()) setSaveStatus(savedLocal ? 'local' : 'failed');
         }
       }, 600);
     },
-    [mode, browserOnly, user.id, activeItemId, draftScope, clearPendingSaveTimer]
+    [mode, user.id, activeItemId, draftScope, clearPendingSaveTimer]
   );
   const scheduleDraftSaveRef = useRef(scheduleDraftSave);
   scheduleDraftSaveRef.current = scheduleDraftSave;
@@ -308,6 +324,21 @@ function IdeEditor({
       };
       const remote = await fetchDraft(activeItemId);
 
+      // The Live IDE's other languages: newest of this browser's copy and the account's wins.
+      if (mode === 'code') {
+        const localLanguages = readLanguageMemory(readPortalIdeDraft(languagesScope));
+        const remoteLanguages = readLanguageMemory(await fetchDraft(LANGUAGES_DRAFT_ITEM_ID));
+        if (cancelled || !mountedRef.current || hydrationTokenRef.current !== token) return;
+        const localMs = Date.parse(localLanguages?.updatedAt ?? '') || 0;
+        const remoteMs = Date.parse(remoteLanguages?.updatedAt ?? '') || 0;
+        const newest = remoteLanguages && (!localLanguages || remoteMs >= localMs) ? remoteLanguages : localLanguages;
+        languageMemoryRef.current = newest ?? { files: {}, updatedAt: '' };
+        // Code kept only in this browser by the earlier version goes up to the account now.
+        if (newest && newest === localLanguages && Object.keys(newest.files).length > 0) {
+          void apiClient.savePortalDraft({ itemId: LANGUAGES_DRAFT_ITEM_ID, mode: 'code', files: newest.files });
+        }
+      }
+
       // Stylesheets made before the Studio moved to /design were saved as the Live IDE's scratch draft.
       let legacy: PortalIdeDraft | null = null;
       if (mode === 'stylesheet' && !remote && !local) {
@@ -331,7 +362,7 @@ function IdeEditor({
         scheduleDraftSaveRef.current(fromLegacy); // copy it to the Studio's own draft
       } else if (next) {
         const cameFromRemote = Boolean(remote) && next !== localFiles;
-        setSaveStatus(browserOnly ? (localFiles ? 'local' : 'idle') : cameFromRemote ? 'cloud' : 'local');
+        setSaveStatus(cameFromRemote ? 'cloud' : 'local');
       } else {
         setSaveStatus('idle');
       }
@@ -495,19 +526,26 @@ function IdeEditor({
     showToast('Workspace reset to starter files', 'info');
   };
 
-  // Each language keeps its own file. Switching shows the target's code from last time (kept in this
-  // browser) or its starter, and remembers what was in the language being left.
+  // Each language keeps its own file. Switching shows the target's code from last time or its starter,
+  // and saves what was in the language being left, to this browser and the account.
   const handleLanguageChange = (id: string) => {
     const lang = IDE_LANGUAGES.find((l) => l.id === id);
     if (!lang || hydrating || lang.id === codeLanguage.id) return;
-    const scope = `languages_${user.id}`;
-    const stored = readPortalIdeDraft(scope);
-    const memory: Record<string, string> =
-      stored && typeof stored.files === 'object' && stored.files ? { ...stored.files } : {};
+    const memory: Record<string, string> = { ...languageMemoryRef.current.files };
     const leaving = files[codeLanguage.file] ?? '';
     if (leaving.trim() === '' || leaving === codeLanguage.starter) delete memory[codeLanguage.file];
     else memory[codeLanguage.file] = leaving;
-    persistPortalIdeDraft(scope, { files: memory });
+    const updatedAt = new Date().toISOString();
+    languageMemoryRef.current = { files: memory, updatedAt };
+    persistPortalIdeDraft(languagesScope, { itemId: LANGUAGES_DRAFT_ITEM_ID, mode: 'code', files: memory, updatedAt });
+    void apiClient
+      .savePortalDraft({ itemId: LANGUAGES_DRAFT_ITEM_ID, mode: 'code', files: memory })
+      .then((res) => {
+        if (!res.ok && mountedRef.current) setSaveStatus('local');
+      })
+      .catch(() => {
+        if (mountedRef.current) setSaveStatus('local');
+      });
     const remembered = memory[lang.file];
     const next = { [lang.file]: typeof remembered === 'string' ? remembered : lang.starter };
     setFiles(next);
@@ -583,7 +621,7 @@ function IdeEditor({
             }`}
             aria-live="polite"
           >
-            {saveStatus === 'local' || browserOnly ? <HardDrive size={12} /> : <Cloud size={12} />}
+            {saveStatus === 'local' || saveStatus === 'failed' ? <HardDrive size={12} /> : <Cloud size={12} />}
             <span>
               {hydrating
                 ? 'Loading Draft...'
