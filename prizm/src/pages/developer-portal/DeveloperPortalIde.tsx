@@ -492,13 +492,21 @@ function IdeEditor({
     showToast('Workspace reset to starter files', 'info');
   };
 
-  // Switching language renames the one file; code someone wrote stays, an untouched starter is swapped.
+  // Each language keeps its own file. Switching shows the target's code from last time (kept in this
+  // browser) or its starter, and remembers what was in the language being left.
   const handleLanguageChange = (id: string) => {
     const lang = IDE_LANGUAGES.find((l) => l.id === id);
     if (!lang || hydrating || lang.id === codeLanguage.id) return;
-    const code = files[codeLanguage.file] ?? '';
-    const keep = code.trim() !== '' && code !== codeLanguage.starter;
-    const next = { [lang.file]: keep ? code : lang.starter };
+    const scope = `languages_${user.id}`;
+    const stored = readPortalIdeDraft(scope);
+    const memory: Record<string, string> =
+      stored && typeof stored.files === 'object' && stored.files ? { ...stored.files } : {};
+    const leaving = files[codeLanguage.file] ?? '';
+    if (leaving.trim() === '' || leaving === codeLanguage.starter) delete memory[codeLanguage.file];
+    else memory[codeLanguage.file] = leaving;
+    persistPortalIdeDraft(scope, { files: memory });
+    const remembered = memory[lang.file];
+    const next = { [lang.file]: typeof remembered === 'string' ? remembered : lang.starter };
     setFiles(next);
     setActiveFile(lang.file);
     setDataResult(null);
