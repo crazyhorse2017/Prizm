@@ -1,120 +1,352 @@
+# Pages CMS configuration for crazyhorse2017/Prizm
+# Schema: https://pagescms.org/docs/configuration/
+#
+# The app lives in prizm/, so every path below starts with prizm/.
+# Prizm is a React + Vite single-page app. Its page copy, FAQ, prices, SEO
+# entries and credits live in TypeScript modules (src/data/*.ts, src/utils/plans.ts),
+# which Pages CMS cannot edit. This file covers what *is* stored as editable
+# files: project docs, the public site files, and the image folders.
+
 media:
-  input: public/images
-  output: /images
+  # Product screenshots shown on the home page and tool pages: /screenshots/<file>
+  - name: screenshots
+    label: Screenshots
+    icon: Image01
+    input: prizm/public/screenshots
+    output: /screenshots
+    categories: [image]
+    rename: safe
+    maxsize: 2MB
+
+  # Home page hero art (webp, png and svg)
+  - name: hero
+    label: Hero art
+    icon: Image01
+    input: prizm/public/prizm-hero
+    output: /prizm-hero
+    categories: [image]
+    rename: safe
+    maxsize: 2MB
+
+  - name: product-art
+    label: Product art
+    icon: Image01
+    input: prizm/public/product-art
+    output: /product-art
+    categories: [image]
+    rename: safe
+    maxsize: 2MB
+
+  - name: about
+    label: About page images
+    icon: Image01
+    input: prizm/public/about
+    output: /about
+    categories: [image]
+    rename: safe
+    maxsize: 1MB
+
+  - name: badges
+    label: Badges
+    icon: Image01
+    input: prizm/public/badges
+    output: /badges
+    categories: [image]
+    rename: safe
+    maxsize: 1MB
+
+  # Marketplace template photos: /marketplace-media/<item-id>/images/<file>.
+  # Each photo must be CC0, public domain or CC BY and credited in the
+  # template's footer and CREDITS.md. Original names are kept because the
+  # template source files refer to them.
+  - name: marketplace-media
+    label: Marketplace photos
+    icon: Store01
+    input: prizm/public/marketplace-media
+    output: /marketplace-media
+    extensions: [jpg, jpeg, webp, png]
+    rename: false
+    maxsize: 2MB
+
+  # Promo banners and walkthrough videos. Kept in the repository only:
+  # the site does not serve this folder, so /marketing paths do not resolve on prizmstudios.app.
+  - name: marketing
+    label: Marketing assets (not served)
+    icon: Video01
+    input: prizm/marketing
+    output: /marketing
+    categories: [image, video]
+    rename: safe
+    maxsize: 100MB
 
 content:
-  - name: updates
-    label: Updates & Changelog
-    type: collection
-    path: content/updates
-    view:
-      fields: [title, date, category, published]
-    fields:
-      - name: title
-        label: Release Title
-        type: string
-      - name: date
-        label: Release Date
-        type: date
-      - name: category
-        label: Product Suite
-        type: select
-        options:
-          values: [Prizm Color, Design Studio, Developer Portal, Platform]
-      - name: published
-        label: Published
-        type: boolean
-        default: true
-      - name: body
-        label: Release Notes
-        type: rich-text
+  # ── Documentation ─────────────────────────────────────────────────────────
+  - name: docs-group
+    label: Documentation
+    type: group
+    items:
+      # Design specs: plain Markdown with no front matter, so no fields are set
+      # and each file opens in the source editor, which saves it unchanged.
+      - name: specs
+        label: Design specs
+        icon: Book02
+        type: collection
+        path: prizm/docs/superpowers/specs
+        subfolders: false
+        create:
+          label: New spec
+        view:
+          fields: [name]
+          sort: [name]
+          default:
+            sort: name
+            order: desc
 
-  - name: faq
-    label: Questions (FAQ)
-    type: file
-    path: data/faq.yml
-    fields:
-      - name: questions
-        label: Q&A List
-        type: object
-        list: true
-        fields:
-          - name: question
-            label: Question
-            type: string
-          - name: answer
-            label: Answer
-            type: text
-          - name: category
-            label: Category
-            type: select
-            options:
-              values: [General, Billing & Credits, Prizm Color, Design Studio, Developer Portal]
-
-  - name: pricing
-    label: Pricing & Plans
-    type: file
-    path: data/pricing.yml
-    fields:
       - name: plans
-        label: Subscription Tiers
-        type: object
-        list: true
-        fields:
-          - name: name
-            label: Plan Name
-            type: string
-          - name: price
-            label: Monthly Price
-            type: string
-          - name: saved_palettes
-            label: Saved Palettes Limit
-            type: number
-          - name: daily_credits
-            label: Daily Prizm AI Credits
-            type: number
+        label: Implementation plans
+        icon: Task01
+        type: collection
+        path: prizm/docs/superpowers/plans
+        subfolders: false
+        create:
+          label: New plan
+        view:
+          fields: [name]
+          sort: [name]
+          default:
+            sort: name
+            order: desc
 
-  - name: page_registry
-    label: Page Registry & SEO
-    type: file
-    path: data/registry.yml
-    fields:
-      - name: site
-        label: Site Info
-        type: object
+      - name: audits
+        label: Site audits
+        icon: Search01
+        type: collection
+        path: prizm/docs/design
+        subfolders: false
+        create:
+          label: New audit
+        view:
+          fields: [name]
+          default:
+            sort: name
+            order: desc
+
+      - name: docs-misc
+        label: Other docs
+        icon: File01
+        type: collection
+        path: prizm/docs
+        subfolders: false
+        # marketplace-canaries.md is generated from portalCatalog.ts; edit the generator, not the file.
+        exclude: [marketplace-canaries.md]
+        view:
+          fields: [name]
+
+      - name: seo-keyword-map
+        label: SEO keyword map
+        icon: Search01
+        type: file
+        path: prizm/docs/seo/keyword-map.md
+        operations:
+          delete: false
+
+  # ── Project guides (repository root of the app) ──────────────────────────
+  - name: guides-group
+    label: Project guides
+    type: group
+    items:
+      - name: readme
+        label: README
+        icon: File01
+        type: file
+        path: prizm/README.md
+        operations: false
+      - name: design-md
+        label: Design (DESIGN.md)
+        icon: PaintBoard
+        type: file
+        path: prizm/DESIGN.md
+        operations: false
+      - name: deploy-md
+        label: Deploying (DEPLOY.md)
+        icon: CloudUpload
+        type: file
+        path: prizm/DEPLOY.md
+        operations: false
+      - name: marketplace-catalog
+        label: Marketplace catalog
+        icon: Store01
+        type: file
+        path: prizm/MARKETPLACE_CATALOG.md
+        operations: false
+      - name: claude-md
+        label: CLAUDE.md (agent rules)
+        icon: AiBrain01
+        type: file
+        path: prizm/CLAUDE.md
+        operations: false
+      - name: agents-md
+        label: AGENTS.md (agent rules)
+        icon: AiBrain01
+        type: file
+        path: prizm/AGENTS.md
+        operations: false
+
+  # ── Public site files (each save is a production deploy) ─────────────────
+  - name: site-group
+    label: Site files
+    type: group
+    items:
+      - name: manifest
+        label: Web app manifest
+        icon: Settings01
+        type: file
+        path: prizm/public/manifest.webmanifest
+        format: json
+        operations: false
         fields:
           - name: name
-            label: Site Name
+            label: App name
             type: string
-          - name: url
-            label: URL
+            required: true
+          - name: short_name
+            label: Short name
             type: string
-          - name: description
-            label: Description
-            type: text
-      - name: pages
-        label: Routes
-        type: object
-        list: true
-        fields:
+            description: Shown under the home-screen icon. Keep it to about 12 characters.
+            options:
+              maxlength: 12
           - name: id
-            label: Page ID
             type: string
-          - name: path
-            label: Route Path
+          - name: start_url
+            label: Start URL
             type: string
-          - name: status
-            label: Status
+          - name: scope
+            type: string
+          - name: display
             type: select
             options:
-              values: [observed, proposed]
-          - name: seo
-            label: SEO Metadata
+              values: [standalone, fullscreen, minimal-ui, browser]
+          - name: background_color
+            label: Background color
+            type: string
+            pattern:
+              regex: '^#[0-9A-Fa-f]{6}$'
+              message: Use a six-digit hex color, such as #0B0F19
+          - name: theme_color
+            label: Theme color
+            type: string
+            pattern:
+              regex: '^#[0-9A-Fa-f]{6}$'
+              message: Use a six-digit hex color, such as #0B0F19
+          - name: icons
             type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: '{src} ({sizes})'
             fields:
-              - name: title
-                label: SEO Title
+              - name: src
                 type: string
-              - name: description
-                label: SEO Description
-                type: text
+                required: true
+                description: Path under public/, such as `/favicon.svg`.
+              - name: sizes
+                type: string
+                description: '`any` for SVG, or pixel sizes such as `180x180`.'
+              - name: type
+                type: select
+                options:
+                  values: [image/svg+xml, image/png, image/webp]
+          # file_handlers (opens .prizm files) is not editable here; settings.content.merge keeps it.
+
+      - name: agent-registry
+        label: Agent resource registry (ard.json)
+        icon: AiBrain01
+        type: file
+        path: prizm/public/.well-known/ard.json
+        operations: false
+        fields:
+          - name: specVersion
+            label: Spec version
+            type: string
+            readonly: true
+          - name: publisher
+            type: string
+            required: true
+          - name: entries
+            type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: '{displayName}'
+            fields:
+              - name: identifier
+                type: string
+                required: true
+                pattern:
+                  regex: '^urn:air:prizmstudios\.app:[a-z0-9:-]+$'
+                  message: 'Use the form urn:air:prizmstudios.app:<kind>:<name>'
+              - name: displayName
+                label: Display name
+                type: string
+                required: true
+              - name: type
+                label: Media type
+                type: string
+                description: MIME type of the resource, such as `text/markdown` or `application/xml`.
+              - name: url
+                label: URL
+                type: string
+                required: true
+                pattern:
+                  regex: '^https://prizmstudios\.app/'
+                  message: Must be a full https://prizmstudios.app/ URL
+              - name: representativeQueries
+                label: Example questions
+                type: string
+                list: true
+              - name: capabilities
+                type: string
+                list: true
+
+      - name: llms-txt
+        label: llms.txt (guide for AI agents)
+        icon: AiBrain01
+        type: file
+        path: prizm/public/llms.txt
+        operations: false
+
+      - name: robots
+        label: robots.txt
+        icon: Robot01
+        type: file
+        path: prizm/public/robots.txt
+        operations: false
+
+      - name: sitemap
+        label: sitemap.xml
+        icon: Sitemap01
+        type: file
+        path: prizm/public/sitemap.xml
+        operations: false
+
+      - name: redirects
+        label: Redirects (_redirects)
+        icon: Route01
+        type: file
+        path: prizm/public/_redirects
+        operations: false
+
+      # Security headers and the enforced Content-Security-Policy. A typo here
+      # can block scripts or fonts on the live site; test with wrangler dev first.
+      - name: headers
+        label: Security headers (_headers)
+        icon: Shield01
+        type: file
+        path: prizm/public/_headers
+        operations: false
+
+settings:
+  content:
+    # Structured saves rewrite a file from its fields; keep keys the fields
+    # don't describe (manifest file_handlers) instead of dropping them.
+    merge: true
