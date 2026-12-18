@@ -1,39 +1,54 @@
-# Prizm Studios — page registry
-# Proposed architecture; verify routes against the application before implementation.
-# Custom schema: requires an application or build-time consumer.
-schema_version: '1.0.0'
-site:
-  name: Prizm
-  organization: Prizm Studios
-  url: https://prizmstudios.app
-  locale: en-US
-  description: Free color palette generator and color tools for designers and developers.
-  trailing_slash: false
-
-defaults:
-  layout: default
-  access: public
-  seo:
-    title_template: '%s | Prizm'
-    index: true
-    follow: true
-    canonical: self
-    open_graph_type: website
-  sitemap:
-    include: true
-  accessibility:
-    require_page_title: true
-    require_main_landmark: true
-    require_keyboard_navigation: true
-    require_visible_focus: true
-    target: WCAG-2.2-AA
-
-# All entries are proposals unless explicitly marked observed.
-pages:
-  - id: home
-    path: /
-    status: observed
-    layout: home
-    seo:
-      title: Prizm — Free Color Palette Generator & Color Tools
-      description: Create custom color palettes and explore practical color tools for your next design project.
+content:
+  - name: page_registry
+    label: Page Registry
+    type: file
+    path: data/registry.yml
+    fields:
+      - name: schema_version
+        label: Schema Version
+        type: string
+      - name: site
+        label: Site Settings
+        type: object
+        fields:
+          - name: name
+            label: Site Name
+            type: string
+          - name: organization
+            label: Organization
+            type: string
+          - name: url
+            label: Site URL
+            type: string
+          - name: description
+            label: Description
+            type: text
+      - name: pages
+        label: Pages
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: Page ID
+            type: string
+          - name: path
+            label: Route Path
+            type: string
+          - name: status
+            label: Status
+            type: select
+            options:
+              values: [observed, proposed]
+          - name: layout
+            label: Layout
+            type: string
+          - name: seo
+            label: SEO Metadata
+            type: object
+            fields:
+              - name: title
+                label: SEO Title
+                type: string
+              - name: description
+                label: SEO Description
+                type: text
