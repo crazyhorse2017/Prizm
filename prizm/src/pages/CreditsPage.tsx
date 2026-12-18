@@ -9,7 +9,7 @@ import type { CreditLink } from '../data/creditResources.ts';
  * package-lock.json (re-check them when dependencies change); services match the Privacy page.
  */
 
-const LAST_UPDATED = 'December 11, 2026';
+const LAST_UPDATED = 'December 18, 2026';
 
 /** [name, link, license, what it is used for] */
 type Credit = readonly [string, string, string, string];
