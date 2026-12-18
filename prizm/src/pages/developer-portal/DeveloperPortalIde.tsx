@@ -80,7 +80,7 @@ export interface DeveloperPortalIdeProps {
 export const STYLESHEET_DRAFT_ITEM_ID = '__stylesheet__';
 const SCRATCH_ITEM_ID = '__scratch__';
 
-type SaveStatus = 'idle' | 'saving' | 'cloud' | 'local';
+type SaveStatus = 'idle' | 'saving' | 'cloud' | 'local' | 'failed';
 type PreviewViewport = 'desktop' | 'tablet' | 'mobile';
 type DataResult = { ok: true; value: unknown } | { ok: false; error: string };
 
@@ -176,6 +176,7 @@ function IdeEditor({
     mode === 'stylesheet' ? STYLESHEET_DRAFT_ITEM_ID : loadedAsset?.itemId || SCRATCH_ITEM_ID;
   // Local drafts live under one key per scope: the Studio's own, so it never overwrites the Live IDE's.
   const draftScope = mode === 'stylesheet' ? `stylesheet_${user.id}` : user.id;
+  const browserOnly = mode === 'code';
   // Templates' relative images/ paths point at Prizm's hosted copies while they run here (ref: read at call time)
   const mediaItemRef = useRef<string>('');
   mediaItemRef.current = loadedAsset?.itemId || '';
@@ -249,7 +250,9 @@ function IdeEditor({
         updatedAt,
       });
 
-      setSaveStatus('saving');
+      // The Live IDE's languages are kept in this browser (other languages never reach the account), so
+      // its status says only that. The Studio and Marketplace copies save every file to the account.
+      setSaveStatus(browserOnly ? (savedLocal ? 'local' : 'failed') : 'saving');
       clearPendingSaveTimer();
 
       saveTimerRef.current = window.setTimeout(async () => {
@@ -260,14 +263,14 @@ function IdeEditor({
           activeContextRef.current.itemId === targetItemId;
         try {
           const res = await apiClient.savePortalDraft({ itemId: targetItemId, mode, files: fullFiles });
-          if (!stillHere()) return;
-          setSaveStatus(res.ok ? 'cloud' : savedLocal ? 'local' : 'idle');
+          if (!stillHere() || browserOnly) return;
+          setSaveStatus(res.ok ? 'cloud' : savedLocal ? 'local' : 'failed');
         } catch {
-          if (stillHere()) setSaveStatus(savedLocal ? 'local' : 'idle');
+          if (stillHere() && !browserOnly) setSaveStatus(savedLocal ? 'local' : 'failed');
         }
       }, 600);
     },
-    [mode, user.id, activeItemId, draftScope, clearPendingSaveTimer]
+    [mode, browserOnly, user.id, activeItemId, draftScope, clearPendingSaveTimer]
   );
   const scheduleDraftSaveRef = useRef(scheduleDraftSave);
   scheduleDraftSaveRef.current = scheduleDraftSave;
@@ -328,7 +331,7 @@ function IdeEditor({
         scheduleDraftSaveRef.current(fromLegacy); // copy it to the Studio's own draft
       } else if (next) {
         const cameFromRemote = Boolean(remote) && next !== localFiles;
-        setSaveStatus(cameFromRemote ? 'cloud' : 'local');
+        setSaveStatus(browserOnly ? (localFiles ? 'local' : 'idle') : cameFromRemote ? 'cloud' : 'local');
       } else {
         setSaveStatus('idle');
       }
@@ -574,20 +577,24 @@ function IdeEditor({
                   ? 'bg-violet-50 text-violet-700 border-violet-200'
                   : saveStatus === 'local'
                     ? 'bg-[var(--portal-surface-muted)] text-[var(--portal-accent)] border-[var(--portal-border)]'
-                    : 'bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border-[var(--portal-border)]'
+                    : saveStatus === 'failed'
+                      ? 'bg-[var(--portal-surface-muted)] text-[var(--portal-rose)] border-[var(--portal-border)]'
+                      : 'bg-[var(--portal-surface-muted)] text-[var(--portal-muted)] border-[var(--portal-border)]'
             }`}
             aria-live="polite"
           >
-            {saveStatus === 'local' ? <HardDrive size={12} /> : <Cloud size={12} />}
+            {saveStatus === 'local' || browserOnly ? <HardDrive size={12} /> : <Cloud size={12} />}
             <span>
               {hydrating
                 ? 'Loading Draft...'
                 : saveStatus === 'saving'
                   ? 'Autosaving...'
                   : saveStatus === 'cloud'
-                    ? 'Saved to Cloud'
+                    ? 'Saved to your account'
                     : saveStatus === 'local'
-                      ? 'Saved Locally'
+                      ? 'Saved in this browser'
+                      : saveStatus === 'failed'
+                        ? 'Not saved'
                       : 'Ready'}
             </span>
           </div>
