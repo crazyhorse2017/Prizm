@@ -17,6 +17,10 @@ export const MONACO_VERSION = '0.52.2';
 const MONACO_BASE = `https://cdn.jsdelivr.net/npm/monaco-editor@${MONACO_VERSION}/min/`;
 const LOAD_TIMEOUT_MS = 15000;
 const THEME_ID = 'prizm-portal-light';
+// Monaco paints the editor itself and only accepts hex colors: a CSS var() here makes editor.create throw.
+// These are --portal-surface and --portal-surface-muted (src/styles/developerPortal.css) converted to hex.
+const PORTAL_SURFACE = '#FDFCFA';
+const PORTAL_SURFACE_MUTED = '#EDECE7';
 
 let monacoPromise: Promise<any> | null = null;
 
@@ -197,19 +201,19 @@ function defineTheme(monaco: any) {
       { token: 'attribute.value', foreground: '0F7B5F' },
     ],
     colors: {
-      'editor.background': 'var(--portal-surface)',
+      'editor.background': PORTAL_SURFACE,
       'editor.lineHighlightBackground': '#F4F2FB',
       'editor.lineHighlightBorder': '#00000000',
       'editorLineNumber.foreground': '#9AA3B2',
       'editorLineNumber.activeForeground': '#3B4252',
       'editor.selectionBackground': '#D9D0F5',
-      'editor.inactiveSelectionBackground': 'var(--portal-surface-muted)',
+      'editor.inactiveSelectionBackground': PORTAL_SURFACE_MUTED,
       'editorIndentGuide.background1': '#E6E9F0',
       'editorIndentGuide.activeBackground1': '#C3BAE6',
       'editorCursor.foreground': '#6B4FBB',
       'editorWidget.background': '#FFFFFF',
       'editorWidget.border': '#DDE1EA',
-      'editorSuggestWidget.selectedBackground': 'var(--portal-surface-muted)',
+      'editorSuggestWidget.selectedBackground': PORTAL_SURFACE_MUTED,
     },
   });
 }
@@ -254,6 +258,8 @@ export function MonacoCodeEditor({
   const onCursorRef = useRef(onCursorChange);
   const onReadyRef = useRef(onReady);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  /** 'load': the editor's files never arrived (network); 'start': they did, but the editor threw while starting. */
+  const [failure, setFailure] = useState<'load' | 'start'>('load');
   /** Bumped by "Try again" after a failed load. */
   const [attempt, setAttempt] = useState(0);
 
@@ -266,8 +272,10 @@ export function MonacoCodeEditor({
     let disposed = false;
     const disposables: any[] = [];
     setStatus('loading');
+    let loaded = false;
     loadMonaco()
       .then((monaco) => {
+        loaded = true;
         if (disposed || !hostRef.current) return;
         monacoRef.current = monaco;
         defineTheme(monaco);
@@ -326,8 +334,11 @@ export function MonacoCodeEditor({
         setStatus('ready');
         onReadyRef.current?.({ format: formatNow, focus: () => editor.focus() });
       })
-      .catch(() => {
-        if (!disposed) setStatus('failed');
+      .catch((err: unknown) => {
+        console.error('[Prizm IDE] Code editor failed to start:', err);
+        if (disposed) return;
+        setFailure(loaded ? 'start' : 'load');
+        setStatus('failed');
       });
 
     return () => {
@@ -393,8 +404,10 @@ export function MonacoCodeEditor({
             className="flex items-center justify-between gap-3 px-3.5 py-2 border-b border-[var(--portal-border)] bg-[var(--portal-surface-muted)] text-xs text-amber-900"
           >
             <span>
-              The full editor couldn't load (offline or blocked network). You're on the basic editor; your
-              work still autosaves.
+              {failure === 'load'
+                ? "The full editor couldn't load (offline or blocked network)."
+                : 'The full editor ran into an error while starting.'}{' '}
+              You're on the basic editor; your work still autosaves.
             </span>
             <button
               type="button"
