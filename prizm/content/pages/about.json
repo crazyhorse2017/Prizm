@@ -1,0 +1,241 @@
+{
+  "title": "About Prizm Studios",
+  "lede": "An independently developed creative and development platform, bringing tools, resources and community together in one place.",
+  "toc_label": "On this page",
+  "sections": [
+    {
+      "id": "what",
+      "title": "What is Prizm?",
+      "highlight": false,
+      "content": [
+        {
+          "_block": "text",
+          "body": "Prizm Studios is an independently developed creative and development platform designed to bring a variety of tools, resources and community features into one place.\n\nThe platform is mainly for designers, developers and anyone interested in creating, experimenting and working with digital tools. It combines color exploration, design, development and community features, so creative and technical work can happen in one place.\n\nPrizm is an ongoing project, independently conceived, designed and mostly developed by me."
+        }
+      ]
+    },
+    {
+      "id": "started",
+      "title": "How it started",
+      "highlight": false,
+      "content": [
+        {
+          "_block": "text",
+          "body": "Prizm started as a personal project while I was developing a website for another business.\n\nDuring that process, I kept switching between different websites and applications for design, development and other parts of my workflow. At one point, I had over ten browser tabs open just to reach the tools I used regularly."
+        },
+        {
+          "_block": "figures",
+          "items": [
+            {
+              "label": "Browser tabs open at once",
+              "value": "10+"
+            },
+            {
+              "label": "Everyday tools gathered",
+              "value": "17"
+            },
+            {
+              "label": "Website to open instead",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "_block": "text",
+          "body": "I decided to build a solution for myself: a single website that brought together the 17 tools I used regularly, so I didn’t have to move between them one by one.\n\nThe first version was fairly simple and was never meant to become a public platform. It was a personal utility I could use during development."
+        },
+        {
+          "_block": "steps",
+          "items": [
+            {
+              "title": "A personal utility.",
+              "text": "17 everyday tools, gathered into one website for my own development work."
+            },
+            {
+              "title": "Noticed at school.",
+              "text": "A few people suggested turning it into something others could use."
+            },
+            {
+              "title": "Prizm Studios.",
+              "text": "The original concept, rebuilt into a much more complete platform."
+            }
+          ]
+        },
+        {
+          "_block": "text",
+          "body": "After a few people from my school noticed the project, they suggested I develop it into something other people could use. I took that suggestion and turned the original concept into a much more complete platform. That was the start of Prizm Studios."
+        }
+      ]
+    },
+    {
+      "id": "technology",
+      "title": "Development and technology",
+      "highlight": false,
+      "content": [
+        {
+          "_block": "text",
+          "body": "Development took place over the summer, although it took longer than I first expected.\n\nOne of the biggest challenges was moving away from the technologies I already knew. My earlier projects were mostly static HTML, CSS and vanilla JavaScript. For Prizm, I had to learn and use a very different stack:"
+        },
+        {
+          "_block": "table",
+          "caption": "Technologies Prizm is built with",
+          "first_heading": "Technology",
+          "second_heading": "Used for",
+          "rows": [
+            {
+              "name": "React",
+              "value": "Building the user interface and managing application components"
+            },
+            {
+              "name": "TypeScript",
+              "value": "Type safety and better code organization"
+            },
+            {
+              "name": "Vite",
+              "value": "The development environment and build tooling"
+            },
+            {
+              "name": "SQLite",
+              "value": "Database functionality"
+            },
+            {
+              "name": "Cloudflare Workers",
+              "value": "Server-side functionality and application logic"
+            },
+            {
+              "name": "Cloudflare D1",
+              "value": "Database infrastructure"
+            }
+          ]
+        },
+        {
+          "_block": "text",
+          "body": "Learning these technologies while building the platform added a lot of time. Instead of moving my existing code into a new framework, I had to learn new development practices, restructure parts of the application, and work with infrastructure I hadn’t used before."
+        },
+        {
+          "_block": "quote",
+          "text": "The result was a platform built on a much more capable foundation than my original personal tool."
+        }
+      ]
+    },
+    {
+      "id": "who",
+      "title": "Who builds Prizm?",
+      "highlight": false,
+      "content": [
+        {
+          "_block": "text",
+          "body": "Prizm Studios is my project, and I am responsible for its overall direction, development and implementation.\n\nI handle most of the technical and design work: planning features, developing the application, designing interfaces, maintaining the platform, and working through the technical problems that come with building and running it.\n\nMy sister has also contributed through design input, feature ideas and helping shape parts of the platform. Her encouragement and support mattered, especially during the harder stages of the project.\n\nI also owe a thank-you to Anthropic. Claude Code, through my Claude Pro plan, was a constant resource for troubleshooting problems and for learning the many new technologies behind Prizm."
+        },
+        {
+          "_block": "team",
+          "members": [
+            {
+              "name": "Ghost",
+              "role": "Founder and lead developer",
+              "does": "Direction, development, interface design, maintenance",
+              "logo": ""
+            },
+            {
+              "name": "Maggie",
+              "role": "Design input",
+              "does": "Design input, feature ideas",
+              "logo": ""
+            },
+            {
+              "name": "Claude Code",
+              "role": "Learning and troubleshooting",
+              "does": "Anthropic’s coding assistant, through a Claude Pro plan",
+              "logo": "/about/claude-logo.webp"
+            }
+          ]
+        },
+        {
+          "_block": "text",
+          "body": "I’ve had help along the way, but the original concept, the overall direction and most of the development have been my own."
+        }
+      ]
+    },
+    {
+      "id": "building",
+      "title": "What we’re building",
+      "highlight": false,
+      "content": [
+        {
+          "_block": "text",
+          "body": "The original idea was to gather the tools I used often. Prizm has since grown into something much broader.\n\nThe current direction is about two things: a complete set of creative and development tools, and a community around the people who use them. The platform covers these areas:"
+        },
+        {
+          "_block": "rows",
+          "items": [
+            {
+              "title": "Creative tools",
+              "text": "Color exploration, palette creation, color analysis and other design-oriented utilities."
+            },
+            {
+              "title": "Development tools",
+              "text": "Resources and environments that make web development and experimentation more accessible."
+            },
+            {
+              "title": "Community",
+              "text": "Ways to share your work, discover other creators, talk, and take part in the Prizm community."
+            },
+            {
+              "title": "Prizm AI",
+              "text": "AI-assisted functionality built into the wider platform."
+            },
+            {
+              "title": "Developer Portal",
+              "text": "A space for development resources, including a web and CSS IDE, a sandbox and a marketplace."
+            }
+          ]
+        },
+        {
+          "_block": "text",
+          "body": "The goal is for these features to work as one connected platform. Prizm is built with designers and developers in mind, but its tools aren’t meant for any one experience level or profession."
+        }
+      ]
+    },
+    {
+      "id": "name",
+      "title": "The name",
+      "highlight": true,
+      "content": [
+        {
+          "_block": "text",
+          "body": "The name Prizm comes from the original focus of the project: color."
+        },
+        {
+          "_block": "chain",
+          "label": "How the name came about",
+          "items": [
+            "Color",
+            "Rainbow",
+            "Prism",
+            "Prizm"
+          ]
+        },
+        {
+          "_block": "text",
+          "body": "Colors brought rainbows to mind, and rainbows brought prisms to mind. A prism separates light into its component colors, producing a spectrum from something that first looks uniform.\n\nI wanted a name that reflected that idea while being a little more distinctive, so I settled on Prizm. It was a fairly simple naming decision, but it ended up fitting the wider direction of the project well."
+        }
+      ]
+    },
+    {
+      "id": "ahead",
+      "title": "What’s ahead",
+      "highlight": false,
+      "content": [
+        {
+          "_block": "text",
+          "body": "Prizm is actively being developed, and its features will keep growing.\n\nMore features, improvements and ideas are planned, along with ongoing maintenance and refinement of what’s already here.\n\nThe longer-term goal is for Prizm to be a useful creative and development platform, with an active community and tools people can rely on in their everyday work.\n\nI’m building it to be useful, and feedback from the people who use it is an important part of that."
+        }
+      ]
+    }
+  ],
+  "close": {
+    "title": "You’re welcome to take a look",
+    "button": "Explore the tools",
+    "page": "explorer"
+  }
+}

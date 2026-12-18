@@ -1,0 +1,52 @@
+{
+  "title": "Prizm Color",
+  "intro": "Find colors, build palettes and keep the ones you like.",
+  "your_color": "Your color",
+  "change_color": "Change your color",
+  "from_your_color": {
+    "title": "Start from your color",
+    "tools": {
+      "quick-create": {
+        "name": "Quick Create",
+        "job": "Instant palettes built from your color."
+      },
+      "palette-maker": {
+        "name": "Palette Maker",
+        "job": "Build and grade a palette by hand."
+      },
+      "explorer": {
+        "name": "Color Explorer",
+        "job": "Every format, tint and shade of your color."
+      },
+      "harmony": {
+        "name": "Color Harmony",
+        "job": "Complementary, triadic and the other color rules."
+      },
+      "pairing": {
+        "name": "Color Pairing",
+        "job": "Check how colors read together."
+      }
+    }
+  },
+  "from_elsewhere": {
+    "title": "Start from somewhere else",
+    "tools": {
+      "eyedropper": {
+        "name": "Image Eyedropper",
+        "job": "Pick colors out of a photo."
+      },
+      "catalog": {
+        "name": "Color Catalog",
+        "job": "Browse 975 named colors."
+      },
+      "daily-color": {
+        "name": "Color of the Day",
+        "job": "A new color every day."
+      },
+      "daily-palette": {
+        "name": "Palette of the Day",
+        "job": "A new palette every day."
+      }
+    }
+  }
+}

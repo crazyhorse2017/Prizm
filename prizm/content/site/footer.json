@@ -1,0 +1,102 @@
+{
+  "columns": [
+    {
+      "title": "Color",
+      "links": [
+        {
+          "page": "palette-maker",
+          "label": "Palette Maker"
+        },
+        {
+          "page": "eyedropper",
+          "label": "Image Eyedropper"
+        },
+        {
+          "page": "explorer",
+          "label": "Color Explorer"
+        },
+        {
+          "page": "catalog",
+          "label": "Color Catalog"
+        },
+        {
+          "page": "daily-color",
+          "label": "Color of the Day"
+        }
+      ]
+    },
+    {
+      "title": "Design Studio",
+      "links": [
+        {
+          "page": "photo-editor",
+          "label": "Photo Editor"
+        },
+        {
+          "page": "gradient-generator",
+          "label": "Gradient Generator"
+        },
+        {
+          "page": "contrast",
+          "label": "Contrast Checker"
+        },
+        {
+          "page": "design-preview",
+          "label": "Design Preview"
+        }
+      ]
+    },
+    {
+      "title": "Developer",
+      "links": [
+        {
+          "page": "css-generator",
+          "label": "CSS Generator"
+        },
+        {
+          "page": "developer-portal",
+          "label": "Developer Portal"
+        }
+      ]
+    },
+    {
+      "title": "Studio",
+      "links": [
+        {
+          "page": "about",
+          "label": "About us"
+        },
+        {
+          "page": "updates",
+          "label": "Updates"
+        },
+        {
+          "page": "pricing",
+          "label": "Pricing"
+        },
+        {
+          "page": "faq",
+          "label": "Questions"
+        },
+        {
+          "page": "credits",
+          "label": "Credits"
+        },
+        {
+          "page": "settings",
+          "label": "Settings"
+        }
+      ]
+    }
+  ],
+  "listed_title": "Listed on",
+  "extra_listed": [
+    {
+      "label": "Buy Me a Coffee",
+      "url": "https://www.buymeacoffee.com/PrizmStudios2026"
+    }
+  ],
+  "legal_line": "© {year} Prizm Studios. Independently developed.",
+  "privacy_link": "Privacy policy",
+  "terms_link": "Terms of service"
+}

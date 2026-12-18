@@ -1,0 +1,42 @@
+{
+  "title": "Design Studio",
+  "intro": "Put your colors to work: check them, grade them and see them in real designs.",
+  "your_palette": "Your palette",
+  "palette_color": "color",
+  "palette_colors": "colors",
+  "edit_palette": "Edit it in Palette Maker",
+  "check": {
+    "title": "Check your colors",
+    "tools": {
+      "palette-grader": {
+        "name": "Palette Grader",
+        "job": "A full grade for what your palette is for."
+      },
+      "contrast": {
+        "name": "Contrast Checker",
+        "job": "Test any two colors against WCAG."
+      },
+      "design-preview": {
+        "name": "Design Preview",
+        "job": "See your palette on a real interface."
+      }
+    }
+  },
+  "make": {
+    "title": "Make something with them",
+    "tools": {
+      "gradient-generator": {
+        "name": "Gradient Generator",
+        "job": "Blend colors into CSS gradients."
+      },
+      "photo-editor": {
+        "name": "Photo Editor",
+        "job": "Adjust photos and add filters and effects."
+      },
+      "palette-export": {
+        "name": "Palette Export",
+        "job": "Swatch files for Adobe, Sketch and Procreate, or code."
+      }
+    }
+  }
+}

@@ -1,22 +1,25 @@
 import { useState } from 'react';
-import type { MouseEvent } from 'react';
-import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
+import { usePrizm } from '../context/PrizmContext.tsx';
 import { PLAN_CATALOG, PRODUCT_LIMITS } from '../utils/plans.ts';
 import type { PlanDefinition } from '../utils/plans.ts';
 import { SUPPORT_EMAIL } from '../utils/contactEmails.ts';
 import type { PlanTier } from '../types/prizm.ts';
+import { Markdown } from '../components/content/Markdown.tsx';
+import { contentList, fillTokens } from '../utils/content.ts';
+import copy from '../../content/pages/pricing.json';
 
 /**
  * Pricing (/pricing), a Grid document page. Every price and limit is read from PLAN_CATALOG in
  * src/utils/plans.ts, so this page can't drift from what Stripe charges. Buttons open the existing
- * checkout modal. Styles: .doc-* and .pr-* in src/styles/pages.css.
+ * checkout modal. The wording is in content/pages/pricing.json (Pages CMS); numbers stay here.
+ * Styles: .doc-* and .pr-* in src/styles/pages.css.
  */
 
 type Billing = 'monthly' | 'yearly';
 
 const BILLING_OPTIONS: ReadonlyArray<{ id: Billing; label: string }> = [
-  { id: 'monthly', label: 'Monthly' },
-  { id: 'yearly', label: 'Yearly' },
+  { id: 'monthly', label: copy.monthly },
+  { id: 'yearly', label: copy.yearly },
 ];
 
 function dollars(cents: number): string {
@@ -33,61 +36,60 @@ function yearlySavingPercent(plan: PlanDefinition): number {
 // Yearly shows the per-month figure; the yearly total appears at checkout (owner's choice, 2026-12-10).
 function priceLine(plan: PlanDefinition): { price: string; note: string; save?: number } {
   if (plan.billingInterval === 'none') return { price: '$0', note: '' };
-  if (plan.billingInterval === 'month') return { price: `${dollars(plan.priceCents)}/mo`, note: '' };
+  if (plan.billingInterval === 'month') return { price: `${dollars(plan.priceCents)}${copy.per_month}`, note: '' };
   if (plan.billingInterval === 'year') {
-    return { price: `${dollars(plan.effectiveMonthlyCents)}/mo`, note: '', save: yearlySavingPercent(plan) };
+    return { price: `${dollars(plan.effectiveMonthlyCents)}${copy.per_month}`, note: '', save: yearlySavingPercent(plan) };
   }
-  return { price: `${dollars(plan.priceCents)} once`, note: '' };
+  return { price: `${dollars(plan.priceCents)} ${copy.once}`, note: '' };
 }
 
 const has = (plan: PlanDefinition, product: 'design' | 'developer') => plan.products.includes(product);
 
+const { rows: ROW, values: V } = copy;
+const count = (n: number) => n.toLocaleString('en-US');
+const yesNo = (on: boolean) => (on ? V.yes : V.no);
+
 const ROWS: ReadonlyArray<{ label: string; value: (plan: PlanDefinition) => string }> = [
-  { label: 'Saved palettes', value: (p) => p.maxSavedPalettes.toLocaleString('en-US') },
-  { label: 'Saved colors', value: (p) => p.maxSavedColors.toLocaleString('en-US') },
-  { label: 'Prizm AI credits a day', value: (p) => p.dailyAiCredits.toLocaleString('en-US') },
-  { label: 'Mood generations a day', value: (p) => (p.unlimitedMoodUses ? 'Unlimited' : String(p.dailyFreeMoodUses)) },
-  { label: 'PNG, SVG, CSS and image exports', value: () => 'Yes' },
-  { label: 'PDF, ASE, ACO, Sketch, Procreate and other design files', value: (p) => (has(p, 'design') ? 'Yes' : 'No') },
-  { label: 'Sass, Tailwind, token JSON and the other code files, and the bundle', value: (p) => (has(p, 'developer') ? 'Yes' : 'No') },
-  {
-    label: 'Developer Marketplace',
-    value: (p) => (has(p, 'developer') ? '5 items every 30 days' : 'Buy items one at a time'),
-  },
-  { label: 'Gold crown badge', value: (p) => (p.tierGroup === 'free' ? 'No' : 'Yes') },
+  { label: ROW.palettes, value: (p) => count(p.maxSavedPalettes) },
+  { label: ROW.colors, value: (p) => count(p.maxSavedColors) },
+  { label: ROW.ai_credits, value: (p) => count(p.dailyAiCredits) },
+  { label: ROW.moods, value: (p) => (p.unlimitedMoodUses ? V.unlimited : String(p.dailyFreeMoodUses)) },
+  { label: ROW.basic_exports, value: () => V.yes },
+  { label: ROW.design_files, value: (p) => yesNo(has(p, 'design')) },
+  { label: ROW.code_files, value: (p) => yesNo(has(p, 'developer')) },
+  { label: ROW.marketplace, value: (p) => (has(p, 'developer') ? V.marketplace_plan : V.marketplace_free) },
+  { label: ROW.crown, value: (p) => yesNo(p.tierGroup !== 'free') },
 ];
 
 export function PricingPage() {
-  const { openCheckoutModal, navigate } = usePrizm();
+  const { openCheckoutModal } = usePrizm();
   const [billing, setBilling] = useState<Billing>('yearly');
 
   const columns: ReadonlyArray<{ name: string; plan: PlanDefinition }> = [
-    { name: 'Free', plan: PLAN_CATALOG.free },
-    { name: 'Color', plan: PLAN_CATALOG[`color_${billing}` as PlanTier] },
-    { name: 'Design', plan: PLAN_CATALOG[`design_${billing}` as PlanTier] },
-    { name: 'Developer', plan: PLAN_CATALOG[`developer_${billing}` as PlanTier] },
-    { name: 'Full', plan: PLAN_CATALOG[`all_${billing}` as PlanTier] },
+    { name: copy.plan_names.free, plan: PLAN_CATALOG.free },
+    { name: copy.plan_names.color, plan: PLAN_CATALOG[`color_${billing}` as PlanTier] },
+    { name: copy.plan_names.design, plan: PLAN_CATALOG[`design_${billing}` as PlanTier] },
+    { name: copy.plan_names.developer, plan: PLAN_CATALOG[`developer_${billing}` as PlanTier] },
+    { name: copy.plan_names.full, plan: PLAN_CATALOG[`all_${billing}` as PlanTier] },
   ];
   const pair = PLAN_CATALOG[`color_design_${billing}` as PlanTier];
 
+  const tokens = {
+    free_palettes: PRODUCT_LIMITS.free.palettes,
+    free_colors: PRODUCT_LIMITS.free.colors,
+    support_email: SUPPORT_EMAIL,
+  };
+
   const choose = (tier: PlanTier) => () => openCheckoutModal(undefined, { initialTier: tier });
 
-  const go = (page: string) => (e: MouseEvent<HTMLAnchorElement>) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    e.preventDefault();
-    navigate(page);
-    window.scrollTo({ top: 0 });
-  };
 
   return (
     <article className="hm doc prizm-page-enter">
       <header className="doc-top">
         <div className="hm-container hm-cols">
-          <h1 className="doc-top__title">Pricing</h1>
+          <h1 className="doc-top__title">{copy.title}</h1>
           <div className="doc-top__lede">
-            <p>
-              The color tools are free. Each plan adds one part of Prizm, and Prizm Full adds all three.
-            </p>
+            <Markdown text={copy.intro} />
           </div>
         </div>
       </header>
@@ -95,9 +97,9 @@ export function PricingPage() {
       <section className="pr-plans" aria-labelledby="pr-plans-title">
         <div className="hm-container">
           <h2 id="pr-plans-title" className="pr-plans__title">
-            Plans
+            {copy.plans_title}
           </h2>
-          <div className="pr-billing" role="group" aria-label="Billing">
+          <div className="pr-billing" role="group" aria-label={copy.billing_label}>
             {BILLING_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -125,13 +127,13 @@ export function PricingPage() {
               </thead>
               <tbody>
                 <tr>
-                  <th scope="row">Price</th>
+                  <th scope="row">{copy.price_row}</th>
                   {columns.map((c) => {
                     const { price, note, save } = priceLine(c.plan);
                     return (
                       <td key={c.name}>
                         <span className="pr-table__price">{price}</span>
-                        {save ? <span className="pr-save">Save {save}% a year</span> : null}
+                        {save ? <span className="pr-save">{fillTokens(copy.save, { percent: save })}</span> : null}
                         {note ? <span className="pr-table__note">{note}</span> : null}
                       </td>
                     );
@@ -152,13 +154,13 @@ export function PricingPage() {
                     i === paid.length - 1 ? (
                       <td key={c.name}>
                         <button type="button" className="hm-btn hm-btn--primary" onClick={choose(c.plan.id)}>
-                          Choose {c.name}
+                          {fillTokens(copy.choose, { plan: c.name })}
                         </button>
                       </td>
                     ) : (
                       <td key={c.name}>
                         <button type="button" className="hm-link" onClick={choose(c.plan.id)}>
-                          Choose {c.name}
+                          {fillTokens(copy.choose, { plan: c.name })}
                         </button>
                       </td>
                     )
@@ -168,80 +170,26 @@ export function PricingPage() {
             </table>
           </div>
           <p className="pr-pair">
-            Use Color and Design? Both come on one plan for {priceLine(pair).price}.{' '}
+            {fillTokens(copy.pair, { price: priceLine(pair).price })}{' '}
             <button type="button" className="hm-link" onClick={choose(pair.id)}>
-              Choose Color + Design
+              {copy.pair_button}
             </button>
           </p>
         </div>
       </section>
 
-      <section id="earlier-plans" aria-labelledby="earlier-plans-title" className="doc-sec">
-        <div className="hm-container hm-cols">
-          <h2 id="earlier-plans-title" className="doc-sec__head">
-            Plus, Pro and Premium
-          </h2>
-          <div className="doc-sec__body">
-            <p>
-              These plans are no longer sold, and nobody who has one loses anything. Plus now includes Color and Design
-              and keeps the code formats it had. Pro and Premium include all of Prizm. One-time purchases keep their
-              plan for good, even if you add a monthly plan on top.
-            </p>
-            <p>
-              Free accounts now save {PRODUCT_LIMITS.free.palettes} palettes and {PRODUCT_LIMITS.free.colors} colors,
-              up from 3 and 7.
-            </p>
+      {contentList(copy.sections).map((section) => (
+        <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className="doc-sec">
+          <div className="hm-container hm-cols">
+            <h2 id={`${section.id}-title`} className="doc-sec__head">
+              {section.title}
+            </h2>
+            <div className="doc-sec__body">
+              <Markdown text={fillTokens(section.body, tokens)} linkClassName="" />
+            </div>
           </div>
-        </div>
-      </section>
-
-      <section id="marketplace" aria-labelledby="marketplace-title" className="doc-sec">
-        <div className="hm-container hm-cols">
-          <h2 id="marketplace-title" className="doc-sec__head">
-            Marketplace items
-          </h2>
-          <div className="doc-sec__body">
-            <p>
-              Items in the Developer Marketplace cost $5 to $35 each, paid once. Prizm Developer and Full add up
-              to 5 items to your library every 30 days, and you can buy more on top. Items you add with your plan or buy
-              stay unlocked on your account, even after the plan ends. Items you haven&apos;t added lock again when it
-              ends.
-            </p>
-            <p>
-              You can use unlocked code in personal and commercial projects, client work included. Reselling or
-              publishing the source files themselves isn&apos;t allowed. The{' '}
-              <a href={`${STUDIO_PAGE_TO_PATH.terms}#developer-portal`} onClick={go('terms')}>
-                Terms of Service
-              </a>{' '}
-              have the full license.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section id="cancelling" aria-labelledby="cancelling-title" className="doc-sec">
-        <div className="hm-container hm-cols">
-          <h2 id="cancelling-title" className="doc-sec__head">
-            Cancelling and refunds
-          </h2>
-          <div className="doc-sec__body">
-            <p>
-              Monthly and yearly plans renew until you cancel, which you can do any time in Settings. Cancelling stops
-              future charges and moves your account back to Free straight away, or to a one-time plan you bought before.
-              One-time plans and marketplace items never renew.
-            </p>
-            <p>
-              Automatic refunds are available for up to 7 days after your first subscription payment fully processes.
-              Each account can receive one automatic refund. After those 7 days, or for any later refund, requests must be sent to our support team. Every refund is judged case by case,
-              and no outcome is guaranteed.
-            </p>
-            <p>
-              Payments go through Stripe&apos;s own checkout page, so your card number never reaches Prizm. If a charge
-              looks wrong, email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
+      ))}
     </article>
   );
 }

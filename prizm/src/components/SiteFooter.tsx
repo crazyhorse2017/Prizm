@@ -1,46 +1,17 @@
 import type { MouseEvent } from 'react';
 import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
 import { FEATURED_BADGES } from './home/FeaturedBadgesStrip.tsx';
+import { contentList, fillTokens } from '../utils/content.ts';
+import footer from '../../content/site/footer.json';
 
 /**
  * Studio footer, Grid "mast": the name set large over the site's real links, then where Prizm is
  * listed and the legal line. Styles: .ft-* in src/styles/home.css.
  */
 
-// One column per product (2026-12-12 split). Prizm AI and the feed leave the footer: the AI becomes the
-// floating chat and the feed is being hidden.
-const GROUPS: { title: string; links: [string, string][] }[] = [
-  {
-    title: 'Color',
-    links: [
-      ['palette-maker', 'Palette Maker'],
-      ['eyedropper', 'Image Eyedropper'],
-      ['explorer', 'Color Explorer'],
-      ['catalog', 'Color Catalog'],
-      ['daily-color', 'Color of the Day'],
-    ],
-  },
-  {
-    title: 'Design Studio',
-    links: [
-      ['photo-editor', 'Photo Editor'],
-      ['gradient-generator', 'Gradient Generator'],
-      ['contrast', 'Contrast Checker'],
-      ['design-preview', 'Design Preview'],
-    ],
-  },
-  {
-    title: 'Developer',
-    links: [['css-generator', 'CSS Generator']],
-  },
-];
-
-const STUDIO_LINKS: [string, string][] = [
-  ['updates', 'Updates'],
-  ['pricing', 'Pricing'],
-  ['faq', 'Questions'],
-  ['credits', 'Credits'],
-];
+// Columns, link labels and the legal line are in content/site/footer.json (Pages CMS). A link names a
+// Studio page id; ids the site doesn't know are skipped. "developer-portal" goes to /dev.
+const linkHref = (page: string) => (page === 'developer-portal' ? '/dev' : STUDIO_PAGE_TO_PATH[page]);
 
 export function SiteFooter() {
   const { navigate, currentPage } = usePrizm();
@@ -65,54 +36,30 @@ export function SiteFooter() {
         </p>
 
         <div className="ft-links">
-          {GROUPS.map((g) => (
-            <nav key={g.title} aria-label={g.title}>
-              <h2 className="ft-head">{g.title}</h2>
+          {contentList(footer.columns).map((column) => (
+            <nav key={column.title} aria-label={column.title}>
+              <h2 className="ft-head">{column.title}</h2>
               <ul>
-                {g.links.map(([page, label]) => (
-                  <li key={page}>
-                    <a href={STUDIO_PAGE_TO_PATH[page]} onClick={go(page)}>
-                      {label}
-                    </a>
-                  </li>
-                ))}
-                {g.title === 'Developer' ? (
-                  <li>
-                    <a href="/dev">
-                      Developer Portal
-                    </a>
-                  </li>
-                ) : null}
+                {contentList(column.links)
+                  .filter(({ page }) => linkHref(page))
+                  .map(({ page, label }) => (
+                    <li key={page}>
+                      {page === 'developer-portal' ? (
+                        <a href={linkHref(page)}>{label}</a>
+                      ) : (
+                        <a href={linkHref(page)} onClick={go(page)} aria-current={currentPage === page ? 'page' : undefined}>
+                          {label}
+                        </a>
+                      )}
+                    </li>
+                  ))}
               </ul>
             </nav>
           ))}
-
-          <nav aria-label="Studio">
-            <h2 className="ft-head">Studio</h2>
-            <ul>
-              <li>
-                <a href={STUDIO_PAGE_TO_PATH.about} onClick={go('about')} aria-current={currentPage === 'about' ? 'page' : undefined}>
-                  About us
-                </a>
-              </li>
-              {STUDIO_LINKS.map(([page, label]) => (
-                <li key={page}>
-                  <a href={STUDIO_PAGE_TO_PATH[page]} onClick={go(page)} aria-current={currentPage === page ? 'page' : undefined}>
-                    {label}
-                  </a>
-                </li>
-              ))}
-              <li>
-                <a href={STUDIO_PAGE_TO_PATH.settings} onClick={go('settings')}>
-                  Settings
-                </a>
-              </li>
-            </ul>
-          </nav>
         </div>
 
         <nav className="ft-listed" aria-label="Where Prizm is listed">
-          <h2 className="ft-head">Listed on</h2>
+          <h2 className="ft-head">{footer.listed_title}</h2>
           <ul>
             {/* Directories only: the Google search link and Microsoft Clarity (our analytics) are not listings. */}
             {FEATURED_BADGES.filter((b) => b.id !== 'google' && b.id !== 'microsoft-clarity').map((b) => (
@@ -128,26 +75,24 @@ export function SiteFooter() {
                 </a>
               </li>
             ))}
-            <li>
-              <a
-                href="https://www.buymeacoffee.com/PrizmStudios2026"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Buy Me a Coffee
-              </a>
-            </li>
+            {contentList(footer.extra_listed).map((link) => (
+              <li key={link.url}>
+                <a href={link.url} target="_blank" rel="noopener noreferrer">
+                  {link.label}
+                </a>
+              </li>
+            ))}
           </ul>
         </nav>
 
         <div className="ft-legal">
-          <span>© {new Date().getFullYear()} Prizm Studios. Independently developed.</span>
+          <span>{fillTokens(footer.legal_line, { year: new Date().getFullYear() })}</span>
           <nav aria-label="Legal">
             <a href={STUDIO_PAGE_TO_PATH.privacy} onClick={go('privacy')} aria-current={currentPage === 'privacy' ? 'page' : undefined}>
-              Privacy policy
+              {footer.privacy_link}
             </a>
             <a href={STUDIO_PAGE_TO_PATH.terms} onClick={go('terms')} aria-current={currentPage === 'terms' ? 'page' : undefined}>
-              Terms of service
+              {footer.terms_link}
             </a>
           </nav>
         </div>

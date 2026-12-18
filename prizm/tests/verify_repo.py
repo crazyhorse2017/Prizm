@@ -1236,6 +1236,25 @@ def verify_source_modules():
             f"seoPages.ts path for '{route}' is {m.group(1)}, router uses {route_paths.get(route)}"
         )
 
+    # SEO wording is edited in Pages CMS (content/site/seo.json): same rules as the siteControlsUi suite.
+    seo_text = json.loads((ROOT / "content" / "site" / "seo.json").read_text(encoding="utf-8"))
+    seo_routes = dict(re.findall(r"^\s*'?([a-z-]+)'?:\s*\{\s*path:\s*'[^']*',\s*index:\s*(true|false)\s*\}", seo_src, re.M))
+    assert seo_routes, "src/data/seoPages.ts: SEO_ROUTES not found"
+    seen_titles: set[str] = set()
+    seen_descriptions: set[str] = set()
+    for route, indexed in seo_routes.items():
+        entry = seo_text.get(route) or {}
+        title, description = entry.get("title", ""), entry.get("description", "")
+        assert title and len(title) <= 60, f"content/site/seo.json: '{route}' title must be 1-60 characters"
+        assert title not in seen_titles, f"content/site/seo.json: '{route}' title is used twice"
+        seen_titles.add(title)
+        if indexed == "true":
+            assert 110 <= len(description) <= 160, (
+                f"content/site/seo.json: '{route}' description is {len(description)} characters (110-160)"
+            )
+            assert description not in seen_descriptions, f"content/site/seo.json: '{route}' description is used twice"
+            seen_descriptions.add(description)
+
     for f in files:
         text = f.read_text(encoding="utf-8")
         rel_path = f.relative_to(ROOT)

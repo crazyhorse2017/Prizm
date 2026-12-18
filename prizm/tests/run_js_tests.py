@@ -45,6 +45,16 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 self.send_error(500, f"Error stripping TypeScript: {e}")
                 return
+        # Pages CMS content (content/*.json) is imported as a module, as Vite does; fetch() still gets raw JSON.
+        if file_path.suffix == ".json" and self.headers.get("Sec-Fetch-Dest") == "script" and file_path.is_file():
+            encoded = ("export default " + file_path.read_text(encoding="utf-8") + ";\n").encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(encoded)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(encoded)
+            return
         return super().do_GET()
 
 

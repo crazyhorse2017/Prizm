@@ -135,7 +135,7 @@ function renderInline(src: string, linkClassName: string, keyPrefix: string): Re
         );
       } else {
         out.push(
-          <a key={key()} href={href} className={linkClassName}>
+          <a key={key()} href={href} className={linkClassName} data-internal-link={href.startsWith('/') ? '' : undefined}>
             {label}
           </a>,
         );

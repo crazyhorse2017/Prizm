@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
+import copy from '../../content/pages/color-home.json';
 import { SavedShelf } from '../components/saved/SavedShelf.tsx';
 import {
   ColorExplorerArt,
@@ -16,22 +17,33 @@ import {
  */
 
 type Tool = { id: string; name: string; job: string };
+type ToolText = Record<string, { name: string; job: string } | undefined>;
 
-// Each drawing has fixed colors (components/color/ToolArt.tsx), so a tool always looks the same.
-const FROM_YOUR_COLOR: ReadonlyArray<Tool & { art: ReactNode; wide?: boolean }> = [
-  { id: 'quick-create', name: 'Quick Create', job: 'Instant palettes built from your color.', art: <QuickCreateArt />, wide: true },
-  { id: 'palette-maker', name: 'Palette Maker', job: 'Build and grade a palette by hand.', art: <PaletteMakerArt />, wide: true },
-  { id: 'explorer', name: 'Color Explorer', job: 'Every format, tint and shade of your color.', art: <ColorExplorerArt /> },
-  { id: 'harmony', name: 'Color Harmony', job: 'Complementary, triadic and the other color rules.', art: <ColorHarmonyArt /> },
-  { id: 'pairing', name: 'Color Pairing', job: 'Check how colors read together.', art: <ColorPairingArt /> },
-];
+/** A tool's name and line from the CMS (content/pages/color-home.json); tools missing there are skipped. */
+function withText<T extends { id: string }>(tools: readonly T[], text: ToolText): (T & Tool)[] {
+  return tools.flatMap((tool) => {
+    const t = text[tool.id];
+    return t?.name ? [{ ...tool, name: t.name, job: t.job ?? '' }] : [];
+  });
+}
 
-const FROM_ELSEWHERE: ReadonlyArray<Tool> = [
-  { id: 'eyedropper', name: 'Image Eyedropper', job: 'Pick colors out of a photo.' },
-  { id: 'catalog', name: 'Color Catalog', job: 'Browse 975 named colors.' },
-  { id: 'daily-color', name: 'Color of the Day', job: 'A new color every day.' },
-  { id: 'daily-palette', name: 'Palette of the Day', job: 'A new palette every day.' },
-];
+// Which tools appear, their order and their drawings are fixed here. Each drawing has fixed colors
+// (components/color/ToolArt.tsx), so a tool always looks the same.
+const FROM_YOUR_COLOR = withText<{ id: string; art: ReactNode; wide?: boolean }>(
+  [
+    { id: 'quick-create', art: <QuickCreateArt />, wide: true },
+    { id: 'palette-maker', art: <PaletteMakerArt />, wide: true },
+    { id: 'explorer', art: <ColorExplorerArt /> },
+    { id: 'harmony', art: <ColorHarmonyArt /> },
+    { id: 'pairing', art: <ColorPairingArt /> },
+  ],
+  copy.from_your_color.tools,
+);
+
+const FROM_ELSEWHERE = withText(
+  [{ id: 'eyedropper' }, { id: 'catalog' }, { id: 'daily-color' }, { id: 'daily-palette' }],
+  copy.from_elsewhere.tools,
+);
 
 export function ColorHomePage() {
   const { activeColor, setActiveColor, openColorPicker, navigate } = usePrizm();
@@ -49,10 +61,8 @@ export function ColorHomePage() {
     <div className="space-y-12 pb-12">
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)] prizm-ui-noselect">Prizm Color</h1>
-          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">
-            Find colors, build palettes and keep the ones you like.
-          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text)] prizm-ui-noselect">{copy.title}</h1>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">{copy.intro}</p>
         </div>
         <button
           type="button"
@@ -65,16 +75,16 @@ export function ColorHomePage() {
             style={{ backgroundColor: activeColor }}
           />
           <span className="text-left leading-tight">
-            <span className="block text-xs text-[var(--text-secondary)]">Your color</span>
+            <span className="block text-xs text-[var(--text-secondary)]">{copy.your_color}</span>
             <span className="block text-sm font-mono text-[var(--text)]">{activeColor.toUpperCase()}</span>
           </span>
-          <span className="sr-only">Change your color</span>
+          <span className="sr-only">{copy.change_color}</span>
         </button>
       </header>
 
       <section aria-labelledby="color-home-yours">
         <h2 id="color-home-yours" className="text-xl font-semibold text-[var(--text)] mb-4">
-          Start from your color
+          {copy.from_your_color.title}
         </h2>
         <ul className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-6">
           {FROM_YOUR_COLOR.map((tool) => (
@@ -104,7 +114,7 @@ export function ColorHomePage() {
 
       <section aria-labelledby="color-home-elsewhere">
         <h2 id="color-home-elsewhere" className="text-xl font-semibold text-[var(--text)] mb-4">
-          Start from somewhere else
+          {copy.from_elsewhere.title}
         </h2>
         <ul className="grid grid-cols-1 sm:grid-cols-2 border-t border-[var(--border)]">
           {FROM_ELSEWHERE.map((tool) => (

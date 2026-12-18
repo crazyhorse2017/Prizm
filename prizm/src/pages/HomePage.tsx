@@ -4,6 +4,8 @@ import { STUDIO_PAGE_TO_PATH, usePrizm } from '../context/PrizmContext.tsx';
 import { PLAN_CATALOG } from '../utils/plans.ts';
 import type { PlanDefinition } from '../utils/plans.ts';
 import PrismLight from '../components/PrismLight.tsx';
+import { contentList, fillTokens } from '../utils/content.ts';
+import home from '../../content/pages/home.json';
 
 /*
  * Home page, Hallmark "Grid" theme (styles in src/styles/home.css, tokens in src/styles/tokens.css).
@@ -15,51 +17,22 @@ import PrismLight from '../components/PrismLight.tsx';
 
 const HERO = `${import.meta.env.BASE_URL}prizm-hero`;
 
-const ART = `${import.meta.env.BASE_URL}product-art`;
+/** A Pages CMS image path ("/product-art/x.webp") served from public/. */
+const asset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`;
 
-const PRODUCTS: ReadonlyArray<{
-  name: string;
-  href: string;
-  job: string;
-  tools: string[];
-  art: string;
-  alt: string;
-  band: string;
-}> = [
-  {
-    name: 'Prizm Color',
-    href: '/color',
-    job: 'Find colors, build palettes and keep the ones you like.',
-    tools: ['Palette Maker', 'Quick Create', 'Image Eyedropper', 'Color Explorer', 'Harmony', 'Pairing', 'Catalog', 'Color of the Day'],
-    art: 'prizm-color.webp',
-    alt: 'Prizm Color: swatches, tint ramps and contrast readouts laid out on a grid',
-    band: 'var(--color-spectrum-1)',
-  },
-  {
-    name: 'Design Studio',
-    href: '/design',
-    job: 'Put a palette to work: on photos, in gradients, on a real layout, at a readable contrast.',
-    tools: ['Photo Editor', 'Gradient Generator', 'Contrast Checker', 'Design Preview'],
-    art: 'design-studio.webp',
-    alt: 'Design Studio: green and teal layout blocks on a grid, marked with contrast ratios',
-    band: 'var(--color-spectrum-4)',
-  },
-  {
-    name: 'Developer Portal',
-    href: '/dev',
-    job: 'Turn colors into code, and find components and templates ready to drop in.',
-    tools: ['CSS Generator', 'Code editor', 'Marketplace'],
-    art: 'developer-portal.webp',
-    alt: 'Developer Portal: a palette as color blocks beside a CSS variable and token panels',
-    band: 'var(--color-spectrum-5)',
-  },
+// Links and the band each product takes from the light are fixed here; the words and pictures are in
+// content/pages/home.json, edited in Pages CMS.
+const PRODUCTS: ReadonlyArray<{ key: keyof typeof home.products; href: string; band: string }> = [
+  { key: 'color', href: '/color', band: 'var(--color-spectrum-1)' },
+  { key: 'design', href: '/design', band: 'var(--color-spectrum-4)' },
+  { key: 'developer', href: '/dev', band: 'var(--color-spectrum-5)' },
 ];
 
 // The cheapest single plan stands for all three; the pricing page compares them.
 const PLANS: ReadonlyArray<{ name: string; plan: PlanDefinition; from?: boolean }> = [
-  { name: 'Free', plan: PLAN_CATALOG.free },
-  { name: 'Color, Design or Developer', plan: PLAN_CATALOG.color_monthly, from: true },
-  { name: 'Full', plan: PLAN_CATALOG.all_monthly },
+  { name: home.plans.free_name, plan: PLAN_CATALOG.free },
+  { name: home.plans.single_name, plan: PLAN_CATALOG.color_monthly, from: true },
+  { name: home.plans.full_name, plan: PLAN_CATALOG.all_monthly },
 ];
 
 const monthly = (cents: number) => (cents === 0 ? '$0' : `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`);
@@ -112,48 +85,48 @@ export function HomePage() {
       />
 
       {/* 2. The three products, each a band of the light the hero splits. */}
-      {PRODUCTS.map((p, i) => (
+      {PRODUCTS.map(({ key, href, band }, i) => {
+        const p = home.products[key];
+        return (
         <section
-          key={p.href}
+          key={href}
           className={`hm-product${i % 2 ? ' hm-product--flip' : ''}`}
-          style={{ ['--hm-band' as string]: p.band }}
+          style={{ ['--hm-band' as string]: band }}
           aria-labelledby={`hm-product-${i}`}
         >
           <div className="hm-container hm-cols">
             <div className="hm-product__text">
               <h2 id={`hm-product-${i}`}>{p.name}</h2>
               <p className="hm-product__job">{p.job}</p>
-              <p className="hm-product__tools">{p.tools.join(', ')}</p>
-              <a className="hm-btn hm-btn--primary" href={p.href}>
-                Open {p.name}
+              <p className="hm-product__tools">{contentList(p.tools).join(', ')}</p>
+              <a className="hm-btn hm-btn--primary" href={href}>
+                {fillTokens(p.button, { name: p.name })}
               </a>
             </div>
             <figure className="hm-shot hm-product__shot">
               <div className="hm-shot__frame">
-                <img src={`${ART}/${p.art}`} alt={p.alt} width={1344} height={756} loading="lazy" decoding="async" />
+                <img src={asset(p.image)} alt={p.alt} width={1344} height={756} loading="lazy" decoding="async" />
               </div>
             </figure>
           </div>
         </section>
-      ))}
+        );
+      })}
 
       {/* 3. One account across all three. */}
       <section className="hm-account" aria-labelledby="hm-account-title">
         <div className="hm-container hm-cols">
-          <h2 id="hm-account-title">One account for all three</h2>
+          <h2 id="hm-account-title">{home.account.title}</h2>
           <div className="hm-account__body">
-            <p>
-              Palettes and colors you save in Prizm Color open in Design Studio, and the same sign-in works in the Developer
-              Portal.
-            </p>
+            <p>{home.account.body}</p>
             <div className="hm-actions">
               {user ? (
                 <a className="hm-link" href={STUDIO_PAGE_TO_PATH.saved} onClick={go('saved')}>
-                  Your saved palettes
+                  {home.account.signed_in_link}
                 </a>
               ) : (
-                <button type="button" className="hm-link" onClick={() => requireAuth('Create a free Prizm account to save palettes and colors.')}>
-                  Create a free account
+                <button type="button" className="hm-link" onClick={() => requireAuth(home.account.sign_up_prompt)}>
+                  {home.account.signed_out_link}
                 </button>
               )}
             </div>
@@ -166,9 +139,9 @@ export function HomePage() {
         <section className="hm-plans" aria-labelledby="hm-plans-title">
           <div className="hm-container">
             <div className="hm-plans__head">
-              <h2 id="hm-plans-title">Free to start</h2>
+              <h2 id="hm-plans-title">{home.plans.title}</h2>
               <a className="hm-link" href={STUDIO_PAGE_TO_PATH.pricing} onClick={go('pricing')}>
-                Compare plans
+                {home.plans.compare_link}
               </a>
             </div>
             <ul className="hm-plans__list">
@@ -176,12 +149,15 @@ export function HomePage() {
                 <li key={name}>
                   <h3>{name}</h3>
                   <p className="hm-plans__price">
-                    {from ? <span>from </span> : null}
+                    {from ? <span>{home.plans.from}</span> : null}
                     {monthly(plan.priceCents)}
-                    {plan.priceCents ? <span>/mo</span> : null}
+                    {plan.priceCents ? <span>{home.plans.per_month}</span> : null}
                   </p>
                   <p>
-                    {plan.maxSavedPalettes} saved palettes, {plan.dailyAiCredits.toLocaleString('en-US')} Prizm AI credits a day
+                    {fillTokens(home.plans.limits, {
+                      palettes: plan.maxSavedPalettes,
+                      credits: plan.dailyAiCredits.toLocaleString('en-US'),
+                    })}
                   </p>
                 </li>
               ))}
@@ -192,10 +168,10 @@ export function HomePage() {
         {/* 5. The close: the red field. */}
         <section className="hm-close" aria-labelledby="hm-close-title">
           <div className="hm-container hm-cols">
-            <h2 id="hm-close-title">Start with one color</h2>
+            <h2 id="hm-close-title">{home.close.title}</h2>
             <div className="hm-actions">
               <a className="hm-btn hm-btn--primary" href="/color">
-                Open Prizm Color
+                {home.close.button}
               </a>
             </div>
           </div>

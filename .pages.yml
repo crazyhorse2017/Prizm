@@ -540,6 +540,2030 @@ content:
                 options:
                   format: markdown
                   media: false
+      - name: home
+        label: Home page
+        icon: Home01
+        description: /. The hero animation is fixed; everything below it is here. Plan prices come from the code.
+        type: file
+        path: prizm/content/pages/home.json
+        operations: false
+        fields:
+        - name: products
+          label: Products
+          type: object
+          fields:
+          - name: color
+            label: Prizm Color
+            type: object
+            fields:
+            - name: name
+              label: Name
+              type: string
+              required: true
+            - name: job
+              label: What it is for
+              type: string
+              required: true
+            - name: tools
+              label: Tools listed under it
+              type: string
+              list: true
+            - name: image
+              label: Picture
+              type: image
+              required: true
+              options:
+                media: product-art
+              description: 1344 x 756 WebP works best.
+            - name: alt
+              label: Picture description
+              type: string
+              required: true
+              description: Read aloud by screen readers. Say what the picture shows.
+            - name: button
+              label: Button
+              type: string
+              required: true
+              description: '{name} is replaced with the product name.'
+          - name: design
+            label: Design Studio
+            type: object
+            fields:
+            - name: name
+              label: Name
+              type: string
+              required: true
+            - name: job
+              label: What it is for
+              type: string
+              required: true
+            - name: tools
+              label: Tools listed under it
+              type: string
+              list: true
+            - name: image
+              label: Picture
+              type: image
+              required: true
+              options:
+                media: product-art
+              description: 1344 x 756 WebP works best.
+            - name: alt
+              label: Picture description
+              type: string
+              required: true
+              description: Read aloud by screen readers. Say what the picture shows.
+            - name: button
+              label: Button
+              type: string
+              required: true
+              description: '{name} is replaced with the product name.'
+          - name: developer
+            label: Developer Portal
+            type: object
+            fields:
+            - name: name
+              label: Name
+              type: string
+              required: true
+            - name: job
+              label: What it is for
+              type: string
+              required: true
+            - name: tools
+              label: Tools listed under it
+              type: string
+              list: true
+            - name: image
+              label: Picture
+              type: image
+              required: true
+              options:
+                media: product-art
+              description: 1344 x 756 WebP works best.
+            - name: alt
+              label: Picture description
+              type: string
+              required: true
+              description: Read aloud by screen readers. Say what the picture shows.
+            - name: button
+              label: Button
+              type: string
+              required: true
+              description: '{name} is replaced with the product name.'
+        - name: account
+          label: One account
+          type: object
+          fields:
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: body
+            label: Text
+            type: text
+            required: true
+          - name: signed_in_link
+            label: Link when signed in
+            type: string
+            required: true
+          - name: signed_out_link
+            label: Link when signed out
+            type: string
+            required: true
+          - name: sign_up_prompt
+            label: Sign-up box message
+            type: string
+            required: true
+        - name: plans
+          label: Plans
+          type: object
+          fields:
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: compare_link
+            label: Link to pricing
+            type: string
+            required: true
+          - name: free_name
+            label: Free plan name
+            type: string
+            required: true
+          - name: single_name
+            label: Single plan name
+            type: string
+            required: true
+          - name: full_name
+            label: Full plan name
+            type: string
+            required: true
+          - name: from
+            label: Word before a starting price
+            type: string
+          - name: per_month
+            label: After a monthly price
+            type: string
+            required: true
+          - name: limits
+            label: Limits line
+            type: string
+            required: true
+            description: '{palettes} and {credits} are filled in from the plan.'
+        - name: close
+          label: Closing band
+          type: object
+          fields:
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: button
+            label: Button
+            type: string
+            required: true
+      - name: about
+        label: About
+        icon: InformationCircle
+        description: '/about. Each section is a list of blocks: text, figures, steps, a table, a quote, the team, rows
+          or a chain.'
+        type: file
+        path: prizm/content/pages/about.json
+        operations: false
+        fields:
+        - name: title
+          label: Page title
+          type: string
+          required: true
+        - name: lede
+          label: Intro
+          type: text
+          required: true
+        - name: toc_label
+          label: Contents label
+          type: string
+          required: true
+          description: Read by screen readers for the list of sections.
+        - name: sections
+          label: Sections
+          type: object
+          list:
+            min: 1
+            collapsible:
+              collapsed: true
+              summary: '{{fields.title}}'
+          fields:
+          - name: id
+            label: Anchor
+            type: string
+            required: true
+            description: 'The #link to this section. Changing it breaks saved links.'
+            pattern:
+              regex: ^[a-z0-9]+(-[a-z0-9]+)*$
+              message: Use lowercase letters, digits and single dashes
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: highlight
+            label: Blue band
+            type: boolean
+            description: Sets the section on the ultramarine field.
+          - name: content
+            label: Content
+            type: block
+            list: true
+            blocks:
+            - name: text
+              label: Text
+              fields:
+              - name: body
+                label: Text
+                type: rich-text
+                required: true
+                options:
+                  format: markdown
+                  media: false
+            - name: figures
+              label: Figures
+              fields:
+              - name: items
+                label: Figures
+                type: object
+                list:
+                  collapsible:
+                    collapsed: true
+                    summary: '{{fields.value}} {{fields.label}}'
+                fields:
+                - name: label
+                  label: Label
+                  type: string
+                  required: true
+                - name: value
+                  label: Figure
+                  type: string
+                  required: true
+            - name: steps
+              label: Numbered steps
+              fields:
+              - name: items
+                label: Steps
+                type: object
+                list:
+                  collapsible:
+                    collapsed: true
+                    summary: '{{fields.title}}'
+                fields: &id001
+                - name: title
+                  label: Title
+                  type: string
+                  required: true
+                - name: text
+                  label: Text
+                  type: string
+                  required: true
+            - name: table
+              label: Table
+              fields:
+              - name: caption
+                label: Caption (screen readers)
+                type: string
+              - name: first_heading
+                label: First column heading
+                type: string
+                required: true
+              - name: second_heading
+                label: Second column heading
+                type: string
+                required: true
+              - name: rows
+                label: Rows
+                type: object
+                list:
+                  collapsible:
+                    collapsed: true
+                    summary: '{{fields.name}}'
+                fields:
+                - name: name
+                  label: First column
+                  type: string
+                  required: true
+                - name: value
+                  label: Second column
+                  type: string
+                  required: true
+            - name: quote
+              label: Quote
+              fields:
+              - name: text
+                label: Quote
+                type: text
+                required: true
+            - name: team
+              label: Team
+              fields:
+              - name: members
+                label: People
+                type: object
+                list:
+                  collapsible:
+                    collapsed: true
+                    summary: '{{fields.name}}'
+                fields:
+                - name: name
+                  label: Name
+                  type: string
+                  required: true
+                - name: role
+                  label: Role
+                  type: string
+                  required: true
+                - name: does
+                  label: What they do
+                  type: string
+                  required: true
+                - name: logo
+                  label: Logo
+                  type: image
+                  options:
+                    media: about
+            - name: rows
+              label: Labelled rows
+              fields:
+              - name: items
+                label: Rows
+                type: object
+                list:
+                  collapsible:
+                    collapsed: true
+                    summary: '{{fields.title}}'
+                fields: *id001
+            - name: chain
+              label: Chain of words
+              fields:
+              - name: label
+                label: Description (screen readers)
+                type: string
+              - name: items
+                label: Words
+                type: string
+                list: true
+                required: true
+        - name: close
+          label: Closing band
+          type: object
+          fields:
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: button
+            label: Button
+            type: string
+            required: true
+          - name: page
+            label: Button opens
+            type: select
+            required: true
+            options:
+              values: &id002
+              - home
+              - color-home
+              - explorer
+              - harmony
+              - pairing
+              - catalog
+              - daily-color
+              - daily-palette
+              - quick-create
+              - palette-maker
+              - gradient-generator
+              - eyedropper
+              - photo-editor
+              - photo-editor-pro
+              - contrast
+              - design-preview
+              - design-home
+              - palette-grader
+              - palette-export
+              - css-generator
+              - updates
+              - saved
+              - profile
+              - settings
+              - about
+              - privacy
+              - terms
+              - pricing
+              - faq
+              - credits
+      - name: pricing
+        label: Pricing
+        icon: Tag01
+        description: '/pricing. Wording only: prices and limits come from prizm/src/utils/plans.ts, which the server charges
+          from.'
+        type: file
+        path: prizm/content/pages/pricing.json
+        operations: false
+        fields:
+        - name: title
+          label: Page title
+          type: string
+          required: true
+        - name: intro
+          label: Intro
+          type: rich-text
+          required: true
+          options:
+            format: markdown
+            media: false
+        - name: plans_title
+          label: Plans heading
+          type: string
+          required: true
+        - name: billing_label
+          label: Billing switch label (screen readers)
+          type: string
+          required: true
+        - name: monthly
+          label: Monthly button
+          type: string
+          required: true
+        - name: yearly
+          label: Yearly button
+          type: string
+          required: true
+        - name: plan_names
+          label: Plan names
+          type: object
+          fields:
+          - name: free
+            label: Free
+            type: string
+            required: true
+          - name: color
+            label: Color
+            type: string
+            required: true
+          - name: design
+            label: Design
+            type: string
+            required: true
+          - name: developer
+            label: Developer
+            type: string
+            required: true
+          - name: full
+            label: Full
+            type: string
+            required: true
+        - name: price_row
+          label: Price row
+          type: string
+          required: true
+        - name: per_month
+          label: After a monthly price
+          type: string
+          required: true
+        - name: once
+          label: After a one-time price
+          type: string
+          required: true
+        - name: save
+          label: Yearly saving
+          type: string
+          required: true
+          description: '{percent} is filled in.'
+        - name: choose
+          label: Plan button
+          type: string
+          required: true
+          description: '{plan} is replaced with the plan name.'
+        - name: rows
+          label: Table rows
+          type: object
+          fields:
+          - name: palettes
+            label: Saved palettes
+            type: string
+            required: true
+          - name: colors
+            label: Saved colors
+            type: string
+            required: true
+          - name: ai_credits
+            label: AI credits
+            type: string
+            required: true
+          - name: moods
+            label: Mood generations
+            type: string
+            required: true
+          - name: basic_exports
+            label: Basic exports
+            type: string
+            required: true
+          - name: design_files
+            label: Design files
+            type: string
+            required: true
+          - name: code_files
+            label: Code files
+            type: string
+            required: true
+          - name: marketplace
+            label: Marketplace
+            type: string
+            required: true
+          - name: crown
+            label: Crown badge
+            type: string
+            required: true
+        - name: values
+          label: Table words
+          type: object
+          fields:
+          - name: 'yes'
+            label: 'Yes'
+            type: string
+            required: true
+          - name: 'no'
+            label: 'No'
+            type: string
+            required: true
+          - name: unlimited
+            label: Unlimited
+            type: string
+            required: true
+          - name: marketplace_plan
+            label: Marketplace with a plan
+            type: string
+            required: true
+          - name: marketplace_free
+            label: Marketplace without one
+            type: string
+            required: true
+        - name: pair
+          label: Color + Design line
+          type: string
+          required: true
+          description: '{price} is filled in.'
+        - name: pair_button
+          label: Color + Design button
+          type: string
+          required: true
+        - name: sections
+          label: Sections
+          type: object
+          list:
+            collapsible:
+              collapsed: true
+              summary: '{{fields.title}}'
+          fields:
+          - name: id
+            label: Anchor
+            type: string
+            required: true
+            pattern:
+              regex: ^[a-z0-9]+(-[a-z0-9]+)*$
+              message: Use lowercase letters, digits and single dashes
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: body
+            label: Text
+            type: rich-text
+            required: true
+            description: '{free_palettes}, {free_colors} and {support_email} are filled in.'
+            options:
+              format: markdown
+              media: false
+      - name: color-home
+        label: Prizm Color home
+        icon: ColorPicker
+        description: /color. Which tools appear, their order and drawings are set in code.
+        type: file
+        path: prizm/content/pages/color-home.json
+        operations: false
+        fields:
+        - name: title
+          label: Page title
+          type: string
+          required: true
+        - name: intro
+          label: Intro
+          type: string
+          required: true
+        - name: your_color
+          label: Color button label
+          type: string
+          required: true
+        - name: change_color
+          label: Color button (screen readers)
+          type: string
+          required: true
+        - name: from_your_color
+          label: First group
+          type: object
+          fields:
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: tools
+            label: Tools
+            type: object
+            fields:
+            - name: quick-create
+              label: Quick create
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: palette-maker
+              label: Palette maker
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: explorer
+              label: Explorer
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: harmony
+              label: Harmony
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: pairing
+              label: Pairing
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+        - name: from_elsewhere
+          label: Second group
+          type: object
+          fields:
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: tools
+            label: Tools
+            type: object
+            fields:
+            - name: eyedropper
+              label: Eyedropper
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: catalog
+              label: Catalog
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: daily-color
+              label: Daily color
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: daily-palette
+              label: Daily palette
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+      - name: design-home
+        label: Design Studio home
+        icon: PaintBoard
+        description: /design. Which tools appear, their order and drawings are set in code.
+        type: file
+        path: prizm/content/pages/design-home.json
+        operations: false
+        fields:
+        - name: title
+          label: Page title
+          type: string
+          required: true
+        - name: intro
+          label: Intro
+          type: string
+          required: true
+        - name: your_palette
+          label: Palette button label
+          type: string
+          required: true
+        - name: palette_color
+          label: Word for one color
+          type: string
+          required: true
+        - name: palette_colors
+          label: Word for several colors
+          type: string
+          required: true
+        - name: edit_palette
+          label: Palette button (screen readers)
+          type: string
+          required: true
+        - name: check
+          label: First group
+          type: object
+          fields:
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: tools
+            label: Tools
+            type: object
+            fields:
+            - name: palette-grader
+              label: Palette grader
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: contrast
+              label: Contrast
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: design-preview
+              label: Design preview
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+        - name: make
+          label: Second group
+          type: object
+          fields:
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: tools
+            label: Tools
+            type: object
+            fields:
+            - name: gradient-generator
+              label: Gradient generator
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: photo-editor
+              label: Photo editor
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+            - name: palette-export
+              label: Palette export
+              type: object
+              fields:
+              - name: name
+                label: Name
+                type: string
+                required: true
+              - name: job
+                label: One line
+                type: string
+                required: true
+      - name: not-found
+        label: Page not found (404)
+        icon: Alert02
+        description: Shown for addresses that match no page.
+        type: file
+        path: prizm/content/pages/not-found.json
+        operations: false
+        fields:
+        - name: title
+          label: Heading
+          type: string
+          required: true
+        - name: message
+          label: Message
+          type: string
+          required: true
+          description: '{path} is replaced with the address typed.'
+        - name: home_button
+          label: Home button
+          type: string
+          required: true
+        - name: tools_title
+          label: Tools heading
+          type: string
+          required: true
+        - name: tools
+          label: Suggested tools
+          type: object
+          list:
+            collapsible:
+              collapsed: true
+              summary: '{{fields.label}}'
+          fields:
+          - name: page
+            label: Page
+            type: select
+            required: true
+            options:
+              values: *id002
+          - name: label
+            label: Label
+            type: string
+            required: true
+      - name: footer
+        label: Footer
+        icon: LayoutBottom
+        description: The footer on every Studio page. The directory listings come from the featured badges in code.
+        type: file
+        path: prizm/content/site/footer.json
+        operations: false
+        fields:
+        - name: columns
+          label: Link columns
+          type: object
+          list:
+            collapsible:
+              collapsed: true
+              summary: '{{fields.title}}'
+          fields:
+          - name: title
+            label: Heading
+            type: string
+            required: true
+          - name: links
+            label: Links
+            type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: '{{fields.label}}'
+            fields:
+            - name: page
+              label: Page
+              type: select
+              required: true
+              options:
+                values:
+                - home
+                - color-home
+                - explorer
+                - harmony
+                - pairing
+                - catalog
+                - daily-color
+                - daily-palette
+                - quick-create
+                - palette-maker
+                - gradient-generator
+                - eyedropper
+                - photo-editor
+                - photo-editor-pro
+                - contrast
+                - design-preview
+                - design-home
+                - palette-grader
+                - palette-export
+                - css-generator
+                - updates
+                - saved
+                - profile
+                - settings
+                - about
+                - privacy
+                - terms
+                - pricing
+                - faq
+                - credits
+                - developer-portal
+            - name: label
+              label: Label
+              type: string
+              required: true
+        - name: listed_title
+          label: Listings heading
+          type: string
+          required: true
+        - name: extra_listed
+          label: Extra links after the listings
+          type: object
+          list:
+            collapsible:
+              collapsed: true
+              summary: '{{fields.label}}'
+          fields:
+          - name: label
+            label: Label
+            type: string
+            required: true
+          - name: url
+            label: Link
+            type: string
+            required: true
+            pattern:
+              regex: ^https://
+              message: Start the link with https://
+        - name: legal_line
+          label: Copyright line
+          type: string
+          required: true
+          description: '{year} is the current year.'
+        - name: privacy_link
+          label: Privacy link
+          type: string
+          required: true
+        - name: terms_link
+          label: Terms link
+          type: string
+          required: true
+      - name: navigation
+        label: Top bar menus
+        icon: Menu01
+        description: Words in the top bar menus. Icons, colours and which pages appear are set in code; a page left out
+          here keeps its built-in label.
+        type: file
+        path: prizm/content/site/navigation.json
+        operations: false
+        fields:
+        - name: menus
+          label: Menus
+          type: object
+          fields:
+          - name: color
+            label: Color
+            type: object
+            fields:
+            - name: label
+              label: Menu name
+              type: string
+              required: true
+            - name: home_label
+              label: Link to the product home
+              type: string
+              required: true
+            - name: sections
+              label: Section names, in order
+              type: string
+              list: true
+          - name: design
+            label: Design Studio
+            type: object
+            fields:
+            - name: label
+              label: Menu name
+              type: string
+              required: true
+            - name: home_label
+              label: Link to the product home
+              type: string
+              required: true
+            - name: sections
+              label: Section names, in order
+              type: string
+              list: true
+          - name: dev
+            label: Developer
+            type: object
+            fields:
+            - name: label
+              label: Menu name
+              type: string
+              required: true
+            - name: home_label
+              label: Link to the product home
+              type: string
+              required: true
+            - name: sections
+              label: Section names, in order
+              type: string
+              list: true
+          - name: workspace
+            label: Workspace
+            type: object
+            fields:
+            - name: label
+              label: Menu name
+              type: string
+              required: true
+            - name: sections
+              label: Section names, in order
+              type: string
+              list: true
+        - name: pages
+          label: Pages
+          type: object
+          fields:
+          - name: quick-create
+            label: Quick create
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: palette-maker
+            label: Palette maker
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: eyedropper
+            label: Eyedropper
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: explorer
+            label: Explorer
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: harmony
+            label: Harmony
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: pairing
+            label: Pairing
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: catalog
+            label: Catalog
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: daily-color
+            label: Daily color
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: daily-palette
+            label: Daily palette
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: palette-grader
+            label: Palette grader
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: photo-editor
+            label: Photo editor
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: photo-editor-pro
+            label: Photo editor pro
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: gradient-generator
+            label: Gradient generator
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: contrast
+            label: Contrast
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: design-preview
+            label: Design preview
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: palette-export
+            label: Palette export
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: css-generator
+            label: Css generator
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: updates
+            label: Updates
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: settings
+            label: Settings
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: about
+            label: About
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: pricing
+            label: Pricing
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+        - name: admin
+          label: Administrator Tools item
+          type: object
+          fields:
+          - name: label
+            label: Label
+            type: string
+            required: true
+          - name: hint
+            label: Hint
+            type: string
+            required: true
+        - name: landing
+          label: Home page menus
+          type: object
+          fields:
+          - name: products
+            label: Products menu
+            type: string
+            required: true
+          - name: products_intro
+            label: Products line
+            type: string
+            required: true
+          - name: resources
+            label: Resources menu
+            type: string
+            required: true
+          - name: resources_intro
+            label: Resources line
+            type: string
+            required: true
+          - name: product_names
+            label: Product names
+            type: object
+            fields:
+            - name: color
+              label: Color
+              type: string
+              required: true
+            - name: design
+              label: Design
+              type: string
+              required: true
+            - name: dev
+              label: Developer
+              type: string
+              required: true
+          - name: portal_tools
+            label: Developer Portal links
+            type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: '{{fields.label}}'
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: href
+              label: Address
+              type: string
+              required: true
+              description: A /dev address.
+        - name: resources
+          label: Resources entries
+          type: object
+          fields:
+          - name: credits
+            label: Credits
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+          - name: keyboard
+            label: Keyboard controls
+            type: object
+            fields:
+            - name: label
+              label: Label
+              type: string
+              required: true
+            - name: hint
+              label: Hint
+              type: string
+              required: true
+      - name: seo
+        label: Search results (SEO)
+        icon: Search01
+        description: 'The title and description Google shows for each page. Paths and noindex are set in code. Titles:
+          at most 60 characters, "Prizm" at the end. Descriptions of indexed pages: 110 to 160 characters. The checks
+          fail the tests otherwise.'
+        type: file
+        path: prizm/content/site/seo.json
+        operations: false
+        fields:
+        - name: home
+          label: Home
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: explorer
+          label: Explorer
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: harmony
+          label: Harmony
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: color-home
+          label: Color home
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: design-home
+          label: Design home
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: palette-grader
+          label: Palette grader
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: palette-export
+          label: Palette export
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: pairing
+          label: Pairing
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: catalog
+          label: Catalog
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: daily-color
+          label: Daily color
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: daily-palette
+          label: Daily palette
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: quick-create
+          label: Quick create
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: palette-maker
+          label: Palette maker
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: gradient-generator
+          label: Gradient generator
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: eyedropper
+          label: Eyedropper
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: photo-editor
+          label: Photo editor
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: photo-editor-pro
+          label: Photo editor pro
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: contrast
+          label: Contrast
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: design-preview
+          label: Design preview
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: css-generator
+          label: Css generator
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: feed
+          label: Feed
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: ai
+          label: Ai
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: updates
+          label: Updates
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: about
+          label: About
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: privacy
+          label: Privacy
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: terms
+          label: Terms
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: pricing
+          label: Pricing
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: faq
+          label: Faq
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: credits
+          label: Credits
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: not-found
+          label: Not found
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: messages
+          label: Messages
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: saved
+          label: Saved
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: profile
+          label: Profile
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: settings
+          label: Settings
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
+        - name: developer
+          label: Developer
+          type: object
+          fields:
+          - name: title
+            label: Title
+            type: string
+            required: true
+            options:
+              maxlength: 60
+          - name: description
+            label: Description
+            type: text
+            required: true
+            options:
+              maxlength: 160
       - name: site-text
         label: Shared text
         icon: TextFont

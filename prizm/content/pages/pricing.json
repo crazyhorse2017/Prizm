@@ -1,0 +1,57 @@
+{
+  "title": "Pricing",
+  "intro": "The color tools are free. Each plan adds one part of Prizm, and Prizm Full adds all three.",
+  "plans_title": "Plans",
+  "billing_label": "Billing",
+  "monthly": "Monthly",
+  "yearly": "Yearly",
+  "plan_names": {
+    "free": "Free",
+    "color": "Color",
+    "design": "Design",
+    "developer": "Developer",
+    "full": "Full"
+  },
+  "price_row": "Price",
+  "per_month": "/mo",
+  "once": "once",
+  "save": "Save {percent}% a year",
+  "choose": "Choose {plan}",
+  "rows": {
+    "palettes": "Saved palettes",
+    "colors": "Saved colors",
+    "ai_credits": "Prizm AI credits a day",
+    "moods": "Mood generations a day",
+    "basic_exports": "PNG, SVG, CSS and image exports",
+    "design_files": "PDF, ASE, ACO, Sketch, Procreate and other design files",
+    "code_files": "Sass, Tailwind, token JSON and the other code files, and the bundle",
+    "marketplace": "Developer Marketplace",
+    "crown": "Gold crown badge"
+  },
+  "values": {
+    "yes": "Yes",
+    "no": "No",
+    "unlimited": "Unlimited",
+    "marketplace_plan": "5 items every 30 days",
+    "marketplace_free": "Buy items one at a time"
+  },
+  "pair": "Use Color and Design? Both come on one plan for {price}.",
+  "pair_button": "Choose Color + Design",
+  "sections": [
+    {
+      "id": "earlier-plans",
+      "title": "Plus, Pro and Premium",
+      "body": "These plans are no longer sold, and nobody who has one loses anything. Plus now includes Color and Design and keeps the code formats it had. Pro and Premium include all of Prizm. One-time purchases keep their plan for good, even if you add a monthly plan on top.\n\nFree accounts now save {free_palettes} palettes and {free_colors} colors, up from 3 and 7."
+    },
+    {
+      "id": "marketplace",
+      "title": "Marketplace items",
+      "body": "Items in the Developer Marketplace cost $5 to $35 each, paid once. Prizm Developer and Full add up to 5 items to your library every 30 days, and you can buy more on top. Items you add with your plan or buy stay unlocked on your account, even after the plan ends. Items you haven't added lock again when it ends.\n\nYou can use unlocked code in personal and commercial projects, client work included. Reselling or publishing the source files themselves isn't allowed. The [Terms of Service](/terms#developer-portal) have the full license."
+    },
+    {
+      "id": "cancelling",
+      "title": "Cancelling and refunds",
+      "body": "Monthly and yearly plans renew until you cancel, which you can do any time in Settings. Cancelling stops future charges and moves your account back to Free straight away, or to a one-time plan you bought before. One-time plans and marketplace items never renew.\n\nAutomatic refunds are available for up to 7 days after your first subscription payment fully processes. Each account can receive one automatic refund. After those 7 days, or for any later refund, requests must be sent to our support team. Every refund is judged case by case, and no outcome is guaranteed.\n\nPayments go through Stripe's own checkout page, so your card number never reaches Prizm. If a charge looks wrong, email [{support_email}](mailto:{support_email})."
+    }
+  ]
+}

@@ -46,6 +46,8 @@ import { getRouteOptionLabel, isRouteMarkedComingSoon } from '../utils/siteState
 import { openBugReportEmail } from './ui/BugReportButton.tsx';
 import { MARKETPLACE_CATEGORIES, MARKETPLACE_PRODUCTS } from '../data/marketplaceCatalog.ts';
 import { SketchArrow, SketchBox, SketchPeek, SketchUnderline } from './ui/Sketch.tsx';
+import { contentList } from '../utils/content.ts';
+import navText from '../../content/site/navigation.json';
 
 /** `hue`: the item's own soft color, used for its icon tile (see .prizm-nav-hue in index.css). */
 type NavItem = { id: string; label: string; hint: string; icon: LucideIcon; hue: string };
@@ -146,11 +148,33 @@ export const NAV_CATEGORIES: NavCategory[] = [
   },
 ];
 
+/**
+ * Menu wording from content/site/navigation.json (Pages CMS) laid over the data above: category and
+ * section names, and each page's label and hint by page id. Anything missing there keeps its value here.
+ */
+type NavText = { label?: string; hint?: string };
+const PAGE_TEXT: Record<string, NavText | undefined> = navText.pages;
+const MENU_TEXT: Record<string, { label?: string; home_label?: string; sections?: readonly string[] } | undefined> =
+  navText.menus;
+for (const category of NAV_CATEGORIES) {
+  const text = MENU_TEXT[category.id];
+  if (text?.label) category.label = text.label;
+  if (category.home && text?.home_label) category.home.label = text.home_label;
+  category.sections.forEach((section, i) => {
+    const name = contentList(text?.sections)[i];
+    if (name) section.label = name;
+    for (const item of section.items) {
+      item.label = PAGE_TEXT[item.id]?.label || item.label;
+      item.hint = PAGE_TEXT[item.id]?.hint ?? item.hint;
+    }
+  });
+}
+
 const ADMIN_ITEM: NavItem = {
   id: 'developer',
   hue: '#C9606E',
-  label: 'Administrator Tools',
-  hint: 'Administration',
+  label: navText.admin.label || 'Administrator Tools',
+  hint: navText.admin.hint,
   icon: Terminal,
 };
 
@@ -161,7 +185,7 @@ const RESOURCE_HUES = { credits: '#B08A5A', keyboard: '#8C80B4', bug: '#C9606E' 
  * Developer Portal the Marketplace's categories and one category's products (the owner's sketch, 2026-12-13).
  */
 const PRODUCT_IDS: CategoryId[] = ['color', 'design', 'dev'];
-const PRODUCT_NAMES: Record<string, string> = { color: 'Prizm Color', design: 'Design Studio', dev: 'Developer Portal' };
+const PRODUCT_NAMES: Record<string, string> = navText.landing.product_names;
 /** Each product's pen colour: three of the prism's spectrum bands (tokens.css). */
 const PRODUCT_INKS: Record<string, string> = {
   color: 'var(--color-spectrum-1)',
@@ -169,16 +193,12 @@ const PRODUCT_INKS: Record<string, string> = {
   dev: 'var(--color-spectrum-5)',
 };
 /** The portal is a separate page load, so these are plain links. */
-const PORTAL_TOOLS: { label: string; href: string }[] = [
-  { label: 'CSS Generator', href: '/dev/css-generator' },
-  { label: 'Live IDE', href: '/dev?tab=ide' },
-  { label: 'Your library', href: '/dev?tab=library' },
-];
+const PORTAL_TOOLS: readonly { label: string; href: string }[] = contentList(navText.landing.portal_tools);
 /** '' = nothing open yet, else the open product ('color' | 'design' | 'dev'). */
 type ProductsView = string;
 const LANDING_MENUS: { id: LandingMenuId; label: string }[] = [
-  { id: 'products', label: 'Products' },
-  { id: 'resources', label: 'Resources' },
+  { id: 'products', label: navText.landing.products },
+  { id: 'resources', label: navText.landing.resources },
 ];
 const workspaceItem = (id: string) =>
   NAV_CATEGORIES.find((c) => c.id === 'workspace')!.sections[0].items.find((i) => i.id === id)!;
@@ -556,8 +576,8 @@ export function Topbar() {
           <Feather size={15} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-medium text-[var(--text)] truncate">Credits</span>
-          <span className="block text-xs truncate">The code and guides behind Prizm</span>
+          <span className="block text-[14px] font-medium text-[var(--text)] truncate">{navText.resources.credits.label}</span>
+          <span className="block text-xs truncate">{navText.resources.credits.hint}</span>
         </span>
       </a>
     </>
@@ -577,8 +597,8 @@ export function Topbar() {
         <Keyboard size={15} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-medium text-[var(--text)] truncate">Keyboard controls</span>
-        <span className="block text-xs truncate">Press ? anywhere</span>
+        <span className="block text-[14px] font-medium text-[var(--text)] truncate">{navText.resources.keyboard.label}</span>
+        <span className="block text-xs truncate">{navText.resources.keyboard.hint}</span>
       </span>
     </button>
   );
@@ -859,8 +879,8 @@ export function Topbar() {
     const open = productsView;
     return (
       <div className="p-6 prizm-sketch">
-        <p className="text-xl text-[var(--text)]">Products</p>
-        <p className="text-base text-[var(--text-secondary)]">Color tools, a design studio and a developer portal.</p>
+        <p className="text-xl text-[var(--text)]">{navText.landing.products}</p>
+        <p className="text-base text-[var(--text-secondary)]">{navText.landing.products_intro}</p>
         <div className="mt-5 flex flex-wrap gap-x-10 gap-y-3">{PRODUCT_IDS.map((id) => productHeading(id, false))}</div>
         {/* The box opens smoothly under the names (grid rows 0fr to 1fr). */}
         <div
@@ -988,8 +1008,8 @@ export function Topbar() {
                 renderProductsMenu()
               ) : (
                 <div className="p-6 prizm-sketch" style={{ '--sketch-ink': 'var(--color-spectrum-2)' } as CSSProperties}>
-                  <p className="text-xl text-[var(--text)]">Resources</p>
-                  <p className="text-base text-[var(--text-secondary)]">Plans, help and what's new.</p>
+                  <p className="text-xl text-[var(--text)]">{navText.landing.resources}</p>
+                  <p className="text-base text-[var(--text-secondary)]">{navText.landing.resources_intro}</p>
                   <SketchBox seed="box-resources" color="var(--color-spectrum-2)" className="mt-4 p-2">
                     {resourceEntries()}
                   </SketchBox>
@@ -1203,7 +1223,7 @@ export function Topbar() {
             {landing ? (
               <div className="prizm-sketch max-w-3xl mx-auto p-5 space-y-7">
                 <section>
-                  <p className="text-xl text-[var(--text)]">Products</p>
+                  <p className="text-xl text-[var(--text)]">{navText.landing.products}</p>
                   <div className="mt-3 space-y-4">
                     {PRODUCT_IDS.map((id) => (
                       <div key={id}>
@@ -1220,7 +1240,7 @@ export function Topbar() {
                   </div>
                 </section>
                 <section style={{ '--sketch-ink': 'var(--color-spectrum-2)' } as CSSProperties}>
-                  <p className="text-xl text-[var(--text)]">Resources</p>
+                  <p className="text-xl text-[var(--text)]">{navText.landing.resources}</p>
                   <SketchBox seed="mbox-resources" color="var(--color-spectrum-2)" className="mt-3 p-2">
                     {resourceEntries()}
                   </SketchBox>

@@ -1,0 +1,158 @@
+{
+  "menus": {
+    "color": {
+      "label": "Color",
+      "home_label": "All of Prizm Color",
+      "sections": [
+        "Make",
+        "Explore",
+        "Daily picks"
+      ]
+    },
+    "design": {
+      "label": "Design Studio",
+      "home_label": "All of Design Studio",
+      "sections": [
+        "Tools"
+      ]
+    },
+    "dev": {
+      "label": "Developer",
+      "home_label": "All of the Developer Portal",
+      "sections": [
+        "Code"
+      ]
+    },
+    "workspace": {
+      "label": "Workspace",
+      "sections": [
+        "Workspace"
+      ]
+    }
+  },
+  "pages": {
+    "quick-create": {
+      "label": "Quick Create",
+      "hint": "Instant palettes"
+    },
+    "palette-maker": {
+      "label": "Palette Maker",
+      "hint": "Build by hand"
+    },
+    "eyedropper": {
+      "label": "Image Eyedropper",
+      "hint": "Colors from images"
+    },
+    "explorer": {
+      "label": "Color Explorer",
+      "hint": "Inspect any color"
+    },
+    "harmony": {
+      "label": "Color Harmony",
+      "hint": "Harmony rules"
+    },
+    "pairing": {
+      "label": "Color Pairing",
+      "hint": "Colors that work together"
+    },
+    "catalog": {
+      "label": "Color Catalog",
+      "hint": "Browse named colors"
+    },
+    "daily-color": {
+      "label": "Color of the Day",
+      "hint": "Today's color"
+    },
+    "daily-palette": {
+      "label": "Palette of the Day",
+      "hint": "Today's palette"
+    },
+    "palette-grader": {
+      "label": "Palette Grader",
+      "hint": "Grade a palette"
+    },
+    "photo-editor": {
+      "label": "Photo Editor",
+      "hint": "Adjust, filters & effects"
+    },
+    "photo-editor-pro": {
+      "label": "Photo Editor Pro",
+      "hint": "Curves, looks & LUTs"
+    },
+    "gradient-generator": {
+      "label": "Gradient Generator",
+      "hint": "Blend colors"
+    },
+    "contrast": {
+      "label": "Contrast Checker",
+      "hint": "WCAG contrast"
+    },
+    "design-preview": {
+      "label": "Design Preview",
+      "hint": "See it on a UI"
+    },
+    "palette-export": {
+      "label": "Palette Export",
+      "hint": "Swatch files & code"
+    },
+    "css-generator": {
+      "label": "CSS Generator",
+      "hint": "Export code"
+    },
+    "updates": {
+      "label": "Updates",
+      "hint": "What's new"
+    },
+    "settings": {
+      "label": "Settings",
+      "hint": "Theme & accessibility"
+    },
+    "about": {
+      "label": "About Prizm",
+      "hint": "Who builds Prizm"
+    },
+    "pricing": {
+      "label": "Pricing",
+      "hint": "Free and four plans"
+    }
+  },
+  "admin": {
+    "label": "Administrator Tools",
+    "hint": "Administration"
+  },
+  "landing": {
+    "products": "Products",
+    "products_intro": "Color tools, a design studio and a developer portal.",
+    "resources": "Resources",
+    "resources_intro": "Plans, help and what's new.",
+    "product_names": {
+      "color": "Prizm Color",
+      "design": "Design Studio",
+      "dev": "Developer Portal"
+    },
+    "portal_tools": [
+      {
+        "label": "CSS Generator",
+        "href": "/dev/css-generator"
+      },
+      {
+        "label": "Live IDE",
+        "href": "/dev?tab=ide"
+      },
+      {
+        "label": "Your library",
+        "href": "/dev?tab=library"
+      }
+    ]
+  },
+  "resources": {
+    "credits": {
+      "label": "Credits",
+      "hint": "The code and guides behind Prizm"
+    },
+    "keyboard": {
+      "label": "Keyboard controls",
+      "hint": "Press ? anywhere"
+    }
+  }
+}

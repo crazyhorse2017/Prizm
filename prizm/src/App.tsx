@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { AlertTriangle, Shield } from 'lucide-react';
-import { getStudioPagePath, isDeveloperPortalRoute, NOT_FOUND_PAGE, PrizmProvider, usePrizm } from './context/PrizmContext.tsx';
+import { getStudioPagePath, isDeveloperPortalRoute, NOT_FOUND_PAGE, PrizmProvider, STUDIO_PATH_TO_PAGE, usePrizm } from './context/PrizmContext.tsx';
 import ProjectFileHandler from './components/ProjectFileHandler.tsx';
 import { Topbar } from './components/Topbar.tsx';
 import { AnnouncementBanner } from './components/AnnouncementBanner.tsx';
@@ -339,6 +339,38 @@ const PAGE_TITLES: Record<string, string> = {
   'not-found': 'Page Not Found',
 };
 
+/**
+ * Links to site pages inside CMS text (rendered by components/content/Markdown.tsx with
+ * data-internal-link) open in the app instead of reloading it. Unknown paths load normally.
+ */
+function useInternalLinkRouting(navigate: (page: string) => void) {
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = (e.target as Element | null)?.closest?.('a[data-internal-link]');
+      if (!(link instanceof HTMLAnchorElement) || link.origin !== window.location.origin) return;
+      const page = STUDIO_PATH_TO_PAGE[link.pathname.replace(/\/+$/, '') || '/'];
+      if (!page) return;
+      e.preventDefault();
+      navigate(page);
+      if (link.hash) {
+        window.history.replaceState(window.history.state, '', `${link.pathname}${link.hash}`);
+        // The page may still be loading its code: wait for the section (up to about 2 s), then go to it.
+        const id = decodeURIComponent(link.hash.slice(1));
+        let tries = 0;
+        const reveal = () => {
+          const target = document.getElementById(id);
+          if (target) target.scrollIntoView();
+          else if (++tries < 40) window.setTimeout(reveal, 50);
+        };
+        window.setTimeout(reveal, 50);
+      }
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [navigate]);
+}
+
 function AppShell() {
   const {
     currentPage,
@@ -353,6 +385,7 @@ function AppShell() {
   } = usePrizm();
 
   usePrefetchPagesWhenIdle(false);
+  useInternalLinkRouting(navigate);
 
   const canonicalPage = normalizeRouteId(currentPage);
   // Visitors can "Continue Anyway" past an Under Construction page (but never past a Site Freeze).

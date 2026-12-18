@@ -1,0 +1,32 @@
+{
+  "title": "This page doesn’t exist",
+  "message": "Nothing lives at {path}. The link may be mistyped, or the page may have moved.",
+  "home_button": "Go to the home page",
+  "tools_title": "Or open a tool",
+  "tools": [
+    {
+      "page": "palette-maker",
+      "label": "Palette Maker"
+    },
+    {
+      "page": "gradient-generator",
+      "label": "Gradient Generator"
+    },
+    {
+      "page": "contrast",
+      "label": "Contrast Checker"
+    },
+    {
+      "page": "eyedropper",
+      "label": "Image Eyedropper"
+    },
+    {
+      "page": "explorer",
+      "label": "Color Explorer"
+    },
+    {
+      "page": "catalog",
+      "label": "Color Catalog"
+    }
+  ]
+}

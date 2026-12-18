@@ -1,0 +1,67 @@
+{
+  "products": {
+    "color": {
+      "name": "Prizm Color",
+      "job": "Find colors, build palettes and keep the ones you like.",
+      "tools": [
+        "Palette Maker",
+        "Quick Create",
+        "Image Eyedropper",
+        "Color Explorer",
+        "Harmony",
+        "Pairing",
+        "Catalog",
+        "Color of the Day"
+      ],
+      "image": "/product-art/prizm-color.webp",
+      "alt": "Prizm Color: swatches, tint ramps and contrast readouts laid out on a grid",
+      "button": "Open {name}"
+    },
+    "design": {
+      "name": "Design Studio",
+      "job": "Put a palette to work: on photos, in gradients, on a real layout, at a readable contrast.",
+      "tools": [
+        "Photo Editor",
+        "Gradient Generator",
+        "Contrast Checker",
+        "Design Preview"
+      ],
+      "image": "/product-art/design-studio.webp",
+      "alt": "Design Studio: green and teal layout blocks on a grid, marked with contrast ratios",
+      "button": "Open {name}"
+    },
+    "developer": {
+      "name": "Developer Portal",
+      "job": "Turn colors into code, and find components and templates ready to drop in.",
+      "tools": [
+        "CSS Generator",
+        "Code editor",
+        "Marketplace"
+      ],
+      "image": "/product-art/developer-portal.webp",
+      "alt": "Developer Portal: a palette as color blocks beside a CSS variable and token panels",
+      "button": "Open {name}"
+    }
+  },
+  "account": {
+    "title": "One account for all three",
+    "body": "Palettes and colors you save in Prizm Color open in Design Studio, and the same sign-in works in the Developer Portal.",
+    "signed_in_link": "Your saved palettes",
+    "signed_out_link": "Create a free account",
+    "sign_up_prompt": "Create a free Prizm account to save palettes and colors."
+  },
+  "plans": {
+    "title": "Free to start",
+    "compare_link": "Compare plans",
+    "free_name": "Free",
+    "single_name": "Color, Design or Developer",
+    "full_name": "Full",
+    "from": "from ",
+    "per_month": "/mo",
+    "limits": "{palettes} saved palettes, {credits} Prizm AI credits a day"
+  },
+  "close": {
+    "title": "Start with one color",
+    "button": "Open Prizm Color"
+  }
+}
