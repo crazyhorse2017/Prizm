@@ -157,7 +157,7 @@ export function FloatingAiChat() {
         {unread && !open ? (
           <span
             aria-hidden="true"
-            className="absolute -top-2 -right-2 w-5 h-5 rounded-full inline-flex items-center justify-center bg-[var(--color-mark)] text-[var(--color-mark-ink)] text-xs font-semibold leading-none tabular-nums"
+            className="absolute -top-1.5 -right-1.5 prizm-notif-badge"
           >
             1
           </span>

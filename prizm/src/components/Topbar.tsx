@@ -499,7 +499,7 @@ export function Topbar() {
         ) : null}
         {messages ? (
           <span
-            className="px-1.5 py-0.5 text-xs font-semibold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+            className="prizm-notif-badge prizm-notif-badge--inline"
             aria-label={`${totalDmAlerts} unread message or request${totalDmAlerts === 1 ? '' : 's'}`}
           >
             {countLabel(totalDmAlerts)}
@@ -507,7 +507,7 @@ export function Topbar() {
         ) : null}
         {friends ? (
           <span
-            className="px-1.5 py-0.5 text-xs font-semibold leading-none bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+            className="prizm-notif-badge prizm-notif-badge--inline"
             aria-label={`${incomingFriendRequestsCount} pending friend request${incomingFriendRequestsCount === 1 ? '' : 's'}`}
           >
             {countLabel(incomingFriendRequestsCount)}
@@ -1077,7 +1077,7 @@ export function Topbar() {
               {totalDmAlerts > 0 ? (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold leading-4 text-center tabular-nums border border-[var(--surface)]"
+                  className="absolute top-0.5 right-0.5 prizm-notif-badge"
                 >
                   {countLabel(totalDmAlerts)}
                 </span>
@@ -1126,7 +1126,7 @@ export function Topbar() {
               {communityAlerts > 0 ? (
                 <span
                   aria-label={`${communityAlerts} new`}
-                  className="absolute -top-1 -right-1 min-w-4 h-4 px-1 text-[10px] font-semibold leading-4 text-center bg-[var(--accent)] text-[var(--accent-contrast)] tabular-nums"
+                  className="absolute top-0 right-0 prizm-notif-badge"
                 >
                   {countLabel(communityAlerts)}
                 </span>

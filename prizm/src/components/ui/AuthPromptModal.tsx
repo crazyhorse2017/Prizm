@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, Lock, UserPlus, X } from 'lucide-react';
 import { usePrizm } from '../../context/PrizmContext.tsx';
 import { apiClient } from '../../utils/apiClient.ts';
 import {
@@ -31,16 +31,23 @@ export function AuthPromptModal() {
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
-  const [forgotStep, setForgotStep] = useState<'request' | 'reset'>('request');
+  const [forgotStep, setForgotStep] = useState<'request' | 'verify' | 'reset'>('request');
   const [forgotIdentifier, setForgotIdentifier] = useState<string>('');
   const [resetCode, setResetCode] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState<string>('');
   const [showNewPassword, setShowNewPassword] = useState<boolean>(false);
+  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState<boolean>(false);
+  const [verifyingCode, setVerifyingCode] = useState<boolean>(false);
   const [simulatedResetCode, setSimulatedResetCode] = useState<string>('');
   const [resetInfo, setResetInfo] = useState<string>('');
   const [resendCooldown, setResendCooldown] = useState<number>(0);
 
+  const verifySeqRef = useRef<number>(0);
+  const lastVerifiedAttemptRef = useRef<string>('');
+
   const [error, setError] = useState<string>('');
+  const [forcedResetIdentifier, setForcedResetIdentifier] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   // Turnstile bot check on sign-up (only when the owner has switched it on; see TurnstileWidget).
   const [turnstileToken, setTurnstileToken] = useState<string>('');
@@ -59,11 +66,17 @@ export function AuthPromptModal() {
     setForgotIdentifier('');
     setResetCode('');
     setNewPassword('');
+    setConfirmNewPassword('');
     setShowNewPassword(false);
+    setShowConfirmNewPassword(false);
+    setVerifyingCode(false);
+    verifySeqRef.current += 1;
+    lastVerifiedAttemptRef.current = '';
     setSimulatedResetCode('');
     setResetInfo('');
     setResendCooldown(0);
     setError('');
+    setForcedResetIdentifier('');
     setSubmitting(false);
     setTurnstileToken('');
     if (nextMode) {
@@ -172,12 +185,16 @@ export function AuthPromptModal() {
     setSubmitting(true);
     try {
       if (mode === 'login') {
+        setForcedResetIdentifier('');
         const res = await apiClient.login({ identifier: identifier.trim(), password });
         if (!res.ok) {
           if (res.data?.suspendedAccount?.suspended) {
             setSuspendedLock(res.data.suspendedAccount);
             close();
             return;
+          }
+          if (res.data?.code === 'PASSWORD_RESET_REQUIRED') {
+            setForcedResetIdentifier(String(res.data?.identifier || identifier.trim()));
           }
           setError(res.data?.error || 'Could not sign in.');
           return;
@@ -226,7 +243,15 @@ export function AuthPromptModal() {
         setError(res.data?.error || 'Could not send reset code.');
         return;
       }
-      setForgotStep('reset');
+      setForgotStep('verify');
+      setResetCode('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setShowNewPassword(false);
+      setShowConfirmNewPassword(false);
+      setVerifyingCode(false);
+      verifySeqRef.current += 1;
+      lastVerifiedAttemptRef.current = '';
       setResendCooldown(Number(res.data?.cooldownSeconds || 60));
       setSimulatedResetCode(res.data?.simulatedCode ? String(res.data.simulatedCode) : '');
       if (res.data?.maskedEmail) {
@@ -243,21 +268,81 @@ export function AuthPromptModal() {
     }
   };
 
+  const verifyResetCode = async (rawCode: string, force = false) => {
+    const cleanCode = rawCode.replace(/\D/g, '').slice(0, 6);
+    if (!/^\d{6}$/.test(cleanCode)) {
+      if (force) {
+        setError('Enter the 6-digit password reset code.');
+      }
+      return;
+    }
+    if (!backendStatus.d1Bound) return;
+    if (!force && lastVerifiedAttemptRef.current === cleanCode) return;
+
+    lastVerifiedAttemptRef.current = cleanCode;
+    const seq = ++verifySeqRef.current;
+    setError('');
+    setVerifyingCode(true);
+    try {
+      const res = await apiClient.verifyResetCode({
+        email: forgotIdentifier.trim(),
+        code: cleanCode,
+      });
+      if (verifySeqRef.current !== seq) return;
+      if (!res.ok) {
+        setError(res.data?.error || 'Invalid or expired password reset code.');
+        return;
+      }
+      setForgotStep('reset');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setShowNewPassword(false);
+      setShowConfirmNewPassword(false);
+      setError('');
+    } finally {
+      if (verifySeqRef.current === seq) {
+        setVerifyingCode(false);
+      }
+    }
+  };
+
+  const handleResetCodeChange = (rawValue: string) => {
+    const cleaned = rawValue.replace(/\D/g, '').slice(0, 6);
+    setResetCode(cleaned);
+    if (cleaned.length < 6) {
+      verifySeqRef.current += 1;
+      setVerifyingCode(false);
+      lastVerifiedAttemptRef.current = '';
+      if (error) setError('');
+      return;
+    }
+    void verifyResetCode(cleaned);
+  };
+
   const handleForgotSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (forgotStep === 'request') {
       await requestResetCode();
       return;
     }
+    if (forgotStep === 'verify') {
+      await verifyResetCode(resetCode, true);
+      return;
+    }
 
     setError('');
     const cleanCode = resetCode.trim();
     if (!/^\d{6}$/.test(cleanCode)) {
+      setForgotStep('verify');
       setError('Enter the 6-digit password reset code.');
       return;
     }
     if (newPassword.length < 6) {
       setError('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setError('Passwords do not match.');
       return;
     }
 
@@ -269,7 +354,12 @@ export function AuthPromptModal() {
         newPassword,
       });
       if (!res.ok) {
-        setError(res.data?.error || 'Could not reset password.');
+        const msg = res.data?.error || 'Could not reset password.';
+        if (/code|expired|attempts/i.test(msg)) {
+          setForgotStep('verify');
+          lastVerifiedAttemptRef.current = '';
+        }
+        setError(msg);
         return;
       }
       showToast(res.data?.message || 'Password updated. You can now sign in.', 'success');
@@ -290,7 +380,9 @@ export function AuthPromptModal() {
     mode === 'forgot'
       ? forgotStep === 'request'
         ? 'Enter your email or @username to receive a 6-digit recovery code.'
-        : 'Enter your 6-digit code and choose a new studio password.'
+        : forgotStep === 'verify'
+        ? 'Paste or enter your 6-digit recovery code to continue.'
+        : 'Choose and confirm your new studio password.'
       : authModal.reason || 'Save colors, sync palettes, and share on the Community Feed.';
 
   return (
@@ -390,7 +482,7 @@ export function AuthPromptModal() {
                       : 'Send Reset Code'}
                   </button>
                 </>
-              ) : (
+              ) : forgotStep === 'verify' ? (
                 <>
                   {resetInfo && (
                     <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -406,7 +498,7 @@ export function AuthPromptModal() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setResetCode(simulatedResetCode)}
+                        onClick={() => handleResetCodeChange(simulatedResetCode)}
                         className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium shrink-0 cursor-pointer hover:opacity-90 min-h-10"
                       >
                         Fill code
@@ -415,29 +507,84 @@ export function AuthPromptModal() {
                   )}
 
                   <input
-            aria-label="6-digit recovery code"
+                    aria-label="6-digit recovery code"
                     type="text"
                     inputMode="numeric"
-                    autoComplete="off"
-                    maxLength={6}
+                    autoComplete="one-time-code"
                     value={resetCode}
-                    onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onChange={(e) => handleResetCodeChange(e.target.value)}
                     placeholder="6-digit recovery code"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono text-[var(--text)] placeholder:text-[var(--text-secondary)] placeholder:tracking-normal placeholder:font-sans focus:border-[var(--accent)] focus:outline-none"
                     required
+                    autoFocus
                   />
+
+                  <div className="flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotStep('request');
+                        setForgotIdentifier('');
+                        setResetCode('');
+                        setNewPassword('');
+                        setConfirmNewPassword('');
+                        setSimulatedResetCode('');
+                        setResetInfo('');
+                        setShowNewPassword(false);
+                        setShowConfirmNewPassword(false);
+                        setVerifyingCode(false);
+                        verifySeqRef.current += 1;
+                        lastVerifiedAttemptRef.current = '';
+                        setError('');
+                        setOpenGeneration((prev) => prev + 1);
+                      }}
+                      className="text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    >
+                      Change email / @username
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting || verifyingCode || resendCooldown > 0}
+                      onClick={requestResetCode}
+                      className="text-[var(--accent)] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
+                    >
+                      {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
+                    </button>
+                  </div>
+
+                  {error && <div className="text-xs text-[var(--danger)]">{error}</div>}
+
+                  <button
+                    type="submit"
+                    disabled={submitting || verifyingCode || resetCode.length < 6 || !backendStatus.d1Bound}
+                    className="w-full py-2.5 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer min-h-10"
+                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
+                  >
+                    {verifyingCode ? 'Verifying code...' : 'Verify code'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text)] leading-relaxed flex items-center gap-2">
+                    <CheckCircle2 size={15} className="text-[var(--status-success)] shrink-0" aria-hidden="true" />
+                    <span>Recovery code verified. Enter your new password below.</span>
+                  </div>
 
                   <div className="relative">
                     <input
-            aria-label="New Password"
+                      aria-label="New password"
                       type={showNewPassword ? 'text' : 'password'}
                       autoComplete="new-password"
                       value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="New Password (min 6 characters)"
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (error) setError('');
+                      }}
+                      placeholder="New password (min 6 characters)"
                       minLength={6}
                       className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
                       required
+                      autoFocus
                     />
                     <button
                       type="button"
@@ -450,6 +597,36 @@ export function AuthPromptModal() {
                     </button>
                   </div>
 
+                  <div className="relative">
+                    <input
+                      aria-label="Confirm new password"
+                      type={showConfirmNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirmNewPassword}
+                      onChange={(e) => {
+                        setConfirmNewPassword(e.target.value);
+                        if (error) setError('');
+                      }}
+                      placeholder="Confirm new password"
+                      minLength={6}
+                      className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmNewPassword((prev) => !prev)}
+                      aria-label={showConfirmNewPassword ? 'Hide confirm new password' : 'Show confirm new password'}
+                      aria-pressed={showConfirmNewPassword}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                    >
+                      {showConfirmNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+
+                  {confirmNewPassword.length > 0 && newPassword !== confirmNewPassword && !error && (
+                    <div className="text-xs text-[var(--danger)]">Passwords do not match.</div>
+                  )}
+
                   <div className="flex items-center justify-between text-xs">
                     <button
                       type="button"
@@ -458,9 +635,14 @@ export function AuthPromptModal() {
                         setForgotIdentifier('');
                         setResetCode('');
                         setNewPassword('');
+                        setConfirmNewPassword('');
                         setSimulatedResetCode('');
                         setResetInfo('');
                         setShowNewPassword(false);
+                        setShowConfirmNewPassword(false);
+                        setVerifyingCode(false);
+                        verifySeqRef.current += 1;
+                        lastVerifiedAttemptRef.current = '';
                         setError('');
                         setOpenGeneration((prev) => prev + 1);
                       }}
@@ -468,21 +650,18 @@ export function AuthPromptModal() {
                     >
                       Change email / @username
                     </button>
-                    <button
-                      type="button"
-                      disabled={submitting || resendCooldown > 0}
-                      onClick={requestResetCode}
-                      className="text-[var(--accent)] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
-                    >
-                      {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
-                    </button>
                   </div>
 
                   {error && <div className="text-xs text-[var(--danger)]">{error}</div>}
 
                   <button
                     type="submit"
-                    disabled={submitting || !backendStatus.d1Bound}
+                    disabled={
+                      submitting ||
+                      !backendStatus.d1Bound ||
+                      newPassword.length < 6 ||
+                      confirmNewPassword !== newPassword
+                    }
                     className="w-full py-2.5 rounded-xl text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer min-h-10"
                     style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
                   >
@@ -618,6 +797,20 @@ export function AuthPromptModal() {
               )}
 
               {error && <div className="text-xs text-[var(--danger)]">{error}</div>}
+
+              {mode === 'login' && forcedResetIdentifier && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prefill = forcedResetIdentifier;
+                    switchMode('forgot');
+                    setForgotIdentifier(prefill);
+                  }}
+                  className="w-full py-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-xs font-medium text-[var(--accent)] hover:opacity-90 cursor-pointer min-h-10"
+                >
+                  Reset password now
+                </button>
+              )}
 
               <button
                 type="submit"

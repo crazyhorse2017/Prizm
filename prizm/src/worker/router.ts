@@ -7,6 +7,7 @@ import type {
   FriendRequestRecord,
   PostComment,
   PostStyleConfig,
+  SupportSessionInfo,
   UserAssignedBadge,
   EncryptedE2eeBackup,
 } from '../types/prizm.ts';
@@ -79,7 +80,9 @@ import {
 import {
   hashPassword,
   makeSessionCookieHeader,
+  makeSupportSessionCookieHeader,
   parseSessionCookie,
+  parseSupportSessionCookie,
   randomHex,
   sha256Hex,
   verifyPassword,
@@ -97,6 +100,7 @@ import {
   getSiteControls,
   handleAdminRequest,
   listActivePublicAnnouncements,
+  recordAuditLog,
 } from './admin.ts';
 import { LIVE_SHEET_EXPORT_PATH, handleLiveSheetExport } from './dataExport.ts';
 import { autoRefundRefusalMessage, decideAutoRefund, invoicePaymentRef } from './refunds.ts';
@@ -185,6 +189,9 @@ function stripInternalPreferences(prefs: Record<string, any>): Record<string, an
     _passwordReset: _internalPasswordReset,
     _passwordChange: _internalPasswordChange,
     _loginGuard: _internalLoginGuard,
+    _adminStepUp: _internalAdminStepUp,
+    _supportSession: _internalSupportSession,
+    _forcePasswordReset: _internalForcePasswordReset,
     ...publicPrefs
   } = prefs || {};
   return publicPrefs;
@@ -927,10 +934,20 @@ function mapFriendRequestRow(
 async function resolveSessionState(
   request: Request,
   env: Env
-): Promise<{ user: any; suspendedUser: any }> {
-  if (!env?.DB) return { user: null, suspendedUser: null };
+): Promise<{
+  user: any;
+  realUser: any;
+  supportSession: SupportSessionInfo | null;
+  supportSessionEnded: boolean;
+  suspendedUser: any;
+}> {
+  if (!env?.DB) {
+    return { user: null, realUser: null, supportSession: null, supportSessionEnded: false, suspendedUser: null };
+  }
   const token = parseSessionCookie(request);
-  if (!token) return { user: null, suspendedUser: null };
+  if (!token) {
+    return { user: null, realUser: null, supportSession: null, supportSessionEnded: false, suspendedUser: null };
+  }
   const tokenHash = await sha256Hex(token + (env.SESSION_SECRET || ''));
   const nowIso = getNowIso(env);
   const row = await env.DB.prepare(
@@ -944,9 +961,118 @@ async function resolveSessionState(
     } catch {
       // ignore
     }
-    return { user: null, suspendedUser: row };
+    return { user: null, realUser: null, supportSession: null, supportSessionEnded: false, suspendedUser: row };
   }
-  return { user: row || null, suspendedUser: null };
+  if (!row) {
+    return { user: null, realUser: null, supportSession: null, supportSessionEnded: false, suspendedUser: null };
+  }
+
+  // If a forced password reset is active on this account, invalidate its session immediately.
+  const actorPrefs = readRawPreferences(row);
+  if (actorPrefs._forcePasswordReset) {
+    try {
+      await env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(row.id).run();
+    } catch {
+      // ignore
+    }
+    return { user: null, realUser: null, supportSession: null, supportSessionEnded: false, suspendedUser: null };
+  }
+
+  // Optional audited support session ("View as @user"): strictly Owner/Co-Owner/Admin only,
+  // verified on every request against the target user's live active session.
+  const rawSupportToken = parseSupportSessionCookie(request);
+  if (!rawSupportToken) {
+    return { user: row, realUser: row, supportSession: null, supportSessionEnded: false, suspendedUser: null };
+  }
+
+  const clearStoredSupport = async (reason: string, targetId?: string | null, targetUsername?: string | null) => {
+    try {
+      if (actorPrefs._supportSession) {
+        delete actorPrefs._supportSession;
+        await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+          .bind(JSON.stringify(actorPrefs), row.id)
+          .run();
+        if (targetId) {
+          await recordAuditLog(
+            env.DB,
+            row,
+            'user.support_session.end',
+            'user',
+            targetId,
+            { username: targetUsername || '', reason },
+            nowIso
+          );
+        }
+      }
+    } catch {
+      // ignore cleanup failure
+    }
+  };
+
+  const storedSupport = actorPrefs._supportSession;
+  if (!storedSupport || !storedSupport.tokenHash || !storedSupport.targetUserId || !storedSupport.expiresAt) {
+    return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
+  }
+
+  const nowMs = Date.parse(nowIso) || Date.now();
+  const actorAccess = await getAdminAccessForUser(env.DB, row, nowIso);
+  const canUseSupport =
+    actorAccess?.role === 'owner' || actorAccess?.role === 'co_owner' || actorAccess?.role === 'admin';
+  const expectedSupportHash = await sha256Hex(`support:${rawSupportToken}${env.SESSION_SECRET || ''}`);
+
+  if (
+    !canUseSupport ||
+    expectedSupportHash !== storedSupport.tokenHash ||
+    nowMs > Date.parse(storedSupport.expiresAt)
+  ) {
+    await clearStoredSupport('expired_or_invalid', storedSupport.targetUserId, storedSupport.targetUsername);
+    return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
+  }
+
+  const targetRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`)
+    .bind(storedSupport.targetUserId)
+    .first();
+  if (!targetRow || targetRow.suspended_at) {
+    await clearStoredSupport('target_unavailable', storedSupport.targetUserId, storedSupport.targetUsername);
+    return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
+  }
+
+  const targetPrefs = readRawPreferences(targetRow);
+  if (targetPrefs._forcePasswordReset) {
+    await clearStoredSupport('target_password_reset_forced', targetRow.id, targetRow.username);
+    return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
+  }
+
+  // Enforce active-session requirement on every request: if the target user signs out or
+  // their session expires/is revoked, support access terminates immediately.
+  const activeTargetSess = await env.DB.prepare(
+    `SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = ? AND expires_at > ?`
+  )
+    .bind(targetRow.id, nowIso)
+    .first();
+  if (Number(activeTargetSess?.cnt || 0) <= 0) {
+    await clearStoredSupport('target_session_inactive', targetRow.id, targetRow.username);
+    return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
+  }
+
+  return {
+    user: targetRow,
+    realUser: row,
+    supportSession: {
+      active: true,
+      adminUserId: row.id,
+      adminUsername: row.username,
+      adminDisplayName: row.display_name || row.username,
+      targetUserId: targetRow.id,
+      targetUsername: targetRow.username,
+      targetDisplayName: targetRow.display_name || targetRow.username,
+      startedAt: storedSupport.startedAt,
+      expiresAt: storedSupport.expiresAt,
+      reason: storedSupport.reason || '',
+    },
+    supportSessionEnded: false,
+    suspendedUser: null,
+  };
 }
 
 async function createUserSession(userId: string, env: Env, url: string): Promise<string> {
@@ -1372,10 +1498,12 @@ const AUTH_RATE_LIMITED_PATHS = new Set([
   '/api/auth/login',
   '/api/auth/register',
   '/api/auth/forgot-password',
+  '/api/auth/verify-reset-code',
   '/api/auth/reset-password',
   '/api/auth/request-code',
   '/api/auth/verify-code',
   '/api/auth/change-password',
+  '/api/admin/step-up/request',
 ]);
 
 /**
@@ -1499,7 +1627,13 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   }
 
   // Pre-load session user if available so AI endpoints & guest fallbacks can meter accurately
-  const { user: currentUser, suspendedUser: suspendedSessionUser } = await resolveSessionState(request, env);
+  const {
+    user: currentUser,
+    realUser,
+    supportSession,
+    supportSessionEnded,
+    suspendedUser: suspendedSessionUser,
+  } = await resolveSessionState(request, env);
   const nowIso = getNowIso(env);
 
   let siteStatus = DEFAULT_SITE_CONTROLS;
@@ -1523,7 +1657,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const isExemptFromFreeze =
       path === '/api/auth/login' ||
       path === '/api/auth/logout' ||
+      path === '/api/auth/exit-support-session' ||
       path === '/api/auth/forgot-password' ||
+      path === '/api/auth/verify-reset-code' ||
       path === '/api/auth/reset-password' ||
       path === '/api/billing/webhook';
 
@@ -1555,7 +1691,26 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
 
   // Admin Engine Delegation
   if (path === '/api/admin' || path.startsWith('/api/admin/')) {
-    return handleAdminRequest(request, path, method, env, currentUser, nowIso);
+    if (supportSession) {
+      return json(
+        {
+          ok: false,
+          code: 'SUPPORT_SESSION_ACTIVE',
+          error: 'Exit the active support session before accessing Administrator Tools.',
+        },
+        403
+      );
+    }
+    return handleAdminRequest(
+      request,
+      path,
+      method,
+      env,
+      currentUser,
+      nowIso,
+      (toEmail, recipientName, subject, textContent, htmlContent, failureContext) =>
+        sendTransactionalEmail(toEmail, recipientName, subject, textContent, htmlContent, env, failureContext)
+    );
   }
 
   // Developer Portal Engine Delegation
@@ -2632,7 +2787,54 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       });
     }
     const bundle = await loadUserBundle(currentUser, env);
-    return json({ ok: true, authenticated: true, ...bundle });
+    const headers: Record<string, string> = {};
+    if (supportSessionEnded) {
+      headers['Set-Cookie'] = makeSupportSessionCookieHeader('', request.url, true);
+    }
+    return json(
+      {
+        ok: true,
+        authenticated: true,
+        ...bundle,
+        supportSession: supportSession || null,
+        ...(supportSessionEnded ? { supportSessionEnded: true } : {}),
+      },
+      200,
+      headers
+    );
+  }
+
+  if (path === '/api/auth/exit-support-session' && method === 'POST') {
+    const clearCookie = makeSupportSessionCookieHeader('', request.url, true);
+    if (!realUser) {
+      return json({ ok: true, supportSession: null }, 200, { 'Set-Cookie': clearCookie });
+    }
+    const actorPrefs = readRawPreferences(realUser);
+    const prevSupport = actorPrefs._supportSession;
+    if (prevSupport) {
+      delete actorPrefs._supportSession;
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(actorPrefs), realUser.id)
+        .run();
+      await recordAuditLog(
+        env.DB,
+        realUser,
+        'user.support_session.end',
+        'user',
+        prevSupport.targetUserId || realUser.id,
+        { username: prevSupport.targetUsername || '', reason: 'exited_by_admin' },
+        nowIso
+      );
+    }
+    const freshAdminRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`)
+      .bind(realUser.id)
+      .first();
+    const bundle = await loadUserBundle(freshAdminRow || realUser, env);
+    return json(
+      { ok: true, authenticated: true, ...bundle, supportSession: null },
+      200,
+      { 'Set-Cookie': clearCookie }
+    );
   }
 
   if (path === '/api/auth/register' && method === 'POST') {
@@ -2914,6 +3116,21 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       userRow.preferences_json = JSON.stringify(loginPrefs);
     }
 
+    // If an administrator forced a password reset on this account, block sign-in with the
+    // old password and require completing the email recovery code reset flow.
+    if (loginPrefs._forcePasswordReset) {
+      return json(
+        {
+          ok: false,
+          code: 'PASSWORD_RESET_REQUIRED',
+          error:
+            'Your current password has been disabled by an administrator. Reset your password using "Forgot password?" to sign in.',
+          identifier: userRow.email || userRow.username,
+        },
+        403
+      );
+    }
+
     if (siteStatus.siteFrozen) {
       const loginAdminAccess = await getAdminAccessForUser(env.DB, userRow, nowIso);
       if (!loginAdminAccess) {
@@ -2971,7 +3188,19 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       const tokenHash = await sha256Hex(token + (env.SESSION_SECRET || ''));
       await env.DB.prepare(`DELETE FROM sessions WHERE token_hash = ?`).bind(tokenHash).run();
     }
-    return json({ ok: true }, 200, { 'Set-Cookie': makeSessionCookieHeader('', request.url, true) });
+    if (realUser) {
+      const actorPrefs = readRawPreferences(realUser);
+      if (actorPrefs._supportSession) {
+        delete actorPrefs._supportSession;
+        await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+          .bind(JSON.stringify(actorPrefs), realUser.id)
+          .run();
+      }
+    }
+    const headers = new Headers();
+    headers.append('Set-Cookie', makeSessionCookieHeader('', request.url, true));
+    headers.append('Set-Cookie', makeSupportSessionCookieHeader('', request.url, true));
+    return Response.json({ ok: true }, { status: 200, headers });
   }
 
   if (path === '/api/auth/forgot-password' && method === 'POST') {
@@ -3119,6 +3348,126 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     );
   }
 
+  const verifyPasswordResetCode = async (
+    lookup: string,
+    code: string
+  ): Promise<{ ok: true; userRow: any; rawPrefs: Record<string, any> } | { ok: false; response: Response }> => {
+    if (!lookup) {
+      return { ok: false, response: json({ ok: false, error: 'Enter your @username or email address.' }, 400) };
+    }
+    if (!/^\d{6}$/.test(code)) {
+      return { ok: false, response: json({ ok: false, error: 'Enter the 6-digit password reset code.' }, 400) };
+    }
+
+    let userRow: any = null;
+    if (lookup.includes('@')) {
+      userRow = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1`)
+        .bind(lookup.toLowerCase())
+        .first();
+    }
+    if (!userRow) {
+      userRow = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1`)
+        .bind(lookup.toLowerCase())
+        .first();
+    }
+
+    if (!userRow) {
+      return { ok: false, response: json({ ok: false, error: 'Invalid or expired password reset code.' }, 400) };
+    }
+
+    if (siteStatus.siteFrozen) {
+      const targetAdminAccess = await getAdminAccessForUser(env.DB, userRow, nowIso);
+      if (!targetAdminAccess) {
+        return {
+          ok: false,
+          response: json({ ok: false, code: 'SITE_FROZEN', error: siteStatus.freezeMessage }, 503),
+        };
+      }
+    }
+
+    if (userRow.suspended_at) {
+      return {
+        ok: false,
+        response: json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This account has been suspended.' }, 403),
+      };
+    }
+
+    const rawPrefs = readRawPreferences(userRow);
+    const resetState = rawPrefs._passwordReset;
+    if (!resetState || !resetState.codeHash || !resetState.expiresAt) {
+      return { ok: false, response: json({ ok: false, error: 'Invalid or expired password reset code.' }, 400) };
+    }
+
+    const nowMs = Date.parse(nowIso) || Date.now();
+    if (nowMs > Date.parse(resetState.expiresAt)) {
+      resetState.codeHash = null;
+      resetState.expiresAt = null;
+      rawPrefs._passwordReset = resetState;
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(rawPrefs), userRow.id)
+        .run();
+      return {
+        ok: false,
+        response: json({ ok: false, error: 'Password reset code has expired. Please request a new one.' }, 400),
+      };
+    }
+
+    const candidateHash = await sha256Hex('reset:' + code + (env.SESSION_SECRET || ''));
+    if (candidateHash !== resetState.codeHash) {
+      const attempts = Number(resetState.attempts || 0) + 1;
+      resetState.attempts = attempts;
+      if (attempts >= 5) {
+        resetState.codeHash = null;
+        resetState.expiresAt = null;
+        rawPrefs._passwordReset = resetState;
+        await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+          .bind(JSON.stringify(rawPrefs), userRow.id)
+          .run();
+        return {
+          ok: false,
+          response: json(
+            {
+              ok: false,
+              code: 'TOO_MANY_ATTEMPTS',
+              error: 'Too many incorrect attempts. Please request a new reset code.',
+            },
+            429
+          ),
+        };
+      }
+      rawPrefs._passwordReset = resetState;
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(rawPrefs), userRow.id)
+        .run();
+      const remaining = 5 - attempts;
+      return {
+        ok: false,
+        response: json(
+          {
+            ok: false,
+            error: `Invalid reset code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+          },
+          400
+        ),
+      };
+    }
+
+    return { ok: true, userRow, rawPrefs };
+  };
+
+  if (path === '/api/auth/verify-reset-code' && method === 'POST') {
+    const body = await parseJson(request);
+    const lookup = String(body?.email || body?.identifier || '').trim().replace(/^@/, '');
+    const code = String(body?.code || '').trim();
+
+    const verified = await verifyPasswordResetCode(lookup, code);
+    if (!verified.ok) {
+      return verified.response;
+    }
+
+    return json({ ok: true, verified: true }, 200);
+  }
+
   if (path === '/api/auth/reset-password' && method === 'POST') {
     const body = await parseJson(request);
     const lookup = String(body?.email || body?.identifier || '').trim().replace(/^@/, '');
@@ -3135,88 +3484,17 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       return json({ ok: false, error: 'New password must be at least 6 characters.' }, 400);
     }
 
-    let userRow: any = null;
-    if (lookup.includes('@')) {
-      userRow = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1`)
-        .bind(lookup.toLowerCase())
-        .first();
-    }
-    if (!userRow) {
-      userRow = await env.DB.prepare(`SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1`)
-        .bind(lookup.toLowerCase())
-        .first();
+    const verified = await verifyPasswordResetCode(lookup, code);
+    if (!verified.ok) {
+      return verified.response;
     }
 
-    if (!userRow) {
-      return json({ ok: false, error: 'Invalid or expired password reset code.' }, 400);
-    }
-
-    if (siteStatus.siteFrozen) {
-      const targetAdminAccess = await getAdminAccessForUser(env.DB, userRow, nowIso);
-      if (!targetAdminAccess) {
-        return json({ ok: false, code: 'SITE_FROZEN', error: siteStatus.freezeMessage }, 503);
-      }
-    }
-
-    if (userRow.suspended_at) {
-      return json({ ok: false, code: 'ACCOUNT_SUSPENDED', error: 'This account has been suspended.' }, 403);
-    }
-
-    const rawPrefs = readRawPreferences(userRow);
-    const resetState = rawPrefs._passwordReset;
-    if (!resetState || !resetState.codeHash || !resetState.expiresAt) {
-      return json({ ok: false, error: 'Invalid or expired password reset code.' }, 400);
-    }
-
-    const nowMs = Date.parse(nowIso) || Date.now();
-    if (nowMs > Date.parse(resetState.expiresAt)) {
-      resetState.codeHash = null;
-      resetState.expiresAt = null;
-      rawPrefs._passwordReset = resetState;
-      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
-        .bind(JSON.stringify(rawPrefs), userRow.id)
-        .run();
-      return json({ ok: false, error: 'Password reset code has expired. Please request a new one.' }, 400);
-    }
-
-    const candidateHash = await sha256Hex('reset:' + code + (env.SESSION_SECRET || ''));
-    if (candidateHash !== resetState.codeHash) {
-      const attempts = Number(resetState.attempts || 0) + 1;
-      resetState.attempts = attempts;
-      if (attempts >= 5) {
-        resetState.codeHash = null;
-        resetState.expiresAt = null;
-        rawPrefs._passwordReset = resetState;
-        await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
-          .bind(JSON.stringify(rawPrefs), userRow.id)
-          .run();
-        return json(
-          {
-            ok: false,
-            code: 'TOO_MANY_ATTEMPTS',
-            error: 'Too many incorrect attempts. Please request a new reset code.',
-          },
-          429
-        );
-      }
-      rawPrefs._passwordReset = resetState;
-      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
-        .bind(JSON.stringify(rawPrefs), userRow.id)
-        .run();
-      const remaining = 5 - attempts;
-      return json(
-        {
-          ok: false,
-          error: `Invalid reset code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
-        },
-        400
-      );
-    }
-
+    const { userRow, rawPrefs } = verified;
     const { salt, hash } = await hashPassword(newPassword);
     delete rawPrefs._passwordReset;
-    // A successful reset also lifts any sign-in pause from wrong-password guesses.
+    // A successful reset also lifts any sign-in pause from wrong-password guesses and any forced reset block.
     delete rawPrefs._loginGuard;
+    delete rawPrefs._forcePasswordReset;
 
     const parsedPubKey = parseE2eePublicKeyJson(body?.e2eePublicKey);
     const parsedKeyBackup = parseE2eeKeyBackupJson(body?.e2eeKeyBackup);
@@ -3254,6 +3532,16 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
   // Re-wraps the E2EE key backup with the new password when the client supplies it, keeps the
   // current session, and signs out every other session. Passwords are never logged or echoed.
   if (path === '/api/auth/change-password' && method === 'POST') {
+    if (supportSession) {
+      return json(
+        {
+          ok: false,
+          code: 'SUPPORT_SESSION_RESTRICTED',
+          error: 'Password changes are disabled during an administrator support session.',
+        },
+        403
+      );
+    }
     const body = await parseJson(request);
     const currentPassword = String(body?.currentPassword || '');
     const newPassword = String(body?.newPassword || '');

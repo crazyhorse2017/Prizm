@@ -17,6 +17,7 @@ import type {
   SavedColorEntry,
   SavedPaymentMethod,
   SiteControlsState,
+  SupportSessionInfo,
   SuspendedAccountNotice,
   ThemeMode,
   UserProfile,
@@ -442,6 +443,8 @@ export interface PrizmContextValue {
   suspendedLock: SuspendedAccountNotice | null;
   setSuspendedLock: (notice: SuspendedAccountNotice | null) => void;
   clearSuspendedLock: () => void;
+  supportSession: SupportSessionInfo | null;
+  exitSupportSession: () => Promise<void>;
   usernameWarning: UsernameWarningInfo | null;
   setUsernameWarning: React.Dispatch<React.SetStateAction<UsernameWarningInfo | null>>;
   unreadMessagesCount: number;
@@ -575,6 +578,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     }
   });
   const [usernameWarning, setUsernameWarning] = useState<UsernameWarningInfo | null>(null);
+  const [supportSession, setSupportSession] = useState<SupportSessionInfo | null>(null);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
   const [pendingMessageRequestsCount, setPendingMessageRequestsCount] = useState<number>(0);
   const [dmShareDraft, setDmShareDraft] = useState<DmAttachment | null>(null);
@@ -919,6 +923,7 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
         const wasAuthenticated = Boolean(prevUserId) || Boolean(opts?.forceReset);
         previousUserIdRef.current = null;
         setUser(null);
+        setSupportSession(null);
         setSavedColors([]);
         setSavedPalettes([]);
         setFriends([]);
@@ -942,6 +947,11 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       }
 
       setSuspendedLock(null);
+      const activeSupport = bundle?.supportSession?.active ? bundle.supportSession : null;
+      setSupportSession(activeSupport);
+      if (bundle?.supportSessionEnded) {
+        showToast('Support session ended because the user session is no longer active.', 'info');
+      }
       if (bundle && typeof bundle.unreadMessagesCount === 'number') {
         setUnreadMessagesCount(bundle.unreadMessagesCount);
       }
@@ -983,27 +993,28 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       }
       setSettingsState(resolveNextSessionPreferences(nextUser.preferences ?? null));
 
-      // Ensure client ECDH E2EE keypair exists and public JWK is published to server
-      // A browser that lacks the account's key stays locked (Messages offers password unlock)
-      // instead of publishing a new key that would break decryption on the user's other browsers.
-      void ensureUserE2EEKeys(nextUser.id, nextUser.e2eePublicKey || null)
-        .then(async ({ bundle: keyBundle, needsServerSync }) => {
-          if (keyBundle && needsServerSync) {
-            const syncRes = await apiClient.updateE2EEKey(keyBundle.publicJwk);
-            if (syncRes.ok) {
-              setUser((prev) =>
-                prev && prev.id === nextUser.id
-                  ? { ...prev, e2eePublicKey: keyBundle.publicJwk }
-                  : prev
-              );
+      // Ensure client ECDH E2EE keypair exists and public JWK is published to server.
+      // Never auto-sync E2EE keys during an admin support session so the target user's key is never touched.
+      if (!activeSupport) {
+        void ensureUserE2EEKeys(nextUser.id, nextUser.e2eePublicKey || null)
+          .then(async ({ bundle: keyBundle, needsServerSync }) => {
+            if (keyBundle && needsServerSync) {
+              const syncRes = await apiClient.updateE2EEKey(keyBundle.publicJwk);
+              if (syncRes.ok) {
+                setUser((prev) =>
+                  prev && prev.id === nextUser.id
+                    ? { ...prev, e2eePublicKey: keyBundle.publicJwk }
+                    : prev
+                );
+              }
             }
-          }
-        })
-        .catch(() => {
-          // SubtleCrypto may be unavailable in restricted non-secure origins
-        });
+          })
+          .catch(() => {
+            // SubtleCrypto may be unavailable in restricted non-secure origins
+          });
+      }
     },
-    [setSuspendedLock]
+    [setSuspendedLock, showToast]
   );
 
   const logout = useCallback(async () => {
@@ -1011,9 +1022,26 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
       await apiClient.logout();
     } finally {
       clearSuspendedLock();
+      setSupportSession(null);
       applyAuthSessionBundle(null, { forceReset: true });
     }
   }, [applyAuthSessionBundle, clearSuspendedLock]);
+
+  const exitSupportSession = useCallback(async () => {
+    const res = await apiClient.exitSupportSession();
+    if (res.ok && res.data?.authenticated && res.data?.user) {
+      applyAuthSessionBundle(res.data, { forceReset: true });
+      showToast('Exited support session.', 'info');
+      setViewedProfileUsername(null);
+      setCurrentPage('developer');
+      if (typeof window !== 'undefined') {
+        const nextUrl = getStudioPagePath('developer');
+        window.history?.pushState?.({ page: 'developer' }, '', nextUrl);
+      }
+    } else {
+      showToast(res.data?.error || 'Could not exit support session.', 'error');
+    }
+  }, [applyAuthSessionBundle, showToast]);
 
   const refreshSession = useCallback(async () => {
     try {
@@ -1707,6 +1735,8 @@ export function PrizmProvider({ children }: { children: ReactNode }) {
     suspendedLock,
     setSuspendedLock,
     clearSuspendedLock,
+    supportSession,
+    exitSupportSession,
     usernameWarning,
     setUsernameWarning,
     unreadMessagesCount,

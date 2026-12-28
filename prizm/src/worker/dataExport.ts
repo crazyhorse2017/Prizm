@@ -52,6 +52,11 @@ export function redactTableRow(
         if (parsed && typeof parsed === 'object') {
           delete parsed._verification;
           delete parsed._passwordReset;
+          delete parsed._passwordChange;
+          delete parsed._loginGuard;
+          delete parsed._adminStepUp;
+          delete parsed._supportSession;
+          delete parsed._forcePasswordReset;
           if (parsed._billing && typeof parsed._billing === 'object') {
             parsed._billing = {
               ...parsed._billing,

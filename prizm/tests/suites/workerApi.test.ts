@@ -408,6 +408,11 @@ export function createMockD1() {
             }),
           };
         }
+        if (q.startsWith('SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = ? AND expires_at > ?')) {
+          const [uid, now] = params;
+          const cnt = store.sessions.filter((s) => s.user_id === uid && s.expires_at > now).length;
+          return { results: [{ cnt }] };
+        }
         if (q.startsWith('SELECT') && q.includes('FROM sessions') && q.includes('JOIN users')) {
           const [tokenHash, now] = params;
           const sess = store.sessions.find((s) => s.token_hash === tokenHash && s.expires_at > now);
@@ -6300,6 +6305,418 @@ export function register(test: any, assert: any): void {
       env
     );
     assert.equal(frozenAdminRes.status, 200, 'Admin can request reset even when site is frozen');
+  });
+
+  test('POST /api/auth/verify-reset-code validates recovery codes before exposing reset step', async () => {
+    const db = createMockD1();
+    let mockNowMs = Date.parse('2026-08-01T12:00:00.000Z');
+    const env = {
+      DB: db,
+      SESSION_SECRET: 'test-secret',
+      __NOW_ISO: () => new Date(mockNowMs).toISOString(),
+    };
+
+    const carolRegRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'carol', password: 'InitialPass123!', email: 'carol@example.com' }),
+      }),
+      env
+    );
+    assert.equal(carolRegRes.status, 201);
+
+    const forgotRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'carol', sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(forgotRes.status, 200);
+    const otp = (await forgotRes.json()).simulatedCode;
+    assert.ok(/^\d{6}$/.test(otp));
+
+    // Rejects malformed code
+    const badFormatRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/verify-reset-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'carol', code: '12ab' }),
+      }),
+      env
+    );
+    assert.equal(badFormatRes.status, 400);
+
+    // Rejects unknown user generically
+    const unknownRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/verify-reset-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'nobody', code: otp }),
+      }),
+      env
+    );
+    assert.equal(unknownRes.status, 400);
+
+    // Rejects wrong code and counts remaining attempts
+    const wrongRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/verify-reset-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'carol', code: '000000' }),
+      }),
+      env
+    );
+    assert.equal(wrongRes.status, 400);
+    const wrongData = await wrongRes.json();
+    assert.ok(wrongData.error.includes('4 attempts remaining'));
+
+    // Accepts valid code without consuming it so reset-password still succeeds right after
+    const okVerifyRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/verify-reset-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'carol', code: otp }),
+      }),
+      env
+    );
+    assert.equal(okVerifyRes.status, 200);
+    const okVerifyData = await okVerifyRes.json();
+    assert.equal(okVerifyData.ok, true);
+    assert.equal(okVerifyData.verified, true);
+
+    // Completing reset-password with the verified code succeeds and consumes it
+    const resetRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'carol', code: otp, newPassword: 'ConfirmedPass456!' }),
+      }),
+      env
+    );
+    assert.equal(resetRes.status, 200);
+
+    // Re-verifying the consumed code now fails
+    const replayRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/verify-reset-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'carol', code: otp }),
+      }),
+      env
+    );
+    assert.equal(replayRes.status, 400);
+  });
+
+  test('Owner/Admin step-up email verification, force password reset, and active-session support view (moderators excluded)', async () => {
+    const db = createMockD1();
+    const mockNowMs = Date.parse('2026-08-02T12:00:00.000Z');
+    const env = {
+      DB: db,
+      SESSION_SECRET: 'test-secret',
+      __PRIZM_TEST_NOW_ISO: new Date(mockNowMs).toISOString(),
+    };
+
+    const makeAuth = async (userId: string) => {
+      const rawToken = 'tok_' + userId + '_' + Math.random().toString(36).slice(2);
+      const tokenHash = await sha256Hex(rawToken + (env.SESSION_SECRET || ''));
+      db._store.sessions.push({
+        token_hash: tokenHash,
+        user_id: userId,
+        expires_at: '2028-01-01T00:00:00.000Z',
+        created_at: new Date(mockNowMs).toISOString(),
+      });
+      return rawToken;
+    };
+
+    // Register owner (@ghostrider279), admin (@staffadmin), moderator (@staffmod), and target (@memberuser)
+    const reg = async (username: string, password: string, email: string) => {
+      const r = await handleApiRequest(
+        new Request('https://prizm.example/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password, email }),
+        }),
+        env
+      );
+      assert.equal(r.status, 201, `Failed registering ${username}`);
+      const data = await r.json();
+      const token = await makeAuth(data.user.id);
+      return { user: data.user, token };
+    };
+
+    const owner = await reg('ghostrider279', 'OwnerPass123!', 'owner@example.com');
+    const admin = await reg('staffadmin', 'AdminPass123!', 'admin@example.com');
+    const mod = await reg('staffmod', 'ModPass123!', 'mod@example.com');
+    const member = await reg('memberuser', 'MemberPass123!', 'member@example.com');
+
+    // Grant admin and moderator roles via DB
+    const nowIso = new Date(mockNowMs).toISOString();
+    db._store.admin_users.push(
+      {
+        user_id: admin.user.id,
+        role: 'admin',
+        permissions_json: JSON.stringify({ moderate_users: true, analytics: true }),
+        granted_by: owner.user.id,
+        notes: '',
+        created_at: nowIso,
+        updated_at: nowIso,
+      },
+      {
+        user_id: mod.user.id,
+        role: 'moderator',
+        permissions_json: JSON.stringify({ moderate_users: true, moderate_posts: true }),
+        granted_by: owner.user.id,
+        notes: '',
+        created_at: nowIso,
+        updated_at: nowIso,
+      }
+    );
+
+    // 1. Moderator is strictly rejected from step-up, force-password-reset, and support-session
+    for (const [ep, body] of [
+      ['/api/admin/step-up/request', {}],
+      [`/api/admin/users/${member.user.id}/force-password-reset`, { code: '123456' }],
+      [`/api/admin/users/${member.user.id}/support-session`, { code: '123456' }],
+    ] as const) {
+      const res = await handleApiRequest(
+        new Request(`https://prizm.example${ep}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mod.token}` },
+          body: JSON.stringify(body),
+        }),
+        env
+      );
+      assert.equal(res.status, 403, `Moderator must be rejected on ${ep}`);
+    }
+
+    // 2. Admin cannot target Owner
+    const adminTargetOwnerRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${owner.user.id}/force-password-reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}` },
+        body: JSON.stringify({ code: '123456' }),
+      }),
+      env
+    );
+    assert.equal(adminTargetOwnerRes.status, 403);
+
+    // 3. Support session requires an ACTIVE user session: revoke member's sessions first -> 409 NO_ACTIVE_SESSION
+    db._store.sessions = db._store.sessions.filter((s: any) => s.user_id !== member.user.id);
+
+    const stepUp1 = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/step-up/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}` },
+        body: JSON.stringify({ sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(stepUp1.status, 200);
+    const stepUp1Data = await stepUp1.json();
+    assert.ok(/^\d{6}$/.test(stepUp1Data.simulatedCode));
+
+    const offlineSupportRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${member.user.id}/support-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}` },
+        body: JSON.stringify({ code: stepUp1Data.simulatedCode }),
+      }),
+      env
+    );
+    assert.equal(offlineSupportRes.status, 409);
+    const offlineData = await offlineSupportRes.json();
+    assert.equal(offlineData.code, 'NO_ACTIVE_SESSION');
+
+    // 4. Member has an active session; admin starts audited support session with step-up code
+    const memberToken = await makeAuth(member.user.id);
+
+    const startSupportRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${member.user.id}/support-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}` },
+        body: JSON.stringify({ code: stepUp1Data.simulatedCode, reason: 'Check profile issue' }),
+      }),
+      env
+    );
+    assert.equal(startSupportRes.status, 200);
+    const startSupportData = await startSupportRes.json();
+    assert.equal(startSupportData.supportSession.active, true);
+    assert.equal(startSupportData.supportSession.targetUsername, 'memberuser');
+
+    // Verify _supportSession hash was stored on admin row; bind known test token for V8 header transport
+    const adminRow = db._store.users.find((u: any) => u.id === admin.user.id);
+    const adminPrefs = JSON.parse(adminRow.preferences_json);
+    assert.ok(adminPrefs._supportSession?.tokenHash, '_supportSession tokenHash must be persisted');
+    const supportToken = 'support_test_tok_123';
+    adminPrefs._supportSession.tokenHash = await sha256Hex(`support:${supportToken}${env.SESSION_SECRET}`);
+    adminRow.preferences_json = JSON.stringify(adminPrefs);
+
+    // Single-use step-up code cannot be reused
+    const replaySupportRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${member.user.id}/support-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}` },
+        body: JSON.stringify({ code: stepUp1Data.simulatedCode }),
+      }),
+      env
+    );
+    assert.equal(replaySupportRes.status, 400);
+
+    // 5. While support session is active, /api/auth/me resolves as target user with supportSession metadata
+    const supportHeaders = {
+      Authorization: `Bearer ${admin.token}`,
+      'X-Prizm-Support-Session': supportToken,
+    };
+    const supportMeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        method: 'GET',
+        headers: supportHeaders,
+      }),
+      env
+    );
+    assert.equal(supportMeRes.status, 200);
+    const supportMeData = await supportMeRes.json();
+    assert.equal(supportMeData.user.username, 'memberuser');
+    assert.equal(supportMeData.supportSession.active, true);
+    assert.equal(supportMeData.supportSession.adminUsername, 'staffadmin');
+
+    // Admin endpoints and password change are blocked while inside support session
+    const blockedAdminRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/overview', {
+        method: 'GET',
+        headers: supportHeaders,
+      }),
+      env
+    );
+    assert.equal(blockedAdminRes.status, 403);
+
+    const blockedPwChangeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...supportHeaders },
+        body: JSON.stringify({ currentPassword: 'MemberPass123!', newPassword: 'HijackedPassword1!' }),
+      }),
+      env
+    );
+    assert.equal(blockedPwChangeRes.status, 403);
+
+    // 6. When member logs out, support session terminates AUTOMATICALLY on the very next request
+    const memberLogoutRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${memberToken}` },
+      }),
+      env
+    );
+    assert.equal(memberLogoutRes.status, 200);
+
+    const afterMemberLogoutMe = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        method: 'GET',
+        headers: supportHeaders,
+      }),
+      env
+    );
+    assert.equal(afterMemberLogoutMe.status, 200);
+    const afterLogoutData = await afterMemberLogoutMe.json();
+    assert.equal(afterLogoutData.user.username, 'staffadmin', 'Must revert to admin account once target session ends');
+    assert.equal(afterLogoutData.supportSession, null);
+    assert.equal(afterLogoutData.supportSessionEnded, true);
+
+    // 7. Owner requests step-up code and forces password reset on member
+    const ownerStepUpRes = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/step-up/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner.token}` },
+        body: JSON.stringify({ sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(ownerStepUpRes.status, 200);
+    const ownerCode = (await ownerStepUpRes.json()).simulatedCode;
+
+    // Member has an active session so we verify force-reset revokes it immediately
+    const memberToken2 = await makeAuth(member.user.id);
+
+    const forceResetRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${member.user.id}/force-password-reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner.token}` },
+        body: JSON.stringify({ code: ownerCode, reason: 'Suspected compromise' }),
+      }),
+      env
+    );
+    assert.equal(forceResetRes.status, 200);
+
+    // Member's existing session is immediately revoked
+    const revokedMeRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${memberToken2}` },
+      }),
+      env
+    );
+    const revokedMeData = await revokedMeRes.json();
+    assert.equal(revokedMeData.authenticated, false);
+
+    // Member's current password is blocked on login (403 PASSWORD_RESET_REQUIRED)
+    const blockedLoginRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'memberuser', password: 'MemberPass123!' }),
+      }),
+      env
+    );
+    assert.equal(blockedLoginRes.status, 403);
+    const blockedLoginData = await blockedLoginRes.json();
+    assert.equal(blockedLoginData.code, 'PASSWORD_RESET_REQUIRED');
+
+    // Member completes forgot-password -> verify-reset-code -> reset-password, lifting the block
+    const forgotRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'memberuser', sandbox: true }),
+      }),
+      env
+    );
+    assert.equal(forgotRes.status, 200);
+    const resetOtp = (await forgotRes.json()).simulatedCode;
+
+    const verifyRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/verify-reset-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'memberuser', code: resetOtp }),
+      }),
+      env
+    );
+    assert.equal(verifyRes.status, 200);
+
+    const completeResetRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'memberuser', code: resetOtp, newPassword: 'FreshResetPassword9!' }),
+      }),
+      env
+    );
+    assert.equal(completeResetRes.status, 200);
+
+    // Member can now sign in with their newly chosen password
+    const finalLoginRes = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'memberuser', password: 'FreshResetPassword9!' }),
+      }),
+      env
+    );
+    assert.equal(finalLoginRes.status, 200);
   });
 
   test('Task 3C: Defense-in-depth tweaks: escapeCsvCell leading whitespace formula neutralization and underConstructionPages deduplication', async () => {

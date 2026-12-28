@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -541,6 +541,46 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
   const [loadingThread, setLoadingThread] = useState<boolean>(false);
 
   const [draftText, setDraftText] = useState<string>('');
+  const syncDraftHeight = useCallback(() => {
+    const el = draftInputRef.current;
+    if (!el) return;
+    if (!el.value) {
+      el.style.height = '';
+      el.style.overflowY = 'hidden';
+      return;
+    }
+    el.style.overflowY = 'hidden';
+    el.style.height = 'auto';
+    const cs = window.getComputedStyle(el);
+    const borderY = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+    const needed = Math.ceil(el.scrollHeight + borderY);
+    const maxHeight = Math.max(compact ? 260 : 320, Math.floor(window.innerHeight * (compact ? 0.42 : 0.48)));
+    if (needed > maxHeight) {
+      el.style.height = `${maxHeight}px`;
+      el.style.overflowY = 'auto';
+    } else {
+      el.style.height = `${needed}px`;
+      el.style.overflowY = 'hidden';
+    }
+  }, [compact]);
+
+  useLayoutEffect(() => {
+    syncDraftHeight();
+  }, [draftText, activePeerUsername, syncDraftHeight]);
+
+  useEffect(() => {
+    const el = draftInputRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let lastWidth = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth !== lastWidth) {
+        lastWidth = el.clientWidth;
+        syncDraftHeight();
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [activePeerUsername, syncDraftHeight]);
   const [stagedAttachments, setStagedAttachments] = useState<DmAttachment[]>([]);
   const [attachMenuTab, setAttachMenuTab] = useState<
     null | 'color' | 'palette' | 'gradient' | 'image' | 'post' | 'profile'
@@ -1935,7 +1975,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                         </span>
                         {unread ? (
                           <span
-                            className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold leading-[18px] text-center tabular-nums"
+                            className="shrink-0 prizm-notif-badge prizm-notif-badge--inline"
                             aria-label={`${t.unreadCount} unread`}
                           >
                             {t.unreadCount > 99 ? '99+' : t.unreadCount}
@@ -2725,7 +2765,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                   />
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-end gap-2">
                   <div className="relative flex-1 min-w-0">
                     {shortcodeSuggest ? (
                       <ul
@@ -2791,11 +2831,6 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                           e.currentTarget.form?.requestSubmit();
                         }
                       }}
-                      onInput={(e) => {
-                        const el = e.currentTarget;
-                        el.style.height = 'auto';
-                        el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-                      }}
                       disabled={isFrozenAccount}
                       aria-label={`Message @${activePeerInfo.username}`}
                       placeholder={
@@ -2803,7 +2838,7 @@ export function MessagesPage({ variant = 'page', onOpenFullPage }: MessagesPageP
                           ? 'Messaging disabled while account is frozen'
                           : `Message @${activePeerInfo.username}. Paste images, :shortcodes: for emoji`
                       }
-                      className="block w-full resize-none max-h-40 px-3.5 py-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-50 select-text"
+                      className="block w-full resize-none overflow-hidden px-3.5 py-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-50 select-text"
                     />
                   </div>
                   <button

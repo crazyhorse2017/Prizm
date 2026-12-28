@@ -100,3 +100,31 @@ export function makeSessionCookieHeader(
   }
   return `prizm_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${securePart}`;
 }
+
+export function parseSupportSessionCookie(request: Request): string | null {
+  const raw = request.headers.get('Cookie') || '';
+  const parts = raw.split(';');
+  for (const part of parts) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key === 'prizm_support_session' && val) return decodeURIComponent(val);
+  }
+  const headerToken = request.headers.get('X-Prizm-Support-Session') || '';
+  if (headerToken.trim()) return headerToken.trim();
+  return null;
+}
+
+export function makeSupportSessionCookieHeader(
+  token: string,
+  urlString: string,
+  clear: boolean = false
+): string {
+  const isHttps = String(urlString || '').startsWith('https://');
+  const securePart = isHttps ? '; Secure' : '';
+  if (clear) {
+    return `prizm_support_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${securePart}`;
+  }
+  return `prizm_support_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=1800${securePart}`;
+}

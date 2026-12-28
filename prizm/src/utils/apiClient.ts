@@ -294,8 +294,12 @@ export const apiClient = {
   getBadgeRevision: () => requestJson('/api/badges/revision', { method: 'GET' }),
   forgotPassword: (email: string) =>
     requestJson('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+  verifyResetCode: (payload: { email: string; code: string }) =>
+    requestJson('/api/auth/verify-reset-code', { method: 'POST', body: JSON.stringify(payload) }),
   resetPassword: (payload: { email: string; code: string; newPassword: string }) =>
     requestJson('/api/auth/reset-password', { method: 'POST', body: JSON.stringify(payload) }),
+  exitSupportSession: () =>
+    requestJson('/api/auth/exit-support-session', { method: 'POST', body: '{}' }),
   adminOverview: () => requestJson('/api/admin/overview', { method: 'GET' }),
   adminTables: () => requestJson('/api/admin/tables', { method: 'GET' }),
   /** Owner only: redacted snapshot of every table (for the Excel download). */
@@ -413,6 +417,21 @@ export const apiClient = {
     requestJson(`/api/admin/users/${encodeURIComponent(id)}/reset-ai-usage`, {
       method: 'POST',
       body: JSON.stringify({}),
+    }),
+  adminRequestStepUpCode: () =>
+    requestJson('/api/admin/step-up/request', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  adminForcePasswordReset: (id: string, payload: { code: string; reason?: string }) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(id)}/force-password-reset`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  adminStartSupportSession: (id: string, payload: { code: string; reason?: string }) =>
+    requestJson(`/api/admin/users/${encodeURIComponent(id)}/support-session`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
   adminDeleteUser: (id: string) =>
     requestJson(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),

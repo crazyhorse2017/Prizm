@@ -386,6 +386,8 @@ function AppShell() {
     setSettings,
     siteStatus,
     user,
+    supportSession,
+    exitSupportSession,
     setAuthModal,
     constructionBypassedPages,
   } = usePrizm();
@@ -479,6 +481,30 @@ function AppShell() {
             {/* Every notice above the page in one block: over the home hero, index.css floats it just
                 under the topbar so the see-through bar still sits on the hero. */}
             <div className="prizm-page-notices">
+              {supportSession?.active ? (
+                <div
+                  role="status"
+                  className="mb-4 rounded-xl border border-[var(--warning)]/50 bg-[var(--warning)]/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[var(--text)]">
+                    <Shield size={16} className="text-[var(--warning)] shrink-0" />
+                    <span>
+                      <strong className="font-semibold">Audited Support Session:</strong> Viewing as{' '}
+                      <span className="font-mono font-semibold">@{supportSession.targetUsername}</span> (authorized by{' '}
+                      <span className="font-mono">@{supportSession.adminUsername}</span>). Ends automatically if their session ends.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void exitSupportSession()}
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 min-h-10"
+                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
+                  >
+                    Exit Support Session
+                  </button>
+                </div>
+              ) : null}
+
               {/* Non-admins get the full-page freeze screen on every page; staff see this reminder. */}
               {siteStatus?.siteFrozen && user?.adminAccess ? (
                 <div className="mb-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">

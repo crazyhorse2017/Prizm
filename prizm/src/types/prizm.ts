@@ -875,6 +875,19 @@ export interface FriendRequestsBundle {
   outgoing: FriendRequestRecord[];
 }
 
+export interface SupportSessionInfo {
+  active: boolean;
+  adminUserId: string;
+  adminUsername: string;
+  adminDisplayName: string;
+  targetUserId: string;
+  targetUsername: string;
+  targetDisplayName: string;
+  startedAt: string;
+  expiresAt: string;
+  reason?: string;
+}
+
 export interface AuthSessionBundle {
   ok?: boolean;
   authenticated?: boolean;
@@ -890,6 +903,8 @@ export interface AuthSessionBundle {
   suspendedAccount?: SuspendedAccountNotice | null;
   unreadMessagesCount?: number;
   pendingMessageRequestsCount?: number;
+  supportSession?: SupportSessionInfo | null;
+  supportSessionEnded?: boolean;
 }
 
 // Cloudflare Worker & D1 Database Types

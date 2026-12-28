@@ -1119,3 +1119,53 @@ strong,
 b {
   -webkit-text-stroke: min(0.035em, 0.9px) currentColor;
 }
+
+/* Notification count pill: crisp geometric numerals, optically centered, with a flat surface cutout ring. */
+.prizm-notif-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background-color: oklch(54% 0.215 27);
+  color: #FFFFFF;
+  font-family: "Radio Canada", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  -webkit-text-stroke: 0;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+html.dark .prizm-notif-badge {
+  background-color: oklch(58% 0.21 27);
+  color: #FFFFFF;
+}
+
+html[data-cvd-assist="protanopia"] .prizm-notif-badge,
+html[data-cvd-assist="deuteranopia"] .prizm-notif-badge {
+  background-color: #B84D00;
+  color: #FFFFFF;
+}
+
+html[data-cvd-assist="tritanopia"] .prizm-notif-badge {
+  background-color: #E11D48;
+  color: #FFFFFF;
+}
+
+html[data-cvd-assist="achromatopsia"] .prizm-notif-badge {
+  background-color: var(--text);
+  color: var(--background);
+}
+
+.prizm-notif-badge--inline {
+  box-shadow: none;
+}

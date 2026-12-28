@@ -20,6 +20,11 @@ import type {
 import {
   syncPermanentOwnerAdminRow,
 } from './schema.ts';
+import {
+  makeSupportSessionCookieHeader,
+  randomHex,
+  sha256Hex,
+} from './auth.ts';
 import { avatarUrlFor } from './avatarUrls.ts';
 import {
   buildDatabaseExport,
@@ -108,6 +113,215 @@ function parsePermissionsJson(rawJson: unknown, fallbackRole: AdminRole): AdminP
 /** Owner and Co-Owner both hold full owner rights in Administrator Tools. */
 function hasOwnerRights(access: AdminAccessSummary | null | undefined): boolean {
   return access?.role === 'owner' || access?.role === 'co_owner';
+}
+
+/** Owner, Co-Owner, and Admin roles (strictly excludes Moderators). */
+function isOwnerOrAdmin(access: AdminAccessSummary | null | undefined): boolean {
+  return access?.role === 'owner' || access?.role === 'co_owner' || access?.role === 'admin';
+}
+
+function readAdminUserPrefs(userRow: any): Record<string, any> {
+  try {
+    return JSON.parse(userRow?.preferences_json || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function isValidAdminEmail(email: string): boolean {
+  const cleaned = String(email || '').trim().toLowerCase();
+  if (!cleaned || cleaned.length > 254) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleaned);
+}
+
+function maskAdminEmail(email: string): string {
+  const cleaned = String(email || '').trim().toLowerCase();
+  const at = cleaned.indexOf('@');
+  if (at <= 0) return '***';
+  const local = cleaned.slice(0, at);
+  const domain = cleaned.slice(at + 1);
+  return `${local.slice(0, 1)}***@${domain}`;
+}
+
+function generateSixDigitAdminOtp(): string {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return String(buf[0] % 1000000).padStart(6, '0');
+}
+
+function buildAdminStepUpEmailContent(username: string, otp: string) {
+  const subject = `Prizm Administrator Verification Code: ${otp}`;
+  const textContent = [
+    `Hello @${username},`,
+    '',
+    `Your 6-digit Prizm administrator identity verification code is: ${otp}`,
+    '',
+    'This code expires in 10 minutes and can be used once to authorize a sensitive administrator action (such as forcing a password reset or opening an audited support session).',
+    '',
+    'If you did not request this code, revoke your sessions and change your password immediately.',
+  ].join('\n');
+  const htmlContent = `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;">
+    <p style="margin:0 0 8px;font-size:12px;color:#94a3b8;">Prizm Administrator Security</p>
+    <h1 style="margin:0 0 12px;font-size:20px;color:#ffffff;">Verify your administrator identity</h1>
+    <p style="margin:0 0 16px;font-size:14px;color:#cbd5e1;">Use this single-use 6-digit code to authorize your administrator action for <strong>@${username}</strong>:</p>
+    <div style="padding:16px;text-align:center;font-family:monospace;font-size:28px;font-weight:700;letter-spacing:6px;background:#1e293b;color:#ffffff;">${otp}</div>
+    <p style="margin:16px 0 0;font-size:12px;color:#94a3b8;">This code expires in 10 minutes. If you did not request it, secure your account immediately.</p>
+  </div>`;
+  return { subject, textContent, htmlContent };
+}
+
+/**
+ * Guard elevated Owner/Admin-only user actions (Force Password Reset, Active-Session Support View).
+ * Moderators are strictly blocked; higher or peer staff ranks are protected.
+ */
+async function guardElevatedAdminTarget(
+  db: any,
+  currentUser: any,
+  currentAccess: AdminAccessSummary,
+  targetUser: any,
+  actionVerb: string,
+  checkPerm: (key: AdminPermissionKey) => boolean
+): Promise<Response | null> {
+  if (!isOwnerOrAdmin(currentAccess)) {
+    return json(
+      { ok: false, code: 'FORBIDDEN', error: 'Only Owner and Admin roles can perform this action.' },
+      403
+    );
+  }
+  if (!hasOwnerRights(currentAccess) && !checkPerm('moderate_users')) {
+    return json({ ok: false, code: 'FORBIDDEN', error: 'Missing moderate_users permission.' }, 403);
+  }
+  if (targetUser.id === currentUser.id) {
+    return json({ ok: false, error: `You cannot ${actionVerb} your own account.` }, 400);
+  }
+  if (isPermanentOwnerUsername(targetUser.username) || targetUser.plan_tier === 'owner') {
+    return json({ ok: false, error: `Owner accounts cannot be targeted for ${actionVerb}.` }, 403);
+  }
+  const targetAdminRow = await db
+    .prepare(`SELECT role FROM admin_users WHERE user_id = ? LIMIT 1`)
+    .bind(targetUser.id)
+    .first();
+  if (targetAdminRow?.role === 'owner') {
+    return json({ ok: false, error: `Owner accounts cannot be targeted for ${actionVerb}.` }, 403);
+  }
+  if (targetAdminRow?.role === 'co_owner' && !isTrueOwner(currentAccess)) {
+    return json({ ok: false, error: `Only the Owner can target a Co-Owner for ${actionVerb}.` }, 403);
+  }
+  if (targetAdminRow?.role === 'admin' && !hasOwnerRights(currentAccess)) {
+    return json({ ok: false, error: `Only Owner or Co-Owner can target another Admin for ${actionVerb}.` }, 403);
+  }
+  return null;
+}
+
+async function verifyAndConsumeAdminStepUpCode(
+  env: Env,
+  currentUser: any,
+  rawCode: unknown,
+  nowIso: string
+): Promise<{ ok: true; adminPrefs: Record<string, any> } | { ok: false; response: Response }> {
+  const code = String(rawCode || '').trim();
+  if (!/^\d{6}$/.test(code)) {
+    return {
+      ok: false,
+      response: json(
+        {
+          ok: false,
+          code: 'STEP_UP_REQUIRED',
+          error: 'Enter the 6-digit email verification code to authorize this action.',
+        },
+        400
+      ),
+    };
+  }
+
+  const freshAdminRow = await env.DB.prepare(`SELECT preferences_json FROM users WHERE id = ? LIMIT 1`)
+    .bind(currentUser.id)
+    .first();
+  const adminPrefs = readAdminUserPrefs(freshAdminRow || currentUser);
+  const stepUp = adminPrefs._adminStepUp;
+  if (!stepUp || !stepUp.codeHash || !stepUp.expiresAt) {
+    return {
+      ok: false,
+      response: json(
+        {
+          ok: false,
+          code: 'STEP_UP_REQUIRED',
+          error: 'Request a 6-digit email verification code first.',
+        },
+        400
+      ),
+    };
+  }
+
+  const nowMs = Date.parse(nowIso) || Date.now();
+  if (nowMs > Date.parse(stepUp.expiresAt)) {
+    stepUp.codeHash = null;
+    stepUp.expiresAt = null;
+    adminPrefs._adminStepUp = stepUp;
+    await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+      .bind(JSON.stringify(adminPrefs), currentUser.id)
+      .run();
+    return {
+      ok: false,
+      response: json(
+        {
+          ok: false,
+          code: 'STEP_UP_EXPIRED',
+          error: 'Verification code has expired. Please request a new code.',
+        },
+        400
+      ),
+    };
+  }
+
+  const candidateHash = await sha256Hex(`admin-stepup:${currentUser.id}:${code}${env.SESSION_SECRET || ''}`);
+  if (candidateHash !== stepUp.codeHash) {
+    const attempts = Number(stepUp.attempts || 0) + 1;
+    stepUp.attempts = attempts;
+    if (attempts >= 5) {
+      stepUp.codeHash = null;
+      stepUp.expiresAt = null;
+      adminPrefs._adminStepUp = stepUp;
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(adminPrefs), currentUser.id)
+        .run();
+      return {
+        ok: false,
+        response: json(
+          {
+            ok: false,
+            code: 'TOO_MANY_ATTEMPTS',
+            error: 'Too many incorrect verification attempts. Request a new code.',
+          },
+          429
+        ),
+      };
+    }
+    adminPrefs._adminStepUp = stepUp;
+    await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+      .bind(JSON.stringify(adminPrefs), currentUser.id)
+      .run();
+    const remaining = 5 - attempts;
+    return {
+      ok: false,
+      response: json(
+        {
+          ok: false,
+          code: 'STEP_UP_INVALID',
+          error: `Invalid verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+        },
+        400
+      ),
+    };
+  }
+
+  // Single-use code: consume immediately
+  delete adminPrefs._adminStepUp;
+  await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+    .bind(JSON.stringify(adminPrefs), currentUser.id)
+    .run();
+
+  return { ok: true, adminPrefs };
 }
 
 /** Only the Owner (not a Co-Owner) can appoint, change, moderate, or remove Co-Owners. */
@@ -368,7 +582,7 @@ async function fetchAnnouncementWithAuthorById(db: any, id: string): Promise<any
 /**
  * Append an immutable audit record for administrative actions.
  */
-async function recordAuditLog(
+export async function recordAuditLog(
   db: any,
   actor: any,
   action: string,
@@ -829,6 +1043,15 @@ function mapSiteUpdateRow(row: any) {
   };
 }
 
+export type AdminEmailSender = (
+  toEmail: string,
+  recipientName: string,
+  subject: string,
+  textContent: string,
+  htmlContent: string,
+  failureContext?: string
+) => Promise<{ ok: boolean; status: number; error?: string }>;
+
 /**
  * Handle all incoming /api/admin/* administrative endpoints.
  */
@@ -838,7 +1061,8 @@ export async function handleAdminRequest(
   method: string,
   env: Env,
   currentUser: any,
-  nowIso: string
+  nowIso: string,
+  sendEmail?: AdminEmailSender
 ): Promise<Response> {
   // 1. Authentication check
   if (!currentUser) {
@@ -867,6 +1091,110 @@ export async function handleAdminRequest(
   // Helper permission gate
   function checkPerm(key: AdminPermissionKey): boolean {
     return Boolean(adminAccess?.permissions?.[key]);
+  }
+
+  // ==========================================
+  // Owner/Admin Email Step-Up Verification
+  // ==========================================
+  if (path === '/api/admin/step-up/request' && method === 'POST') {
+    if (!isOwnerOrAdmin(adminAccess)) {
+      return json(
+        { ok: false, code: 'FORBIDDEN', error: 'Only Owner and Admin roles can request administrator verification codes.' },
+        403
+      );
+    }
+    if (!hasOwnerRights(adminAccess) && !checkPerm('moderate_users')) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Missing moderate_users permission.' }, 403);
+    }
+
+    const body = await parseJsonBody(request);
+    const targetEmail = String(currentUser.email || '').trim().toLowerCase();
+    if (!targetEmail || !isValidAdminEmail(targetEmail)) {
+      return json(
+        {
+          ok: false,
+          code: 'ADMIN_EMAIL_REQUIRED',
+          error: 'Add an email address to your own administrator account in Profile before authorizing this action.',
+        },
+        400
+      );
+    }
+
+    const nowMs = Date.parse(nowIso) || Date.now();
+    const adminPrefs = readAdminUserPrefs(currentUser);
+    const prevStepUp = adminPrefs._adminStepUp;
+    if (prevStepUp?.lastSentAt) {
+      const lastSentMs = Date.parse(prevStepUp.lastSentAt);
+      const elapsedMs = nowMs - lastSentMs;
+      if (Number.isFinite(lastSentMs) && elapsedMs >= 0 && elapsedMs < 30 * 1000) {
+        const waitSeconds = Math.max(1, Math.ceil((30 * 1000 - elapsedMs) / 1000));
+        return json(
+          {
+            ok: false,
+            code: 'RATE_LIMITED',
+            error: `Please wait ${waitSeconds}s before requesting another verification code.`,
+            retryAfterSeconds: waitSeconds,
+          },
+          429
+        );
+      }
+    }
+
+    const hasBrevo = Boolean(env.BREVO_API_KEY && !String(env.BREVO_API_KEY).includes('placeholder'));
+    const hasResend = Boolean(env.RESEND_API_KEY && !String(env.RESEND_API_KEY).includes('placeholder'));
+    const liveEmailActive = Boolean(sendEmail) && (hasBrevo || hasResend) && body?.sandbox !== true;
+
+    const otp = generateSixDigitAdminOtp();
+    const codeHash = await sha256Hex(`admin-stepup:${currentUser.id}:${otp}${env.SESSION_SECRET || ''}`);
+
+    if (liveEmailActive && sendEmail) {
+      const { subject, textContent, htmlContent } = buildAdminStepUpEmailContent(currentUser.username, otp);
+      const deliveryResult = await sendEmail(
+        targetEmail,
+        currentUser.username,
+        subject,
+        textContent,
+        htmlContent,
+        'administrator verification email'
+      );
+      if (!deliveryResult.ok) {
+        return json(
+          { ok: false, error: deliveryResult.error || 'Failed to deliver administrator verification email.' },
+          deliveryResult.status
+        );
+      }
+    }
+
+    adminPrefs._adminStepUp = {
+      codeHash,
+      targetEmail,
+      expiresAt: new Date(nowMs + 10 * 60 * 1000).toISOString(),
+      lastSentAt: new Date(nowMs).toISOString(),
+      attempts: 0,
+    };
+
+    await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+      .bind(JSON.stringify(adminPrefs), currentUser.id)
+      .run();
+
+    const maskedEmail = maskAdminEmail(targetEmail);
+    if (liveEmailActive) {
+      return json({
+        ok: true,
+        delivery: 'email',
+        maskedEmail,
+        expiresInSeconds: 600,
+        cooldownSeconds: 30,
+      });
+    }
+    return json({
+      ok: true,
+      delivery: 'sandbox',
+      maskedEmail,
+      simulatedCode: otp,
+      expiresInSeconds: 600,
+      cooldownSeconds: 30,
+    });
   }
 
   // ==========================================
@@ -1314,7 +1642,7 @@ export async function handleAdminRequest(
 
     const [rowsRes, countRes] = await Promise.all([
       env.DB.prepare(
-        `SELECT u.id, u.username, u.display_name, u.email, u.phone, u.avatar_data_url, u.auth_provider, u.plan_tier, u.premium_expires_at, u.verified_email, u.suspended_at, u.suspended_reason, u.frozen_at, u.frozen_reason, u.watchlisted_at, u.watchlisted_reason, u.account_status, u.created_at, au.role AS admin_role, au.permissions_json AS admin_permissions_json, au.custom_badge, au.custom_badge_label FROM users u LEFT JOIN admin_users au ON au.user_id = u.id ORDER BY u.created_at DESC LIMIT ? OFFSET ?`
+        `SELECT u.id, u.username, u.display_name, u.email, u.phone, u.avatar_data_url, u.auth_provider, u.plan_tier, u.premium_expires_at, u.verified_email, u.suspended_at, u.suspended_reason, u.frozen_at, u.frozen_reason, u.watchlisted_at, u.watchlisted_reason, u.account_status, u.preferences_json, u.created_at, au.role AS admin_role, au.permissions_json AS admin_permissions_json, au.custom_badge, au.custom_badge_label FROM users u LEFT JOIN admin_users au ON au.user_id = u.id ORDER BY u.created_at DESC LIMIT ? OFFSET ?`
       )
         .bind(limit, offset)
         .all(),
@@ -1346,8 +1674,11 @@ export async function handleAdminRequest(
             )
           : null;
 
+      const parsedUserPrefs = readAdminUserPrefs(u);
+      const { preferences_json: _hiddenPrefs, ...safeUserCols } = u;
+
       return {
-        ...u,
+        ...safeUserCols,
         avatarDataUrl: u.avatar_data_url || '',
         planTier: summary.effectiveTier,
         rawPlanTier: u.plan_tier || 'free',
@@ -1376,6 +1707,8 @@ export async function handleAdminRequest(
         watchlistedAt: u.watchlisted_at || null,
         watchlistedReason: u.watchlisted_reason || '',
         verifiedEmail: Boolean(u.verified_email),
+        passwordResetRequired: Boolean(parsedUserPrefs._forcePasswordReset),
+        passwordResetForcedAt: parsedUserPrefs._forcePasswordReset?.forcedAt || null,
       };
     });
 
@@ -1389,7 +1722,7 @@ export async function handleAdminRequest(
   }
 
   const userActionMatch = path.match(
-    /^\/api\/admin\/users\/([a-zA-Z0-9_-]+)(?:\/(suspend|unsuspend|freeze|unfreeze|ban|watchlist|badges|revoke-sessions|plan|verify-email|reset-ai-usage))?$/
+    /^\/api\/admin\/users\/([a-zA-Z0-9_-]+)(?:\/(suspend|unsuspend|freeze|unfreeze|ban|watchlist|badges|revoke-sessions|plan|verify-email|reset-ai-usage|force-password-reset|support-session))?$/
   );
   if (userActionMatch) {
     const targetUserId = userActionMatch[1];
@@ -1469,6 +1802,7 @@ export async function handleAdminRequest(
         : targetUser.frozen_at || targetUser.account_status === 'frozen'
           ? 'frozen'
           : 'active';
+      const targetUserPrefs = readAdminUserPrefs(targetUser);
 
       return json({
         ok: true,
@@ -1493,6 +1827,9 @@ export async function handleAdminRequest(
           watchlistedReason: targetUser.watchlisted_reason || '',
           suspendedAt: targetUser.suspended_at,
           suspendedReason: targetUser.suspended_reason,
+          passwordResetRequired: Boolean(targetUserPrefs._forcePasswordReset),
+          passwordResetForcedAt: targetUserPrefs._forcePasswordReset?.forcedAt || null,
+          passwordResetReason: targetUserPrefs._forcePasswordReset?.reason || '',
           createdAt: targetUser.created_at,
           isOwner: targetSummary.isOwner,
           isCoOwner: targetSummary.isCoOwner,
@@ -1514,6 +1851,161 @@ export async function handleAdminRequest(
         purchasedPortalCount: paidPortalItems.length,
         purchasedPortalItems: paidPortalItems,
       });
+    }
+
+    // Force password reset: POST /api/admin/users/:id/force-password-reset
+    // Owner & Admin only (moderators excluded). Requires 6-digit email verification code.
+    // Blocks the user's current password, revokes all active sessions, and requires email-code reset.
+    if (subAction === 'force-password-reset' && method === 'POST') {
+      const blocked = await guardElevatedAdminTarget(
+        env.DB,
+        currentUser,
+        adminAccess,
+        targetUser,
+        'force password reset',
+        checkPerm
+      );
+      if (blocked) return blocked;
+
+      const body = await parseJsonBody(request);
+      const stepUpResult = await verifyAndConsumeAdminStepUpCode(env, currentUser, body?.code, nowIso);
+      if (!stepUpResult.ok) return stepUpResult.response;
+
+      const reason = body?.reason
+        ? String(body.reason).trim().slice(0, 280)
+        : 'Password reset required by administrator';
+
+      const targetPrefs = readAdminUserPrefs(targetUser);
+      targetPrefs._forcePasswordReset = {
+        forcedAt: nowIso,
+        forcedBy: currentUser.id,
+        forcedByUsername: currentUser.username,
+        reason,
+      };
+      delete targetPrefs._passwordReset;
+
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(targetPrefs), targetUserId)
+        .run();
+
+      await env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(targetUserId).run();
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'user.force_password_reset',
+        'user',
+        targetUserId,
+        { username: targetUser.username, reason },
+        nowIso
+      );
+
+      return json({
+        ok: true,
+        forcePasswordReset: true,
+        forcedAt: nowIso,
+        reason,
+      });
+    }
+
+    // Start audited support session ("View as @user"): POST /api/admin/users/:id/support-session
+    // Owner & Admin only (moderators excluded). Requires 6-digit email verification code AND an active user session.
+    if (subAction === 'support-session' && method === 'POST') {
+      const blocked = await guardElevatedAdminTarget(
+        env.DB,
+        currentUser,
+        adminAccess,
+        targetUser,
+        'profile access',
+        checkPerm
+      );
+      if (blocked) return blocked;
+
+      if (targetUser.suspended_at) {
+        return json({ ok: false, error: 'Cannot start a support session for a suspended account.' }, 403);
+      }
+
+      const targetPrefs = readAdminUserPrefs(targetUser);
+      if (targetPrefs._forcePasswordReset) {
+        return json(
+          { ok: false, error: 'Cannot start a support session while a forced password reset is pending.' },
+          409
+        );
+      }
+
+      const activeSessRow = await env.DB.prepare(
+        `SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = ? AND expires_at > ?`
+      )
+        .bind(targetUserId, nowIso)
+        .first();
+      if (Number(activeSessRow?.cnt || 0) <= 0) {
+        return json(
+          {
+            ok: false,
+            code: 'NO_ACTIVE_SESSION',
+            error:
+              'This user does not currently have an active session. Profile access is only allowed while the user is actively signed in.',
+          },
+          409
+        );
+      }
+
+      const body = await parseJsonBody(request);
+      const stepUpResult = await verifyAndConsumeAdminStepUpCode(env, currentUser, body?.code, nowIso);
+      if (!stepUpResult.ok) return stepUpResult.response;
+
+      const reason = body?.reason
+        ? String(body.reason).trim().slice(0, 280)
+        : 'Administrator support inspection';
+
+      const nowMs = Date.parse(nowIso) || Date.now();
+      const expiresAt = new Date(nowMs + 30 * 60 * 1000).toISOString();
+      const rawSupportToken = randomHex(32);
+      const tokenHash = await sha256Hex(`support:${rawSupportToken}${env.SESSION_SECRET || ''}`);
+
+      const adminPrefs = stepUpResult.adminPrefs;
+      adminPrefs._supportSession = {
+        tokenHash,
+        targetUserId: targetUser.id,
+        targetUsername: targetUser.username,
+        startedAt: nowIso,
+        expiresAt,
+        reason,
+      };
+      await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+        .bind(JSON.stringify(adminPrefs), currentUser.id)
+        .run();
+
+      await recordAuditLog(
+        env.DB,
+        currentUser,
+        'user.support_session.start',
+        'user',
+        targetUserId,
+        { username: targetUser.username, reason, expiresAt },
+        nowIso
+      );
+
+      const supportCookie = makeSupportSessionCookieHeader(rawSupportToken, request.url, false);
+      return json(
+        {
+          ok: true,
+          supportSession: {
+            active: true,
+            adminUserId: currentUser.id,
+            adminUsername: currentUser.username,
+            adminDisplayName: currentUser.display_name || currentUser.username,
+            targetUserId: targetUser.id,
+            targetUsername: targetUser.username,
+            targetDisplayName: targetUser.display_name || targetUser.username,
+            startedAt: nowIso,
+            expiresAt,
+            reason,
+          },
+        },
+        200,
+        { 'Set-Cookie': supportCookie }
+      );
     }
 
     // Delete user: DELETE /api/admin/users/:id

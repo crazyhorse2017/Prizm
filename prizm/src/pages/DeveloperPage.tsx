@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { AuditLogCalendar, formatDayHeading } from '../components/admin/AuditLogCalendar.tsx';
 import { groupByLocalDay } from '../utils/auditLogDates.ts';
 import {
@@ -13,7 +14,9 @@ import {
   Database,
   Download,
   Edit3,
+  Eye,
   FileText,
+  KeyRound,
   Lock,
   Megaphone,
   Palette,
@@ -345,6 +348,74 @@ export function DeveloperPage() {
   const [suspendReasonInput, setSuspendReasonInput] = useState<string>('');
   const [planTierDraft, setPlanTierDraft] = useState<PlanTier>('free');
   const [planExpiryDraft, setPlanExpiryDraft] = useState<string>('');
+  const [stepUpModal, setStepUpModal] = useState<{
+    kind: 'force-password-reset' | 'support-session';
+    targetUser: any;
+  } | null>(null);
+  const [stepUpCode, setStepUpCode] = useState<string>('');
+  const [stepUpReason, setStepUpReason] = useState<string>('');
+  const [stepUpInfo, setStepUpInfo] = useState<string>('');
+  const [stepUpSimulatedCode, setStepUpSimulatedCode] = useState<string>('');
+  const [stepUpCooldown, setStepUpCooldown] = useState<number>(0);
+  const [stepUpError, setStepUpError] = useState<string>('');
+  const [stepUpSending, setStepUpSending] = useState<boolean>(false);
+  const [stepUpSubmitting, setStepUpSubmitting] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (stepUpCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setStepUpCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [stepUpCooldown]);
+
+  const requestAdminStepUpCode = useCallback(async () => {
+    setStepUpError('');
+    setStepUpSending(true);
+    try {
+      const res = await apiClient.adminRequestStepUpCode();
+      if (!res.ok) {
+        if (res.data?.retryAfterSeconds) {
+          setStepUpCooldown(Number(res.data.retryAfterSeconds));
+        }
+        setStepUpError(res.data?.error || 'Could not send verification code.');
+        return;
+      }
+      setStepUpCooldown(Number(res.data?.cooldownSeconds || 30));
+      setStepUpSimulatedCode(res.data?.simulatedCode ? String(res.data.simulatedCode) : '');
+      setStepUpInfo(
+        res.data?.maskedEmail
+          ? `A 6-digit verification code was sent to ${res.data.maskedEmail}.`
+          : 'A 6-digit verification code was sent to your administrator email.'
+      );
+    } finally {
+      setStepUpSending(false);
+    }
+  }, []);
+
+  const openStepUpModal = useCallback(
+    (kind: 'force-password-reset' | 'support-session', targetUser: any) => {
+      setStepUpModal({ kind, targetUser });
+      setStepUpCode('');
+      setStepUpReason(suspendReasonInput.trim());
+      setStepUpInfo('');
+      setStepUpSimulatedCode('');
+      setStepUpError('');
+      setStepUpSubmitting(false);
+      void requestAdminStepUpCode();
+    },
+    [requestAdminStepUpCode, suspendReasonInput]
+  );
+
+  const closeStepUpModal = useCallback(() => {
+    setStepUpModal(null);
+    setStepUpCode('');
+    setStepUpReason('');
+    setStepUpInfo('');
+    setStepUpSimulatedCode('');
+    setStepUpError('');
+    setStepUpSubmitting(false);
+  }, []);
 
   // Daily Color & Palette state
   const [dailyColorData, setDailyColorData] = useState<any>(null);
@@ -739,6 +810,67 @@ export function DeveloperPage() {
     user.isOwner || user.adminAccess.isPermanentOwner || user.adminAccess.role === 'owner'
   );
   const isConsoleOwner = isTrueConsoleOwner || user.adminAccess.role === 'co_owner';
+  const canElevatedUserOps = Boolean(
+    isConsoleOwner || (user.adminAccess.role === 'admin' && hasPerm(user, 'moderate_users'))
+  );
+
+  const canTargetElevatedUser = (target: any): boolean => {
+    if (!canElevatedUserOps || !target || target.id === user.id) return false;
+    const targetRole = target.adminAccess?.role || target.admin_role || null;
+    if (target.isOwner || targetRole === 'owner') return false;
+    if (targetRole === 'co_owner' && !isTrueConsoleOwner) return false;
+    if (targetRole === 'admin' && !isConsoleOwner) return false;
+    return true;
+  };
+
+  const handleStepUpSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!stepUpModal) return;
+    const cleanCode = stepUpCode.replace(/\D/g, '').slice(0, 6);
+    if (!/^\d{6}$/.test(cleanCode)) {
+      setStepUpError('Enter the 6-digit email verification code.');
+      return;
+    }
+    setStepUpError('');
+    setStepUpSubmitting(true);
+    try {
+      if (stepUpModal.kind === 'force-password-reset') {
+        const res = await apiClient.adminForcePasswordReset(stepUpModal.targetUser.id, {
+          code: cleanCode,
+          reason: stepUpReason.trim() || undefined,
+        });
+        if (!res.ok) {
+          setStepUpError(res.data?.error || 'Could not force password reset.');
+          return;
+        }
+        const targetId = stepUpModal.targetUser.id;
+        const targetHandle = stepUpModal.targetUser.username;
+        closeStepUpModal();
+        showToast(
+          `Blocked @${targetHandle}'s current password and signed out all sessions. They must reset their password via email.`,
+          'success'
+        );
+        await Promise.all([loadUsers(usersPage), loadUserDossier(targetId)]);
+        return;
+      }
+
+      const res = await apiClient.adminStartSupportSession(stepUpModal.targetUser.id, {
+        code: cleanCode,
+        reason: stepUpReason.trim() || undefined,
+      });
+      if (!res.ok) {
+        setStepUpError(res.data?.error || 'Could not start support session.');
+        return;
+      }
+      const targetHandle = stepUpModal.targetUser.username;
+      closeStepUpModal();
+      await refreshSession();
+      showToast(`Audited support session started for @${targetHandle}.`, 'info');
+      navigate('profile');
+    } finally {
+      setStepUpSubmitting(false);
+    }
+  };
 
   const activeSessionCount = selectedUserDossier?.user
     ? Array.isArray(selectedUserDossier.activeSessions)
@@ -2067,6 +2199,11 @@ export function DeveloperPage() {
                               Suspended
                             </span>
                           ) : null}
+                          {u.passwordResetRequired ? (
+                            <span className="px-1.5 py-0.5 rounded bg-[var(--warning)]/15 text-[var(--warning)] text-xs font-medium">
+                              Reset required
+                            </span>
+                          ) : null}
                         </div>
                         <div className="text-xs text-[var(--text-secondary)] truncate">
                           @{u.username},{' '}
@@ -2362,6 +2499,45 @@ export function DeveloperPage() {
                       <Unlock size={12} />
                       <span>Revoke All Sessions ({activeSessionCount})</span>
                     </button>
+
+                    {canTargetElevatedUser(selectedUserDossier.user) && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={
+                            activeSessionCount <= 0 ||
+                            Boolean(selectedUserDossier.user.suspendedAt) ||
+                            Boolean(selectedUserDossier.user.passwordResetRequired)
+                          }
+                          title={
+                            activeSessionCount <= 0
+                              ? 'Profile access is only available while this user has an active session.'
+                              : 'Verify your identity via email code to open an audited support session.'
+                          }
+                          onClick={() => openStepUpModal('support-session', selectedUserDossier.user)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-xs font-medium text-[var(--accent)] cursor-pointer hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed min-h-10"
+                        >
+                          <Eye size={12} />
+                          <span>
+                            {activeSessionCount > 0
+                              ? 'Access Profile (Active Session)'
+                              : 'Access Profile (Offline)'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openStepUpModal('force-password-reset', selectedUserDossier.user)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--warning)]/40 bg-[var(--warning)]/12 text-xs font-medium text-[var(--warning)] cursor-pointer hover:opacity-90 min-h-10"
+                        >
+                          <KeyRound size={12} />
+                          <span>
+                            {selectedUserDossier.user.passwordResetRequired
+                              ? 'Password Reset Forced'
+                              : 'Force Password Reset'}
+                          </span>
+                        </button>
+                      </>
+                    )}
 
                     {!selectedUserDossier.user.isOwner && (
                       <>
@@ -4028,6 +4204,142 @@ export function DeveloperPage() {
           </div>
         </section>
       )}
+
+      {stepUpModal ? (
+        <div
+          className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="prizm-admin-stepup-title"
+          onClick={closeStepUpModal}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-6 prizm-modal-enter space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                  {stepUpModal.kind === 'support-session' ? <Eye size={18} /> : <KeyRound size={18} />}
+                </div>
+                <div>
+                  <h3 id="prizm-admin-stepup-title" className="text-base font-medium text-[var(--text)]">
+                    {stepUpModal.kind === 'support-session'
+                      ? `Access @${stepUpModal.targetUser.username}'s profile`
+                      : `Force password reset for @${stepUpModal.targetUser.username}`}
+                  </h3>
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                    Verify your administrator identity with a 6-digit email code.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closeStepUpModal}
+                aria-label="Close verification dialog"
+                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--panel)] cursor-pointer min-w-10 min-h-10 inline-flex items-center justify-center"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text-secondary)] leading-relaxed">
+              {stepUpModal.kind === 'support-session'
+                ? `Opens a 30-minute audited support session as @${stepUpModal.targetUser.username}. Access ends immediately if their active session ends or you click Exit Support Session. Recorded in audit logs.`
+                : `Immediately blocks @${stepUpModal.targetUser.username}'s current password and signs them out of all devices. They must verify their email with a recovery code to choose a new password. Recorded in audit logs.`}
+            </div>
+
+            {stepUpInfo && (
+              <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text)] leading-relaxed">
+                {stepUpInfo}
+              </div>
+            )}
+
+            {stepUpSimulatedCode && (
+              <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/35 flex items-center justify-between gap-3">
+                <div className="text-xs text-[var(--text)]">
+                  Sandbox delivery: Code{' '}
+                  <span className="font-mono font-medium">{stepUpSimulatedCode}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStepUpCode(stepUpSimulatedCode)}
+                  className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium shrink-0 cursor-pointer hover:opacity-90 min-h-10"
+                >
+                  Fill code
+                </button>
+              </div>
+            )}
+
+            <form onSubmit={handleStepUpSubmit} autoComplete="off" className="space-y-3">
+              <input
+                aria-label="6-digit administrator verification code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={stepUpCode}
+                onChange={(e) => {
+                  setStepUpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                  if (stepUpError) setStepUpError('');
+                }}
+                placeholder="6-digit verification code"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono text-[var(--text)] placeholder:text-[var(--text-secondary)] placeholder:font-sans focus:border-[var(--accent)] focus:outline-none"
+                required
+                autoFocus
+              />
+
+              <input
+                aria-label="Audit reason (optional)"
+                type="text"
+                value={stepUpReason}
+                onChange={(e) => setStepUpReason(e.target.value)}
+                placeholder="Reason for audit log (optional)"
+                maxLength={280}
+                className="w-full px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
+              />
+
+              <div className="flex items-center justify-end text-xs">
+                <button
+                  type="button"
+                  disabled={stepUpSending || stepUpSubmitting || stepUpCooldown > 0}
+                  onClick={() => void requestAdminStepUpCode()}
+                  className="text-[var(--accent)] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
+                >
+                  {stepUpSending
+                    ? 'Sending code...'
+                    : stepUpCooldown > 0
+                      ? `Resend code (${stepUpCooldown}s)`
+                      : 'Resend code'}
+                </button>
+              </div>
+
+              {stepUpError && <div className="text-xs text-[var(--danger)]">{stepUpError}</div>}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={closeStepUpModal}
+                  className="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer hover:bg-[var(--panel-hover)] min-h-10"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={stepUpSubmitting || stepUpCode.length < 6}
+                  className="px-4 py-2 rounded-xl text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer min-h-10"
+                  style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
+                >
+                  {stepUpSubmitting
+                    ? 'Authorizing...'
+                    : stepUpModal.kind === 'support-session'
+                      ? 'Start Support Session'
+                      : 'Force Password Reset'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
