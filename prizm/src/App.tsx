@@ -34,6 +34,7 @@ import {
   SuspendedLockOverlay,
   FlaggedUsernameModal,
 } from './components/ui/AccountModerationOverlays.tsx';
+import { SupportTakeoverOverlay } from './components/ui/SupportTakeoverOverlay.tsx';
 import { PageLink } from './components/ui/PageLink.tsx';
 
 // Every page except Home loads on demand, so the first download (what phones and Google's
@@ -484,23 +485,22 @@ function AppShell() {
               {supportSession?.active ? (
                 <div
                   role="status"
-                  className="mb-4 rounded-xl border border-[var(--warning)]/50 bg-[var(--warning)]/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                  className="mb-4 rounded-xl border border-red-500/60 bg-red-500/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[var(--text)]">
-                    <Shield size={16} className="text-[var(--warning)] shrink-0" />
+                    <Shield size={16} className="text-red-500 shrink-0" />
                     <span>
-                      <strong className="font-semibold">Audited Support Session:</strong> Viewing as{' '}
+                      <strong className="font-semibold">Live Takeover Active:</strong> Viewing as{' '}
                       <span className="font-mono font-semibold">@{supportSession.targetUsername}</span> (authorized by{' '}
-                      <span className="font-mono">@{supportSession.adminUsername}</span>). Ends automatically if their session ends.
+                      <span className="font-mono">@{supportSession.adminUsername}</span>). Your cursor, clicks, and typing are visible to them.
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => void exitSupportSession()}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 min-h-10"
-                    style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-red-600 hover:bg-red-700 cursor-pointer shrink-0 min-h-10"
                   >
-                    Exit Support Session
+                    End Takeover
                   </button>
                 </div>
               ) : null}
@@ -625,6 +625,7 @@ function AppShell() {
       <ConfirmModal />
       <FlaggedUsernameModal />
       <SuspendedLockOverlay />
+      <SupportTakeoverOverlay />
       <CookieConsentBanner />
       <FloatingAiChat />
       <ToastContainer />
@@ -642,6 +643,7 @@ function PortalShell() {
       <ConfirmModal />
       <FlaggedUsernameModal />
       <SuspendedLockOverlay />
+      <SupportTakeoverOverlay />
       <CookieConsentBanner />
       <ToastContainer />
     </>

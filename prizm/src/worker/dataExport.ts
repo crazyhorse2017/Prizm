@@ -92,8 +92,11 @@ export function redactTableRow(
     }
   }
 
-  // The live sheet token's hash never leaves the server (not even to the table viewer).
-  if (tableName === 'site_settings' && cloned.key === LIVE_SHEET_SETTING_KEY) {
+  // The live sheet token's hash and live support-takeover records never leave the server.
+  if (
+    tableName === 'site_settings' &&
+    (cloned.key === LIVE_SHEET_SETTING_KEY || String(cloned.key || '').startsWith('support_takeover:'))
+  ) {
     cloned.value_json = '[REDACTED]';
   }
 

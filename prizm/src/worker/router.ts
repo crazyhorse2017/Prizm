@@ -102,6 +102,13 @@ import {
   listActivePublicAnnouncements,
   recordAuditLog,
 } from './admin.ts';
+import {
+  SUPPORT_TAKEOVER_ACTIVE_TTL_MS,
+  readSupportTakeover,
+  sanitizeSupportTelemetry,
+  toPublicSupportSessionInfo,
+  writeSupportTakeover,
+} from './supportTakeover.ts';
 import { LIVE_SHEET_EXPORT_PATH, handleLiveSheetExport } from './dataExport.ts';
 import { autoRefundRefusalMessage, decideAutoRefund, invoicePaymentRef } from './refunds.ts';
 import { SAFETY_REFUSAL, detectSafetyPatterns, recordAiSafetyFlags } from './aiSafety.ts';
@@ -1020,12 +1027,46 @@ async function resolveSessionState(
     actorAccess?.role === 'owner' || actorAccess?.role === 'co_owner' || actorAccess?.role === 'admin';
   const expectedSupportHash = await sha256Hex(`support:${rawSupportToken}${env.SESSION_SECRET || ''}`);
 
-  if (
-    !canUseSupport ||
-    expectedSupportHash !== storedSupport.tokenHash ||
-    nowMs > Date.parse(storedSupport.expiresAt)
-  ) {
+  if (!canUseSupport || expectedSupportHash !== storedSupport.tokenHash) {
     await clearStoredSupport('expired_or_invalid', storedSupport.targetUserId, storedSupport.targetUsername);
+    return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
+  }
+
+  const takeover = await readSupportTakeover(env.DB, storedSupport.targetUserId);
+  if (!takeover || (storedSupport.id && takeover.id !== storedSupport.id) || takeover.tokenHash !== expectedSupportHash) {
+    await clearStoredSupport('ended', storedSupport.targetUserId, storedSupport.targetUsername);
+    return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
+  }
+
+  // While pending client approval, keep the admin in their own session until approved!
+  if (takeover.status === 'pending') {
+    if (nowMs > Date.parse(takeover.requestExpiresAt)) {
+      await writeSupportTakeover(
+        env.DB,
+        { ...takeover, status: 'ended', endedAt: nowIso, endedBy: 'system' },
+        row.id,
+        nowIso
+      );
+      await clearStoredSupport('request_expired', storedSupport.targetUserId, storedSupport.targetUsername);
+      return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
+    }
+    return { user: row, realUser: row, supportSession: null, supportSessionEnded: false, suspendedUser: null };
+  }
+
+  if (takeover.status !== 'active' || !takeover.expiresAt || nowMs > Date.parse(takeover.expiresAt)) {
+    if (takeover.status === 'active') {
+      await writeSupportTakeover(
+        env.DB,
+        { ...takeover, status: 'ended', endedAt: nowIso, endedBy: 'system' },
+        row.id,
+        nowIso
+      );
+    }
+    await clearStoredSupport(
+      takeover.status === 'declined' ? 'declined' : takeover.endedBy || 'expired',
+      storedSupport.targetUserId,
+      storedSupport.targetUsername
+    );
     return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
   }
 
@@ -1033,12 +1074,24 @@ async function resolveSessionState(
     .bind(storedSupport.targetUserId)
     .first();
   if (!targetRow || targetRow.suspended_at) {
+    await writeSupportTakeover(
+      env.DB,
+      { ...takeover, status: 'ended', endedAt: nowIso, endedBy: 'system' },
+      row.id,
+      nowIso
+    );
     await clearStoredSupport('target_unavailable', storedSupport.targetUserId, storedSupport.targetUsername);
     return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
   }
 
   const targetPrefs = readRawPreferences(targetRow);
   if (targetPrefs._forcePasswordReset) {
+    await writeSupportTakeover(
+      env.DB,
+      { ...takeover, status: 'ended', endedAt: nowIso, endedBy: 'system' },
+      row.id,
+      nowIso
+    );
     await clearStoredSupport('target_password_reset_forced', targetRow.id, targetRow.username);
     return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
   }
@@ -1051,6 +1104,12 @@ async function resolveSessionState(
     .bind(targetRow.id, nowIso)
     .first();
   if (Number(activeTargetSess?.cnt || 0) <= 0) {
+    await writeSupportTakeover(
+      env.DB,
+      { ...takeover, status: 'ended', endedAt: nowIso, endedBy: 'system' },
+      row.id,
+      nowIso
+    );
     await clearStoredSupport('target_session_inactive', targetRow.id, targetRow.username);
     return { user: row, realUser: row, supportSession: null, supportSessionEnded: true, suspendedUser: null };
   }
@@ -1058,18 +1117,7 @@ async function resolveSessionState(
   return {
     user: targetRow,
     realUser: row,
-    supportSession: {
-      active: true,
-      adminUserId: row.id,
-      adminUsername: row.username,
-      adminDisplayName: row.display_name || row.username,
-      targetUserId: targetRow.id,
-      targetUsername: targetRow.username,
-      targetDisplayName: targetRow.display_name || targetRow.username,
-      startedAt: storedSupport.startedAt,
-      expiresAt: storedSupport.expiresAt,
-      reason: storedSupport.reason || '',
-    },
+    supportSession: toPublicSupportSessionInfo(takeover),
     supportSessionEnded: false,
     suspendedUser: null,
   };
@@ -1514,7 +1562,7 @@ const AUTH_RATE_LIMITED_PATHS = new Set([
  */
 export async function checkIpRateLimit(env: any, request: Request, path: string, method: string): Promise<Response | null> {
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null;
-  if (!path.startsWith('/api/') || path === '/api/billing/webhook') return null;
+  if (!path.startsWith('/api/') || path === '/api/billing/webhook' || path === '/api/support-takeover/telemetry') return null;
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return null;
   const isAuth = AUTH_RATE_LIMITED_PATHS.has(path);
@@ -1658,6 +1706,9 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       path === '/api/auth/login' ||
       path === '/api/auth/logout' ||
       path === '/api/auth/exit-support-session' ||
+      path === '/api/support-takeover/respond' ||
+      path === '/api/support-takeover/end' ||
+      path === '/api/support-takeover/telemetry' ||
       path === '/api/auth/forgot-password' ||
       path === '/api/auth/verify-reset-code' ||
       path === '/api/auth/reset-password' ||
@@ -1832,7 +1883,7 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     );
 
     const recentRes = await env.DB.prepare(
-      `SELECT pick_date, hex, name, created_at FROM daily_color_history WHERE pick_date <= ? ORDER BY pick_date DESC LIMIT 14`
+      `SELECT pick_date, hex, name, created_at FROM daily_color_history WHERE pick_date <= ? ORDER BY pick_date DESC LIMIT 7`
     )
       .bind(todayIso)
       .all();
@@ -2812,6 +2863,21 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
     const actorPrefs = readRawPreferences(realUser);
     const prevSupport = actorPrefs._supportSession;
     if (prevSupport) {
+      if (prevSupport.targetUserId) {
+        const existingTakeover = await readSupportTakeover(env.DB, prevSupport.targetUserId);
+        if (
+          existingTakeover &&
+          (!prevSupport.id || existingTakeover.id === prevSupport.id) &&
+          (existingTakeover.status === 'active' || existingTakeover.status === 'pending')
+        ) {
+          await writeSupportTakeover(
+            env.DB,
+            { ...existingTakeover, status: 'ended', endedAt: nowIso, endedBy: 'admin' },
+            realUser.id,
+            nowIso
+          );
+        }
+      }
       delete actorPrefs._supportSession;
       await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
         .bind(JSON.stringify(actorPrefs), realUser.id)
@@ -2835,6 +2901,287 @@ export async function handleApiRequest(request: Request, env: Env = {} as Env, c
       200,
       { 'Set-Cookie': clearCookie }
     );
+  }
+
+  // Live Support Takeover: status polling (for both waiting/active admin AND target client)
+  if (path === '/api/support-takeover/status' && method === 'GET') {
+    if (!currentUser || !realUser) {
+      return json({ ok: true, role: 'none', takeover: null });
+    }
+    const nowMs = Date.parse(nowIso) || Date.now();
+
+    // Case 1: Admin actively viewing as target user
+    if (supportSession?.active) {
+      return json({ ok: true, role: 'admin', takeover: supportSession });
+    }
+
+    // Case 2: Admin waiting on a pending takeover request (or seeing its outcome)
+    const realPrefs = readRawPreferences(realUser);
+    const storedAdminSupport = realPrefs._supportSession;
+    if (storedAdminSupport?.targetUserId) {
+      const takeover = await readSupportTakeover(env.DB, storedAdminSupport.targetUserId);
+      if (takeover && (!storedAdminSupport.id || takeover.id === storedAdminSupport.id)) {
+        if (takeover.status === 'pending' && nowMs > Date.parse(takeover.requestExpiresAt)) {
+          const expired = { ...takeover, status: 'ended' as const, endedAt: nowIso, endedBy: 'system' as const };
+          await writeSupportTakeover(env.DB, expired, realUser.id, nowIso);
+          delete realPrefs._supportSession;
+          await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+            .bind(JSON.stringify(realPrefs), realUser.id)
+            .run();
+          return json(
+            { ok: true, role: 'admin', takeover: toPublicSupportSessionInfo(expired) },
+            200,
+            { 'Set-Cookie': makeSupportSessionCookieHeader('', request.url, true) }
+          );
+        }
+        if (takeover.status === 'declined' || takeover.status === 'ended') {
+          delete realPrefs._supportSession;
+          await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+            .bind(JSON.stringify(realPrefs), realUser.id)
+            .run();
+          return json(
+            { ok: true, role: 'admin', takeover: toPublicSupportSessionInfo(takeover) },
+            200,
+            { 'Set-Cookie': makeSupportSessionCookieHeader('', request.url, true) }
+          );
+        }
+        return json({ ok: true, role: 'admin', takeover: toPublicSupportSessionInfo(takeover) });
+      }
+    }
+
+    // Case 3: Target client checking for an incoming pending or active takeover on their own account
+    const clientTakeover = await readSupportTakeover(env.DB, currentUser.id);
+    if (!clientTakeover) {
+      return json({ ok: true, role: 'none', takeover: null });
+    }
+    if (clientTakeover.status === 'pending' && nowMs > Date.parse(clientTakeover.requestExpiresAt)) {
+      const expired = { ...clientTakeover, status: 'ended' as const, endedAt: nowIso, endedBy: 'system' as const };
+      await writeSupportTakeover(env.DB, expired, currentUser.id, nowIso);
+      return json({ ok: true, role: 'client', takeover: toPublicSupportSessionInfo(expired) });
+    }
+    if (clientTakeover.status === 'active' && clientTakeover.expiresAt && nowMs > Date.parse(clientTakeover.expiresAt)) {
+      const expired = { ...clientTakeover, status: 'ended' as const, endedAt: nowIso, endedBy: 'system' as const };
+      await writeSupportTakeover(env.DB, expired, currentUser.id, nowIso);
+      return json({ ok: true, role: 'client', takeover: toPublicSupportSessionInfo(expired) });
+    }
+    if (clientTakeover.status === 'pending' || clientTakeover.status === 'active') {
+      return json({ ok: true, role: 'client', takeover: toPublicSupportSessionInfo(clientTakeover) });
+    }
+    // Report recently ended/declined state briefly (within 15s) so client UI can show a clean exit toast
+    const endedAtMs = clientTakeover.endedAt ? Date.parse(clientTakeover.endedAt) : 0;
+    if (endedAtMs && nowMs - endedAtMs < 15_000) {
+      return json({ ok: true, role: 'client', takeover: toPublicSupportSessionInfo(clientTakeover) });
+    }
+    return json({ ok: true, role: 'none', takeover: null });
+  }
+
+  // Live Support Takeover: target client approves or declines a pending request
+  if (path === '/api/support-takeover/respond' && method === 'POST') {
+    if (!currentUser) {
+      return json({ ok: false, code: 'AUTH_REQUIRED', error: 'Authentication required.' }, 401);
+    }
+    if (supportSession) {
+      return json({ ok: false, code: 'FORBIDDEN', error: 'Cannot respond during an active support session.' }, 403);
+    }
+    const body = await parseJson(request);
+    const decision = String(body?.decision || '').trim().toLowerCase();
+    const takeoverId = body?.takeoverId ? String(body.takeoverId).trim() : '';
+    if (decision !== 'approve' && decision !== 'decline') {
+      return json({ ok: false, error: 'Decision must be "approve" or "decline".' }, 400);
+    }
+
+    const takeover = await readSupportTakeover(env.DB, currentUser.id);
+    if (!takeover || takeover.targetUserId !== currentUser.id || takeover.status !== 'pending') {
+      return json({ ok: false, error: 'No pending takeover request found.' }, 404);
+    }
+    if (takeoverId && takeover.id !== takeoverId) {
+      return json({ ok: false, error: 'Takeover request no longer matches.' }, 409);
+    }
+
+    const nowMs = Date.parse(nowIso) || Date.now();
+    if (nowMs > Date.parse(takeover.requestExpiresAt)) {
+      const expired = { ...takeover, status: 'ended' as const, endedAt: nowIso, endedBy: 'system' as const };
+      await writeSupportTakeover(env.DB, expired, currentUser.id, nowIso);
+      return json({ ok: false, code: 'EXPIRED', error: 'This takeover request has expired.' }, 410);
+    }
+
+    if (decision === 'decline') {
+      const declined = {
+        ...takeover,
+        status: 'declined' as const,
+        endedAt: nowIso,
+        endedBy: 'client' as const,
+      };
+      await writeSupportTakeover(env.DB, declined, currentUser.id, nowIso);
+      await recordAuditLog(
+        env.DB,
+        { id: takeover.adminUserId, username: takeover.adminUsername },
+        'user.support_session.declined',
+        'user',
+        currentUser.id,
+        { takeoverId: takeover.id, username: currentUser.username },
+        nowIso
+      );
+      return json({ ok: true, status: 'declined', takeover: toPublicSupportSessionInfo(declined) });
+    }
+
+    // Approved! Activate takeover for 30 minutes and update admin's _supportSession expiry.
+    const expiresAt = new Date(nowMs + SUPPORT_TAKEOVER_ACTIVE_TTL_MS).toISOString();
+    const activeRecord = {
+      ...takeover,
+      status: 'active' as const,
+      approvedAt: nowIso,
+      expiresAt,
+      telemetry: {
+        xPct: 50,
+        yPct: 50,
+        page: 'profile',
+        path: '/profile',
+        lastClick: null,
+        typing: null,
+        updatedAt: nowIso,
+      },
+    };
+    await writeSupportTakeover(env.DB, activeRecord, currentUser.id, nowIso);
+
+    const adminRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`)
+      .bind(takeover.adminUserId)
+      .first();
+    if (adminRow) {
+      const adminPrefs = readRawPreferences(adminRow);
+      if (adminPrefs._supportSession && adminPrefs._supportSession.id === takeover.id) {
+        adminPrefs._supportSession.expiresAt = expiresAt;
+        await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+          .bind(JSON.stringify(adminPrefs), adminRow.id)
+          .run();
+      }
+    }
+
+    await recordAuditLog(
+      env.DB,
+      { id: takeover.adminUserId, username: takeover.adminUsername },
+      'user.support_session.start',
+      'user',
+      currentUser.id,
+      { takeoverId: takeover.id, username: currentUser.username, approvedByClient: true, expiresAt },
+      nowIso
+    );
+
+    return json({ ok: true, status: 'active', takeover: toPublicSupportSessionInfo(activeRecord) });
+  }
+
+  // Live Support Takeover: admin broadcasts live cursor, click, page, and typing telemetry
+  if (path === '/api/support-takeover/telemetry' && method === 'POST') {
+    if (!supportSession?.active || !realUser) {
+      return json(
+        { ok: false, ended: true, error: 'Support takeover is no longer active.' },
+        410,
+        { 'Set-Cookie': makeSupportSessionCookieHeader('', request.url, true) }
+      );
+    }
+    const takeover = await readSupportTakeover(env.DB, supportSession.targetUserId);
+    if (!takeover || takeover.status !== 'active' || (supportSession.id && takeover.id !== supportSession.id)) {
+      return json(
+        {
+          ok: false,
+          ended: true,
+          endedBy: takeover?.endedBy || 'system',
+          error: 'Support takeover has ended.',
+        },
+        410,
+        { 'Set-Cookie': makeSupportSessionCookieHeader('', request.url, true) }
+      );
+    }
+    const body = await parseJson(request);
+    const nextTelemetry = sanitizeSupportTelemetry(body, nowIso, takeover.telemetry);
+    await writeSupportTakeover(
+      env.DB,
+      { ...takeover, telemetry: nextTelemetry },
+      realUser.id,
+      nowIso
+    );
+    return json({ ok: true, status: 'active', updatedAt: nowIso });
+  }
+
+  // Live Support Takeover: either the client OR the admin can end/cancel immediately with zero approval needed
+  if (path === '/api/support-takeover/end' && method === 'POST') {
+    if (!currentUser || !realUser) {
+      return json({ ok: false, code: 'AUTH_REQUIRED', error: 'Authentication required.' }, 401);
+    }
+    const clearCookie = makeSupportSessionCookieHeader('', request.url, true);
+
+    // Case A: Admin ending their own active or pending takeover (no client approval needed)
+    const realPrefs = readRawPreferences(realUser);
+    if (supportSession?.active || realPrefs._supportSession?.targetUserId) {
+      const targetId = supportSession?.targetUserId || realPrefs._supportSession.targetUserId;
+      const targetUsername = supportSession?.targetUsername || realPrefs._supportSession.targetUsername || '';
+      const existingTakeover = await readSupportTakeover(env.DB, targetId);
+      if (existingTakeover && (existingTakeover.status === 'active' || existingTakeover.status === 'pending')) {
+        await writeSupportTakeover(
+          env.DB,
+          { ...existingTakeover, status: 'ended', endedAt: nowIso, endedBy: 'admin' },
+          realUser.id,
+          nowIso
+        );
+      }
+      if (realPrefs._supportSession) {
+        delete realPrefs._supportSession;
+        await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+          .bind(JSON.stringify(realPrefs), realUser.id)
+          .run();
+      }
+      await recordAuditLog(
+        env.DB,
+        realUser,
+        'user.support_session.end',
+        'user',
+        targetId,
+        { username: targetUsername, reason: 'ended_by_admin' },
+        nowIso
+      );
+      const freshAdminRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`)
+        .bind(realUser.id)
+        .first();
+      const bundle = await loadUserBundle(freshAdminRow || realUser, env);
+      return json(
+        { ok: true, endedBy: 'admin', authenticated: true, ...bundle, supportSession: null },
+        200,
+        { 'Set-Cookie': clearCookie }
+      );
+    }
+
+    // Case B: Target client ending an active or pending takeover at any point they choose
+    const clientTakeover = await readSupportTakeover(env.DB, currentUser.id);
+    if (clientTakeover && (clientTakeover.status === 'active' || clientTakeover.status === 'pending')) {
+      await writeSupportTakeover(
+        env.DB,
+        { ...clientTakeover, status: 'ended', endedAt: nowIso, endedBy: 'client' },
+        currentUser.id,
+        nowIso
+      );
+      const adminRow = await env.DB.prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`)
+        .bind(clientTakeover.adminUserId)
+        .first();
+      if (adminRow) {
+        const adminPrefs = readRawPreferences(adminRow);
+        if (adminPrefs._supportSession && adminPrefs._supportSession.id === clientTakeover.id) {
+          delete adminPrefs._supportSession;
+          await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
+            .bind(JSON.stringify(adminPrefs), adminRow.id)
+            .run();
+        }
+      }
+      await recordAuditLog(
+        env.DB,
+        { id: clientTakeover.adminUserId, username: clientTakeover.adminUsername },
+        'user.support_session.end',
+        'user',
+        currentUser.id,
+        { takeoverId: clientTakeover.id, username: currentUser.username, reason: 'ended_by_client' },
+        nowIso
+      );
+    }
+    return json({ ok: true, endedBy: 'client', status: 'ended' });
   }
 
   if (path === '/api/auth/register' && method === 'POST') {

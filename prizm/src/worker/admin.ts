@@ -25,6 +25,13 @@ import {
   randomHex,
   sha256Hex,
 } from './auth.ts';
+import {
+  SUPPORT_TAKEOVER_REQUEST_TTL_MS,
+  readSupportTakeover,
+  toPublicSupportSessionInfo,
+  writeSupportTakeover,
+} from './supportTakeover.ts';
+import type { SupportTakeoverRecord } from './supportTakeover.ts';
 import { avatarUrlFor } from './avatarUrls.ts';
 import {
   buildDatabaseExport,
@@ -172,7 +179,8 @@ function buildAdminStepUpEmailContent(username: string, otp: string) {
 
 /**
  * Guard elevated Owner/Admin-only user actions (Force Password Reset, Active-Session Support View).
- * Moderators are strictly blocked; higher or peer staff ranks are protected.
+ * Moderators are strictly blocked. Nobody can target Owner.
+ * When allowPeerAdmin is true (session takeover), Admins can take over other Admins.
  */
 async function guardElevatedAdminTarget(
   db: any,
@@ -180,7 +188,8 @@ async function guardElevatedAdminTarget(
   currentAccess: AdminAccessSummary,
   targetUser: any,
   actionVerb: string,
-  checkPerm: (key: AdminPermissionKey) => boolean
+  checkPerm: (key: AdminPermissionKey) => boolean,
+  allowPeerAdmin: boolean = false
 ): Promise<Response | null> {
   if (!isOwnerOrAdmin(currentAccess)) {
     return json(
@@ -207,7 +216,7 @@ async function guardElevatedAdminTarget(
   if (targetAdminRow?.role === 'co_owner' && !isTrueOwner(currentAccess)) {
     return json({ ok: false, error: `Only the Owner can target a Co-Owner for ${actionVerb}.` }, 403);
   }
-  if (targetAdminRow?.role === 'admin' && !hasOwnerRights(currentAccess)) {
+  if (targetAdminRow?.role === 'admin' && !allowPeerAdmin && !hasOwnerRights(currentAccess)) {
     return json({ ok: false, error: `Only Owner or Co-Owner can target another Admin for ${actionVerb}.` }, 403);
   }
   return null;
@@ -1890,6 +1899,17 @@ export async function handleAdminRequest(
 
       await env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(targetUserId).run();
 
+      // End any pending or active support takeover for this target user.
+      const existingTakeover = await readSupportTakeover(env.DB, targetUserId);
+      if (existingTakeover && (existingTakeover.status === 'pending' || existingTakeover.status === 'active')) {
+        await writeSupportTakeover(
+          env.DB,
+          { ...existingTakeover, status: 'ended', endedAt: nowIso, endedBy: 'system' },
+          currentUser.id,
+          nowIso
+        );
+      }
+
       await recordAuditLog(
         env.DB,
         currentUser,
@@ -1908,8 +1928,9 @@ export async function handleAdminRequest(
       });
     }
 
-    // Start audited support session ("View as @user"): POST /api/admin/users/:id/support-session
-    // Owner & Admin only (moderators excluded). Requires 6-digit email verification code AND an active user session.
+    // Request audited support takeover ("Access Profile"): POST /api/admin/users/:id/support-session
+    // Owner & Admin only (moderators excluded). Admins can take over Admins; nobody can take over Owner.
+    // Requires 6-digit email verification code AND an active user session. Enters 'pending' until the client approves.
     if (subAction === 'support-session' && method === 'POST') {
       const blocked = await guardElevatedAdminTarget(
         env.DB,
@@ -1917,7 +1938,8 @@ export async function handleAdminRequest(
         adminAccess,
         targetUser,
         'profile access',
-        checkPerm
+        checkPerm,
+        true
       );
       if (blocked) return blocked;
 
@@ -1959,17 +1981,41 @@ export async function handleAdminRequest(
         : 'Administrator support inspection';
 
       const nowMs = Date.parse(nowIso) || Date.now();
-      const expiresAt = new Date(nowMs + 30 * 60 * 1000).toISOString();
+      const requestExpiresAt = new Date(nowMs + SUPPORT_TAKEOVER_REQUEST_TTL_MS).toISOString();
+      const takeoverId = crypto.randomUUID();
       const rawSupportToken = randomHex(32);
       const tokenHash = await sha256Hex(`support:${rawSupportToken}${env.SESSION_SECRET || ''}`);
 
+      const takeoverRecord: SupportTakeoverRecord = {
+        id: takeoverId,
+        status: 'pending',
+        adminUserId: currentUser.id,
+        adminUsername: currentUser.username,
+        adminDisplayName: currentUser.display_name || currentUser.username,
+        adminRole: adminAccess.role,
+        targetUserId: targetUser.id,
+        targetUsername: targetUser.username,
+        targetDisplayName: targetUser.display_name || targetUser.username,
+        tokenHash,
+        reason,
+        requestedAt: nowIso,
+        requestExpiresAt,
+        approvedAt: null,
+        expiresAt: null,
+        endedAt: null,
+        endedBy: null,
+        telemetry: null,
+      };
+      await writeSupportTakeover(env.DB, takeoverRecord, currentUser.id, nowIso);
+
       const adminPrefs = stepUpResult.adminPrefs;
       adminPrefs._supportSession = {
+        id: takeoverId,
         tokenHash,
         targetUserId: targetUser.id,
         targetUsername: targetUser.username,
         startedAt: nowIso,
-        expiresAt,
+        expiresAt: requestExpiresAt,
         reason,
       };
       await env.DB.prepare(`UPDATE users SET preferences_json = ? WHERE id = ?`)
@@ -1979,10 +2025,10 @@ export async function handleAdminRequest(
       await recordAuditLog(
         env.DB,
         currentUser,
-        'user.support_session.start',
+        'user.support_session.request',
         'user',
         targetUserId,
-        { username: targetUser.username, reason, expiresAt },
+        { takeoverId, username: targetUser.username, reason, requestExpiresAt },
         nowIso
       );
 
@@ -1990,18 +2036,9 @@ export async function handleAdminRequest(
       return json(
         {
           ok: true,
-          supportSession: {
-            active: true,
-            adminUserId: currentUser.id,
-            adminUsername: currentUser.username,
-            adminDisplayName: currentUser.display_name || currentUser.username,
-            targetUserId: targetUser.id,
-            targetUsername: targetUser.username,
-            targetDisplayName: targetUser.display_name || targetUser.username,
-            startedAt: nowIso,
-            expiresAt,
-            reason,
-          },
+          status: 'pending',
+          takeoverId,
+          supportSession: toPublicSupportSessionInfo(takeoverRecord),
         },
         200,
         { 'Set-Cookie': supportCookie }

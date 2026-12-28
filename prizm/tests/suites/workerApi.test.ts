@@ -619,10 +619,12 @@ export function createMockD1() {
         }
         if (q.startsWith('SELECT') && q.includes('FROM daily_color_history WHERE pick_date <=')) {
           const today = params[0];
+          const limMatch = q.match(/LIMIT\s+(\d+)/i);
+          const lim = limMatch ? parseInt(limMatch[1], 10) : 7;
           const rows = store.daily_color_history
             .filter((d) => d.pick_date <= today)
             .sort((a, b) => b.pick_date.localeCompare(a.pick_date))
-            .slice(0, 14);
+            .slice(0, lim);
           return { results: rows };
         }
         if (q.startsWith('SELECT') && q.includes('FROM ai_daily_usage WHERE user_id =') && q.includes('usage_date =')) {
@@ -6449,14 +6451,24 @@ export function register(test: any, assert: any): void {
 
     const owner = await reg('ghostrider279', 'OwnerPass123!', 'owner@example.com');
     const admin = await reg('staffadmin', 'AdminPass123!', 'admin@example.com');
+    const admin2 = await reg('staffadmin2', 'AdminPass456!', 'admin2@example.com');
     const mod = await reg('staffmod', 'ModPass123!', 'mod@example.com');
     const member = await reg('memberuser', 'MemberPass123!', 'member@example.com');
 
-    // Grant admin and moderator roles via DB
+    // Grant admin, peer admin, and moderator roles via DB
     const nowIso = new Date(mockNowMs).toISOString();
     db._store.admin_users.push(
       {
         user_id: admin.user.id,
+        role: 'admin',
+        permissions_json: JSON.stringify({ moderate_users: true, analytics: true }),
+        granted_by: owner.user.id,
+        notes: '',
+        created_at: nowIso,
+        updated_at: nowIso,
+      },
+      {
+        user_id: admin2.user.id,
         role: 'admin',
         permissions_json: JSON.stringify({ moderate_users: true, analytics: true }),
         granted_by: owner.user.id,
@@ -6492,19 +6504,61 @@ export function register(test: any, assert: any): void {
       assert.equal(res.status, 403, `Moderator must be rejected on ${ep}`);
     }
 
-    // 2. Admin cannot target Owner
-    const adminTargetOwnerRes = await handleApiRequest(
-      new Request(`https://prizm.example/api/admin/users/${owner.user.id}/force-password-reset`, {
+    // 2. Nobody can takeover or force-reset Owner
+    for (const ep of [
+      `/api/admin/users/${owner.user.id}/force-password-reset`,
+      `/api/admin/users/${owner.user.id}/support-session`,
+    ]) {
+      const res = await handleApiRequest(
+        new Request(`https://prizm.example${ep}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}` },
+          body: JSON.stringify({ code: '123456' }),
+        }),
+        env
+      );
+      assert.equal(res.status, 403, `Nobody can target Owner on ${ep}`);
+    }
+
+    // 2b. Admins CAN request takeover of another Admin (starts pending client approval)
+    const adminPeerStepUp = await handleApiRequest(
+      new Request('https://prizm.example/api/admin/step-up/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}` },
-        body: JSON.stringify({ code: '123456' }),
+        body: JSON.stringify({ sandbox: true }),
       }),
       env
     );
-    assert.equal(adminTargetOwnerRes.status, 403);
+    assert.equal(adminPeerStepUp.status, 200);
+    const peerCode = (await adminPeerStepUp.json()).simulatedCode;
+    const adminTakeoverAdminRes = await handleApiRequest(
+      new Request(`https://prizm.example/api/admin/users/${admin2.user.id}/support-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.token}` },
+        body: JSON.stringify({ code: peerCode, reason: 'Peer admin check' }),
+      }),
+      env
+    );
+    assert.equal(adminTakeoverAdminRes.status, 200, 'Admin must be able to request takeover of another Admin');
+    const peerTakeoverData = await adminTakeoverAdminRes.json();
+    assert.equal(peerTakeoverData.status, 'pending');
+
+    // Admin cancels pending peer takeover without needing approval
+    const cancelPeerRes = await handleApiRequest(
+      new Request('https://prizm.example/api/support-takeover/end', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${admin.token}` },
+      }),
+      env
+    );
+    assert.equal(cancelPeerRes.status, 200);
 
     // 3. Support session requires an ACTIVE user session: revoke member's sessions first -> 409 NO_ACTIVE_SESSION
     db._store.sessions = db._store.sessions.filter((s: any) => s.user_id !== member.user.id);
+
+    // Clear 30s cooldown on admin step-up in test DB so we can immediately request next code
+    const adminRowForReset = db._store.users.find((u: any) => u.id === admin.user.id);
+    adminRowForReset.preferences_json = '{}';
 
     const stepUp1 = await handleApiRequest(
       new Request('https://prizm.example/api/admin/step-up/request', {
@@ -6530,7 +6584,7 @@ export function register(test: any, assert: any): void {
     const offlineData = await offlineSupportRes.json();
     assert.equal(offlineData.code, 'NO_ACTIVE_SESSION');
 
-    // 4. Member has an active session; admin starts audited support session with step-up code
+    // 4. Member has an active session; admin requests takeover -> starts as 'pending' until client approves
     const memberToken = await makeAuth(member.user.id);
 
     const startSupportRes = await handleApiRequest(
@@ -6543,16 +6597,70 @@ export function register(test: any, assert: any): void {
     );
     assert.equal(startSupportRes.status, 200);
     const startSupportData = await startSupportRes.json();
-    assert.equal(startSupportData.supportSession.active, true);
+    assert.equal(startSupportData.status, 'pending');
+    assert.equal(startSupportData.supportSession.active, false);
     assert.equal(startSupportData.supportSession.targetUsername, 'memberuser');
 
-    // Verify _supportSession hash was stored on admin row; bind known test token for V8 header transport
+    // Bind known test token on both admin _supportSession and site_settings takeover record for V8 header transport
+    const supportToken = 'support_test_tok_123';
+    const supportTokenHash = await sha256Hex(`support:${supportToken}${env.SESSION_SECRET}`);
     const adminRow = db._store.users.find((u: any) => u.id === admin.user.id);
     const adminPrefs = JSON.parse(adminRow.preferences_json);
     assert.ok(adminPrefs._supportSession?.tokenHash, '_supportSession tokenHash must be persisted');
-    const supportToken = 'support_test_tok_123';
-    adminPrefs._supportSession.tokenHash = await sha256Hex(`support:${supportToken}${env.SESSION_SECRET}`);
+    adminPrefs._supportSession.tokenHash = supportTokenHash;
     adminRow.preferences_json = JSON.stringify(adminPrefs);
+    const takeoverSettingRow = db._store.site_settings.find(
+      (s: any) => s.key === `support_takeover:${member.user.id}`
+    );
+    assert.ok(takeoverSettingRow, 'Takeover record must be stored in site_settings');
+    const storedTakeoverObj = JSON.parse(takeoverSettingRow.value_json);
+    storedTakeoverObj.tokenHash = supportTokenHash;
+    takeoverSettingRow.value_json = JSON.stringify(storedTakeoverObj);
+
+    const supportHeaders = {
+      Authorization: `Bearer ${admin.token}`,
+      'X-Prizm-Support-Session': supportToken,
+    };
+
+    // Before client approves, admin MUST still resolve as themselves (NOT as member!)
+    const preApprovalMe = await handleApiRequest(
+      new Request('https://prizm.example/api/auth/me', {
+        method: 'GET',
+        headers: supportHeaders,
+      }),
+      env
+    );
+    assert.equal(preApprovalMe.status, 200);
+    const preApprovalData = await preApprovalMe.json();
+    assert.equal(preApprovalData.user.username, 'staffadmin', 'Must not enter target session before client approves');
+    assert.equal(preApprovalData.supportSession, null);
+
+    // Client polls status and sees pending takeover request
+    const clientPendingStatus = await handleApiRequest(
+      new Request('https://prizm.example/api/support-takeover/status', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${memberToken}` },
+      }),
+      env
+    );
+    assert.equal(clientPendingStatus.status, 200);
+    const clientPendingData = await clientPendingStatus.json();
+    assert.equal(clientPendingData.role, 'client');
+    assert.equal(clientPendingData.takeover.status, 'pending');
+    assert.equal(clientPendingData.takeover.adminUsername, 'staffadmin');
+
+    // Client approves takeover
+    const approveRes = await handleApiRequest(
+      new Request('https://prizm.example/api/support-takeover/respond', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${memberToken}` },
+        body: JSON.stringify({ takeoverId: startSupportData.takeoverId, decision: 'approve' }),
+      }),
+      env
+    );
+    assert.equal(approveRes.status, 200);
+    const approveData = await approveRes.json();
+    assert.equal(approveData.status, 'active');
 
     // Single-use step-up code cannot be reused
     const replaySupportRes = await handleApiRequest(
@@ -6563,13 +6671,9 @@ export function register(test: any, assert: any): void {
       }),
       env
     );
-    assert.equal(replaySupportRes.status, 400);
+    assert.equal(replaySupportRes.status, 400, 'Single-use step-up code cannot be reused');
 
-    // 5. While support session is active, /api/auth/me resolves as target user with supportSession metadata
-    const supportHeaders = {
-      Authorization: `Bearer ${admin.token}`,
-      'X-Prizm-Support-Session': supportToken,
-    };
+    // 5. After client approval, /api/auth/me resolves as target user with supportSession metadata
     const supportMeRes = await handleApiRequest(
       new Request('https://prizm.example/api/auth/me', {
         method: 'GET',
@@ -6582,6 +6686,38 @@ export function register(test: any, assert: any): void {
     assert.equal(supportMeData.user.username, 'memberuser');
     assert.equal(supportMeData.supportSession.active, true);
     assert.equal(supportMeData.supportSession.adminUsername, 'staffadmin');
+
+    // Admin broadcasts cursor, click, and typing telemetry -> client receives it
+    const telemetryRes = await handleApiRequest(
+      new Request('https://prizm.example/api/support-takeover/telemetry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...supportHeaders },
+        body: JSON.stringify({
+          xPct: 42.5,
+          yPct: 68.25,
+          page: 'profile',
+          path: '/profile',
+          lastClick: { id: 'clk_1', xPct: 42.5, yPct: 68.25, label: 'Save Profile', at: nowIso },
+          typing: { active: true, label: 'Bio', preview: 'Hello from support', updatedAt: nowIso },
+        }),
+      }),
+      env
+    );
+    assert.equal(telemetryRes.status, 200);
+
+    const clientActiveStatus = await handleApiRequest(
+      new Request('https://prizm.example/api/support-takeover/status', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${memberToken}` },
+      }),
+      env
+    );
+    assert.equal(clientActiveStatus.status, 200);
+    const clientActiveData = await clientActiveStatus.json();
+    assert.equal(clientActiveData.takeover.status, 'active');
+    assert.equal(clientActiveData.takeover.telemetry.xPct, 42.5);
+    assert.equal(clientActiveData.takeover.telemetry.lastClick.label, 'Save Profile');
+    assert.equal(clientActiveData.takeover.telemetry.typing.preview, 'Hello from support');
 
     // Admin endpoints and password change are blocked while inside support session
     const blockedAdminRes = await handleApiRequest(
@@ -6603,28 +6739,38 @@ export function register(test: any, assert: any): void {
     );
     assert.equal(blockedPwChangeRes.status, 403);
 
-    // 6. When member logs out, support session terminates AUTOMATICALLY on the very next request
-    const memberLogoutRes = await handleApiRequest(
-      new Request('https://prizm.example/api/auth/logout', {
+    // 6. Client can end takeover at any point -> immediately reverts admin session
+    const clientEndRes = await handleApiRequest(
+      new Request('https://prizm.example/api/support-takeover/end', {
         method: 'POST',
         headers: { Authorization: `Bearer ${memberToken}` },
       }),
       env
     );
-    assert.equal(memberLogoutRes.status, 200);
+    assert.equal(clientEndRes.status, 200);
 
-    const afterMemberLogoutMe = await handleApiRequest(
+    const adminTelemetryAfterClientEnd = await handleApiRequest(
+      new Request('https://prizm.example/api/support-takeover/telemetry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...supportHeaders },
+        body: JSON.stringify({ xPct: 10, yPct: 10, page: 'profile', path: '/profile' }),
+      }),
+      env
+    );
+    assert.equal(adminTelemetryAfterClientEnd.status, 410);
+
+    const afterClientEndMe = await handleApiRequest(
       new Request('https://prizm.example/api/auth/me', {
         method: 'GET',
         headers: supportHeaders,
       }),
       env
     );
-    assert.equal(afterMemberLogoutMe.status, 200);
-    const afterLogoutData = await afterMemberLogoutMe.json();
-    assert.equal(afterLogoutData.user.username, 'staffadmin', 'Must revert to admin account once target session ends');
-    assert.equal(afterLogoutData.supportSession, null);
-    assert.equal(afterLogoutData.supportSessionEnded, true);
+    assert.equal(afterClientEndMe.status, 200);
+    const afterEndData = await afterClientEndMe.json();
+    assert.equal(afterEndData.user.username, 'staffadmin', 'Must revert to admin account once client ends takeover');
+    assert.equal(afterEndData.supportSession, null);
+    assert.equal(afterEndData.supportSessionEnded, true);
 
     // 7. Owner requests step-up code and forces password reset on member
     const ownerStepUpRes = await handleApiRequest(

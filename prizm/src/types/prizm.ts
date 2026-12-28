@@ -875,17 +875,50 @@ export interface FriendRequestsBundle {
   outgoing: FriendRequestRecord[];
 }
 
-export interface SupportSessionInfo {
+export interface SupportTakeoverClickEvent {
+  id: string;
+  xPct: number;
+  yPct: number;
+  label: string;
+  at: string;
+}
+
+export interface SupportTakeoverTypingEvent {
   active: boolean;
+  label: string;
+  preview: string;
+  updatedAt: string;
+}
+
+export interface SupportTakeoverTelemetry {
+  xPct: number;
+  yPct: number;
+  page: string;
+  path: string;
+  lastClick?: SupportTakeoverClickEvent | null;
+  typing?: SupportTakeoverTypingEvent | null;
+  updatedAt: string;
+}
+
+export interface SupportSessionInfo {
+  id?: string;
+  active: boolean;
+  status?: 'pending' | 'active' | 'declined' | 'ended';
   adminUserId: string;
   adminUsername: string;
   adminDisplayName: string;
+  adminRole?: AdminRole;
   targetUserId: string;
   targetUsername: string;
   targetDisplayName: string;
   startedAt: string;
+  approvedAt?: string | null;
+  requestExpiresAt?: string | null;
   expiresAt: string;
+  endedAt?: string | null;
+  endedBy?: 'admin' | 'client' | 'system' | null;
   reason?: string;
+  telemetry?: SupportTakeoverTelemetry | null;
 }
 
 export interface AuthSessionBundle {

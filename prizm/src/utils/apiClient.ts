@@ -300,6 +300,21 @@ export const apiClient = {
     requestJson('/api/auth/reset-password', { method: 'POST', body: JSON.stringify(payload) }),
   exitSupportSession: () =>
     requestJson('/api/auth/exit-support-session', { method: 'POST', body: '{}' }),
+  getSupportTakeoverStatus: () =>
+    requestJson('/api/support-takeover/status', { method: 'GET' }),
+  respondSupportTakeover: (payload: { takeoverId?: string; decision: 'approve' | 'decline' }) =>
+    requestJson('/api/support-takeover/respond', { method: 'POST', body: JSON.stringify(payload) }),
+  sendSupportTakeoverTelemetry: (payload: {
+    xPct: number;
+    yPct: number;
+    page: string;
+    path: string;
+    lastClick?: { id: string; xPct: number; yPct: number; label: string; at: string } | null;
+    typing?: { active: boolean; label: string; preview: string; updatedAt: string } | null;
+  }) =>
+    requestJson('/api/support-takeover/telemetry', { method: 'POST', body: JSON.stringify(payload) }),
+  endSupportTakeover: () =>
+    requestJson('/api/support-takeover/end', { method: 'POST', body: '{}' }),
   adminOverview: () => requestJson('/api/admin/overview', { method: 'GET' }),
   adminTables: () => requestJson('/api/admin/tables', { method: 'GET' }),
   /** Owner only: redacted snapshot of every table (for the Excel download). */

@@ -1169,3 +1169,61 @@ html[data-cvd-assist="achromatopsia"] .prizm-notif-badge {
 .prizm-notif-badge--inline {
   box-shadow: none;
 }
+
+/* Live Admin Session Takeover: red viewport border glow & click ripple (client screen). */
+@keyframes prizmTakeoverGlowPulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 0 3px rgba(239, 68, 68, 0.92),
+      inset 0 0 28px 6px rgba(220, 38, 38, 0.62);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 4px rgba(248, 113, 113, 1),
+      inset 0 0 40px 10px rgba(220, 38, 38, 0.8);
+  }
+}
+
+.prizm-takeover-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 3px rgba(239, 68, 68, 0.92),
+    inset 0 0 28px 6px rgba(220, 38, 38, 0.62);
+  animation: prizmTakeoverGlowPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes prizmTakeoverRipple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+}
+
+.prizm-takeover-ripple {
+  position: fixed;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 2.5px solid #ef4444;
+  background-color: rgba(239, 68, 68, 0.22);
+  pointer-events: none;
+  animation: prizmTakeoverRipple 650ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prizm-takeover-glow {
+    animation: none;
+  }
+  .prizm-takeover-ripple {
+    animation: none;
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.7;
+  }
+}

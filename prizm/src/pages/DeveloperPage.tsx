@@ -360,6 +360,12 @@ export function DeveloperPage() {
   const [stepUpError, setStepUpError] = useState<string>('');
   const [stepUpSending, setStepUpSending] = useState<boolean>(false);
   const [stepUpSubmitting, setStepUpSubmitting] = useState<boolean>(false);
+  const [pendingTakeover, setPendingTakeover] = useState<{
+    id: string;
+    targetUsername: string;
+    status: 'pending' | 'declined' | 'ended';
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     if (stepUpCooldown <= 0) return;
@@ -402,6 +408,7 @@ export function DeveloperPage() {
       setStepUpSimulatedCode('');
       setStepUpError('');
       setStepUpSubmitting(false);
+      setPendingTakeover(null);
       void requestAdminStepUpCode();
     },
     [requestAdminStepUpCode, suspendReasonInput]
@@ -415,7 +422,55 @@ export function DeveloperPage() {
     setStepUpSimulatedCode('');
     setStepUpError('');
     setStepUpSubmitting(false);
+    setPendingTakeover(null);
   }, []);
+
+  // Poll while waiting for the client to approve a pending takeover request.
+  useEffect(() => {
+    if (!pendingTakeover || pendingTakeover.status !== 'pending') return;
+    let cancelled = false;
+    const poll = async () => {
+      const res = await apiClient.getSupportTakeoverStatus();
+      if (cancelled || !res.ok) return;
+      const tk = res.data?.takeover;
+      if (!tk) return;
+      if (tk.status === 'active') {
+        cancelled = true;
+        const targetHandle = pendingTakeover.targetUsername;
+        closeStepUpModal();
+        await refreshSession();
+        showToast(`@${targetHandle} approved the live takeover.`, 'success');
+        navigate('profile');
+      } else if (tk.status === 'declined') {
+        setPendingTakeover((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: 'declined',
+                message: `@${prev.targetUsername} declined the session takeover request.`,
+              }
+            : null
+        );
+      } else if (tk.status === 'ended') {
+        setPendingTakeover((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: 'ended',
+                message: 'The session takeover request expired or was closed.',
+              }
+            : null
+        );
+      }
+    };
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 1200);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [pendingTakeover, closeStepUpModal, refreshSession, showToast, navigate]);
 
   // Daily Color & Palette state
   const [dailyColorData, setDailyColorData] = useState<any>(null);
@@ -814,13 +869,24 @@ export function DeveloperPage() {
     isConsoleOwner || (user.adminAccess.role === 'admin' && hasPerm(user, 'moderate_users'))
   );
 
-  const canTargetElevatedUser = (target: any): boolean => {
+  const canTargetElevatedUser = (
+    target: any,
+    kind: 'support-session' | 'force-password-reset' = 'force-password-reset'
+  ): boolean => {
     if (!canElevatedUserOps || !target || target.id === user.id) return false;
     const targetRole = target.adminAccess?.role || target.admin_role || null;
+    // Nobody can take over or force-reset Owner.
     if (target.isOwner || targetRole === 'owner') return false;
     if (targetRole === 'co_owner' && !isTrueConsoleOwner) return false;
-    if (targetRole === 'admin' && !isConsoleOwner) return false;
+    // Admins can take over other Admins; only Owner/Co-Owner can force-reset another Admin.
+    if (targetRole === 'admin' && kind !== 'support-session' && !isConsoleOwner) return false;
     return true;
+  };
+
+  const handleCancelPendingTakeover = async () => {
+    await apiClient.endSupportTakeover();
+    closeStepUpModal();
+    showToast('Takeover request cancelled.', 'info');
   };
 
   const handleStepUpSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -859,14 +925,16 @@ export function DeveloperPage() {
         reason: stepUpReason.trim() || undefined,
       });
       if (!res.ok) {
-        setStepUpError(res.data?.error || 'Could not start support session.');
+        setStepUpError(res.data?.error || 'Could not request session takeover.');
         return;
       }
       const targetHandle = stepUpModal.targetUser.username;
-      closeStepUpModal();
-      await refreshSession();
-      showToast(`Audited support session started for @${targetHandle}.`, 'info');
-      navigate('profile');
+      setPendingTakeover({
+        id: String(res.data?.takeoverId || res.data?.supportSession?.id || ''),
+        targetUsername: targetHandle,
+        status: 'pending',
+        message: `Waiting for @${targetHandle} to click Approve on their screen...`,
+      });
     } finally {
       setStepUpSubmitting(false);
     }
@@ -2500,43 +2568,43 @@ export function DeveloperPage() {
                       <span>Revoke All Sessions ({activeSessionCount})</span>
                     </button>
 
-                    {canTargetElevatedUser(selectedUserDossier.user) && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={
-                            activeSessionCount <= 0 ||
-                            Boolean(selectedUserDossier.user.suspendedAt) ||
-                            Boolean(selectedUserDossier.user.passwordResetRequired)
-                          }
-                          title={
-                            activeSessionCount <= 0
-                              ? 'Profile access is only available while this user has an active session.'
-                              : 'Verify your identity via email code to open an audited support session.'
-                          }
-                          onClick={() => openStepUpModal('support-session', selectedUserDossier.user)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-xs font-medium text-[var(--accent)] cursor-pointer hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed min-h-10"
-                        >
-                          <Eye size={12} />
-                          <span>
-                            {activeSessionCount > 0
-                              ? 'Access Profile (Active Session)'
-                              : 'Access Profile (Offline)'}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openStepUpModal('force-password-reset', selectedUserDossier.user)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--warning)]/40 bg-[var(--warning)]/12 text-xs font-medium text-[var(--warning)] cursor-pointer hover:opacity-90 min-h-10"
-                        >
-                          <KeyRound size={12} />
-                          <span>
-                            {selectedUserDossier.user.passwordResetRequired
-                              ? 'Password Reset Forced'
-                              : 'Force Password Reset'}
-                          </span>
-                        </button>
-                      </>
+                    {canTargetElevatedUser(selectedUserDossier.user, 'support-session') && (
+                      <button
+                        type="button"
+                        disabled={
+                          activeSessionCount <= 0 ||
+                          Boolean(selectedUserDossier.user.suspendedAt) ||
+                          Boolean(selectedUserDossier.user.passwordResetRequired)
+                        }
+                        title={
+                          activeSessionCount <= 0
+                            ? 'Profile takeover is only available while this user has an active session.'
+                            : 'Verify your identity via email code and request client approval to open a live takeover.'
+                        }
+                        onClick={() => openStepUpModal('support-session', selectedUserDossier.user)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-xs font-medium text-[var(--accent)] cursor-pointer hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed min-h-10"
+                      >
+                        <Eye size={12} />
+                        <span>
+                          {activeSessionCount > 0
+                            ? 'Access Profile (Active Session)'
+                            : 'Access Profile (Offline)'}
+                        </span>
+                      </button>
+                    )}
+                    {canTargetElevatedUser(selectedUserDossier.user, 'force-password-reset') && (
+                      <button
+                        type="button"
+                        onClick={() => openStepUpModal('force-password-reset', selectedUserDossier.user)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--warning)]/40 bg-[var(--warning)]/12 text-xs font-medium text-[var(--warning)] cursor-pointer hover:opacity-90 min-h-10"
+                      >
+                        <KeyRound size={12} />
+                        <span>
+                          {selectedUserDossier.user.passwordResetRequired
+                            ? 'Password Reset Forced'
+                            : 'Force Password Reset'}
+                        </span>
+                      </button>
                     )}
 
                     {!selectedUserDossier.user.isOwner && (
@@ -4245,98 +4313,134 @@ export function DeveloperPage() {
 
             <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text-secondary)] leading-relaxed">
               {stepUpModal.kind === 'support-session'
-                ? `Opens a 30-minute audited support session as @${stepUpModal.targetUser.username}. Access ends immediately if their active session ends or you click Exit Support Session. Recorded in audit logs.`
+                ? `Sends a live session takeover prompt to @${stepUpModal.targetUser.username}. They must click Approve first; once approved, their screen border glows red, they see your cursor, clicks, and typing, and either side can end the takeover immediately.`
                 : `Immediately blocks @${stepUpModal.targetUser.username}'s current password and signs them out of all devices. They must verify their email with a recovery code to choose a new password. Recorded in audit logs.`}
             </div>
 
-            {stepUpInfo && (
-              <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text)] leading-relaxed">
-                {stepUpInfo}
-              </div>
-            )}
-
-            {stepUpSimulatedCode && (
-              <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/35 flex items-center justify-between gap-3">
-                <div className="text-xs text-[var(--text)]">
-                  Sandbox delivery: Code{' '}
-                  <span className="font-mono font-medium">{stepUpSimulatedCode}</span>
+            {pendingTakeover ? (
+              <div className="space-y-4">
+                <div
+                  className={`p-3.5 rounded-xl border text-xs leading-relaxed ${
+                    pendingTakeover.status === 'pending'
+                      ? 'bg-[var(--accent-soft)] border-[var(--accent)]/40 text-[var(--text)]'
+                      : 'bg-[var(--danger)]/10 border-[var(--danger)]/40 text-[var(--text)]'
+                  }`}
+                >
+                  {pendingTakeover.message}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setStepUpCode(stepUpSimulatedCode)}
-                  className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium shrink-0 cursor-pointer hover:opacity-90 min-h-10"
-                >
-                  Fill code
-                </button>
+                <div className="flex items-center justify-end gap-2">
+                  {pendingTakeover.status === 'pending' ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleCancelPendingTakeover()}
+                      className="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer hover:bg-[var(--panel-hover)] min-h-10"
+                    >
+                      Cancel Request
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={closeStepUpModal}
+                      className="px-4 py-2 rounded-xl text-xs font-medium cursor-pointer min-h-10"
+                      style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
+                    >
+                      Close
+                    </button>
+                  )}
+                </div>
               </div>
+            ) : (
+              <>
+                {stepUpInfo && (
+                  <div className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs text-[var(--text)] leading-relaxed">
+                    {stepUpInfo}
+                  </div>
+                )}
+
+                {stepUpSimulatedCode && (
+                  <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/35 flex items-center justify-between gap-3">
+                    <div className="text-xs text-[var(--text)]">
+                      Sandbox delivery: Code{' '}
+                      <span className="font-mono font-medium">{stepUpSimulatedCode}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setStepUpCode(stepUpSimulatedCode)}
+                      className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-medium shrink-0 cursor-pointer hover:opacity-90 min-h-10"
+                    >
+                      Fill code
+                    </button>
+                  </div>
+                )}
+
+                <form onSubmit={handleStepUpSubmit} autoComplete="off" className="space-y-3">
+                  <input
+                    aria-label="6-digit administrator verification code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={stepUpCode}
+                    onChange={(e) => {
+                      setStepUpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      if (stepUpError) setStepUpError('');
+                    }}
+                    placeholder="6-digit verification code"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono text-[var(--text)] placeholder:text-[var(--text-secondary)] placeholder:font-sans focus:border-[var(--accent)] focus:outline-none"
+                    required
+                    autoFocus
+                  />
+
+                  <input
+                    aria-label="Audit reason (optional)"
+                    type="text"
+                    value={stepUpReason}
+                    onChange={(e) => setStepUpReason(e.target.value)}
+                    placeholder="Reason for audit log (optional)"
+                    maxLength={280}
+                    className="w-full px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+
+                  <div className="flex items-center justify-end text-xs">
+                    <button
+                      type="button"
+                      disabled={stepUpSending || stepUpSubmitting || stepUpCooldown > 0}
+                      onClick={() => void requestAdminStepUpCode()}
+                      className="text-[var(--accent)] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
+                    >
+                      {stepUpSending
+                        ? 'Sending code...'
+                        : stepUpCooldown > 0
+                          ? `Resend code (${stepUpCooldown}s)`
+                          : 'Resend code'}
+                    </button>
+                  </div>
+
+                  {stepUpError && <div className="text-xs text-[var(--danger)]">{stepUpError}</div>}
+
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={closeStepUpModal}
+                      className="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer hover:bg-[var(--panel-hover)] min-h-10"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={stepUpSubmitting || stepUpCode.length < 6}
+                      className="px-4 py-2 rounded-xl text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer min-h-10"
+                      style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
+                    >
+                      {stepUpSubmitting
+                        ? 'Authorizing...'
+                        : stepUpModal.kind === 'support-session'
+                          ? 'Request Takeover Approval'
+                          : 'Force Password Reset'}
+                    </button>
+                  </div>
+                </form>
+              </>
             )}
-
-            <form onSubmit={handleStepUpSubmit} autoComplete="off" className="space-y-3">
-              <input
-                aria-label="6-digit administrator verification code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={stepUpCode}
-                onChange={(e) => {
-                  setStepUpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
-                  if (stepUpError) setStepUpError('');
-                }}
-                placeholder="6-digit verification code"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono text-[var(--text)] placeholder:text-[var(--text-secondary)] placeholder:font-sans focus:border-[var(--accent)] focus:outline-none"
-                required
-                autoFocus
-              />
-
-              <input
-                aria-label="Audit reason (optional)"
-                type="text"
-                value={stepUpReason}
-                onChange={(e) => setStepUpReason(e.target.value)}
-                placeholder="Reason for audit log (optional)"
-                maxLength={280}
-                className="w-full px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
-              />
-
-              <div className="flex items-center justify-end text-xs">
-                <button
-                  type="button"
-                  disabled={stepUpSending || stepUpSubmitting || stepUpCooldown > 0}
-                  onClick={() => void requestAdminStepUpCode()}
-                  className="text-[var(--accent)] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
-                >
-                  {stepUpSending
-                    ? 'Sending code...'
-                    : stepUpCooldown > 0
-                      ? `Resend code (${stepUpCooldown}s)`
-                      : 'Resend code'}
-                </button>
-              </div>
-
-              {stepUpError && <div className="text-xs text-[var(--danger)]">{stepUpError}</div>}
-
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={closeStepUpModal}
-                  className="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] cursor-pointer hover:bg-[var(--panel-hover)] min-h-10"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={stepUpSubmitting || stepUpCode.length < 6}
-                  className="px-4 py-2 rounded-xl text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer min-h-10"
-                  style={{ backgroundColor: 'var(--text)', color: 'var(--background)' }}
-                >
-                  {stepUpSubmitting
-                    ? 'Authorizing...'
-                    : stepUpModal.kind === 'support-session'
-                      ? 'Start Support Session'
-                      : 'Force Password Reset'}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       ) : null}

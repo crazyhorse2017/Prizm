@@ -158,7 +158,7 @@ export function ColorOfTheDayPage() {
         setTodayPick(pick);
         setDailyMeta({ resetAt, resetCount, isManualOverride });
         setInspectedPick(null);
-        setRecentHistory(Array.isArray(res.data.recentPicks) ? res.data.recentPicks : []);
+        setRecentHistory(Array.isArray(res.data.recentPicks) ? res.data.recentPicks.slice(0, 7) : []);
         setStats({
           totalCount: Number(res.data.stats?.totalCount ?? COLOR_CATALOG.length),
           eligibleCount: Number(res.data.stats?.eligibleCount ?? COLOR_CATALOG.length),
@@ -544,9 +544,6 @@ export function ColorOfTheDayPage() {
               Click any previous UTC pick to inspect its metrics or apply it as your Active Color.
             </p>
           </div>
-          <span className="text-xs font-mono text-[var(--text-secondary)] prizm-ui-noselect">
-            {recentHistory.length} recorded day{recentHistory.length === 1 ? '' : 's'}
-          </span>
         </div>
 
         {recentHistory.length === 0 ? (
