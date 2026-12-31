@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Content Manager | Prizm</title>
+    <style>
+      #cms-loading {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        color-scheme: light dark;
+        background: Canvas;
+        color: CanvasText;
+        font: 16px system-ui;
+      }
+
+      /* Show the help text after 10 seconds */
+      #cms-loading .slow {
+        visibility: hidden;
+        animation: show 0s 10s forwards;
+      }
+
+      @keyframes show {
+        to {
+          visibility: visible;
+        }
+      }
+
+      /* Hide the message once the CMS appears */
+      body:has(.app-shell) #cms-loading {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="cms-loading">
+      <p>Loading the editor…</p>
+      <p class="slow">This is taking longer than usual. Check your connection and reload the page.</p>
+    </div>
+    <!-- Pinned: this page shares an origin with signed-in accounts. To upgrade, change the version and the hash together. -->
+    <script
+      src="https://unpkg.com/@sveltia/cms@5.28.0/dist/sveltia-cms.js"
+      integrity="sha384-fxEi/hWnGTSvuYPeOlqMK+4EfhNI/+pVj1WVgelMAuDseSZ3gXdO+1f11Uecdrg5"
+      crossorigin="anonymous"
+    ></script>
+  </body>
+</html>

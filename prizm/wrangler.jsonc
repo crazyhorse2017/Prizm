@@ -38,5 +38,8 @@
       "database_id": "44bd2b00-c5c8-4aa2-84d4-d64eb1ea4d6d",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  // Required by `wrangler preview` (branch previews). Empty on purpose: previews get no database, secrets or
+  // rate limiters, so /api/* does not work there and production data stays out of reach.
+  "previews": {}
 }
