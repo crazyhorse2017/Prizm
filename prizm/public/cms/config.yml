@@ -6,6 +6,7 @@ backend:
   branch: main
   auth_type: additions
   base_url: https://cms.ralex.page/t/prizm
+  api_root: https://cms.ralex.page/t/prizm/rbac
 app_title: Prizm editor
 logo:
   src: /favicon.svg
