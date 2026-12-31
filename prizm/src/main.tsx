@@ -22,9 +22,12 @@ window.addEventListener('vite:preloadError', (event) => {
 
 const rootEl = document.getElementById('root');
 if (rootEl) {
-  createRoot(rootEl).render(
+  const root = createRoot(rootEl);
+  root.render(
     <StrictMode>
       <App />
     </StrictMode>
   );
+  // Inside a frame, the content editor (/cms/) may be showing this page as a live preview.
+  if (window.parent !== window) void import('./cmsPreview.tsx').then(({ startPreview }) => startPreview(root));
 }

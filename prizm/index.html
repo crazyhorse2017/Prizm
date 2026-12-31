@@ -1,6 +1,28 @@
 <!doctype html>
 <html lang="en" class="dark">
   <head>
+    <script>
+      // The content editor shows pages in a sandboxed frame, where the browser refuses saved storage.
+      // Give the app a temporary one there. Everywhere else this does nothing.
+      ['localStorage', 'sessionStorage'].forEach(function (name) {
+        try {
+          window[name].length;
+        } catch {
+          if (window.parent === window) return;
+          var items = new Map();
+          Object.defineProperty(window, name, {
+            value: {
+              get length() { return items.size; },
+              key: function (i) { return Array.from(items.keys())[i] ?? null; },
+              getItem: function (k) { return items.get(String(k)) ?? null; },
+              setItem: function (k, v) { items.set(String(k), String(v)); },
+              removeItem: function (k) { items.delete(String(k)); },
+              clear: function () { items.clear(); },
+            },
+          });
+        }
+      });
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Prizm — Free Color Palette Generator &amp; Color Tools</title>
