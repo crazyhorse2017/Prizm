@@ -4,7 +4,7 @@ backend:
   name: github
   repo: crazyhorse2017/Prizm
   branch: main
-  base_url: https://sveltia-cms-auth.r279.workers.dev
+  base_url: https://auth.ralex.page
 app_title: Prizm editor
 logo:
   src: /favicon.svg
