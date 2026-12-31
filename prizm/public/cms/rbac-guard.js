@@ -1,10 +1,12 @@
 /* Client-side UI companion for cms.ralex.page server-side RBAC.
- * Hides locked CMS pages, collections, singletons, and media libraries from restricted users'
- * sidebar before Sveltia CMS parses config.yml. True security is always enforced server-side
- * by the sealed-token RBAC proxy on cms.ralex.page. */
+ * Hides locked CMS pages, collections, singletons, empty groups, and media libraries before Sveltia CMS
+ * parses config.yml, redirects default media_folder away from locked image folders, and surfaces a
+ * direct Form Submissions Inbox button when authorized.
+ * True security is always enforced server-side by cms.ralex.page. */
 (() => {
   const SEALED_PREFIX = 'ghs_rbac_';
   const RELOAD_FLAG = 'sveltia_rbac_reloaded';
+  const FILTERABLE_PARENTS = new Set(['collections', 'singletons', 'asset_collections']);
 
   const getStoredUser = () => {
     try {
@@ -15,81 +17,111 @@
     }
   };
 
-  /**
-   * Indentation-aware YAML list-item filter for Sveltia CMS config.yml.
-   * Removes any collection/singleton/asset_collection item whose `name:` is in `lockedSet`,
-   * removes empty collection_groups, and enforces create: false / delete: false when restricted.
-   */
+  const findBlockEnd = (lines, startIdx, itemIndent) => {
+    let end = startIdx + 1;
+    while (end < lines.length) {
+      const next = lines[end];
+      if (next.trim() === '' || next.trim().startsWith('#')) {
+        end += 1;
+        continue;
+      }
+      const nextIndent = next.match(/^(\s*)/)[1].length;
+      if (nextIndent <= itemIndent) break;
+      end += 1;
+    }
+    return end;
+  };
+
   const filterConfigYaml = (yamlText, policy) => {
     const lockedSet = new Set(policy.locked_features || []);
     const hasEol = yamlText.includes('\r\n');
     const eol = hasEol ? '\r\n' : '\n';
     const lines = yamlText.split(/\r?\n/);
 
-    // Pass 1: remove list items matching `^\s*-\s+name:\s*<lockedId>` and all indented child lines
+    // Pass 1: Filter items ONLY directly under collections / singletons / asset_collections
+    // (never touching fields inside collections, and descending into collection_groups).
     const pass1 = [];
+    const keyStack = [];
     let i = 0;
     while (i < lines.length) {
       const line = lines[i];
-      const m = line.match(/^(\s*)-\s+name:\s*["']?([^"'\s#]+)["']?\s*(?:#.*)?$/);
-      if (m) {
-        const itemIndent = m[1].length;
-        const itemName = m[2];
-        // Collect full block belonging to this list item
-        let end = i + 1;
-        while (end < lines.length) {
-          const next = lines[end];
-          if (next.trim() === '' || next.trim().startsWith('#')) {
-            end += 1;
+      const trimmed = line.trim();
+      if (trimmed === '' || trimmed.startsWith('#')) {
+        pass1.push(line);
+        i += 1;
+        continue;
+      }
+
+      const indent = line.match(/^(\s*)/)[1].length;
+      const listNameMatch = line.match(/^(\s*)-\s+name:\s*["']?([^"'\s#]+)["']?\s*(?:#.*)?$/);
+
+      if (listNameMatch) {
+        while (keyStack.length > 0 && keyStack[keyStack.length - 1].indent >= indent) {
+          keyStack.pop();
+        }
+        const parentKey = keyStack.length > 0 ? keyStack[keyStack.length - 1].key : '';
+        const itemName = listNameMatch[2];
+
+        if (FILTERABLE_PARENTS.has(parentKey)) {
+          const end = findBlockEnd(lines, i, indent);
+          if (lockedSet.has(itemName)) {
+            i = end;
             continue;
           }
-          const nextIndent = next.match(/^(\s*)/)[1].length;
-          if (nextIndent <= itemIndent) break;
-          end += 1;
-        }
 
-        if (lockedSet.has(itemName)) {
+          const block = lines.slice(i, end);
+          const childIndent = ' '.repeat(indent + 2);
+          const folderRe = new RegExp(`^${childIndent}folder:`);
+          const createRe = new RegExp(`^${childIndent}create:\\s*`);
+          const deleteRe = new RegExp(`^${childIndent}delete:\\s*`);
+
+          if (parentKey === 'collections' && block.some((b) => folderRe.test(b))) {
+            let hasCreate = false;
+            let hasDelete = false;
+            const patched = block.map((b) => {
+              if (createRe.test(b)) {
+                hasCreate = true;
+                return policy.can_create === false ? `${childIndent}create: false` : b;
+              }
+              if (deleteRe.test(b)) {
+                hasDelete = true;
+                return policy.can_delete === false ? `${childIndent}delete: false` : b;
+              }
+              return b;
+            });
+            if (policy.can_create === false && !hasCreate) patched.splice(1, 0, `${childIndent}create: false`);
+            if (policy.can_delete === false && !hasDelete) patched.splice(1, 0, `${childIndent}delete: false`);
+            pass1.push(...patched);
+          } else {
+            pass1.push(...block);
+          }
           i = end;
           continue;
         }
 
-        // Keep item, optionally enforcing create: false / delete: false on folder collections
-        const block = lines.slice(i, end);
-        const hasFolder = block.some((b) => /^\s+folder:/.test(b));
-        if (hasFolder) {
-          const childIndent = ' '.repeat(itemIndent + 2);
-          let hasCreate = false;
-          let hasDelete = false;
-          const patched = block.map((b) => {
-            if (/^\s+create:\s*/.test(b)) {
-              hasCreate = true;
-              return policy.can_create === false ? `${childIndent}create: false` : b;
-            }
-            if (/^\s+delete:\s*/.test(b)) {
-              hasDelete = true;
-              return policy.can_delete === false ? `${childIndent}delete: false` : b;
-            }
-            return b;
-          });
-          if (policy.can_create === false && !hasCreate) {
-            patched.splice(1, 0, `${childIndent}create: false`);
-          }
-          if (policy.can_delete === false && !hasDelete) {
-            patched.splice(1, 0, `${childIndent}delete: false`);
-          }
-          pass1.push(...patched);
-        } else {
-          pass1.push(...block);
-        }
-        i = end;
+        // For collection_groups items (or other lists), keep the line and descend into children
+        pass1.push(line);
+        i += 1;
         continue;
       }
+
+      const keyMatch = line.match(/^(\s*)([a-zA-Z0-9_-]+):\s*(?:#.*)?$/);
+      if (keyMatch) {
+        while (keyStack.length > 0 && keyStack[keyStack.length - 1].indent >= indent) {
+          keyStack.pop();
+        }
+        keyStack.push({ indent, key: keyMatch[2] });
+      } else if (!trimmed.startsWith('-')) {
+        while (keyStack.length > 0 && keyStack[keyStack.length - 1].indent >= indent) {
+          keyStack.pop();
+        }
+      }
+
       pass1.push(line);
       i += 1;
     }
 
-    // Pass 2: clean up empty `collections:`, `singletons:`, or `asset_collections:` keys
-    // so Sveltia never receives `collections: null`
+    // Pass 2: Turn emptied collections/singletons/asset_collections sections into `key: []`
     const pass2 = [];
     for (let k = 0; k < pass1.length; k += 1) {
       const line = pass1[k];
@@ -110,10 +142,80 @@
       pass2.push(line);
     }
 
-    return pass2.join(eol);
+    // Pass 3: Remove collection_groups entries whose collections/singletons are all empty
+    const pass3 = [];
+    let inGroups = false;
+    let groupsIndent = -1;
+    let g = 0;
+    while (g < pass2.length) {
+      const line = pass2[g];
+      const trimmed = line.trim();
+      if (trimmed === '' || trimmed.startsWith('#')) {
+        pass3.push(line);
+        g += 1;
+        continue;
+      }
+      const indent = line.match(/^(\s*)/)[1].length;
+      if (/^\s*collection_groups:\s*$/.test(line)) {
+        inGroups = true;
+        groupsIndent = indent;
+        pass3.push(line);
+        g += 1;
+        continue;
+      }
+      if (inGroups && indent <= groupsIndent) {
+        inGroups = false;
+      }
+      if (inGroups && /^\s*-\s+name:/.test(line) && indent === groupsIndent + 2) {
+        const end = findBlockEnd(pass2, g, indent);
+        const block = pass2.slice(g, end);
+        const childIndent = ' '.repeat(indent + 2);
+        const hasNonEmptySection = block.some(
+          (b) =>
+            new RegExp(`^${childIndent}(collections|singletons):\\s*$`).test(b) ||
+            new RegExp(`^${childIndent}(collections|singletons):\\s*\\[(?!\\])`).test(b),
+        );
+        if (!hasNonEmptySection) {
+          g = end;
+          continue;
+        }
+        pass3.push(...block);
+        g = end;
+        continue;
+      }
+      pass3.push(line);
+      g += 1;
+    }
+
+    // Pass 4: If default site media library is locked, redirect top-level media_folder/public_folder
+    // to the first remaining open asset_collection so the editor defaults to the allowed folder.
+    let resultLines = pass3;
+    if (
+      lockedSet.has('_media_images') ||
+      lockedSet.has('_media_general') ||
+      lockedSet.has('_media_screenshots')
+    ) {
+      const assetIdx = pass3.findIndex((l) => /^asset_collections:\s*$/.test(l));
+      if (assetIdx !== -1) {
+        const assetEnd = findBlockEnd(pass3, assetIdx, 0);
+        const assetBlock = pass3.slice(assetIdx + 1, assetEnd);
+        const mfLine = assetBlock.find((l) => /^\s+media_folder:\s*\S+/.test(l));
+        const pfLine = assetBlock.find((l) => /^\s+public_folder:\s*\S+/.test(l));
+        if (mfLine && pfLine) {
+          const newMf = mfLine.replace(/^\s+media_folder:\s*/, '').trim();
+          const newPf = pfLine.replace(/^\s+public_folder:\s*/, '').trim();
+          resultLines = pass3.map((l) => {
+            if (/^media_folder:\s*/.test(l)) return `media_folder: ${newMf}`;
+            if (/^public_folder:\s*/.test(l)) return `public_folder: ${newPf}`;
+            return l;
+          });
+        }
+      }
+    }
+
+    return resultLines.join(eol);
   };
 
-  // Export for Node unit testing if available
   if (typeof globalThis !== 'undefined' && typeof process !== 'undefined' && process.versions?.node) {
     globalThis.__sveltiaFilterConfigYaml = filterConfigYaml;
     return;
@@ -122,26 +224,56 @@
   const origFetch = window.fetch.bind(window);
   let loadedUnfiltered = false;
 
-  const showRoleBadge = (policy) => {
+  const mountFloatingBar = (policy, baseUrl) => {
     const mount = () => {
-      if (document.getElementById('sveltia-rbac-pill')) return;
-      const pill = document.createElement('div');
-      pill.id = 'sveltia-rbac-pill';
-      pill.textContent = `${policy.role_name || 'Restricted Access'} · ${(policy.open_features || []).length} open`;
-      Object.assign(pill.style, {
+      if (document.getElementById('sveltia-rbac-bar')) return;
+      const bar = document.createElement('div');
+      bar.id = 'sveltia-rbac-bar';
+      Object.assign(bar.style, {
         position: 'fixed',
-        bottom: '10px',
-        right: '12px',
+        bottom: '12px',
+        right: '14px',
         zIndex: '99999',
-        padding: '4px 10px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        font: '12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      });
+
+      const subTypes = Array.isArray(policy.allowed_submission_types) ? policy.allowed_submission_types : [];
+      if (subTypes.length > 0 && baseUrl) {
+        const link = document.createElement('a');
+        link.href = `${baseUrl.replace(/\/+$/, '')}/submissions`;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent =
+          subTypes.length === 1 && subTypes[0] === 'employment-application'
+            ? '📋 View Job Applications ↗'
+            : '📋 Form Submissions ↗';
+        Object.assign(link.style, {
+          padding: '6px 12px',
+          borderRadius: '999px',
+          background: '#2563eb',
+          color: '#ffffff',
+          textDecoration: 'none',
+          fontWeight: '600',
+          boxShadow: '0 6px 18px rgba(37, 99, 235, 0.35)',
+        });
+        bar.appendChild(link);
+      }
+
+      const pill = document.createElement('div');
+      pill.textContent = `${policy.role_name || 'Restricted'} · ${(policy.open_features || []).length} open`;
+      Object.assign(pill.style, {
+        padding: '5px 11px',
         borderRadius: '999px',
-        font: '11px/1.4 system-ui, sans-serif',
-        background: 'rgba(22, 27, 38, 0.92)',
-        color: '#b8d0ff',
-        border: '1px solid rgba(91, 140, 255, 0.45)',
+        background: 'rgba(17, 21, 32, 0.92)',
+        color: '#bfdbfe',
+        border: '1px solid rgba(59, 130, 246, 0.45)',
         pointerEvents: 'none',
       });
-      document.body.appendChild(pill);
+      bar.appendChild(pill);
+      document.body.appendChild(bar);
     };
     if (document.body) mount();
     else document.addEventListener('DOMContentLoaded', mount, { once: true });
@@ -151,7 +283,6 @@
     const urlStr = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
     const resp = await origFetch(input, init);
 
-    // 1. Intercept config.yml load to filter locked pages/features for restricted users
     if (/(?:^|\/)config\.yml(?:\?|$)/.test(urlStr) && resp.ok) {
       const user = getStoredUser();
       const token = user?.token;
@@ -159,15 +290,16 @@
         const yamlText = await resp.text();
         const baseMatch = yamlText.match(/^\s+base_url:\s*(\S+)/m);
         if (baseMatch) {
+          const baseUrl = baseMatch[1].replace(/\/+$/, '');
           try {
-            const polResp = await origFetch(`${baseMatch[1].replace(/\/+$/, '')}/rbac/my-policy`, {
+            const polResp = await origFetch(`${baseUrl}/rbac/my-policy`, {
               headers: { Authorization: `Bearer ${token}` },
             });
             if (polResp.ok) {
               const policy = await polResp.json();
               if (policy?.restricted) {
                 sessionStorage.removeItem(RELOAD_FLAG);
-                showRoleBadge(policy);
+                mountFloatingBar(policy, baseUrl);
                 const filtered = filterConfigYaml(yamlText, policy);
                 return new Response(filtered, {
                   status: resp.status,
@@ -176,9 +308,7 @@
                 });
               }
             }
-          } catch {
-            // Fall through safely; server-side proxy still enforces all restrictions
-          }
+          } catch {}
         }
         return new Response(yamlText, { status: resp.status, statusText: resp.statusText, headers: resp.headers });
       }
@@ -186,7 +316,6 @@
       return resp;
     }
 
-    // 2. If a restricted user just signed in after config.yml loaded unfiltered, reload once so UI locks apply immediately
     if (
       loadedUnfiltered &&
       /\/v1\/auth\/(?:session|token)(?:\?|$)/.test(urlStr) &&
