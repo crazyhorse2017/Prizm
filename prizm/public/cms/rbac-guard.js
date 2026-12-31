@@ -223,10 +223,21 @@
 
   const origFetch = window.fetch.bind(window);
   let loadedUnfiltered = false;
+  let detectedBaseUrl = '';
+  const ROLE_CACHE_KEY = 'sveltia_cms_base_role';
 
-  const mountFloatingBar = (policy, baseUrl) => {
+  const mountFloatingBar = ({ baseUrl, isAdmin = false, policy = null }) => {
     const mount = () => {
-      if (document.getElementById('sveltia-rbac-bar')) return;
+      const existing = document.getElementById('sveltia-rbac-bar');
+      if (existing) existing.remove();
+      if (!baseUrl) return;
+
+      const cleanBase = baseUrl.replace(/\/+$/, '');
+      const subTypes = Array.isArray(policy?.allowed_submission_types) ? policy.allowed_submission_types : [];
+      const showSubs = isAdmin || subTypes.length > 0;
+      const showPill = Boolean(policy?.restricted);
+      if (!showSubs && !isAdmin && !showPill) return;
+
       const bar = document.createElement('div');
       bar.id = 'sveltia-rbac-bar';
       Object.assign(bar.style, {
@@ -240,16 +251,15 @@
         font: '12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       });
 
-      const subTypes = Array.isArray(policy.allowed_submission_types) ? policy.allowed_submission_types : [];
-      if (subTypes.length > 0 && baseUrl) {
+      if (showSubs) {
         const link = document.createElement('a');
-        link.href = `${baseUrl.replace(/\/+$/, '')}/submissions`;
+        link.href = `${cleanBase}/submissions`;
         link.target = '_blank';
         link.rel = 'noopener';
         link.textContent =
-          subTypes.length === 1 && subTypes[0] === 'employment-application'
+          !isAdmin && subTypes.length === 1 && subTypes[0] === 'employment-application'
             ? '📋 View Job Applications ↗'
-            : '📋 Form Submissions ↗';
+            : '📬 Form Submissions ↗';
         Object.assign(link.style, {
           padding: '6px 12px',
           borderRadius: '999px',
@@ -262,17 +272,38 @@
         bar.appendChild(link);
       }
 
-      const pill = document.createElement('div');
-      pill.textContent = `${policy.role_name || 'Restricted'} · ${(policy.open_features || []).length} open`;
-      Object.assign(pill.style, {
-        padding: '5px 11px',
-        borderRadius: '999px',
-        background: 'rgba(17, 21, 32, 0.92)',
-        color: '#bfdbfe',
-        border: '1px solid rgba(59, 130, 246, 0.45)',
-        pointerEvents: 'none',
-      });
-      bar.appendChild(pill);
+      if (isAdmin) {
+        const adminOrigin = new URL(cleanBase).origin;
+        const adminLink = document.createElement('a');
+        adminLink.href = `${adminOrigin}/rbac/admin`;
+        adminLink.target = '_blank';
+        adminLink.rel = 'noopener';
+        adminLink.textContent = '🛡️ Roles & Locks ↗';
+        Object.assign(adminLink.style, {
+          padding: '6px 12px',
+          borderRadius: '999px',
+          background: 'rgba(17, 21, 32, 0.92)',
+          color: '#e2e8f0',
+          border: '1px solid rgba(148, 163, 184, 0.4)',
+          textDecoration: 'none',
+          fontWeight: '600',
+          boxShadow: '0 6px 18px rgba(0, 0, 0, 0.25)',
+        });
+        bar.appendChild(adminLink);
+      } else if (showPill) {
+        const pill = document.createElement('div');
+        pill.textContent = `${policy.role_name || 'Restricted'} · ${(policy.open_features || []).length} open`;
+        Object.assign(pill.style, {
+          padding: '5px 11px',
+          borderRadius: '999px',
+          background: 'rgba(17, 21, 32, 0.92)',
+          color: '#bfdbfe',
+          border: '1px solid rgba(59, 130, 246, 0.45)',
+          pointerEvents: 'none',
+        });
+        bar.appendChild(pill);
+      }
+
       document.body.appendChild(bar);
     };
     if (document.body) mount();
@@ -284,50 +315,62 @@
     const resp = await origFetch(input, init);
 
     if (/(?:^|\/)config\.yml(?:\?|$)/.test(urlStr) && resp.ok) {
+      const yamlText = await resp.text();
+      const baseMatch = yamlText.match(/^\s+base_url:\s*(\S+)/m);
+      if (baseMatch) detectedBaseUrl = baseMatch[1].replace(/\/+$/, '');
+
       const user = getStoredUser();
       const token = user?.token;
-      if (typeof token === 'string' && token.startsWith(SEALED_PREFIX)) {
-        const yamlText = await resp.text();
-        const baseMatch = yamlText.match(/^\s+base_url:\s*(\S+)/m);
-        if (baseMatch) {
-          const baseUrl = baseMatch[1].replace(/\/+$/, '');
-          try {
-            const polResp = await origFetch(`${baseUrl}/rbac/my-policy`, {
-              headers: { Authorization: `Bearer ${token}` },
-            });
-            if (polResp.ok) {
-              const policy = await polResp.json();
-              if (policy?.restricted) {
-                sessionStorage.removeItem(RELOAD_FLAG);
-                mountFloatingBar(policy, baseUrl);
-                const filtered = filterConfigYaml(yamlText, policy);
-                return new Response(filtered, {
-                  status: resp.status,
-                  statusText: resp.statusText,
-                  headers: resp.headers,
-                });
-              }
+      if (typeof token === 'string' && token.startsWith(SEALED_PREFIX) && detectedBaseUrl) {
+        try {
+          const polResp = await origFetch(`${detectedBaseUrl}/rbac/my-policy`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (polResp.ok) {
+            const policy = await polResp.json();
+            if (policy?.restricted) {
+              sessionStorage.removeItem(RELOAD_FLAG);
+              mountFloatingBar({ baseUrl: detectedBaseUrl, isAdmin: false, policy });
+              const filtered = filterConfigYaml(yamlText, policy);
+              return new Response(filtered, {
+                status: resp.status,
+                statusText: resp.statusText,
+                headers: resp.headers,
+              });
             }
-          } catch {}
-        }
+          }
+        } catch {}
         return new Response(yamlText, { status: resp.status, statusText: resp.statusText, headers: resp.headers });
       }
+
       loadedUnfiltered = true;
-      return resp;
+      if (!user) {
+        try { localStorage.removeItem(ROLE_CACHE_KEY); } catch {}
+      } else if (localStorage.getItem(ROLE_CACHE_KEY) === 'admin' && detectedBaseUrl) {
+        mountFloatingBar({ baseUrl: detectedBaseUrl, isAdmin: true });
+      }
+      return new Response(yamlText, { status: resp.status, statusText: resp.statusText, headers: resp.headers });
     }
 
-    if (
-      loadedUnfiltered &&
-      /\/v1\/auth\/(?:session|token)(?:\?|$)/.test(urlStr) &&
-      resp.ok &&
-      !sessionStorage.getItem(RELOAD_FLAG)
-    ) {
+    if (/\/v1\/auth\/sign-out(?:\?|$)/.test(urlStr)) {
+      try { localStorage.removeItem(ROLE_CACHE_KEY); } catch {}
+      document.getElementById('sveltia-rbac-bar')?.remove();
+    }
+
+    if (/\/v1\/auth\/(?:session|token|sign-in)(?:\?|$)/.test(urlStr) && resp.ok) {
       try {
         const cloned = await resp.clone().json();
         const tok = cloned?.git?.token || cloned?.access_token;
+        const role = cloned?.user?.role;
+        if (role) localStorage.setItem(ROLE_CACHE_KEY, String(role));
+
         if (typeof tok === 'string' && tok.startsWith(SEALED_PREFIX)) {
-          sessionStorage.setItem(RELOAD_FLAG, '1');
-          setTimeout(() => window.location.reload(), 250);
+          if (loadedUnfiltered && !sessionStorage.getItem(RELOAD_FLAG)) {
+            sessionStorage.setItem(RELOAD_FLAG, '1');
+            setTimeout(() => window.location.reload(), 250);
+          }
+        } else if (role === 'admin' && detectedBaseUrl) {
+          mountFloatingBar({ baseUrl: detectedBaseUrl, isAdmin: true });
         }
       } catch {}
     }
