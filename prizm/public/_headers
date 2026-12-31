@@ -40,7 +40,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 
 # Sveltia CMS (/cms/, the owner's content editor) gets its own policy in place of the one above:
-# scripts from unpkg (pinned with an integrity hash in public/cms/index.html), fonts from jsDelivr, and the GitHub API.
+# scripts from unpkg (pinned with an integrity hash in public/cms/index.html), fonts from jsDelivr, the GitHub API, and the sign-in service.
 /cms/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data: https://*.githubusercontent.com; media-src blob:; frame-src blob:; worker-src blob:; manifest-src blob:; connect-src 'self' blob: data: https://unpkg.com https://api.github.com https://www.githubstatus.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data: https://*.githubusercontent.com; media-src blob:; frame-src blob:; worker-src blob:; manifest-src blob:; connect-src 'self' blob: data: https://unpkg.com https://api.github.com https://www.githubstatus.com https://sveltia-cms-auth.r279.workers.dev; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests

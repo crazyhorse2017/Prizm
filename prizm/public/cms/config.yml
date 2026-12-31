@@ -4,6 +4,7 @@ backend:
   name: github
   repo: crazyhorse2017/Prizm
   branch: main
+  base_url: https://sveltia-cms-auth.r279.workers.dev
 
 media_folder: /prizm/public/screenshots
 
