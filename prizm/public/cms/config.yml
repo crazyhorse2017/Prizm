@@ -96,10 +96,42 @@ collection_groups:
             fields:
               - name: title
                 label: Title
+              - name: image
+                label: Featured image (optional)
+                widget: image
+                required: false
+              - name: imageCrop
+                label: Crop & Frame Featured Image
+                widget: image-crop
+                sourceField: image
+                required: false
               - name: body
                 label: Note
                 widget: richtext
                 editor_components: []
+          - name: layout
+            label: Card Order
+            fields:
+              - name: layoutOrder
+                label: Release Note Section Order (Drag to Reorder)
+                widget: block-order
+                required: false
+                blocks:
+                  - id: meta
+                    label: Category Badge, Version & Date
+                    description: Top metadata row
+                  - id: title
+                    label: Headline
+                    description: Release note title
+                  - id: image
+                    label: Featured Image
+                    description: Cropped / framed screenshot (drag below Note body to move it!)
+                  - id: body
+                    label: Note Body
+                    description: Markdown changelog description
+                  - id: author
+                    label: Author Footer
+                    description: Posted-by profile link
           - name: details
             label: Details
             fields:

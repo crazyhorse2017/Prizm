@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Calendar,
@@ -14,9 +14,12 @@ import {
 } from 'lucide-react';
 import { usePrizm } from '../context/PrizmContext.tsx';
 import { apiClient } from '../utils/apiClient.ts';
-import type { SiteUpdateEntry } from '../types/prizm.ts';
+import type { ImageCropConfig, LayoutBlockItem, SiteUpdateEntry } from '../types/prizm.ts';
 import { CustomSelect } from '../components/ui/CustomSelect.tsx';
 import { Markdown } from '../components/content/Markdown.tsx';
+import { CroppedImage, resolveBlockOrder } from '../components/content/CroppedImage.tsx';
+
+const DEFAULT_UPDATE_BLOCK_ORDER = ['meta', 'title', 'image', 'body', 'author'];
 
 /**
  * Release notes kept in the repo: one Markdown file each in content/updates/, edited in Pages CMS.
@@ -46,6 +49,9 @@ const BASELINE_UPDATES: SiteUpdateEntry[] = Object.entries(UPDATE_FILES)
       category: String(data.category ?? 'release'),
       title: String(data.title ?? ''),
       summaryWhat: body,
+      image: typeof data.image === 'string' ? data.image.trim() || undefined : undefined,
+      imageCrop: (data.imageCrop && typeof data.imageCrop === 'object' ? data.imageCrop : undefined) as ImageCropConfig | undefined,
+      layoutOrder: Array.isArray(data.layoutOrder) ? (data.layoutOrder as Array<string | LayoutBlockItem>) : undefined,
       happenedAt,
       authorUsername: String(data.author ?? '').trim() || null,
       authorDisplayName: 'Prizm Team',
@@ -288,12 +294,10 @@ export function UpdatesPage() {
             const badgeMeta = CATEGORY_BADGES[entry.category] || CATEGORY_BADGES.release;
             const CategoryIcon = badgeMeta.icon;
             const { dateText, timeText } = formatUpdateDateTime(entry.happenedAt);
+            const blockOrder = resolveBlockOrder(entry.layoutOrder, DEFAULT_UPDATE_BLOCK_ORDER);
 
-            return (
-              <article
-                key={entry.id}
-                className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 sm:p-6 transition-colors hover:border-[var(--accent)]/40"
-              >
+            const blocks: Record<string, ReactNode> = {
+              meta: (
                 <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -344,30 +348,42 @@ export function UpdatesPage() {
                     ) : null}
                   </div>
                 </div>
+              ),
+              title: <h2 className="text-lg font-bold text-[var(--text)] mb-1.5">{entry.title}</h2>,
+              image: entry.image ? (
+                <CroppedImage src={entry.image} crop={entry.imageCrop} defaultAlt={entry.title} className="my-4" />
+              ) : null,
+              body: isBaseline ? (
+                <div className="text-sm text-[var(--text-secondary)] leading-relaxed space-y-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5">
+                  <Markdown text={entry.summaryWhat} />
+                </div>
+              ) : (
+                <p className="text-sm text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed">
+                  {entry.summaryWhat}
+                </p>
+              ),
+              author: entry.authorUsername ? (
+                <div className="mt-4 pt-3 border-t border-[var(--border)]/60 text-xs text-[var(--text-secondary)]">
+                  Posted by{' '}
+                  <button
+                    type="button"
+                    onClick={() => openUserProfile(entry.authorUsername!)}
+                    className="font-medium text-[var(--accent)] hover:underline cursor-pointer"
+                  >
+                    @{entry.authorUsername}
+                  </button>
+                </div>
+              ) : null,
+            };
 
-                <h2 className="text-lg font-bold text-[var(--text)] mb-1.5">{entry.title}</h2>
-                {isBaseline ? (
-                  <div className="text-sm text-[var(--text-secondary)] leading-relaxed space-y-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5">
-                    <Markdown text={entry.summaryWhat} />
-                  </div>
-                ) : (
-                  <p className="text-sm text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed">
-                    {entry.summaryWhat}
-                  </p>
-                )}
-
-                {entry.authorUsername ? (
-                  <div className="mt-4 pt-3 border-t border-[var(--border)]/60 text-xs text-[var(--text-secondary)]">
-                    Posted by{' '}
-                    <button
-                      type="button"
-                      onClick={() => openUserProfile(entry.authorUsername!)}
-                      className="font-medium text-[var(--accent)] hover:underline cursor-pointer"
-                    >
-                      @{entry.authorUsername}
-                    </button>
-                  </div>
-                ) : null}
+            return (
+              <article
+                key={entry.id}
+                className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 sm:p-6 transition-colors hover:border-[var(--accent)]/40"
+              >
+                {blockOrder.map((blockId) => (
+                  <Fragment key={blockId}>{blocks[blockId]}</Fragment>
+                ))}
               </article>
             );
           })}
