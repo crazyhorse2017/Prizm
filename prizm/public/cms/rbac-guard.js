@@ -216,10 +216,133 @@
     return resultLines.join(eol);
   };
 
+  const computeParentHash = (rawHash) => {
+    const clean = String(rawHash || '').replace(/^#/, '').split('?')[0].replace(/\/+$/, '');
+    if (!clean || clean === '/' || clean === '/collections') return '#/collections';
+    if (/^\/collections\/_singletons(\/|$)/.test(clean)) return '#/collections';
+    const colEntry = clean.match(/^\/collections\/([^/]+)\/(?:entries|new|files)(\/|$)/);
+    if (colEntry) return `#/collections/${colEntry[1]}`;
+    const colSub = clean.match(/^\/collections\/([^/]+)\/.+/);
+    if (colSub) return `#/collections/${colSub[1]}`;
+    if (/^\/collections\/[^/]+$/.test(clean)) return '#/collections';
+    const assetSub = clean.match(/^\/assets\/([^/]+)\/.+/);
+    if (assetSub) return `#/assets/${assetSub[1]}`;
+    if (/^\/assets\/.+/.test(clean)) return '#/assets';
+    if (/^\/admin\/.+/.test(clean)) return '#/admin';
+    if (/^\/(settings|search|workflow)\/.+/.test(clean)) return `#/${clean.split('/')[1]}`;
+    return '#/collections';
+  };
+
   if (typeof globalThis !== 'undefined' && typeof process !== 'undefined' && process.versions?.node) {
     globalThis.__sveltiaFilterConfigYaml = filterConfigYaml;
+    globalThis.__sveltiaComputeParentHash = computeParentHash;
     return;
   }
+
+  // --- Reliable Back-Button & History Navigation Guard for Sveltia CMS ---
+  // Fixes cases where Sveltia's `window.navigation.back()` / `history.back()` inside
+  // `document.startViewTransition` (or alongside `live_preview` iframes) fails to leave
+  // an entry/singleton editor or fires `popstate` without `hashchange`.
+  (() => {
+    let lastHandledHref = window.location.href;
+    const origPushState = window.history.pushState.bind(window.history);
+    const origReplaceState = window.history.replaceState.bind(window.history);
+
+    window.history.pushState = function patchedPushState(...args) {
+      const res = origPushState(...args);
+      lastHandledHref = window.location.href;
+      return res;
+    };
+    window.history.replaceState = function patchedReplaceState(...args) {
+      const res = origReplaceState(...args);
+      lastHandledHref = window.location.href;
+      return res;
+    };
+
+    window.addEventListener('hashchange', () => {
+      lastHandledHref = window.location.href;
+    });
+
+    const syncMissedHashChange = () => {
+      const prev = lastHandledHref;
+      setTimeout(() => {
+        const cur = window.location.href;
+        if (cur !== prev && lastHandledHref === prev) {
+          lastHandledHref = cur;
+          try { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: false })); } catch {}
+          window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: prev, newURL: cur }));
+        }
+      }, 30);
+    };
+
+    window.addEventListener('popstate', syncMissedHashChange);
+    try {
+      window.navigation?.addEventListener?.('currententrychange', syncMissedHashChange);
+    } catch {}
+
+    const forceNavigateHash = (targetHash) => {
+      const oldURL = window.location.href;
+      const base = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+      const newURL = `${base}${targetHash}`;
+      if (window.location.hash === targetHash) return;
+      // Nudge Sveltia's keydown listener to skip any wedged ViewTransition before changing route
+      try { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: false })); } catch {}
+      origPushState({ from: oldURL }, '', newURL);
+      lastHandledHref = newURL;
+      window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL }));
+      setTimeout(() => {
+        if (window.location.hash !== targetHash) {
+          window.location.hash = targetHash;
+        }
+      }, 80);
+    };
+
+    const BACK_BTN_SELECTOR = [
+      'button.back',
+      'button[aria-label="Cancel Editing"]',
+      'button[aria-label="Back"]',
+      'button[aria-label^="Back to "]',
+    ].join(', ');
+
+    const findBackButton = (ev) => {
+      const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [ev.target];
+      for (const node of path) {
+        if (!node || node.nodeType !== 1) continue;
+        if (typeof node.matches === 'function' && node.matches(BACK_BTN_SELECTOR)) return node;
+        if (typeof node.closest === 'function') {
+          const hit = node.closest(BACK_BTN_SELECTOR);
+          if (hit) return hit;
+        }
+      }
+      return null;
+    };
+
+    document.addEventListener(
+      'click',
+      (ev) => {
+        const btn = findBackButton(ev);
+        if (!btn || btn.disabled) return;
+        // Never interfere with modal/dialog close buttons
+        if (btn.closest && btn.closest('dialog, [role="dialog"], [role="alertdialog"]')) return;
+
+        const startHash = window.location.hash;
+        const parentHash = computeParentHash(startHash);
+        if (!startHash || parentHash === startHash) return;
+
+        // Clear any stuck ViewTransition before Sveltia's own Back handler runs
+        try { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: false })); } catch {}
+
+        // Let Sveltia's own Back handler run first; if still stuck on the same route after 140ms,
+        // force-navigate cleanly to the parent collection/list view.
+        setTimeout(() => {
+          if (window.location.hash !== startHash) return;
+          if (document.querySelector('dialog[open], [role="alertdialog"]')) return;
+          forceNavigateHash(parentHash);
+        }, 140);
+      },
+      true,
+    );
+  })();
 
   const origFetch = window.fetch.bind(window);
   let loadedUnfiltered = false;

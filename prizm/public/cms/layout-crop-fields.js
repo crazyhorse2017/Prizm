@@ -421,9 +421,7 @@
                       const w = e.currentTarget.naturalWidth;
                       const hgt = e.currentTarget.naturalHeight;
                       setNat({ w, h: hgt });
-                      if (w && hgt && !parsed.naturalRatio) {
-                        onChange({ ...parsed, naturalRatio: round2(w / hgt) });
-                      }
+
                     },
                     onError: () => setLoadErr(true),
                   }),
